@@ -19,7 +19,7 @@ import Avatar from '../componentes/Avatar'
 import Icono from './Icono'
 import { etiquetaDe, modulosDe } from './menu'
 
-// Barra superior: título de la pantalla y, a la derecha, notificaciones, perfil y agente
+// Barra superior: título de la pantalla y, a la derecha, notificaciones, agente y perfil
 export default function Cabecera({ menuAbierto, onMenu, ranura }) {
   const { usuario } = useSesion()
   const { data: avisos } = useQuery({
@@ -44,15 +44,15 @@ export default function Cabecera({ menuAbierto, onMenu, ranura }) {
           <Icono nombre="bell" />
           {noLeidas > 0 && <span className="badge">{noLeidas}</span>}
         </NavLink>
-        <NavLink to="/perfil" className="perfil-cab" title="Mi perfil" aria-label="Mi perfil">
-          <Avatar nombre={usuario.nombre_completo} foto={usuario.foto} />
-          <span className="nombre-cab">{usuario.nombre_completo}</span>
-        </NavLink>
         {agente && (
           <NavLink to="/agente" className="ico-cab" title={etiquetaDe(agente, usuario.rol)} aria-label={etiquetaDe(agente, usuario.rol)}>
             <Icono nombre={agente.icono} />
           </NavLink>
         )}
+        <NavLink to="/perfil" className="perfil-cab" title="Mi perfil" aria-label="Mi perfil">
+          <Avatar nombre={usuario.nombre_completo} foto={usuario.foto} />
+          <span className="nombre-cab">{usuario.nombre_completo}</span>
+        </NavLink>
       </nav>
     </header>
   )
