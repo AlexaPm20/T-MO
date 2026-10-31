@@ -1,0 +1,60 @@
+from django.conf import settings
+from django.conf.urls.static import static
+from django.urls import include, path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from rest_framework.routers import DefaultRouter
+from rest_framework_simplejwt.views import TokenRefreshView
+
+from actividades.views import ActividadViewSet
+from agente.views import MiAgenteView, PeticionViewSet
+from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
+                             ModeloAnalisisViewSet, ResumenView)
+from comun.archivos import SubirArchivoView
+from documentos.views import ComentarioViewSet, MinutaViewSet, PlantillaViewSet, ReporteViewSet
+from incidentes.views import IncidenteViewSet
+from notificaciones.views import NotificacionViewSet
+from proyectos.views import ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, ProyectoViewSet
+from reuniones.views import ReunionViewSet
+from usuarios.views import (CambiarPasswordView, LoginView, PerfilView, RecuperarPasswordView,
+                            RestablecerPasswordView, UsuarioViewSet)
+
+router = DefaultRouter()
+router.register('usuarios', UsuarioViewSet, basename='usuario')
+router.register('funciones', FuncionViewSet, basename='funcion')
+router.register('proyectos', ProyectoViewSet, basename='proyecto')
+router.register('equipos', EquipoViewSet, basename='equipo')
+router.register('gastos', GastoViewSet, basename='gasto')
+router.register('archivos-proyecto', ArchivoProyectoViewSet, basename='archivo-proyecto')
+router.register('actividades', ActividadViewSet, basename='actividad')
+router.register('plantillas', PlantillaViewSet, basename='plantilla')
+router.register('reportes', ReporteViewSet, basename='reporte')
+router.register('minutas', MinutaViewSet, basename='minuta')
+router.register('comentarios', ComentarioViewSet, basename='comentario')
+router.register('incidentes', IncidenteViewSet, basename='incidente')
+router.register('reuniones', ReunionViewSet, basename='reunion')
+router.register('peticiones', PeticionViewSet, basename='peticion')
+router.register('notificaciones', NotificacionViewSet, basename='notificacion')
+router.register('analitica/extracciones', ExtraccionViewSet, basename='extraccion')
+router.register('analitica/conjuntos', ConjuntoDatosViewSet, basename='conjunto-datos')
+router.register('analitica/modelos', ModeloAnalisisViewSet, basename='modelo-analisis')
+
+auth = [
+    path('login/', LoginView.as_view(), name='login'),
+    path('refresh/', TokenRefreshView.as_view(), name='refresh'),
+    path('yo/', PerfilView.as_view(), name='perfil'),
+    path('cambiar-password/', CambiarPasswordView.as_view(), name='cambiar-password'),
+    path('recuperar/', RecuperarPasswordView.as_view(), name='recuperar'),
+    path('restablecer/', RestablecerPasswordView.as_view(), name='restablecer'),
+]
+
+urlpatterns = [
+    path('api/auth/', include(auth)),
+    path('api/agente/', MiAgenteView.as_view(), name='mi-agente'),
+    path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
+    path('api/analitica/dataset/', DatasetActividadesView.as_view(), name='dataset'),
+    path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),
+    path('api/analitica/algoritmos/', AlgoritmosView.as_view(), name='analitica-algoritmos'),
+    path('api/', include(router.urls)),
+    path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
+    path('api/docs/', SpectacularSwaggerView.as_view(url_name='schema'), name='docs'),
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

@@ -1,0 +1,67 @@
+// Librerías
+import { useQuery } from '@tanstack/react-query'
+
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+
+// Sesión
+import { useSesion } from '../../auth/contexto'
+
+// Componentes
+import Avatar from '../../componentes/Avatar'
+import Comentarios from '../../componentes/Comentarios'
+import EditorWord from '../../componentes/EditorWord'
+import Modal from '../../componentes/Modal'
+
+// Archivos del módulo
+import Documento from './Documento'
+import { TIPOS } from './tipos'
+
+// Muestra un reporte o minuta con comentarios y descargas
+export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onCambio, onCerrar }) {
+  const t = TIPOS[tipo]
+  const { usuario } = useSesion()
+  const { data: r, isLoading, error } = useQuery({
+    queryKey: ['documento', tipo, id],
+    queryFn: async () => {
+      const documento = await api(t.api.detalle(id))
+      onCambio() // la lista vuelve a contar las vistas
+      return documento
+    },
+  })
+
+  const puedeEditar = r && (r.creado_por === usuario.id || usuario.rol === 'lider')
+  return (
+    <Modal titulo={r?.nombre ?? t.titulo} ancho={r?.archivo ? 1000 : 760} onCerrar={onCerrar}
+      extra={r && (
+        <>
+          {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}>Editar</button>}
+          {r.archivo && <a className="btn ghost" href={r.archivo} download={`${r.nombre}.docx`} style={{ textDecoration: 'none' }}>Word</a>}
+          <button className="btn sec" onClick={() => onPdf(r)}>Descargar PDF</button>
+        </>
+      )}>
+      {isLoading ? <p className="sub" style={{ marginTop: 16 }}>Cargando…</p>
+        : error ? <p className="error">{error.message}</p>
+          : (
+            <>
+              {r.archivo ? (
+                <div style={{ marginTop: 16 }}>
+                  <p className="sub" style={{ marginBottom: 8 }}>{meta(r)}</p>
+                  <EditorWord documento={r.archivo} soloLectura />
+                </div>
+              ) : (
+                <div className="paper" style={{ marginTop: 16 }}>
+                  <Documento plantilla={plantillaDe(r.plantilla_documento)} nombre={r.nombre} meta={meta(r)} contenido={r.contenido} />
+                </div>
+              )}
+              <p className="sub" style={{ marginTop: 12 }}>Visto por</p>
+              <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                {r.vistos_por.map((u) => <Avatar key={u} nombre={nombre(u)} />)}
+              </div>
+              <h2 style={{ marginTop: 20 }}>Comentarios</h2>
+              <Comentarios tipo={tipo} id={r.id} nombre={nombre} alCambiar={onCambio} />
+            </>
+          )}
+    </Modal>
+  )
+}

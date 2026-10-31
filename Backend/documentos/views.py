@@ -1,0 +1,107 @@
+from django.db.models import Count, Q
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import mixins, viewsets
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
+
+from basedatos import procedimientos
+from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, proyecto_param, proyectos_visibles
+
+from .models import Comentario, Minuta, PlantillaDocumento, Reporte
+from .serializers import ComentarioSerializer, MinutaSerializer, PlantillaSerializer, ReporteSerializer
+
+
+@extend_schema(parameters=[OpenApiParameter('tipo', str, enum=['reporte', 'minuta']),
+                           OpenApiParameter('proyecto', int)])
+class PlantillaViewSet(BorradoRestringidoMixin, viewsets.ModelViewSet):
+    """API de plantillas de documentos."""
+    serializer_class = PlantillaSerializer
+    permission_classes = [LiderEscribe]
+
+    def get_queryset(self):
+        qs = PlantillaDocumento.objects.order_by('id')
+        tipo = self.request.query_params.get('tipo')
+        if tipo:
+            qs = qs.filter(tipo=tipo)
+        proyecto = proyecto_param(self.request, obligatorio=False)
+        if proyecto:
+            qs = qs.filter(Q(equipo__isnull=True) | Q(equipo__proyecto=proyecto))
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(creado_por=self.request.user)
+
+
+class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
+                       mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+    """Base de la API de reportes y minutas."""
+    campo_proyecto = 'equipo__proyecto'
+    permission_classes = [IsAuthenticated]
+    modelo = None
+    campo_vista = None
+
+    def get_queryset(self):
+        self.queryset = (self.modelo.objects.prefetch_related('vistas')
+                         .annotate(num_comentarios=Count('comentarios', distinct=True))
+                         .order_by('-fecha_registro'))
+        qs = super().get_queryset()
+        if self.request.query_params.get('mios') == '1':
+            qs = qs.filter(creado_por=self.request.user)
+        return qs
+
+    def retrieve(self, request, *args, **kwargs):
+        procedimientos.registrar_vista(request.user, **{self.campo_vista: self.get_object()})
+        return super().retrieve(request, *args, **kwargs)
+
+    def perform_create(self, serializer):
+        if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(self.request.user):
+            raise ValidationError({'equipo': 'No tienes acceso a ese equipo.'})
+        serializer.save(creado_por=self.request.user)
+
+    def perform_update(self, serializer):
+        if serializer.instance.creado_por_id != self.request.user.pk and not self.request.user.es_lider:
+            raise ValidationError({'detail': 'Solo su autor o el líder puede editarlo.'})
+        serializer.save()
+
+
+class ReporteViewSet(DocumentoViewSet):
+    """API de reportes."""
+    serializer_class = ReporteSerializer
+    modelo = Reporte
+    queryset = Reporte.objects.none()
+    campo_vista = 'reporte'
+
+
+class MinutaViewSet(DocumentoViewSet):
+    """API de minutas."""
+    serializer_class = MinutaSerializer
+    modelo = Minuta
+    queryset = Minuta.objects.none()
+    campo_vista = 'minuta'
+
+
+@extend_schema(parameters=[OpenApiParameter('actividad', int), OpenApiParameter('reporte', int),
+                           OpenApiParameter('minuta', int)])
+class ComentarioViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.DestroyModelMixin,
+                        viewsets.GenericViewSet):
+    """API de comentarios."""
+    serializer_class = ComentarioSerializer
+    queryset = Comentario.objects.none()
+
+    def get_queryset(self):
+        visibles = proyectos_visibles(self.request.user)
+        qs = Comentario.objects.filter(
+            Q(actividad__proyecto__in=visibles) | Q(reporte__equipo__proyecto__in=visibles)
+            | Q(minuta__equipo__proyecto__in=visibles)).order_by('fecha_registro', 'id')
+        if self.action == 'list':
+            filtros = {k: v for k in ('actividad', 'reporte', 'minuta') if (v := self.request.query_params.get(k))}
+            if len(filtros) != 1:
+                raise ValidationError({'detail': 'Indica ?actividad=, ?reporte= o ?minuta=.'})
+            qs = qs.filter(**filtros)
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(usuario=self.request.user)
+
+    def perform_destroy(self, instance):
+        procedimientos.eliminar_comentario(instance, self.request.user)

@@ -1,0 +1,273 @@
+// Librerías
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Check, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
+
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { PLANTILLA, PLANTILLAS } from '../api'
+
+// Componentes
+import { aviso } from '../../componentes/aviso'
+import EditorConFormato from '../../componentes/EditorConFormato'
+import EditorWord from '../../componentes/EditorWord'
+import Modal from '../../componentes/Modal'
+
+// Utilidades
+import { limpiarHtml, textoDe } from '../../utilidades/html'
+import { errorDocx, subirDocx } from '../../utilidades/word'
+
+// Archivos del módulo
+import Documento from './Documento'
+import { TIPOS } from './tipos'
+
+let consecutivo = 0
+// Campo vacío de plantilla
+const nuevoCampo = (etiqueta = '', contenido = '') => ({ clave: `n${Date.now()}${consecutivo++}`, etiqueta, contenido })
+// Plantilla vacía
+const vacio = (tipo) => ({ nombre: '', equipo: '', tipo: 'campos', campos: TIPOS[tipo].campos.map((e) => nuevoCampo(e)), word: null })
+
+// Catálogo de plantillas de reporte o minuta
+export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
+  const t = TIPOS[tipo]
+  const cliente = useQueryClient()
+  const [vista, setVista] = useState('lista') // 'lista' | 'nueva' | plantilla Word de la que se hace una copia
+  const [v, setV] = useState(() => vacio(tipo))
+  const [abierto, setAbierto] = useState(null) // clave del campo con el contenido desplegado
+  const [viendo, setViendo] = useState(null) // plantilla que se está viendo
+  const [error, setError] = useState('')
+  const word = useRef(null)
+  const refrescar = () => cliente.invalidateQueries({ queryKey: ['plantillas', tipo] })
+  const equipoDe = (id) => equipos.find((e) => e.id === id)?.nombre ?? 'Otro proyecto'
+  const volver = () => { setVista('lista'); setV(vacio(tipo)); setError('') }
+
+  const guardar = useMutation({
+    mutationFn: async ({ datos }) => {
+      if (datos.tipoWord) {
+        datos = { ...datos, archivo: await subirDocx(await word.current.exportar(), datos.nombre) }
+        delete datos.tipoWord
+      }
+      return api(PLANTILLAS, { metodo: 'POST', datos })
+    },
+    onSuccess: () => {
+      refrescar()
+      aviso('Plantilla creada')
+      volver()
+    },
+    onError: (e) => setError(e.message),
+  })
+  const borrar = useMutation({
+    mutationFn: (id) => api(PLANTILLA(id), { metodo: 'DELETE' }),
+    onSuccess: () => { refrescar(); aviso('Plantilla eliminada') },
+    onError: (e) => setError(e.message),
+  })
+
+  const elegirWord = (e) => {
+    const fichero = e.target.files[0]
+    e.target.value = ''
+    if (!fichero) return
+    const problema = errorDocx(fichero)
+    if (problema) return setError(problema)
+    setError('')
+    setV((previo) => ({ ...previo, word: fichero, nombre: previo.nombre || fichero.name.replace(/\.docx$/i, '') }))
+  }
+
+  const cambiarCampo = (i, cambios) => setV((previo) => ({
+    ...previo, campos: previo.campos.map((c, j) => (j === i ? { ...c, ...cambios } : c)) }))
+  const mover = (i, paso) => setV((previo) => {
+    const campos = [...previo.campos]
+    ;[campos[i], campos[i + paso]] = [campos[i + paso], campos[i]]
+    return { ...previo, campos }
+  })
+  const quitar = (i) => setV((previo) => ({ ...previo, campos: previo.campos.filter((_, j) => j !== i) }))
+
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!v.nombre.trim()) return setError('Completa: nombre')
+    const base = { nombre: v.nombre.trim(), tipo, equipo: v.equipo ? Number(v.equipo) : null }
+    if (v.tipo === 'word') {
+      if (!v.word) return setError('Sube un documento Word o empieza uno en blanco.')
+      setError('')
+      return guardar.mutate({ datos: { ...base, tipoWord: true } })
+    }
+    const campos = v.campos.map((c) => ({ ...c, etiqueta: c.etiqueta.trim() }))
+    if (!campos.length) return setError('Agrega al menos un campo.')
+    if (campos.some((c) => !c.etiqueta)) return setError('Cada campo necesita un nombre.')
+    if (new Set(campos.map((c) => c.etiqueta.toLowerCase())).size !== campos.length) return setError('Hay campos repetidos.')
+    setError('')
+    guardar.mutate({ datos: { ...base,
+      campos: campos.map(({ clave, etiqueta, contenido }) => ({ clave, etiqueta, contenido: limpiarHtml(contenido) })) } })
+  }
+
+  // Copia editada de una plantilla Word: la original se conserva sin cambios
+  const guardarCopia = () => {
+    if (!v.nombre.trim()) return setError('Completa: nombre')
+    setError('')
+    guardar.mutate({ datos: { nombre: v.nombre.trim(), tipo, equipo: vista.equipo, tipoWord: true } })
+  }
+
+  // Vista previa de una plantilla, de campos o Word
+  if (viendo) {
+    const contenido = Object.fromEntries(viendo.campos.filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
+    return (
+      <Modal titulo={`Plantilla · ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} onCerrar={onCerrar}>
+        <p className="sub">{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'} · {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}</p>
+        {viendo.archivo ? <EditorWord documento={viendo.archivo} soloLectura /> : (
+          <div className="paper" style={{ marginTop: 16 }}>
+            <Documento plantilla={viendo} nombre={viendo.nombre} contenido={contenido} />
+          </div>
+        )}
+        <div className="acciones">
+          <button type="button" className="btn ghost" onClick={() => setViendo(null)}>Volver</button>
+        </div>
+      </Modal>
+    )
+  }
+
+  // Editar copia: Word se edita en el documento; de campos, en el formulario de nueva plantilla ya lleno
+  const editarCopia = (p) => {
+    const nombre = `${p.nombre} (copia)`.slice(0, 120)
+    setError('')
+    if (p.archivo) {
+      setV({ ...vacio(tipo), nombre })
+      return setVista(p)
+    }
+    setV({ nombre, equipo: p.equipo ? String(p.equipo) : '', tipo: 'campos', word: null, copiaDe: p.nombre,
+      campos: p.campos.map((c) => ({ ...c, contenido: c.contenido ?? '' })) })
+    setVista('nueva')
+  }
+
+  if (vista !== 'lista' && vista !== 'nueva') {
+    return (
+      <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} onCerrar={onCerrar}>
+        <p className="sub">Los cambios se guardan como una plantilla nueva; «{vista.nombre}» se conserva tal como la subiste.</p>
+        <div className="frm c1">
+          <label>Nombre de la nueva plantilla *
+            <input value={v.nombre} maxLength={120} onChange={(e) => setV({ ...v, nombre: e.target.value })} />
+          </label>
+        </div>
+        <EditorWord documento={vista.archivo} ref={word} />
+        <p className="error" role="alert">{error}</p>
+        <div className="acciones">
+          <button type="button" className="btn ghost" onClick={volver}>Volver</button>
+          <button className="btn" disabled={guardar.isPending} onClick={guardarCopia}>
+            {guardar.isPending ? 'Guardando…' : 'Guardar como nueva plantilla'}
+          </button>
+        </div>
+      </Modal>
+    )
+  }
+
+  return (
+    <Modal titulo={v.copiaDe && vista === 'nueva' ? `Editar copia · ${v.copiaDe}` : `${vista === 'nueva' ? 'Nueva plantilla' : 'Plantillas'} de ${t.uno}`}
+      ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined} onCerrar={onCerrar}>
+      {vista === 'nueva' ? (
+        <form onSubmit={enviar} noValidate>
+          {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; «{v.copiaDe}» se conserva sin cambios.</p>}
+          <div className="frm">
+            <label>Nombre *<input value={v.nombre} onChange={(e) => setV({ ...v, nombre: e.target.value })} autoFocus /></label>
+            <label>Disponible para
+              <select value={v.equipo} onChange={(e) => setV({ ...v, equipo: e.target.value })}>
+                <option value="">Todos los equipos</option>
+                {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+              </select>
+            </label>
+            <div className="w">
+              <span className="lbl">Tipo de plantilla</span>
+              <div className="chips" style={{ margin: '6px 0 0' }}>
+                <button type="button" className="chip" aria-pressed={v.tipo === 'campos'} onClick={() => setV({ ...v, tipo: 'campos' })}>
+                  Campos
+                </button>
+                <button type="button" className="chip" aria-pressed={v.tipo === 'word'} onClick={() => setV({ ...v, tipo: 'word' })}>
+                  Documento Word
+                </button>
+              </div>
+            </div>
+
+            {v.tipo === 'word' ? (
+              <div className="w">
+                <div className="row envuelve" style={{ gap: 8 }}>
+                  <label className="btn sec" style={{ fontWeight: 600 }}>
+                    {v.word ? 'Cambiar archivo .docx' : 'Subir archivo .docx'}
+                    <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                      onChange={elegirWord} style={{ display: 'none' }} />
+                  </label>
+                  {!v.word && (
+                    <button type="button" className="btn ghost" onClick={() => setV({ ...v, word: new File([], 'en-blanco.docx') })}>
+                      Empezar en blanco
+                    </button>
+                  )}
+                </div>
+                <p className="sub" style={{ fontSize: 12, marginTop: 4 }}>
+                  El documento se edita aquí mismo con su formato (fuentes, tablas, encabezados, márgenes).
+                  Cada {t.uno} será una copia que el equipo edita igual que en Word. No se aceptan PDF.
+                </p>
+                {v.word && <EditorWord documento={v.word.size ? v.word : null} ref={word} />}
+              </div>
+            ) : (
+              <>
+                <div className="w">
+                  <span className="lbl">Campos *</span>
+                  {v.campos.map((c, i) => (
+                    <div key={c.clave} className="cm">
+                      <div className="row envuelve" style={{ gap: 6 }}>
+                        <input className="campo flex1" style={{ marginTop: 0 }} value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
+                          onChange={(e) => cambiarCampo(i, { etiqueta: e.target.value })} />
+                        <button type="button" className="btn ghost chico" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={14} /></button>
+                        <button type="button" className="btn ghost chico" aria-label="Bajar" disabled={i === v.campos.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={14} /></button>
+                        <button type="button" className="btn ghost chico" aria-expanded={abierto === c.clave}
+                          onClick={() => setAbierto(abierto === c.clave ? null : c.clave)}>
+                          Contenido{textoDe(c.contenido) && <> <Check size={14} /></>}
+                        </button>
+                        <button type="button" className="btn ghost chico" aria-label={`Quitar ${c.etiqueta}`} onClick={() => quitar(i)}><Trash2 size={14} /></button>
+                      </div>
+                      {abierto === c.clave && (
+                        <EditorConFormato etiqueta={`Contenido inicial de ${c.etiqueta}`} valor={c.contenido}
+                          onChange={(html) => cambiarCampo(i, { contenido: html })} />
+                      )}
+                    </div>
+                  ))}
+                  <button type="button" className="btn ghost chico" style={{ marginTop: 8 }}
+                    onClick={() => setV({ ...v, campos: [...v.campos, nuevoCampo()] })}><Plus size={14} /> Agregar campo</button>
+                </div>
+                <p className="w nota">El contenido inicial aparece ya escrito al crear {t.el} y el equipo lo puede editar.</p>
+              </>
+            )}
+          </div>
+          <p className="error" role="alert">{error}</p>
+          <div className="acciones">
+            <button type="button" className="btn ghost" onClick={volver}>Volver</button>
+            <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="sub">Plantillas de campos (el equipo llena cada campo) o documentos Word que se editan en la página.</p>
+          <div style={{ marginTop: 16 }}>
+            {plantillas.length ? plantillas.map((p) => (
+              <div className="tpl row" key={p.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                <div className="flex1">
+                  <b>{p.nombre}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>
+                  {p.archivo && <> <span className="tag p">Word</span></>}<br />
+                  <span className="sub">{p.archivo ? 'Documento Word editable' : p.campos.map((c) => c.etiqueta).join(' · ')}</span>
+                </div>
+                <button className="btn ghost chico" title="Ver" aria-label={`Ver plantilla ${p.nombre}`} onClick={() => setViendo(p)}><Eye size={16} /></button>
+                <button className="btn ghost chico" title="Editar copia" aria-label={`Editar copia de ${p.nombre}`} onClick={() => editarCopia(p)}><Pencil size={16} /></button>
+                <button className="btn ghost chico" title="Eliminar" aria-label={`Eliminar plantilla ${p.nombre}`} disabled={borrar.isPending}
+                  onClick={() => window.confirm(`¿Eliminar la plantilla «${p.nombre}»?`) && borrar.mutate(p.id)}>
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            )) : <p className="sub">Aún no hay plantillas.</p>}
+          </div>
+          <p className="error" role="alert">{error}</p>
+          <div className="acciones">
+            <button className="btn" onClick={() => { setVista('nueva'); setError('') }}>Nueva plantilla</button>
+          </div>
+        </>
+      )}
+    </Modal>
+  )
+}

@@ -1,0 +1,58 @@
+// Librerías
+import { useQuery } from '@tanstack/react-query'
+
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { ANALITICA_DATASET } from '../api'
+
+// Utilidades
+import { ESTADOS_ACTIVIDAD, PRIORIDADES } from '../../utilidades/formato'
+
+const COLUMNAS = [
+  ['actividad_id', 'Actividad', 'num'],
+  ['proyecto_id', 'Proyecto', 'num'],
+  ['funcion', 'Función'],
+  ['prioridad', 'Prioridad'],
+  ['estado', 'Estado'],
+  ['duracion_planeada_dias', 'Duración (días)', 'num'],
+  ['dia_del_proyecto', 'Día del proyecto', 'num'],
+  ['comentarios', 'Comentarios', 'num'],
+  ['entregables', 'Entregables', 'num'],
+  ['incidentes', 'Incidentes', 'num'],
+  ['carga_responsable', 'Carga del responsable', 'num'],
+  ['vencida', 'Vencida'],
+]
+
+// Datos de origen de las extracciones
+export default function DatosOrigen() {
+  const { data: filas = [], isLoading, error } = useQuery({ queryKey: ['analitica', 'dataset'], queryFn: () => api(ANALITICA_DATASET) })
+  const valor = (fila, campo) => {
+    if (campo === 'prioridad') return PRIORIDADES[fila.prioridad]?.etiqueta ?? fila.prioridad
+    if (campo === 'estado') return ESTADOS_ACTIVIDAD[fila.estado] ?? fila.estado
+    if (campo === 'vencida') return fila.vencida ? <span className="tag bad">Sí</span> : <span className="tag ok">No</span>
+    return fila[campo]
+  }
+  return (
+    <div className="card llena columna">
+      <h2>Datos de origen · <code>vw_dataset_actividades</code></h2>
+      <p className="sub" style={{ marginTop: -8, marginBottom: 12 }}>
+        {filas.length} actividades de todos los proyectos. La extracción filtra por periodo y prepara estas columnas;
+        «Vencida» es el dato que el modelo supervisado aprende a predecir.
+      </p>
+      {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : (
+        <div className="tabla desplaza">
+          <table>
+            <thead><tr>{COLUMNAS.map(([c, e, n]) => <th key={c} className={n}>{e}</th>)}</tr></thead>
+            <tbody>
+              {filas.map((f) => (
+                <tr key={f.actividad_id}>{COLUMNAS.map(([c, , n]) => <td key={c} className={n}>{valor(f, c)}</td>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
