@@ -1,4 +1,7 @@
 from rest_framework import serializers
+from django.utils import timezone
+from django.utils.html import strip_tags
+from .html import limpiar_html_proyecto
 
 from basedatos.models import (VistaActividadPorVencer, VistaCalendario, VistaCargaTrabajo, VistaDashboardProyecto,
                               VistaGastosPorCategoria, VistaMiembrosProyecto, VistaPresupuestoProyecto)
@@ -26,14 +29,34 @@ class FuncionSerializer(serializers.ModelSerializer):
 class ProyectoSerializer(serializers.ModelSerializer):
     """Serializa y valida los proyectos."""
     avance = serializers.DecimalField(max_digits=5, decimal_places=2, read_only=True)
+    presupuesto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
+    dias_alerta = serializers.IntegerField(min_value=1, max_value=365, required=False)
 
     class Meta:
         model = Proyecto
-        fields = ['id', 'nombre', 'prioridad', 'objetivos', 'estado', 'presupuesto', 'fecha_inicio', 'fecha_fin',
+        fields = ['id', 'nombre', 'archivado', 'prioridad', 'objetivos', 'estado', 'presupuesto', 'fecha_inicio', 'fecha_fin',
                   'descripcion', 'dias_alerta', 'creado_por', 'avance']
-        read_only_fields = ['creado_por']
+        read_only_fields = ['creado_por', 'fecha_inicio']
+
+    def validate_objetivos(self, valor):
+        try:
+            limpio = limpiar_html_proyecto(valor)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
+        if not strip_tags(limpio).replace('\xa0', ' ').strip():
+            raise serializers.ValidationError('Agrega al menos un objetivo.')
+        return limpio
+
+    def validate_descripcion(self, valor):
+        try:
+            return limpiar_html_proyecto(valor)
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
 
     def validate(self, attrs):
+        if self.instance is None:
+            attrs['fecha_inicio'] = timezone.localdate()
+            attrs['estado'] = Proyecto.Estado.PENDIENTE
         inicio = attrs.get('fecha_inicio', getattr(self.instance, 'fecha_inicio', None))
         fin = attrs.get('fecha_fin', getattr(self.instance, 'fecha_fin', None))
         if inicio and fin and fin < inicio:
@@ -96,7 +119,7 @@ class ArchivoProyectoSerializer(serializers.ModelSerializer):
     """Serializa los archivos del proyecto."""
     class Meta:
         model = ArchivoProyecto
-        fields = ['id', 'nombre', 'url', 'fecha_registro', 'proyecto', 'usuario']
+        fields = ['id', 'nombre', 'tipo', 'url', 'fecha_registro', 'proyecto', 'usuario']
         read_only_fields = ['fecha_registro', 'usuario']
 
 

@@ -3,6 +3,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 
 from basedatos import procedimientos
@@ -38,7 +39,10 @@ class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Mo
     @extend_schema(request=EntregableSerializer, responses=EntregableSerializer)
     @action(detail=True, methods=['post'])
     def entregables(self, request, pk=None):
+        actividad = self.get_object()
+        if not (request.user.es_lider or actividad.responsable_id == request.user.pk):
+            raise PermissionDenied('Solo el responsable de la actividad o un líder pueden adjuntar entregables.')
         datos = EntregableSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
-        datos.save(actividad=self.get_object(), usuario=request.user)
+        datos.save(actividad=actividad, usuario=request.user)
         return Response(datos.data, status=201)

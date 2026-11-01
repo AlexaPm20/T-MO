@@ -37,3 +37,4 @@ export const ARCHIVOS_DEL_PROYECTO = (proyectoId) => `archivos-proyecto/?proyect
  * Módulo: Proyectos · Parte: botón eliminar de cada archivo del detalle del proyecto.
  */
 export const ARCHIVO_PROYECTO = (id) => `archivos-proyecto/${id}/`
+export const DESCARGAR_ARCHIVO_PROYECTO = (id) => `archivos-proyecto/${id}/descargar/`

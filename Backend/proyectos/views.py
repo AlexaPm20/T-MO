@@ -7,7 +7,7 @@ from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from actividades.models import Actividad
@@ -17,6 +17,7 @@ from basedatos.models import (VistaActividadPorVencer, VistaCalendario, VistaCar
 from comun.api import BorradoRestringidoMixin, EsLider, FiltroProyectoMixin, LiderEscribe, proyectos_visibles
 
 from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Proyecto, UsuarioEquipo
+from .descargas import descargar_archivo
 from .serializers import (AgregarIntegranteSerializer, ArchivoProyectoSerializer, CalendarioSerializer,
                           CargaTrabajoSerializer, DashboardSerializer, EquipoSerializer, FuncionIntegranteSerializer,
                           FuncionSerializer, GastosCategoriaSerializer, GastoSerializer, MiembroProyectoSerializer,
@@ -173,7 +174,14 @@ class ArchivoProyectoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.
     serializer_class = ArchivoProyectoSerializer
     queryset = ArchivoProyecto.objects.order_by('-fecha_registro')
 
+    @extend_schema(responses={(200, 'application/octet-stream'): bytes})
+    @action(detail=True)
+    def descargar(self, request, pk=None):
+        return descargar_archivo(self.get_object())
+
     def perform_create(self, serializer):
+        if not proyectos_visibles(self.request.user).filter(pk=serializer.validated_data['proyecto'].pk).exists():
+            raise PermissionDenied('No tienes acceso a ese proyecto.')
         serializer.save(usuario=self.request.user)
 
     def perform_destroy(self, instance):

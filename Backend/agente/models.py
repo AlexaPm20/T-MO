@@ -17,6 +17,7 @@ class Agente(models.Model):
 
     EstadoConexion = EstadoConexionAgente
     nombre = models.CharField(max_length=80)
+    credencial_hash = models.CharField(max_length=64, null=True, blank=True, unique=True, editable=False)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     identificador_dispositivo = models.CharField(max_length=64, unique=True, db_column='identificadorDispositivo')
     estado_conexion = models.CharField(max_length=15, choices=EstadoConexion, default=EstadoConexion.DESCONECTADO,

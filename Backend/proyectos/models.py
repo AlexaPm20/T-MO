@@ -39,6 +39,7 @@ class Proyecto(models.Model):
 
     Estado = EstadoProyecto
     nombre = models.CharField(max_length=150)
+    archivado = models.BooleanField(default=False, db_default=False)
     prioridad = models.CharField(max_length=20, choices=Prioridad, default=Prioridad.MEDIA, db_default=Prioridad.MEDIA)
     objetivos = models.TextField()
     estado = models.CharField(max_length=20, choices=Estado, default=Estado.PENDIENTE, db_default=Estado.PENDIENTE)
@@ -94,10 +95,17 @@ class UsuarioEquipo(models.Model):
         db_table = 'USUARIO_EQUIPO'
 
 
+class TipoArchivoProyecto(models.TextChoices):
+    ARCHIVO = 'archivo', 'Archivo'
+    ENLACE = 'enlace', 'Enlace'
+
+
 class ArchivoProyecto(models.Model):
     """Archivo adjunto a un proyecto."""
 
     nombre = models.CharField(max_length=200)
+    Tipo = TipoArchivoProyecto
+    tipo = models.CharField(max_length=10, choices=Tipo, default=Tipo.ENLACE, db_default=Tipo.ENLACE)
     url = models.URLField(max_length=500)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     proyecto = models.ForeignKey(Proyecto, models.DB_CASCADE, db_column='proyectoId', related_name='archivos')
@@ -106,7 +114,8 @@ class ArchivoProyecto(models.Model):
 
     class Meta:
         db_table = 'ARCHIVO_PROYECTO'
-        constraints = [models.CheckConstraint(condition=Q(url__regex=URL_HTTP), name='ck_archivo_proyecto_url')]
+        constraints = [models.CheckConstraint(condition=Q(url__regex=URL_HTTP), name='ck_archivo_proyecto_url'),
+                       check_choices('tipo', TipoArchivoProyecto, 'ck_archivo_proyecto_tipo')]
 
 
 class Gasto(models.Model):

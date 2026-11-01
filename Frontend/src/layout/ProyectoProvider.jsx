@@ -25,7 +25,7 @@ function leerGuardado() {
 // Mantiene el proyecto activo
 export default function ProyectoProvider({ children }) {
   // La API ya filtra: el líder recibe todos los proyectos; un miembro, solo los suyos
-  const { data: proyectos = [] } = useQuery({ queryKey: ['proyectos'], queryFn: () => api(PROYECTOS) })
+  const { data: proyectos = [] } = useQuery({ queryKey: ['proyectos'], queryFn: () => api(PROYECTOS), retry: false })
   const [elegido, setElegido] = useState(leerGuardado)
 
   const valor = useMemo(() => {

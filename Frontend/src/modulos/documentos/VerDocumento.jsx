@@ -59,7 +59,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
                 {r.vistos_por.map((u) => <Avatar key={u} nombre={nombre(u)} />)}
               </div>
               <h2 style={{ marginTop: 20 }}>Comentarios</h2>
-              <Comentarios tipo={tipo} id={r.id} nombre={nombre} alCambiar={onCambio} />
+              <Comentarios tipo={tipo} id={r.id} nombre={nombre} alCambiar={onCambio} autorPublicacion={r.creado_por} />
             </>
           )}
     </Modal>
