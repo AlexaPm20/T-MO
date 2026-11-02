@@ -13,7 +13,7 @@ from analitica.models import ConjuntoDatos, Extraccion
 from documentos.models import Comentario, Minuta, PlantillaDocumento, Reporte, Vista
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
-from proyectos.models import ArchivoProyecto, Equipo, Funcion, Gasto, Proyecto, UsuarioEquipo
+from proyectos.models import ArchivoProyecto, Equipo, Funcion, Gasto, Proyecto, ProyectoMiembro, UsuarioEquipo
 from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
@@ -38,19 +38,14 @@ def cargar():
 
     # ===================== Usuarios y catálogo =====================
     Usuario.objects.bulk_create([
-        Usuario(id=i, nombre_pila=n, pri_ape=a, correo=c, password=password, rol=r, debe_cambiar_password=t)
-        for i, n, a, c, r, t in [
-            (1, 'Elías', 'Gómez', 'elias@ut-tijuana.edu.mx', 'lider', False),
-            (2, 'Luis', 'Morales', 'luis@ut-tijuana.edu.mx', 'miembro', False),
-            (3, 'Alexa', 'Pérez', 'alexa@ut-tijuana.edu.mx', 'miembro', True),
-            (4, 'Mauricio', 'Romero', 'mauricio@ut-tijuana.edu.mx', 'miembro', False),
+        Usuario(id=i, nombre_pila=n, pri_ape=a, correo=c, password=password, debe_cambiar_password=t,
+                correo_verificado=True)
+        for i, n, a, c, t in [
+            (1, 'Elías', 'Gómez', 'elias@ut-tijuana.edu.mx', False),
+            (2, 'Luis', 'Morales', 'luis@ut-tijuana.edu.mx', False),
+            (3, 'Alexa', 'Pérez', 'alexa@ut-tijuana.edu.mx', True),
+            (4, 'Mauricio', 'Romero', 'mauricio@ut-tijuana.edu.mx', False),
         ]
-    ])
-    Funcion.objects.bulk_create([
-        Funcion(id=1, nombre='Backend', color='#244CA5'),
-        Funcion(id=2, nombre='Frontend', color='#5A2D7C'),
-        Funcion(id=3, nombre='Contabilidad', color='#21306D'),
-        Funcion(id=4, nombre='Diseño', color='#B97612'),
     ])
 
     # ===================== Proyectos y equipos =====================
@@ -70,13 +65,27 @@ def cargar():
              'cancelado', 12000, '2026-07-01', '2026-08-15', 'Cancelado por cambio de alcance del cliente.', 5),
         ]
     ])
+    # Áreas de trabajo de cada proyecto
+    Funcion.objects.bulk_create([
+        Funcion(id=1, nombre='Backend', color='#244CA5', proyecto_id=1),
+        Funcion(id=2, nombre='Frontend', color='#5A2D7C', proyecto_id=1),
+        Funcion(id=3, nombre='Contabilidad', color='#21306D', proyecto_id=1),
+        Funcion(id=4, nombre='Diseño', color='#B97612', proyecto_id=3),
+        Funcion(id=5, nombre='Redacción', color='#2A8A68', proyecto_id=3),
+    ])
+    # Elías creó los proyectos y queda como líder de todos (trigger); los demás entran como miembros de un área
+    ProyectoMiembro.objects.bulk_create([
+        ProyectoMiembro(proyecto_id=p, usuario_id=u, rol='miembro', funcion_id=f)
+        for p, u, f in [(1, 2, 3), (1, 3, 2), (1, 4, 1), (3, 2, 5), (3, 3, 4)]
+    ])
+    ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=1).update(funcion_id=1)
+    ProyectoMiembro.objects.filter(proyecto_id=3, usuario_id=1).update(funcion_id=5)
     Equipo.objects.bulk_create([
         Equipo(id=1, nombre='Equipo de desarrollo', proyecto_id=1, fecha_registro=dt('2026-09-01 09:00')),
         Equipo(id=2, nombre='Equipo de documentación', proyecto_id=3, fecha_registro=dt('2026-09-15 09:00')),
     ])
     UsuarioEquipo.objects.bulk_create([
-        UsuarioEquipo(equipo_id=e, usuario_id=u, funcion_id=f)
-        for e, u, f in [(1, 1, 1), (1, 2, 3), (1, 3, 2), (1, 4, 1), (2, 3, 4), (2, 2, 3)]
+        UsuarioEquipo(equipo_id=e, usuario_id=u) for e, u in [(1, 1), (1, 2), (1, 3), (1, 4), (2, 3), (2, 2)]
     ])
 
     # ===================== Actividades =====================
@@ -139,13 +148,13 @@ def cargar():
             'acu': '<ul><li>Cada responsable entrega su diseño el <b>20 de octubre</b>.</li>'
                    '<li>Luis registra el presupuesto inicial.</li></ul>',
             'prox': '26 de octubre',
-        }, fecha_registro=dt('2026-10-12 12:00'), fecha_inicio=dt('2026-10-12 10:00'),
+        }, fecha_registro=dt('2026-10-12 12:00'), fecha_actualizacion=dt('2026-10-12 12:00'), fecha_inicio=dt('2026-10-12 10:00'),
             creado_por_id=1, equipo_id=1, plantilla_documento_id=1),
         Minuta(id=2, nombre='Revisión de sprint 1', descripcion='Balance del primer sprint', contenido={
             'bien': '<p>El tablero de actividades quedó listo.</p>',
             'mej': '<p>Comunicar antes los bloqueos.</p>',
             'acc': '<p>Mauricio documenta la API.</p>',
-        }, fecha_registro=dt('2026-10-19 13:00'), fecha_inicio=dt('2026-10-19 11:00'),
+        }, fecha_registro=dt('2026-10-19 13:00'), fecha_actualizacion=dt('2026-10-19 13:00'), fecha_inicio=dt('2026-10-19 11:00'),
             creado_por_id=3, equipo_id=1, plantilla_documento_id=2),
     ])
     Reporte.objects.bulk_create([
@@ -153,12 +162,12 @@ def cargar():
             'res': '<p>Avance general del <b>62%</b>.</p>',
             'log': '<p>Modelo de datos y login terminados.</p>',
             'pend': '<p>Conexión con correo.</p>',
-        }, fecha_registro=dt('2026-10-16 17:00'), creado_por_id=4, plantilla_documento_id=3, equipo_id=1),
+        }, fecha_registro=dt('2026-10-16 17:00'), fecha_actualizacion=dt('2026-10-16 17:00'), creado_por_id=4, plantilla_documento_id=3, equipo_id=1),
         Reporte(id=2, nombre='Gastos de septiembre', descripcion='Resumen de gastos del mes', contenido={
             'res': '<p>Se usó el 36% del presupuesto.</p>',
             'gas': '<p>Kit M5Stack y licencias.</p>',
             'obs': '<p>Sin desviaciones.</p>',
-        }, fecha_registro=dt('2026-10-05 10:00'), creado_por_id=2, plantilla_documento_id=4, equipo_id=1),
+        }, fecha_registro=dt('2026-10-05 10:00'), fecha_actualizacion=dt('2026-10-05 10:00'), creado_por_id=2, plantilla_documento_id=4, equipo_id=1),
     ])
     Comentario.objects.bulk_create([
         Comentario(id=i, contenido=c, usuario_id=u, actividad_id=a, reporte_id=r, minuta_id=m, fecha_registro=dt(f))
@@ -213,12 +222,14 @@ def cargar():
             (2, 'Entrega parcial al cliente', '2026-10-30', '12:00', 'virtual', 'Demo del tablero y login.', 1),
             (3, 'Revisión de sprint', '2026-11-05', '09:00', 'presencial', None, 1),
             (4, 'Revisión de diseño de pantallas', '2026-10-28', '16:00', 'virtual', 'Revisar el prototipo.', 3),
+            (5, 'Reunión de arranque', '2026-10-12', '10:00', 'presencial', 'Alcance y reparto de módulos.', 1),
+            (6, 'Revisión de sprint 1', '2026-10-19', '11:00', 'presencial', None, 1),
         ]
     ])
     UsuarioReunion.objects.bulk_create([
         UsuarioReunion(reunion_id=r, usuario_id=u)
         for r, u in [(1, 1), (1, 2), (1, 3), (1, 4), (2, 1), (2, 3), (3, 1), (3, 2), (3, 3), (3, 4),
-                     (4, 1), (4, 3), (4, 4)]
+                     (4, 1), (4, 3), (4, 4), (5, 1), (5, 2), (5, 3), (5, 4), (6, 1), (6, 2), (6, 3), (6, 4)]
     ])
 
     # ===================== Agente =====================
@@ -253,7 +264,7 @@ def cargar():
                      'duracionPlaneadaDias': 'entero', 'comentarios': 'entero', 'entregables': 'entero',
                      'incidentes': 'entero', 'cargaResponsable': 'entero', 'vencida': 'booleano'},
         estructura={'formato': 'csv', 'filas': 'una por actividad', 'objetivo': 'vencida'},
-        periodo_inicio=d('2026-09-01'), periodo_fin=d('2026-10-22'), cantidad_registros=9, usuario_id=3)
+        periodo_inicio=d('2026-09-01'), periodo_fin=d('2026-10-22'), cantidad_registros=9, usuario_id=1)
     ConjuntoDatos.objects.bulk_create([
         ConjuntoDatos(nombre='actividades_entrenamiento', tipo='entrenamiento', cantidad_registros=7, extraccion_id=1,
                       url=f'{CDN}/raw/upload/actividades_entrenamiento.csv'),

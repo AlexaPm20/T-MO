@@ -47,6 +47,7 @@ class Reporte(models.Model):
     nombre = models.CharField(max_length=200)
     descripcion = models.CharField(max_length=300, null=True, blank=True)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    fecha_actualizacion = models.DateTimeField(db_default=Now(), db_column='fechaActualizacion')
     contenido = models.JSONField()
     archivo = models.URLField(max_length=500, null=True, blank=True)
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='creadoPor',
@@ -73,6 +74,7 @@ class Minuta(models.Model):
     contenido = models.JSONField()
     archivo = models.URLField(max_length=500, null=True, blank=True)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    fecha_actualizacion = models.DateTimeField(db_default=Now(), db_column='fechaActualizacion')
     fecha_inicio = models.DateTimeField(null=True, blank=True, db_column='fechaInicio')
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='creadoPor',
                                    related_name='minutas')

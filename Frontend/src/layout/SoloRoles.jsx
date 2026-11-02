@@ -1,9 +1,11 @@
 import { Navigate } from 'react-router-dom'
-import { useSesion } from '../auth/contexto'
 import { inicioDe } from './menu'
+import { useProyectoActivo } from './proyectoActivo'
 
-// Redirige si el rol no tiene acceso al módulo
-export default function SoloRoles({ roles, children }) {
-  const { usuario } = useSesion()
-  return roles.includes(usuario.rol) ? children : <Navigate to={inicioDe(usuario.rol)} replace />
+// Redirige si mi rol en el proyecto activo no tiene acceso al módulo
+export default function SoloRoles({ roles, requiereProyecto, children }) {
+  const { proyecto, rol, cargando } = useProyectoActivo()
+  if (cargando) return null
+  if (requiereProyecto && !proyecto) return <Navigate to="/proyectos" replace />
+  return roles.includes(rol) ? children : <Navigate to={inicioDe(rol)} replace />
 }

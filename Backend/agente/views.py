@@ -1,3 +1,4 @@
+from django.db.models import Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
@@ -6,6 +7,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from basedatos import procedimientos
+from comun.api import proyectos_liderados
+from proyectos.models import ProyectoMiembro
 
 from .models import Agente, PeticionAgente
 from .serializers import AgenteSerializer, PeticionSerializer, ResolverSerializer
@@ -40,9 +43,9 @@ class PeticionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     queryset = PeticionAgente.objects.none()
 
     def get_queryset(self):
-        qs = PeticionAgente.objects.order_by('-fecha_registro')
-        if not self.request.user.es_lider:
-            qs = qs.filter(usuario=self.request.user)
+        # Las propias y, como líder, las de las personas de los proyectos que lidera
+        personas = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(self.request.user)).values('usuario')
+        qs = PeticionAgente.objects.filter(Q(usuario=self.request.user) | Q(usuario__in=personas)).order_by('-fecha_registro')
         estado = self.request.query_params.get('estado')
         return qs.filter(estado=estado) if estado else qs
 

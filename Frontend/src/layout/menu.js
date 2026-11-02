@@ -15,6 +15,10 @@ export const MODULOS = [
   { ruta: 'perfil', etiqueta: 'Mi perfil', icono: 'me', roles: ['lider', 'miembro'], cabecera: true },
 ]
 
+// Sin proyectos solo quedan los módulos que no dependen de uno (crear proyectos o responder invitaciones)
+const SIN_PROYECTO = new Set(['proyectos', 'agente', 'perfil'])
+export const requiereProyecto = (modulo) => !SIN_PROYECTO.has(modulo.ruta)
+
 // Módulos permitidos para el rol
 export const modulosDe = (rol) => MODULOS.filter((m) => m.roles.includes(rol))
 

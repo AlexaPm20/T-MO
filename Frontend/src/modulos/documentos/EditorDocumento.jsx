@@ -1,19 +1,25 @@
 // Librerías
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { MINUTAS_DEL_PROYECTO, REUNIONES_DEL_PROYECTO } from '../api'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import EditorConFormato from '../../componentes/EditorConFormato'
 import EditorWord from '../../componentes/EditorWord'
 import Encabezado from '../../componentes/Encabezado'
+import ErrorCampo from '../../componentes/ErrorCampo'
+import SelectorFecha from '../../componentes/SelectorFecha'
 
 // Utilidades
-import { aLocal, deLocal, fechaHora, fechaLarga, hoyIso } from '../../utilidades/formato'
+import { aLocal, deLocal, fechaCorta, fechaHora, fechaLarga, hora, hoyIso } from '../../utilidades/formato'
 import { limpiarHtml, textoDe } from '../../utilidades/html'
+import { invalido, useErrores } from '../../utilidades/validacion'
 import { subirDocx } from '../../utilidades/word'
 
 // Archivos del módulo
@@ -35,8 +41,8 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     equipo: documento?.equipo ?? equipos[0]?.id,
     contenido: documento?.contenido ?? inicialDe(plantillas[0]),
   }))
-  const [pestana, setPestana] = useState('final')
-  const [error, setError] = useState('')
+  const [pestana, setPestana] = useState('redactar')
+  const { errores, validar, limpiar, deApi } = useErrores()
   const word = useRef(null)
   const plantilla = plantillas.find((p) => p.id === v.plantilla)
   const equipo = equipos.find((e) => e.id === v.equipo)
@@ -45,7 +51,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
 
   const cambiar = (campo, valor) => {
     setV((previo) => ({ ...previo, [campo]: valor }))
-    setPestana('final')
+    limpiar(campo)
   }
 
   // Al cambiar de plantilla, los campos vacíos toman el contenido inicial de la nueva
@@ -55,7 +61,6 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
       for (const [clave, valor] of Object.entries(previo.contenido)) if (textoDe(valor)) contenido[clave] = valor
       return { ...previo, plantilla: p.id, contenido }
     })
-    setPestana('final')
   }
 
   // El .docx que se edita: el del documento si ya es de esa plantilla; si no, una copia del de la plantilla
@@ -78,16 +83,17 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
       aviso(documento ? t.actualizado : t.publicado)
       onGuardado()
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => deApi(e, { nombre: 'nombre', equipo: 'equipo', fecha_inicio: 'fechaInicio', contenido: 'contenido' }),
   })
 
   const publicar = () => {
-    if (!v.nombre.trim()) return setError('Escribe un título para publicar.')
-    if (!v.equipo) return setError('Este proyecto aún no tiene equipos.')
-    if (!plantilla.archivo && !plantilla.campos.some((c) => textoDe(v.contenido[c.clave]))) {
-      return setError('Escribe al menos uno de los campos.')
-    }
-    setError('')
+    if (!validar({
+      nombre: !v.nombre.trim() ? 'Escribe un título para publicar.' : '',
+      equipo: !v.equipo ? 'Este proyecto aún no tiene equipos.' : '',
+      fechaInicio: tipo === 'minuta' && !v.fechaInicio ? 'Elige la reunión de la minuta.' : '',
+      contenido: !plantilla.archivo && !plantilla.campos.some((c) => textoDe(v.contenido[c.clave]))
+        ? 'Escribe al menos uno de los campos del documento.' : '',
+    })) return
     guardar.mutate()
   }
 
@@ -98,64 +104,128 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
       </Encabezado>
 
       <div className="grid editor llena">
-        <div className="card">
-          <h2>1. Plantilla</h2>
-          {plantillas.map((p) => (
-            <button key={p.id} className="tpl" aria-pressed={v.plantilla === p.id} onClick={() => elegirPlantilla(p)}>
-              <b>{p.nombre}</b><br />
-              <span className="sub">{p.archivo ? 'Documento Word' : p.campos.map((c) => c.etiqueta).join(' · ')}</span>
-            </button>
-          ))}
-
-          <h2 style={{ marginTop: 20 }}>2. Información</h2>
+        <div className="card columna editor-form">
           <div className="frm c1" style={{ marginTop: 0 }}>
+            <label>Plantilla
+              <select value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>
+                {plantillas.map((p) => (
+                  <option key={p.id} value={p.id}>{p.nombre} · {p.archivo ? 'Documento Word' : `${p.campos.length} campos`}</option>
+                ))}
+              </select>
+            </label>
             <label>Título *
               <input value={v.nombre} maxLength={150} placeholder={t.ejemplo}
-                onChange={(e) => cambiar('nombre', e.target.value)} />
+                onChange={(e) => cambiar('nombre', e.target.value)} {...invalido(errores, 'nombre')} />
+              <ErrorCampo campo="nombre" errores={errores} />
             </label>
             <label>Descripción corta
               <input value={v.descripcion} onChange={(e) => cambiar('descripcion', e.target.value)} />
             </label>
-            {tipo === 'minuta' && (
-              <label>Fecha y hora de la reunión
-                <input type="datetime-local" value={v.fechaInicio} onChange={(e) => cambiar('fechaInicio', e.target.value)} />
-              </label>
-            )}
             <label>Equipo *
               <select value={v.equipo ?? ''} onChange={(e) => cambiar('equipo', Number(e.target.value))}>
                 {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
               </select>
+              <ErrorCampo campo="equipo" errores={errores} />
             </label>
+            {tipo === 'minuta' && (
+              <ReunionDeMinuta proyecto={proyecto} minutaId={documento?.id} valor={v.fechaInicio}
+                onElegir={(valor) => cambiar('fechaInicio', valor)} />
+            )}
+            <ErrorCampo campo="fechaInicio" errores={errores} />
           </div>
 
-          {!plantilla?.archivo && <h2 style={{ marginTop: 20 }}>3. Contenido</h2>}
-          {plantilla?.archivo && <p className="nota" style={{ marginTop: 16 }}>Redacta {t.el} directamente en el documento Word.</p>}
-          {plantilla?.campos.map((c) => (
-            <div key={`${v.plantilla}-${c.clave}`} style={{ marginTop: 12 }}>
-              <p style={{ fontWeight: 600 }}>{c.etiqueta}</p>
-              <EditorConFormato etiqueta={c.etiqueta} valor={v.contenido[c.clave] ?? ''}
-                onChange={(html) => cambiar('contenido', { ...v.contenido, [c.clave]: html })} />
-            </div>
-          ))}
-
-          <button className="btn" style={{ width: '100%', marginTop: 16 }} disabled={guardar.isPending} onClick={publicar}>
-            {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
-          </button>
-          <p className="error" role="alert">{error}</p>
+          <div className="pie-form">
+            <button className="btn" style={{ width: '100%' }} disabled={guardar.isPending} onClick={publicar}>
+              {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
+            </button>
+            <p className="error" role="alert">{errores.general ?? errores.contenido}</p>
+          </div>
         </div>
 
         {documentoWord ? <EditorWord documento={documentoWord} ref={word} /> : (
-        <div>
-          <div className="chips">
-            <button className="chip" aria-pressed={pestana === 'plantilla'} onClick={() => setPestana('plantilla')}>Vista de la plantilla</button>
-            <button className="chip" aria-pressed={pestana === 'final'} onClick={() => setPestana('final')}>Documento final</button>
+          <div className="card columna">
+            <div className="chips">
+              <button className="chip" aria-pressed={pestana === 'redactar'} onClick={() => setPestana('redactar')}>Redactar</button>
+              <button className="chip" aria-pressed={pestana === 'final'} onClick={() => setPestana('final')}>Vista previa</button>
+            </div>
+            <div className="desplaza">
+              {pestana === 'redactar' ? plantilla?.campos.map((c) => (
+                <div key={`${v.plantilla}-${c.clave}`} style={{ marginBottom: 16 }}>
+                  <p style={{ fontWeight: 600 }}>{c.etiqueta}</p>
+                  <EditorConFormato etiqueta={c.etiqueta} valor={v.contenido[c.clave] ?? ''}
+                    onChange={(html) => cambiar('contenido', { ...v.contenido, [c.clave]: html })} />
+                </div>
+              )) : (
+                <div className="paper">
+                  <Documento plantilla={plantilla} nombre={v.nombre} meta={meta} contenido={v.contenido} />
+                </div>
+              )}
+            </div>
           </div>
-          <div className="paper">
-            <Documento plantilla={plantilla} nombre={v.nombre} meta={meta} contenido={v.contenido} vacio={pestana === 'plantilla'} />
-          </div>
-        </div>
         )}
       </div>
     </>
+  )
+}
+
+// Reunión de la minuta: solo de reuniones aprobadas; verde si ya tiene minuta, gris si está disponible
+function ReunionDeMinuta({ proyecto, minutaId, valor, onElegir }) {
+  const { data: reuniones = [] } = useQuery({
+    queryKey: ['reuniones', proyecto.id],
+    queryFn: () => api(REUNIONES_DEL_PROYECTO(proyecto.id)),
+  })
+  const { data: minutas = [] } = useQuery({
+    queryKey: ['documentos', 'minuta', proyecto.id, false],
+    queryFn: () => api(MINUTAS_DEL_PROYECTO(proyecto.id, false)),
+  })
+  const aprobadas = reuniones.filter((r) => r.estado === 'aprobada')
+  const clave = (r) => `${r.fecha}T${hora(r.hora)}`
+  const ocupadas = new Set(minutas.filter((m) => m.id !== minutaId && m.fecha_inicio).map((m) => aLocal(m.fecha_inicio)))
+  // Día inicial: el de la minuta o el de la reunión más reciente que aún no tiene minuta
+  const pendiente = [...aprobadas].filter((r) => r.fecha <= hoyIso() && !ocupadas.has(clave(r))).sort((a, b) => clave(b).localeCompare(clave(a)))[0]
+  const [dia, setDia] = useState(valor ? valor.slice(0, 10) : '')
+  const diaVisible = dia || pendiente?.fecha || hoyIso()
+  const delDia = aprobadas.filter((r) => r.fecha === diaVisible).sort((a, b) => a.hora.localeCompare(b.hora))
+  // Días más cercanos al elegido que tienen reuniones sin minuta
+  const distancia = (d) => Math.abs(new Date(d) - new Date(diaVisible))
+  const cercanos = [...new Set(aprobadas.filter((r) => !ocupadas.has(clave(r))).map((r) => r.fecha))]
+    .sort((a, b) => distancia(a) - distancia(b)).slice(0, 4).sort()
+  // Color de cada día con reuniones: gris si alguna falta de minuta, verde si todas la tienen
+  const estados = {}
+  for (const r of aprobadas) {
+    if (!ocupadas.has(clave(r))) estados[r.fecha] = 'sin-minuta'
+    else estados[r.fecha] ??= 'con-minuta'
+  }
+
+  return (
+    <div>
+      <span className="lbl">Fecha de la reunión *</span>
+      <SelectorFecha valor={diaVisible} estados={estados} onCambio={setDia} etiqueta="Elegir fecha de la reunión"
+        leyenda={[['sin-minuta', 'Sin minuta'], ['con-minuta', 'Con minuta']]}
+        titulos={{ 'con-minuta': 'Sus reuniones ya tienen minuta', 'sin-minuta': 'Hay reuniones sin minuta', ninguno: 'Sin reuniones aprobadas' }} />
+      <div className="reuniones-dia" role="radiogroup" aria-label="Reuniones del día">
+        {delDia.length ? delDia.map((r) => {
+          const tiene = ocupadas.has(clave(r))
+          return (
+            <button key={r.id} type="button" role="radio" aria-checked={valor === clave(r)} disabled={tiene}
+              className={`reunion-op ${tiene ? 'con-minuta' : 'sin-minuta'}`} onClick={() => onElegir(clave(r))}
+              title={tiene ? 'Esta reunión ya tiene minuta' : 'Sin minuta: elígela para crearla'}>
+              <b>{hora(r.hora)}</b> {r.titulo}
+              <span>{tiene ? 'Con minuta' : 'Sin minuta'}</span>
+            </button>
+          )
+        }) : (
+          <>
+            <p className="sub">Sin reuniones aprobadas ese día; las minutas solo se crean de reuniones.</p>
+            {cercanos.length > 0 && (
+              <div className="row envuelve" style={{ gap: 6 }}>
+                <span className="sub">Días disponibles:</span>
+                {cercanos.map((d) => <button key={d} type="button" className="chip chico" onClick={() => setDia(d)}>{fechaCorta(d)}</button>)}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   )
 }

@@ -11,6 +11,8 @@ import { PLANTILLA, PLANTILLAS } from '../api'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
+import ErrorCampo from '../../componentes/ErrorCampo'
 import EditorConFormato from '../../componentes/EditorConFormato'
 import EditorWord from '../../componentes/EditorWord'
 import Modal from '../../componentes/Modal'
@@ -18,6 +20,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { limpiarHtml, textoDe } from '../../utilidades/html'
 import { errorDocx, subirDocx } from '../../utilidades/word'
+import { invalido, useErrores } from '../../utilidades/validacion'
 
 // Archivos del módulo
 import Documento from './Documento'
@@ -37,11 +40,11 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   const [v, setV] = useState(() => vacio(tipo))
   const [abierto, setAbierto] = useState(null) // clave del campo con el contenido desplegado
   const [viendo, setViendo] = useState(null) // plantilla que se está viendo
-  const [error, setError] = useState('')
+  const { errores, validar, limpiar, deApi, general } = useErrores()
   const word = useRef(null)
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['plantillas', tipo] })
   const equipoDe = (id) => equipos.find((e) => e.id === id)?.nombre ?? 'Otro proyecto'
-  const volver = () => { setVista('lista'); setV(vacio(tipo)); setError('') }
+  const volver = () => { setVista('lista'); setV(vacio(tipo)); general('') }
 
   const guardar = useMutation({
     mutationFn: async ({ datos }) => {
@@ -56,12 +59,12 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       aviso('Plantilla creada')
       volver()
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => deApi(e, { nombre: 'nombre', campos: 'campos', archivo: 'word' }),
   })
   const borrar = useMutation({
     mutationFn: (id) => api(PLANTILLA(id), { metodo: 'DELETE' }),
     onSuccess: () => { refrescar(); aviso('Plantilla eliminada') },
-    onError: (e) => setError(e.message),
+    onError: (e) => general(e.message),
   })
 
   const elegirWord = (e) => {
@@ -69,8 +72,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
     e.target.value = ''
     if (!fichero) return
     const problema = errorDocx(fichero)
-    if (problema) return setError(problema)
-    setError('')
+    if (!validar({ word: problema })) return
     setV((previo) => ({ ...previo, word: fichero, nombre: previo.nombre || fichero.name.replace(/\.docx$/i, '') }))
   }
 
@@ -85,26 +87,23 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!v.nombre.trim()) return setError('Completa: nombre')
+    if (!v.nombre.trim()) return validar({ nombre: 'Escribe el nombre de la plantilla.' })
     const base = { nombre: v.nombre.trim(), tipo, equipo: v.equipo ? Number(v.equipo) : null }
     if (v.tipo === 'word') {
-      if (!v.word) return setError('Sube un documento Word o empieza uno en blanco.')
-      setError('')
+      if (!validar({ word: !v.word ? 'Sube un documento Word o empieza uno en blanco.' : '' })) return
       return guardar.mutate({ datos: { ...base, tipoWord: true } })
     }
     const campos = v.campos.map((c) => ({ ...c, etiqueta: c.etiqueta.trim() }))
-    if (!campos.length) return setError('Agrega al menos un campo.')
-    if (campos.some((c) => !c.etiqueta)) return setError('Cada campo necesita un nombre.')
-    if (new Set(campos.map((c) => c.etiqueta.toLowerCase())).size !== campos.length) return setError('Hay campos repetidos.')
-    setError('')
+    if (!validar({ campos: !campos.length ? 'Agrega al menos un campo.'
+      : campos.some((c) => !c.etiqueta) ? 'Cada campo necesita un nombre.'
+        : new Set(campos.map((c) => c.etiqueta.toLowerCase())).size !== campos.length ? 'Hay campos con el mismo nombre.' : '' })) return
     guardar.mutate({ datos: { ...base,
       campos: campos.map(({ clave, etiqueta, contenido }) => ({ clave, etiqueta, contenido: limpiarHtml(contenido) })) } })
   }
 
   // Copia editada de una plantilla Word: la original se conserva sin cambios
   const guardarCopia = () => {
-    if (!v.nombre.trim()) return setError('Completa: nombre')
-    setError('')
+    if (!validar({ nombre: !v.nombre.trim() ? 'Escribe el nombre de la nueva plantilla.' : '' })) return
     guardar.mutate({ datos: { nombre: v.nombre.trim(), tipo, equipo: vista.equipo, tipoWord: true } })
   }
 
@@ -112,7 +111,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   if (viendo) {
     const contenido = Object.fromEntries(viendo.campos.filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
     return (
-      <Modal titulo={`Plantilla · ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} onCerrar={onCerrar}>
+      <Modal titulo={`Plantilla · ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
         <p className="sub">{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'} · {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}</p>
         {viendo.archivo ? <EditorWord documento={viendo.archivo} soloLectura /> : (
           <div className="paper" style={{ marginTop: 16 }}>
@@ -129,7 +128,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   // Editar copia: Word se edita en el documento; de campos, en el formulario de nueva plantilla ya lleno
   const editarCopia = (p) => {
     const nombre = `${p.nombre} (copia)`.slice(0, 120)
-    setError('')
+    general('')
     if (p.archivo) {
       setV({ ...vacio(tipo), nombre })
       return setVista(p)
@@ -141,15 +140,17 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   if (vista !== 'lista' && vista !== 'nueva') {
     return (
-      <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} onCerrar={onCerrar}>
+      <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} documento onCerrar={onCerrar}>
         <p className="sub">Los cambios se guardan como una plantilla nueva; «{vista.nombre}» se conserva tal como la subiste.</p>
         <div className="frm c1">
           <label>Nombre de la nueva plantilla *
-            <input value={v.nombre} maxLength={120} onChange={(e) => setV({ ...v, nombre: e.target.value })} />
+            <input value={v.nombre} maxLength={120} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }}
+              {...invalido(errores, 'nombre')} />
+            <ErrorCampo campo="nombre" errores={errores} />
           </label>
         </div>
         <EditorWord documento={vista.archivo} ref={word} />
-        <p className="error" role="alert">{error}</p>
+        <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={volver}>Volver</button>
           <button className="btn" disabled={guardar.isPending} onClick={guardarCopia}>
@@ -162,12 +163,15 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   return (
     <Modal titulo={v.copiaDe && vista === 'nueva' ? `Editar copia · ${v.copiaDe}` : `${vista === 'nueva' ? 'Nueva plantilla' : 'Plantillas'} de ${t.uno}`}
-      ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined} onCerrar={onCerrar}>
+      ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined}
+      documento={vista === 'nueva' && v.tipo === 'word' && !!v.word} onCerrar={onCerrar}>
       {vista === 'nueva' ? (
         <form onSubmit={enviar} noValidate>
           {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; «{v.copiaDe}» se conserva sin cambios.</p>}
           <div className="frm">
-            <label>Nombre *<input value={v.nombre} onChange={(e) => setV({ ...v, nombre: e.target.value })} autoFocus /></label>
+            <label>Nombre *<input value={v.nombre} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }} autoFocus
+              {...invalido(errores, 'nombre')} />
+              <ErrorCampo campo="nombre" errores={errores} /></label>
             <label>Disponible para
               <select value={v.equipo} onChange={(e) => setV({ ...v, equipo: e.target.value })}>
                 <option value="">Todos los equipos</option>
@@ -195,16 +199,16 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                       onChange={elegirWord} style={{ display: 'none' }} />
                   </label>
                   {!v.word && (
-                    <button type="button" className="btn ghost" onClick={() => setV({ ...v, word: new File([], 'en-blanco.docx') })}>
+                    <button type="button" className="btn ghost" onClick={() => { setV({ ...v, word: new File([], 'en-blanco.docx') }); limpiar('word') }}>
                       Empezar en blanco
                     </button>
                   )}
                 </div>
+                <ErrorCampo campo="word" errores={errores} />
                 <p className="sub" style={{ fontSize: 12, marginTop: 4 }}>
                   El documento se edita aquí mismo con su formato (fuentes, tablas, encabezados, márgenes).
                   Cada {t.uno} será una copia que el equipo edita igual que en Word. No se aceptan PDF.
                 </p>
-                {v.word && <EditorWord documento={v.word.size ? v.word : null} ref={word} />}
               </div>
             ) : (
               <>
@@ -214,7 +218,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     <div key={c.clave} className="cm">
                       <div className="row envuelve" style={{ gap: 6 }}>
                         <input className="campo flex1" style={{ marginTop: 0 }} value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
-                          onChange={(e) => cambiarCampo(i, { etiqueta: e.target.value })} />
+                          aria-invalid={(errores.campos && !c.etiqueta.trim()) || undefined}
+                          onChange={(e) => { cambiarCampo(i, { etiqueta: e.target.value }); limpiar('campos') }} />
                         <button type="button" className="btn ghost chico" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={14} /></button>
                         <button type="button" className="btn ghost chico" aria-label="Bajar" disabled={i === v.campos.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={14} /></button>
                         <button type="button" className="btn ghost chico" aria-expanded={abierto === c.clave}
@@ -230,13 +235,15 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     </div>
                   ))}
                   <button type="button" className="btn ghost chico" style={{ marginTop: 8 }}
-                    onClick={() => setV({ ...v, campos: [...v.campos, nuevoCampo()] })}><Plus size={14} /> Agregar campo</button>
+                    onClick={() => { setV({ ...v, campos: [...v.campos, nuevoCampo()] }); limpiar('campos') }}><Plus size={14} /> Agregar campo</button>
+                  <ErrorCampo campo="campos" errores={errores} />
                 </div>
                 <p className="w nota">El contenido inicial aparece ya escrito al crear {t.el} y el equipo lo puede editar.</p>
               </>
             )}
           </div>
-          <p className="error" role="alert">{error}</p>
+          {v.tipo === 'word' && v.word && <EditorWord documento={v.word.size ? v.word : null} ref={word} />}
+          <p className="error" role="alert">{errores.general}</p>
           <div className="acciones">
             <button type="button" className="btn ghost" onClick={volver}>Volver</button>
             <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
@@ -256,15 +263,15 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                 <button className="btn ghost chico" title="Ver" aria-label={`Ver plantilla ${p.nombre}`} onClick={() => setViendo(p)}><Eye size={16} /></button>
                 <button className="btn ghost chico" title="Editar copia" aria-label={`Editar copia de ${p.nombre}`} onClick={() => editarCopia(p)}><Pencil size={16} /></button>
                 <button className="btn ghost chico" title="Eliminar" aria-label={`Eliminar plantilla ${p.nombre}`} disabled={borrar.isPending}
-                  onClick={() => window.confirm(`¿Eliminar la plantilla «${p.nombre}»?`) && borrar.mutate(p.id)}>
+                  onClick={async () => (await confirmar({ titulo: 'Eliminar plantilla', mensaje: `¿Eliminar la plantilla «${p.nombre}»? Esta acción no se puede deshacer.`, aceptar: 'Eliminar', peligro: true })) && borrar.mutate(p.id)}>
                   <Trash2 size={16} />
                 </button>
               </div>
             )) : <p className="sub">Aún no hay plantillas.</p>}
           </div>
-          <p className="error" role="alert">{error}</p>
+          <p className="error" role="alert">{errores.general}</p>
           <div className="acciones">
-            <button className="btn" onClick={() => { setVista('nueva'); setError('') }}>Nueva plantilla</button>
+            <button className="btn" onClick={() => { setVista('nueva'); general('') }}>Nueva plantilla</button>
           </div>
         </>
       )}

@@ -11,7 +11,7 @@ import { ANALITICA_RESUMEN } from '../api'
 import { fechaHora, porcentaje } from '../../utilidades/formato'
 
 // Archivos del módulo
-import { AZUL, BarrasH, Columnas, Dona, NARANJA } from './graficas'
+import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficas'
 import { NOMBRES_ALGORITMO } from './textos'
 
 // Nombre del modelo con su algoritmo
@@ -37,7 +37,7 @@ export default function ResumenAnalitico({ onIr }) {
   return (
     <>
       <div className="grid g4 kpis-analitico">
-        <Kpi destacado titulo="Extracciones" valor={data.extracciones}
+        <Kpi titulo="Extracciones" valor={data.extracciones}
           nota={data.ultima_extraccion ? `última: ${fechaHora(data.ultima_extraccion.fecha_extraccion)}` : 'sin extracciones'} />
         <Kpi titulo="Modelos entrenados" valor={data.modelos} nota="incluye cada versión" />
         <Kpi titulo="Exactitud del supervisado" valor={ms ? porcentaje(ms.exactitud) : '—'}
@@ -63,7 +63,7 @@ export default function ResumenAnalitico({ onIr }) {
               <h2>Grupos de actividades parecidas</h2>
               <p className="sub cab-grafica">{conAlgoritmo(n)} · {mn.registros} actividades · pasa el cursor para ver qué distingue a cada grupo</p>
               <Columnas series={[
-                { clave: 'vencidas', etiqueta: 'Vencidas', color: NARANJA },
+                { clave: 'vencidas', etiqueta: 'Vencidas', color: ROJO },
                 { clave: 'a_tiempo', etiqueta: 'A tiempo', color: AZUL },
               ]} grupos={mn.grupos.map((g) => {
                 const vencidas = Math.round(g.tamano * g.porcentaje_vencidas)
@@ -87,11 +87,11 @@ export default function ResumenAnalitico({ onIr }) {
                 <p className="sub cab-grafica">{conAlgoritmo(s)}</p>
                 <Dona valor={ms.exactitud} etiqueta="exactitud" partes={[
                   { etiqueta: 'Aciertos', valor: mc.verdaderos_negativos + mc.verdaderos_positivos, color: AZUL },
-                  { etiqueta: 'Errores', valor: mc.falsos_positivos + mc.falsos_negativos, color: NARANJA },
+                  { etiqueta: 'Errores', valor: mc.falsos_positivos + mc.falsos_negativos, color: ROJO },
                 ]} />
                 <div className="leyenda dona-leyenda">
                   <span><span className="dot cuadro" style={{ background: AZUL }} />Aciertos · <b>{mc.verdaderos_negativos + mc.verdaderos_positivos}</b></span>
-                  <span><span className="dot cuadro" style={{ background: NARANJA }} />Errores · <b>{mc.falsos_positivos + mc.falsos_negativos}</b></span>
+                  <span><span className="dot cuadro" style={{ background: ROJO }} />Errores · <b>{mc.falsos_positivos + mc.falsos_negativos}</b></span>
                 </div>
                 <div className="lista-metricas">
                   <div title="De las que predijo vencidas, cuántas lo estaban"><span>Precisión</span><b>{porcentaje(ms.precision, 0)}</b></div>
@@ -102,25 +102,25 @@ export default function ResumenAnalitico({ onIr }) {
                   <div title="Diferencia de exactitud entre entrenamiento y prueba"><span>Sobreajuste</span>
                     <span className={`tag ${ms.indicadores.sobreajuste > 0.2 ? 'warn' : 'ok'}`}>{porcentaje(ms.indicadores.sobreajuste, 0)}</span></div>
                 </div>
-                <button className="btn naranja" onClick={() => onIr('modelos')}>Ver modelos</button>
+                <button className="btn al-pie" onClick={() => onIr('modelos')}>Ver modelos</button>
               </div>
 
               <div className="card area-variables">
                 <h2>Variables que más influyen</h2>
                 <p className="sub cab-grafica">Pesa más: <b>{ms.indicadores.factor_principal}</b>{factor && ` (${porcentaje(factor.peso, 0)})`}</p>
                 <Columnas porciento series={[{ clave: 'peso', etiqueta: 'Peso', color: AZUL }]}
-                  grupos={ms.importancia.filter((v) => v.peso > 0).slice(0, 5).map((v, i) => ({
+                  grupos={ms.importancia.filter((v) => v.peso > 0).slice(0, 5).map((v) => ({
                     clave: v.variable, etiqueta: v.etiqueta,
-                    valores: [{ serie: 'peso', valor: v.peso, color: i === 0 ? NARANJA : AZUL, ayuda: `${v.etiqueta}: ${porcentaje(v.peso, 1)} del peso del modelo` }],
+                    valores: [{ serie: 'peso', valor: v.peso, color: AZUL, ayuda: `${v.etiqueta}: ${porcentaje(v.peso, 1)} del peso del modelo` }],
                   }))} />
               </div>
 
               <div className="card area-probables">
                 <h2>Mayor probabilidad de vencerse</h2>
-                <p className="sub cab-grafica">Conjunto de prueba · naranja: el modelo predice que se vence</p>
+                <p className="sub cab-grafica">Conjunto de prueba · rojo: el modelo predice que se vence</p>
                 <BarrasH datos={probables.map((p) => ({
                   clave: p.actividad_id, etiqueta: p.titulo, valor: p.probabilidad,
-                  color: p.probabilidad >= 0.5 ? NARANJA : AZUL,
+                  color: p.probabilidad >= 0.5 ? ROJO : AZUL,
                   ayuda: `${p.titulo}: ${porcentaje(p.probabilidad, 0)} de probabilidad · en realidad ${p.real ? 'se venció' : 'fue a tiempo'}`,
                   extra: <span className={`tag ${p.real ? 'bad' : 'ok'}`}>{p.real ? 'Vencida' : 'A tiempo'}</span>,
                 }))} />
@@ -133,10 +133,10 @@ export default function ResumenAnalitico({ onIr }) {
   )
 }
 
-// Indicador; el destacado va relleno
-function Kpi({ titulo, valor, nota, destacado }) {
+// Indicador
+function Kpi({ titulo, valor, nota }) {
   return (
-    <div className={`card kpi${destacado ? ' kpi-destacado' : ''}`}>
+    <div className="card kpi">
       <span>{titulo}</span><b>{valor}</b><span>{nota}</span>
     </div>
   )

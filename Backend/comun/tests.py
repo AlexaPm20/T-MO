@@ -3,6 +3,7 @@ import re
 import shutil
 import tempfile
 import zipfile
+from urllib.parse import unquote
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -11,7 +12,7 @@ from rest_framework.test import APITestCase
 
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
-from proyectos.models import Equipo
+from proyectos.models import Equipo, Funcion, ProyectoMiembro
 from reuniones.models import Reunion
 from usuarios.models import Usuario
 
@@ -37,7 +38,7 @@ class Autenticacion(ApiTestCase):
         r = self.client.post('/api/auth/login/', {'correo': 'Elias@UT-Tijuana.edu.mx', 'password': PASSWORD})
         self.assertEqual(r.status_code, 200)
         self.assertEqual(set(r.json()), {'access', 'refresh', 'usuario'})
-        self.assertEqual(r.json()['usuario']['rol'], 'lider')
+        self.assertTrue(r.json()['usuario']['correo_verificado'])
 
         self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + r.json()['access'])
         self.assertEqual(self.client.get('/api/auth/yo/').json()['correo'], 'elias@ut-tijuana.edu.mx')
@@ -79,33 +80,119 @@ class Autenticacion(ApiTestCase):
 
     def test_perfil_solo_cambia_la_foto(self):
         self.entrar(4)
-        r = self.client.patch('/api/auth/yo/', {'foto': 'https://res.cloudinary.com/demo/m.png', 'rol': 'lider'})
+        r = self.client.patch('/api/auth/yo/', {'foto': 'https://res.cloudinary.com/demo/m.png', 'correo_verificado': False})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual((r.json()['foto'], r.json()['rol']), ('https://res.cloudinary.com/demo/m.png', 'miembro'))
+        self.assertEqual((r.json()['foto'], r.json()['correo_verificado']), ('https://res.cloudinary.com/demo/m.png', True))
+
+
+def token_de(correo, ruta):
+    return unquote(re.search(rf'{ruta}\?\S*?(?:token|invitacion)=([^&\s]+)', correo.body).group(1))
+
+
+class Registro(ApiTestCase):
+    """Pruebas del registro, la verificación del correo y las invitaciones."""
+    NUEVA = {'nombre_pila': 'Ana', 'pri_ape': 'Ruiz', 'correo': 'ANA@ut.mx', 'password': 'Clave-Segura-2026'}
+
+    def entrar_con(self, correo, password):
+        return self.client.post('/api/auth/login/', {'correo': correo, 'password': password})
+
+    def test_registro_pide_verificar_el_correo_antes_de_entrar(self):
+        r = self.client.post('/api/auth/registro/', self.NUEVA)
+        self.assertEqual(r.status_code, 201, r.json())
+        self.assertEqual(r.json(), {'correo': 'ana@ut.mx', 'verificado': False})
+        r = self.entrar_con('ana@ut.mx', self.NUEVA['password'])
+        self.assertEqual((r.status_code, r.json()['codigo']), (403, 'correo_no_verificado'))
+
+        token = token_de(mail.outbox[-1], '/verificar')
+        self.assertEqual(self.client.post('/api/auth/verificar/', {'token': token + 'x'}).status_code, 400)
+        self.assertEqual(self.client.post('/api/auth/verificar/', {'token': token}).status_code, 204)
+        r = self.entrar_con('ana@ut.mx', self.NUEVA['password'])
+        self.assertEqual(r.status_code, 200)
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + r.json()['access'])
+        self.assertEqual(self.client.get('/api/proyectos/').json(), [])
+
+    def test_reenviar_verificacion(self):
+        self.client.post('/api/auth/registro/', self.NUEVA)
+        enviados = len(mail.outbox)
+        self.assertEqual(self.client.post('/api/auth/reenviar-verificacion/', {'correo': 'ana@ut.mx'}).status_code, 204)
+        self.assertEqual(self.client.post('/api/auth/reenviar-verificacion/', {'correo': 'nadie@ut.mx'}).status_code, 204)
+        self.assertEqual(len(mail.outbox), enviados + 1)
+
+    def test_registro_valida_los_datos(self):
+        r = self.client.post('/api/auth/registro/', {**self.NUEVA, 'correo': 'LUIS@ut-tijuana.edu.mx'})
+        self.assertIn('Ya existe', r.json()['correo'][0])
+        r = self.client.post('/api/auth/registro/', {**self.NUEVA, 'password': '123'})
+        self.assertIn('password', r.json())
+        r = self.client.post('/api/auth/registro/', {**self.NUEVA, 'nombre_pila': '  '})
+        self.assertEqual(r.status_code, 400)
+
+    def test_invitacion_a_un_correo_sin_cuenta(self):
+        self.entrar(1)
+        area = Funcion.objects.create(nombre='Ventas', color='#2a8a68', proyecto_id=2).pk
+        self.assertIn('funcion', self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'Ana@UT.mx'}).json())
+        # Siempre invita como miembro, aunque pida líder
+        r = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'Ana@UT.mx', 'rol': 'lider', 'funcion': area})
+        self.assertEqual((r.status_code, r.json()['rol'], r.json()['tiene_cuenta']), (201, 'miembro', False))
+        self.assertIn('Ventas', mail.outbox[-1].body)
+        r = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'ana@ut.mx', 'funcion': area})
+        self.assertEqual(r.status_code, 400)
+
+        # Registrarse desde el enlace de la invitación deja el correo verificado
+        token = token_de(mail.outbox[-1], '/registro')
+        self.client = self.client_class()
+        r = self.client.post('/api/auth/registro/', {**self.NUEVA, 'invitacion': token})
+        self.assertEqual(r.json()['verificado'], True)
+        self.entrar(Usuario.objects.get(correo='ana@ut.mx').pk)
+        pendientes = self.client.get('/api/invitaciones/').json()
+        self.assertEqual([i['proyecto_nombre'] for i in pendientes], ['Sitio web del cliente'])
+        self.assertEqual(self.client.post(f'/api/invitaciones/{pendientes[0]["id"]}/aceptar/').status_code, 204)
+        self.assertEqual([(p['id'], p['mi_rol']) for p in self.client.get('/api/proyectos/').json()], [(2, 'miembro')])
+        self.assertEqual(ProyectoMiembro.objects.get(proyecto_id=2, usuario__correo='ana@ut.mx').funcion_id, area)
+        self.assertTrue(Notificacion.objects.filter(usuario_id=1, mensaje__contains='aceptó').exists())
+
+    def test_invitacion_a_una_cuenta_existente(self):
+        self.entrar(1)
+        area = Funcion.objects.create(nombre='QA', color='#2a8a68', proyecto_id=4).pk
+        self.assertIn('funcion', self.client.post('/api/proyectos/4/invitaciones/', {
+            'correo': 'mauricio@ut-tijuana.edu.mx', 'funcion': 1}).json())
+        r = self.client.post('/api/proyectos/4/invitaciones/', {'correo': 'mauricio@ut-tijuana.edu.mx', 'funcion': area})
+        self.assertEqual((r.status_code, r.json()['tiene_cuenta']), (201, True))
+        self.assertIn('/invitaciones', mail.outbox[-1].body)
+        self.assertTrue(Notificacion.objects.filter(usuario_id=4, tipo='invitacion').exists())
+
+        self.entrar(2)
+        self.assertEqual(self.client.post(f'/api/invitaciones/{r.json()["id"]}/aceptar/').status_code, 404)
+        self.entrar(4)
+        self.assertEqual(self.client.post(f'/api/invitaciones/{r.json()["id"]}/rechazar/').status_code, 204)
+        self.assertEqual(self.client.get('/api/proyectos/4/').status_code, 404)
+
+    def test_solo_el_lider_invita_y_no_a_quien_ya_es_parte(self):
+        self.entrar(2)
+        self.assertEqual(self.client.post('/api/proyectos/1/invitaciones/', {'correo': 'x@ut.mx', 'funcion': 1}).status_code, 403)
+        self.entrar(1)
+        r = self.client.post('/api/proyectos/1/invitaciones/', {'correo': 'luis@ut-tijuana.edu.mx', 'funcion': 1})
+        self.assertIn('ya es parte', self.detalle(r))
+
+    def test_cancelar_invitacion(self):
+        self.entrar(1)
+        area = Funcion.objects.create(nombre='Ventas', color='#2a8a68', proyecto_id=2).pk
+        invitacion = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'x@ut.mx', 'funcion': area}).json()
+        self.assertEqual(self.client.delete(f'/api/proyectos/2/invitaciones/{invitacion["id"]}/').status_code, 204)
+        self.assertEqual(self.client.get('/api/proyectos/2/invitaciones/').json(), [])
 
 
 class Usuarios(ApiTestCase):
     """Pruebas de la API de usuarios."""
-    @override_settings(DEBUG=True)
-    def test_lider_crea_usuario_con_contrasena_temporal(self):
+    def test_las_cuentas_no_se_crean_desde_usuarios(self):
         self.entrar(1)
-        r = self.client.post('/api/usuarios/', {'nombre_pila': 'Ana', 'pri_ape': 'Ruiz', 'correo': 'ANA@ut.mx'})
-        self.assertEqual(r.status_code, 201, r.json())
-        self.assertEqual(r.json()['correo'], 'ana@ut.mx')
-        self.assertTrue(r.json()['debe_cambiar_password'])
-        self.assertIn(r.json()['password_temporal'], mail.outbox[0].body)
-
-    def test_correo_repetido(self):
-        self.entrar(1)
-        r = self.client.post('/api/usuarios/', {'nombre_pila': 'X', 'pri_ape': 'Y', 'correo': 'LUIS@ut-tijuana.edu.mx'})
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('Ya existe', r.json()['correo'][0])
-
-    def test_miembro_no_crea_usuarios(self):
-        self.entrar(2)
         r = self.client.post('/api/usuarios/', {'nombre_pila': 'X', 'pri_ape': 'Y', 'correo': 'x@ut.mx'})
-        self.assertEqual(r.status_code, 403)
-        self.assertEqual(self.client.get('/api/usuarios/').status_code, 200)
+        self.assertEqual(r.status_code, 405)
+
+    def test_solo_veo_a_quienes_comparten_proyecto_conmigo(self):
+        self.entrar(1)
+        self.client.post('/api/proyectos/', {'nombre': 'Solo mío', 'objetivos': 'x', 'fecha_inicio': '2026-11-01'})
+        self.entrar(2)
+        self.assertEqual(sorted(u['id'] for u in self.client.get('/api/usuarios/').json()), [1, 2, 3, 4])
 
     def test_desactivar_usuario_y_no_desactivarse_a_si_mismo(self):
         self.entrar(1)
@@ -129,7 +216,42 @@ class Proyectos(ApiTestCase):
         r = self.client.post('/api/proyectos/', {'nombre': 'Nuevo', 'objetivos': 'x', 'fecha_inicio': '2026-11-01',
                                                  'presupuesto': '1000.00'})
         self.assertEqual(r.status_code, 201)
-        self.assertEqual((r.json()['creado_por'], r.json()['estado']), (1, 'pendiente'))
+        self.assertEqual((r.json()['creado_por'], r.json()['estado'], r.json()['mi_rol']), (1, 'pendiente', 'lider'))
+
+    def test_el_rol_es_por_proyecto(self):
+        # Luis es miembro de «App de inventario» y líder del proyecto que crea
+        self.entrar(2)
+        nuevo = self.client.post('/api/proyectos/', {'nombre': 'De Luis', 'objetivos': 'x', 'fecha_inicio': '2026-11-01'}).json()
+        roles = {p['id']: p['mi_rol'] for p in self.client.get('/api/proyectos/').json()}
+        self.assertEqual(roles, {1: 'miembro', 3: 'miembro', nuevo['id']: 'lider'})
+        self.assertEqual(self.client.get(f'/api/proyectos/{nuevo["id"]}/dashboard/').status_code, 200)
+        self.assertEqual(self.client.get('/api/proyectos/1/dashboard/').status_code, 403)
+        area = self.client.post('/api/funciones/', {'nombre': 'General', 'color': '#2a8a68', 'proyecto': nuevo['id']}).json()
+        actividad = {'titulo': 'X', 'fecha_inicio': '2026-11-01', 'fecha_limite': '2026-11-05', 'prioridad': 'media',
+                     'responsable': 2, 'funcion': area['id']}
+        self.assertEqual(self.client.post('/api/actividades/', {**actividad, 'proyecto': nuevo['id']}).status_code, 201)
+        self.assertEqual(self.client.post('/api/actividades/', {**actividad, 'proyecto': nuevo['id'], 'funcion': 1}).status_code, 400)
+        self.assertEqual(self.client.post('/api/actividades/', {**actividad, 'proyecto': 1, 'funcion': 1}).status_code, 403)
+        self.assertEqual(self.client.patch('/api/proyectos/1/', {'nombre': 'Otro'}).status_code, 403)
+
+    def test_colaboradores_y_areas(self):
+        self.entrar(1)
+        nombres = [(c['nombre'], c['rol'], c['funcion']) for c in self.client.get('/api/proyectos/3/colaboradores/').json()]
+        self.assertEqual(nombres, [('Elías Gómez', 'lider', 5), ('Alexa Pérez', 'miembro', 4), ('Luis Morales', 'miembro', 5)])
+        self.assertEqual(self.client.patch('/api/proyectos/1/colaboradores/2/', {'funcion': 2}).json()['funcion'], 2)
+        self.assertIn('funcion', self.client.patch('/api/proyectos/1/colaboradores/2/', {'funcion': 4}).json())
+        self.entrar(2)
+        self.assertEqual(self.client.patch('/api/proyectos/1/colaboradores/3/', {'funcion': 1}).status_code, 403)
+
+    def test_quitar_y_salir_del_proyecto(self):
+        self.entrar(1)
+        self.assertIn('Reasigna', self.detalle(self.client.delete('/api/proyectos/1/colaboradores/4/')))
+        self.assertEqual(self.client.delete('/api/proyectos/3/colaboradores/2/').status_code, 204)
+        self.assertFalse(Equipo.objects.get(pk=2).integrantes.filter(usuario_id=2).exists())
+        self.entrar(3)
+        self.assertEqual(self.client.delete('/api/proyectos/1/colaboradores/2/').status_code, 403)
+        self.entrar(2)
+        self.assertEqual(self.client.delete('/api/proyectos/1/colaboradores/2/').status_code, 400)
 
     def test_fechas_invalidas(self):
         self.entrar(1)
@@ -150,37 +272,42 @@ class Proyectos(ApiTestCase):
     def test_calendario(self):
         self.entrar(2)
         eventos = self.client.get('/api/proyectos/1/calendario/?desde=2026-10-01&hasta=2026-10-31').json()
-        self.assertEqual(sum(e['tipo'] == 'reunion' for e in eventos), 3)
+        self.assertEqual(sum(e['tipo'] == 'reunion' for e in eventos), 5)
 
     def test_equipo_con_integrantes(self):
+        ProyectoMiembro.objects.bulk_create([ProyectoMiembro(proyecto_id=2, usuario_id=u) for u in (2, 4)])
         self.entrar(1)
-        r = self.client.post('/api/equipos/', {'nombre': 'QA', 'proyecto': 2, 'usuarios': [2, 4], 'funcion': 1},
-                             format='json')
+        r = self.client.post('/api/equipos/', {'nombre': 'QA', 'proyecto': 2, 'usuarios': [2, 4]}, format='json')
         self.assertEqual(r.status_code, 201, r.json())
         equipo = r.json()['id']
         self.assertEqual(len(r.json()['integrantes']), 2)
-        r = self.client.patch(f'/api/equipos/{equipo}/integrantes/4/', {'funcion': 2})
-        self.assertEqual({i['usuario']: i['funcion'] for i in r.json()['integrantes']}[4], 2)
         r = self.client.delete(f'/api/equipos/{equipo}/integrantes/2/')
         self.assertEqual(len(r.json()['integrantes']), 1)
+        self.assertEqual(self.client.post(f'/api/equipos/{equipo}/integrantes/', {'usuario': 2}).status_code, 201)
 
     def test_no_se_borra_un_equipo_con_documentos(self):
         self.entrar(1)
         self.assertEqual(self.client.delete('/api/equipos/1/').status_code, 409)
 
-    def test_no_se_quita_a_quien_tiene_actividades_activas(self):
+    def test_salir_de_un_equipo_no_saca_del_proyecto(self):
         self.entrar(1)
-        r = self.client.delete('/api/equipos/1/integrantes/4/')
-        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self.client.delete('/api/equipos/1/integrantes/4/').status_code, 200)
+        self.assertTrue(ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=4).exists())
 
     def test_funcion_en_uso_no_se_elimina(self):
         self.entrar(1)
         r = self.client.delete('/api/funciones/1/')
         self.assertEqual(r.status_code, 409)
-        nueva = self.client.post('/api/funciones/', {'nombre': 'QA', 'color': '#2a8a68'}).json()
+        nueva = self.client.post('/api/funciones/', {'nombre': 'QA', 'color': '#2a8a68', 'proyecto': 1}).json()
         self.assertEqual(self.client.delete(f'/api/funciones/{nueva["id"]}/').status_code, 204)
-        r = self.client.post('/api/funciones/', {'nombre': 'backend', 'color': '#2a8a68'})
+        r = self.client.post('/api/funciones/', {'nombre': 'backend', 'color': '#2a8a68', 'proyecto': 1})
         self.assertEqual(r.status_code, 400)
+        # Cada proyecto tiene sus propias áreas
+        self.assertEqual(self.client.post('/api/funciones/', {'nombre': 'Backend', 'color': '#2a8a68', 'proyecto': 2}).status_code, 201)
+        self.assertEqual([f['nombre'] for f in self.client.get('/api/funciones/?proyecto=3').json()], ['Diseño', 'Redacción'])
+        self.entrar(2)
+        r = self.client.post('/api/funciones/', {'nombre': 'Otra', 'color': '#2a8a68', 'proyecto': 1})
+        self.assertEqual(r.status_code, 403)
 
     def test_gasto_lo_registra_cualquiera_y_lo_consulta_el_lider(self):
         self.entrar(2)
@@ -256,8 +383,11 @@ class Documentos(ApiTestCase):
         self.assertIn(2, self.client.get('/api/reportes/1/').json()['vistos_por'])
 
     def test_minuta_valida_los_campos_de_la_plantilla(self):
+        Reunion.objects.create(titulo='Daily', fecha='2026-11-03', hora='09:00', modalidad='virtual', proyecto_id=1,
+                               creado_por_id=1)
         self.entrar(4)
-        ok = {'nombre': 'Daily', 'equipo': 1, 'plantilla_documento': 1, 'contenido': {'acu': '<p>Hecho</p>'}}
+        ok = {'nombre': 'Daily', 'equipo': 1, 'plantilla_documento': 1, 'contenido': {'acu': '<p>Hecho</p>'},
+              'fecha_inicio': '2026-11-03T09:00:00-08:00'}
         self.assertEqual(self.client.post('/api/minutas/', ok, format='json').status_code, 201)
         mal = {**ok, 'contenido': {'inventado': 'x'}}
         self.assertEqual(self.client.post('/api/minutas/', mal, format='json').status_code, 400)

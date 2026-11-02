@@ -13,10 +13,13 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
+import ErrorCampo from '../../componentes/ErrorCampo'
+import SelectorFecha from '../../componentes/SelectorFecha'
 import Modal from '../../componentes/Modal'
 
 // Utilidades
 import { fechaCorta, fechaHora, hoyIso } from '../../utilidades/formato'
+import { invalido, useErrores } from '../../utilidades/validacion'
 
 const TIPOS_CONJUNTO = { objetivo: 'Objetivo', entrenamiento: 'Entrenamiento', prueba: 'Prueba' }
 
@@ -25,7 +28,7 @@ export default function Extracciones({ onEntrenar }) {
   const cliente = useQueryClient()
   const { proyectos } = useProyectoActivo()
   const [v, setV] = useState(() => ({ periodo_inicio: `${new Date().getFullYear()}-01-01`, periodo_fin: hoyIso(), proyecto: '', porcentaje_prueba: 30 }))
-  const [error, setError] = useState('')
+  const { errores, validar, limpiar, deApi } = useErrores()
   const [abierta, setAbierta] = useState(null)
   const { data: extracciones = [], isLoading } = useQuery({
     queryKey: ['analitica', 'extracciones'],
@@ -40,19 +43,25 @@ export default function Extracciones({ onEntrenar }) {
       aviso(`Extracción lista: ${extraccion.cantidad_registros} actividades`)
       setAbierta(extraccion)
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => deApi(e, { periodo_inicio: 'periodo_inicio', periodo_fin: 'periodo_fin', proyecto: 'proyecto', porcentaje_prueba: 'porcentaje_prueba' }),
   })
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!v.periodo_inicio || !v.periodo_fin) return setError('Completa el periodo.')
-    if (v.periodo_fin < v.periodo_inicio) return setError('El fin del periodo no puede ser anterior al inicio.')
     const prueba = Number(v.porcentaje_prueba)
-    if (!(prueba >= 10 && prueba <= 50)) return setError('El conjunto de prueba debe ser entre 10% y 50%.')
-    setError('')
+    if (!validar({
+      periodo_inicio: !v.periodo_inicio ? 'Elige el inicio del periodo.' : '',
+      periodo_fin: !v.periodo_fin ? 'Elige el fin del periodo.'
+        : v.periodo_inicio && v.periodo_fin < v.periodo_inicio ? 'No puede ser anterior al inicio.' : '',
+      porcentaje_prueba: v.porcentaje_prueba === '' || !(prueba >= 10 && prueba <= 50) ? 'Debe ser entre 10% y 50%.' : '',
+    })) return
     extraer.mutate()
   }
-  const cambiar = (campo) => (e) => setV({ ...v, [campo]: e.target.value })
+  const asignar = (campo) => (valor) => {
+    setV({ ...v, [campo]: valor })
+    limpiar(campo)
+  }
+  const cambiar = (campo) => (e) => asignar(campo)(e.target.value)
   const nombreProyecto = (x) => x.estructura?.proyecto_nombre ?? 'Todos los proyectos'
 
   return (
@@ -63,17 +72,21 @@ export default function Extracciones({ onEntrenar }) {
           Toma las actividades que iniciaron en el periodo, las prepara para los modelos y las divide en entrenamiento y prueba.
         </p>
         <div className="frm c4">
-          <label>Inicio del periodo *<input type="date" value={v.periodo_inicio} onChange={cambiar('periodo_inicio')} /></label>
-          <label>Fin del periodo *<input type="date" value={v.periodo_fin} onChange={cambiar('periodo_fin')} /></label>
+          <label>Inicio del periodo *<SelectorFecha valor={v.periodo_inicio} max={v.periodo_fin || undefined} onCambio={asignar('periodo_inicio')} etiqueta="Elegir inicio del periodo" {...invalido(errores, 'periodo_inicio')} />
+            <ErrorCampo campo="periodo_inicio" errores={errores} /></label>
+          <label>Fin del periodo *<SelectorFecha valor={v.periodo_fin} min={v.periodo_inicio || undefined} onCambio={asignar('periodo_fin')} etiqueta="Elegir fin del periodo" {...invalido(errores, 'periodo_fin')} />
+            <ErrorCampo campo="periodo_fin" errores={errores} /></label>
           <label>Proyecto
             <select value={v.proyecto} onChange={cambiar('proyecto')}>
               <option value="">Todos los proyectos</option>
               {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
             </select>
           </label>
-          <label>% para prueba *<input type="number" min={10} max={50} value={v.porcentaje_prueba} onChange={cambiar('porcentaje_prueba')} /></label>
+          <label>% para prueba *<input type="number" min={10} max={50} value={v.porcentaje_prueba} onChange={cambiar('porcentaje_prueba')}
+            {...invalido(errores, 'porcentaje_prueba')} />
+            <ErrorCampo campo="porcentaje_prueba" errores={errores} /></label>
         </div>
-        <p className="error" role="alert">{error}</p>
+        <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button className="btn" disabled={extraer.isPending}>{extraer.isPending ? 'Extrayendo…' : 'Extraer y preparar'}</button>
         </div>

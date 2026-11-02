@@ -8,7 +8,7 @@ import { api } from '../../conexion/cliente'
 import { useFunciones, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { PROYECTO_CALENDARIO, REUNION_DECISION, REUNIONES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, PROYECTO_CALENDARIO, REUNION_DECISION, REUNIONES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -27,21 +27,20 @@ import DetalleDia from './DetalleDia'
 import FormReunion from './FormReunion'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-const REUNION = 'Reunión'
 // Nombre del mes con mayúscula inicial
 const nombreMes = (fecha) => { const t = fecha.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
 
 // Calendario mensual de actividades y reuniones
 export default function CalendarioPage() {
   const { usuario } = useSesion()
-  const { proyecto } = useProyectoActivo()
-  const esLider = usuario.rol === 'lider'
+  const { proyecto, rol } = useProyectoActivo()
+  const esLider = rol === 'lider'
   const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1) })
-  const [filtro, setFiltro] = useState('')
+  const [filtro, setFiltro] = useState(null) // id del área de trabajo; null muestra todo
   const [dia, setDia] = useState(null)
   const [nueva, setNueva] = useState(null) // fecha inicial del formulario de reunión
 
-  const funciones = useFunciones()
+  const areas = useFunciones(proyecto?.id)
   const miembros = useMiembros(proyecto?.id)
 
   // La cuadrícula empieza en lunes e incluye los días visibles del mes anterior y el siguiente
@@ -64,9 +63,19 @@ export default function CalendarioPage() {
     queryFn: () => api(REUNIONES_DEL_PROYECTO(proyecto.id)),
     enabled: !!proyecto,
   })
+  const { data: actividades = [] } = useQuery({
+    queryKey: ['actividades', proyecto?.id],
+    queryFn: () => api(ACTIVIDADES_DEL_PROYECTO(proyecto.id)),
+    enabled: !!proyecto,
+  })
   const reunionPorId = useMemo(() => Object.fromEntries(reuniones.map((r) => [r.id, r])), [reuniones])
+  const funcionDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.funcion])), [actividades])
 
-  const visibles = eventos.filter((e) => !filtro || e.etiqueta === filtro)
+  // Por área de trabajo: sus actividades y las reuniones donde participa alguien de esa área; sin áreas no hay filtros
+  const personasDelArea = new Set(miembros.lista.filter((m) => m.funcionId === filtro).map((m) => m.id))
+  const visibles = eventos.filter((e) => !filtro || (e.tipo === 'actividad'
+    ? funcionDe[e.id] === filtro
+    : reunionPorId[e.id]?.participantes?.some((u) => personasDelArea.has(u))))
   const porDia = useMemo(() => {
     const mapa = {}
     for (const e of visibles) (mapa[e.fecha] ??= []).push(e)
@@ -98,8 +107,9 @@ export default function CalendarioPage() {
         <button className="chip" onClick={() => cambiarMes(1)} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
         <button className="chip" onClick={() => cambiarMes(0)}>Hoy</button>
         <span className="flex1" />
-        {['', ...funciones.map((f) => f.nombre), REUNION].map((x) => (
-          <button key={x || 'todo'} className="chip" aria-pressed={filtro === x} onClick={() => setFiltro(x)}>{x || 'Todo'}</button>
+        {areas.length > 0 && <button className="chip" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todo</button>}
+        {areas.map((f) => (
+          <button key={f.id} className="chip" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.nombre}</button>
         ))}
       </div>
 

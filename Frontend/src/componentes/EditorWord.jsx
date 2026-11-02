@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { cargarSuperDoc, fuenteDe } from '../utilidades/word'
 
 // Edita un .docx en la página; ref.current.exportar() devuelve el Blob
@@ -32,7 +33,8 @@ export default function EditorWord({ documento, soloLectura = false, ref }) {
           ...(fuente ? { document: fuente } : {}),
           documentMode: soloLectura ? 'viewing' : 'editing',
           role: soloLectura ? 'viewer' : 'editor',
-          ui: { toolbar: soloLectura ? false : { container: barra.current }, comments: false },
+          // La barra se ajusta a su ancho (lo que no cabe pasa al menú «más»); sin la capa de carga de SuperDoc, que solo está en inglés
+          ui: { toolbar: soloLectura ? false : { container: barra.current, responsiveTo: 'container', overflow: 'menu' }, comments: false, loading: false },
           // Si la hoja carta completa (816 px) no cabe en el recuadro, el texto se acomoda al ancho disponible
           viewOptions: { layout: hoja.current.clientWidth < 860 ? 'web' : 'print' },
           onReady: () => activo && setListo(documento),
@@ -51,9 +53,15 @@ export default function EditorWord({ documento, soloLectura = false, ref }) {
   }, [documento, soloLectura])
 
   return (
-    <div className="word">
+    <div className="word" aria-busy={cargando}>
       {!soloLectura && <div className="word-barra" ref={barra} />}
-      {cargando && <p className="sub word-aviso">Abriendo documento…</p>}
+      {cargando && (
+        <div className="word-cargando" role="status">
+          <LoaderCircle className="gira" size={28} />
+          <b>Cargando documento…</b>
+          <span className="sub">Preparando las páginas</span>
+        </div>
+      )}
       {error && <p className="error word-aviso" role="alert">{error}</p>}
       <div className="word-hoja" ref={hoja} />
     </div>
