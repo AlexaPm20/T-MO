@@ -7,9 +7,9 @@ import { useMemo } from 'react'
 import { api } from './cliente'
 
 // Variables de la API (rutas del backend)
-import { EQUIPOS_DEL_PROYECTO, FUNCIONES, PROYECTO_MIEMBROS } from '../modulos/api'
+import { EQUIPOS_DEL_PROYECTO, FUNCIONES_DEL_PROYECTO, PROYECTO_MIEMBROS } from '../modulos/api'
 
-// Integrantes del proyecto, en lista y por id de usuario
+// Personas del proyecto con su área de trabajo, en lista y por id de usuario
 export function useMiembros(proyectoId) {
   const { data = [] } = useQuery({
     queryKey: ['miembros', proyectoId],
@@ -19,16 +19,20 @@ export function useMiembros(proyectoId) {
   return useMemo(() => {
     const porId = {}
     for (const m of data) {
-      porId[m.usuario_id] ??= { id: m.usuario_id, nombre: m.usuario, funcion: m.funcion, color: m.funcion_color }
+      porId[m.usuario_id] = { id: m.usuario_id, nombre: m.usuario, funcionId: m.funcion_id, funcion: m.funcion, color: m.funcion_color }
     }
     const lista = Object.values(porId).sort((a, b) => a.nombre.localeCompare(b.nombre))
     return { lista, porId, nombre: (id) => porId[id]?.nombre ?? `Usuario ${id}` }
   }, [data])
 }
 
-// Catálogo de funciones
-export function useFunciones() {
-  return useQuery({ queryKey: ['funciones'], queryFn: () => api(FUNCIONES) }).data ?? []
+// Áreas de trabajo del proyecto
+export function useFunciones(proyectoId) {
+  return useQuery({
+    queryKey: ['funciones', proyectoId],
+    queryFn: () => api(FUNCIONES_DEL_PROYECTO(proyectoId)),
+    enabled: !!proyectoId,
+  }).data ?? []
 }
 
 // Equipos del proyecto

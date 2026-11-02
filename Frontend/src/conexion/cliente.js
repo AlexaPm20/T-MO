@@ -61,7 +61,7 @@ async function refrescar() {
 }
 
 // Petición a la API con el token; reintenta una vez si expiró
-export async function api(ruta, { metodo = 'GET', datos, reintento = true } = {}) {
+export async function api(ruta, { metodo = 'GET', datos, reintento = true, formato = 'json' } = {}) {
   const tokens = leerTokens()
   const esFormulario = datos instanceof FormData
   const respuesta = await fetch(`${PREFIJO_API}${ruta}`, {
@@ -74,12 +74,23 @@ export async function api(ruta, { metodo = 'GET', datos, reintento = true } = {}
   })
 
   if (respuesta.status === 401 && reintento && tokens?.refresh) {
-    if (await refrescar()) return api(ruta, { metodo, datos, reintento: false })
+    if (await refrescar()) return api(ruta, { metodo, datos, reintento: false, formato })
     guardarTokens(null)
     window.dispatchEvent(new Event('sesion-expirada'))
   }
   if (respuesta.status === 204) return null
-  const cuerpo = await respuesta.json().catch(() => null)
-  if (!respuesta.ok) throw new ErrorApi(respuesta.status, cuerpo)
-  return cuerpo
+  if (!respuesta.ok) throw new ErrorApi(respuesta.status, await respuesta.json().catch(() => null))
+  return formato === 'blob' ? respuesta.blob() : respuesta.json().catch(() => null)
+}
+
+// Descarga un archivo de la API con el token y lo guarda con su nombre
+export async function descargar(ruta, nombre) {
+  const url = URL.createObjectURL(await api(ruta, { formato: 'blob' }))
+  const enlace = document.createElement('a')
+  enlace.href = url
+  enlace.download = nombre
+  document.body.appendChild(enlace)
+  enlace.click()
+  enlace.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
 }

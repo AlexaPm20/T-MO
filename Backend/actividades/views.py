@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from basedatos import procedimientos
-from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe
+from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider
 
 from .models import Actividad
 from .serializers import ActividadSerializer, EntregableSerializer, EstadoSerializer
@@ -25,6 +25,7 @@ class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Mo
         return super().get_permissions()
 
     def perform_create(self, serializer):
+        exigir_lider(self.request.user, serializer.validated_data['proyecto'])
         serializer.save(creado_por=self.request.user)
 
     @extend_schema(request=EstadoSerializer, responses=ActividadSerializer)

@@ -1,6 +1,9 @@
 from urllib.parse import urlparse
 
+from django.utils import timezone
 from rest_framework import serializers
+
+from reuniones.models import Reunion
 
 from .html import MAXIMO_CAMPOS, MAXIMO_CONTENIDO, limpiar_html
 from .models import Comentario, Minuta, PlantillaDocumento, Reporte
@@ -58,9 +61,9 @@ class DocumentoSerializer(serializers.ModelSerializer):
     vistos_por = serializers.SerializerMethodField()
 
     class Meta:
-        fields = ['id', 'nombre', 'descripcion', 'contenido', 'archivo', 'fecha_registro', 'creado_por', 'equipo',
-                  'plantilla_documento', 'comentarios', 'vistos_por']
-        read_only_fields = ['fecha_registro', 'creado_por']
+        fields = ['id', 'nombre', 'descripcion', 'contenido', 'archivo', 'fecha_registro', 'fecha_actualizacion', 'creado_por',
+                  'equipo', 'plantilla_documento', 'comentarios', 'vistos_por']
+        read_only_fields = ['fecha_registro', 'fecha_actualizacion', 'creado_por']
         extra_kwargs = {'contenido': {'required': False}}
 
     def validate(self, attrs):
@@ -83,6 +86,25 @@ class MinutaSerializer(DocumentoSerializer):
     class Meta(DocumentoSerializer.Meta):
         model = Minuta
         fields = DocumentoSerializer.Meta.fields + ['fecha_inicio']
+
+    def validate(self, attrs):
+        # Una minuta es de una reunión aprobada del proyecto (misma fecha y hora) y cada reunión tiene una sola minuta
+        attrs = super().validate(attrs)
+        fecha = attrs.get('fecha_inicio', getattr(self.instance, 'fecha_inicio', None))
+        equipo = attrs.get('equipo', getattr(self.instance, 'equipo', None))
+        if not fecha:
+            raise serializers.ValidationError({'fecha_inicio': 'Elige la reunión de la minuta.'})
+        local = timezone.localtime(fecha)
+        proyecto = equipo.proyecto_id
+        if not Reunion.objects.filter(proyecto_id=proyecto, estado=Reunion.Estado.APROBADA,
+                                      fecha=local.date(), hora=local.time().replace(second=0, microsecond=0)).exists():
+            raise serializers.ValidationError({'fecha_inicio': 'No hay una reunión aprobada en esa fecha y hora.'})
+        otras = Minuta.objects.filter(equipo__proyecto_id=proyecto, fecha_inicio=fecha)
+        if self.instance:
+            otras = otras.exclude(pk=self.instance.pk)
+        if otras.exists():
+            raise serializers.ValidationError({'fecha_inicio': 'Esa reunión ya tiene una minuta.'})
+        return attrs
 
 
 class ComentarioSerializer(serializers.ModelSerializer):

@@ -10,10 +10,12 @@ import { ANALITICA_ALGORITMOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS } from 
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
+import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 
 // Utilidades
 import { fechaCorta, fechaHora, porcentaje } from '../../utilidades/formato'
+import { invalido, useErrores } from '../../utilidades/validacion'
 
 // Archivos del módulo
 import { BarraMetrica, Importancia, MatrizConfusion } from './graficas'
@@ -41,7 +43,7 @@ export default function Modelos({ inicial, onReentrenar }) {
     parametros: inicial?.parametros ?? {},
     nombre: inicial?.nombre ?? '',
   }))
-  const [error, setError] = useState('')
+  const { errores, validar, limpiar, deApi } = useErrores()
   const algoritmo = algoritmos.find((a) => a.clave === v.algoritmo)
   const extraccion = v.extraccion || extracciones[0]?.id || ''
   const valorDe = (p) => v.parametros[p] ?? algoritmo?.parametros[p].defecto ?? ''
@@ -53,21 +55,21 @@ export default function Modelos({ inicial, onReentrenar }) {
       aviso(`Modelo entrenado: ${modelo.nombre} v${modelo.version}`)
       setAbierto(modelo)
     },
-    onError: (e) => setError(e.message),
+    onError: (e) => deApi(e, { extraccion: 'extraccion', algoritmo: 'algoritmo', nombre: 'nombre' }),
   })
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!extraccion) return setError('Primero haz una extracción.')
     const parametros = {}
+    const encontrados = { extraccion: !extraccion ? 'Primero haz una extracción.' : '' }
     for (const [p, def] of Object.entries(algoritmo?.parametros ?? {})) {
       const valor = Number(valorDe(p))
-      if (Number.isNaN(valor) || valor < def.minimo || valor > def.maximo) {
-        return setError(`${PARAMETROS[p] ?? p} debe estar entre ${def.minimo} y ${def.maximo}.`)
+      if (valorDe(p) === '' || Number.isNaN(valor) || valor < def.minimo || valor > def.maximo) {
+        encontrados[`param-${p}`] = `Debe estar entre ${def.minimo} y ${def.maximo}.`
       }
       parametros[p] = def.tipo === 'int' ? Math.round(valor) : valor
     }
-    setError('')
+    if (!validar(encontrados)) return
     entrenar.mutate({ extraccion: Number(extraccion), algoritmo: v.algoritmo, parametros, nombre: v.nombre.trim() })
   }
 
@@ -79,7 +81,8 @@ export default function Modelos({ inicial, onReentrenar }) {
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
           <label>Extracción *
-            <select value={extraccion} onChange={(e) => setV({ ...v, extraccion: e.target.value })}>
+            <select value={extraccion} onChange={(e) => { setV({ ...v, extraccion: e.target.value }); limpiar('extraccion') }}
+              {...invalido(errores, 'extraccion')}>
               {!extracciones.length && <option value="">Sin extracciones</option>}
               {extracciones.map((x) => (
                 <option key={x.id} value={x.id}>
@@ -104,13 +107,15 @@ export default function Modelos({ inicial, onReentrenar }) {
           {Object.entries(algoritmo?.parametros ?? {}).map(([p, def]) => (
             <label key={p}>{PARAMETROS[p] ?? p} *
               <input type="number" min={def.minimo} max={def.maximo} step={def.tipo === 'int' ? 1 : 'any'} value={valorDe(p)}
-                onChange={(e) => setV({ ...v, parametros: { ...v.parametros, [p]: e.target.value } })} />
-              <span className="sub" style={{ fontWeight: 400, fontSize: 12 }}>Entre {def.minimo} y {def.maximo}</span>
+                onChange={(e) => { setV({ ...v, parametros: { ...v.parametros, [p]: e.target.value } }); limpiar(`param-${p}`) }}
+                {...invalido(errores, `param-${p}`)} />
+              {errores[`param-${p}`] ? <ErrorCampo campo={`param-${p}`} errores={errores} />
+                : <span className="sub" style={{ fontWeight: 400, fontSize: 12 }}>Entre {def.minimo} y {def.maximo}</span>}
             </label>
           ))}
           <p className="w nota">{DESCRIPCIONES[v.algoritmo]}</p>
         </div>
-        <p className="error" role="alert">{error}</p>
+        <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button className="btn" disabled={entrenar.isPending || !algoritmo}>{entrenar.isPending ? 'Entrenando…' : 'Entrenar'}</button>
         </div>
@@ -165,7 +170,7 @@ function DetalleModelo({ modelo: m, onCerrar, onReentrenar }) {
   const x = m.metricas
   const supervisado = m.tipo === 'supervisado'
   return (
-    <Modal titulo={`${m.nombre} · v${m.version}`} ancho={820} onCerrar={onCerrar}
+    <Modal titulo={`${m.nombre} · v${m.version}`} ancho={820} className="dlg-sin-scroll" onCerrar={onCerrar}
       extra={<button className="btn sec" onClick={onReentrenar}>Reentrenar con otros parámetros</button>}>
       <p className="sub" style={{ marginTop: 4 }}>
         {TIPOS_MODELO[m.tipo]} · {NOMBRES_ALGORITMO[m.algoritmo]} · {textoParametros(m.parametros)} · extracción #{m.extraccion} · {fechaHora(m.fecha_entrenamiento)}
@@ -196,7 +201,7 @@ function DetalleModelo({ modelo: m, onCerrar, onReentrenar }) {
             </div>
           </div>
           <h2 style={{ marginTop: 20 }}>Predicciones en el conjunto de prueba</h2>
-          <div className="tabla"><table>
+          <div className="tabla tabla-llena"><table>
             <thead><tr><th>Actividad</th><th>Real</th><th>Predicción</th><th className="num">Probabilidad de vencerse</th></tr></thead>
             <tbody>
               {x.predicciones.map((p) => (
@@ -219,14 +224,14 @@ function DetalleModelo({ modelo: m, onCerrar, onReentrenar }) {
               <span>{porcentaje(x.indicadores.riesgo_grupo)} de sus actividades vencidas</span></div>
           </div>
           <h2 style={{ marginTop: 20 }}>Grupos</h2>
-          <div className="tabla"><table>
-            <thead><tr><th>Grupo</th><th className="num">Actividades</th><th style={{ minWidth: 180 }}>Vencidas</th><th>Rasgos</th><th>Integrantes</th></tr></thead>
+          <div className="tabla tabla-llena"><table className="tabla-grupos">
+            <thead><tr><th className="centro">Grupo</th><th className="centro">Actividades</th><th>Vencidas</th><th>Rasgos</th><th>Integrantes</th></tr></thead>
             <tbody>
               {x.grupos.map((g) => (
                 <tr key={g.grupo}>
-                  <td><b>{g.grupo}</b></td>
-                  <td className="num">{g.tamano}</td>
-                  <td><BarraMetrica etiqueta="" valor={g.porcentaje_vencidas} color="var(--warn)" /></td>
+                  <td className="centro"><b>{g.grupo}</b></td>
+                  <td className="centro">{g.tamano}</td>
+                  <td><BarraMetrica valor={g.porcentaje_vencidas} color="var(--warn)" /></td>
                   <td className="sub">{g.rasgos.join(', ') || 'Promedio'}</td>
                   <td className="sub">{(g.titulos ?? g.actividades).join(' · ')}</td>
                 </tr>

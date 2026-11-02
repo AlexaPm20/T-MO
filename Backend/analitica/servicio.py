@@ -14,6 +14,7 @@ from sklearn.tree import DecisionTreeClassifier
 
 from actividades.models import Actividad
 from basedatos.models import VistaDatasetActividad
+from comun.api import proyectos_liderados
 from comun.archivos import leer, subir
 
 from .models import ConjuntoDatos, Extraccion, ModeloAnalisis
@@ -62,8 +63,10 @@ def etiqueta(columna):
 
 # ===================== Extracción y preparación =====================
 
-def _filas_de_la_vista(periodo_inicio, periodo_fin, proyecto):
-    actividades = Actividad.objects.filter(fecha_inicio__range=(periodo_inicio, periodo_fin))
+def _filas_de_la_vista(usuario, periodo_inicio, periodo_fin, proyecto):
+    # Sin proyecto, se toman todos los que lidera quien extrae
+    actividades = Actividad.objects.filter(fecha_inicio__range=(periodo_inicio, periodo_fin),
+                                           proyecto__in=proyectos_liderados(usuario))
     if proyecto is not None:
         actividades = actividades.filter(proyecto=proyecto)
     return list(VistaDatasetActividad.objects.filter(actividad_id__in=actividades.values('id'))
@@ -100,7 +103,7 @@ def _csv(filas, columnas):
 def extraer(usuario, periodo_inicio, periodo_fin, proyecto=None, porcentaje_prueba=30):
     if periodo_fin < periodo_inicio:
         raise ValidationError({'periodo_fin': 'El fin del periodo no puede ser anterior al inicio.'})
-    filas = _filas_de_la_vista(periodo_inicio, periodo_fin, proyecto)
+    filas = _filas_de_la_vista(usuario, periodo_inicio, periodo_fin, proyecto)
     columnas, preparadas, descartadas = _preparar(filas)
     if len(preparadas) < MINIMO_REGISTROS:
         raise ValidationError({'detail': f'El periodo tiene {len(preparadas)} actividades utilizables; '
@@ -322,12 +325,14 @@ def entrenar(extraccion, algoritmo, parametros=None, nombre=None):
 
 # ===================== Resumen para el dashboard =====================
 
-def resumen():
-    ultimo = lambda tipo: ModeloAnalisis.objects.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
-    ultima = Extraccion.objects.order_by('-fecha_extraccion', '-id').first()
+def resumen(usuario):
+    modelos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__usuario=usuario)
+    extracciones = Extraccion.objects.filter(usuario=usuario)
+    ultimo = lambda tipo: modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
+    ultima = extracciones.order_by('-fecha_extraccion', '-id').first()
     return {
-        'extracciones': Extraccion.objects.count(),
-        'modelos': ModeloAnalisis.objects.count(),
+        'extracciones': extracciones.count(),
+        'modelos': modelos.count(),
         'ultima_extraccion': ultima,
         'supervisado': ultimo('supervisado'),
         'no_supervisado': ultimo('no_supervisado'),

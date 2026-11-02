@@ -1,21 +1,19 @@
 BEGIN;
 
+-- Una fila por persona del proyecto (tenga o no equipo) con su área de trabajo
 CREATE OR REPLACE VIEW vw_miembros_proyecto AS
-SELECT e."proyectoId",
-       e."id"        AS "equipoId",
-       e."nombre"    AS "equipo",
+SELECT pm."proyectoId",
        u."id"        AS "usuarioId",
        fn_nombre_usuario(u."id") AS "usuario",
        u."correo",
-       u."rol",
+       pm."rol",
        u."estado",
        f."id"        AS "funcionId",
        f."nombre"    AS "funcion",
        f."color"     AS "funcionColor"
-  FROM "USUARIO_EQUIPO" ue
-  JOIN "EQUIPO"  e ON e."id" = ue."equipoId"
-  JOIN "USUARIO" u ON u."id" = ue."usuarioId"
-  JOIN "FUNCION" f ON f."id" = ue."funcionId";
+  FROM "PROYECTO_MIEMBRO" pm
+  JOIN "USUARIO" u ON u."id" = pm."usuarioId"
+  LEFT JOIN "FUNCION" f ON f."id" = pm."funcionId";
 
 CREATE OR REPLACE VIEW vw_actividades AS
 SELECT a."id",
@@ -95,7 +93,7 @@ SELECT m."proyectoId",
        count(a."id") FILTER (WHERE a."estado" = 'pendiente')  AS "pendientes",
        count(a."id") FILTER (WHERE a."estado" = 'en_proceso') AS "enProceso",
        count(a."id") FILTER (WHERE a."estado" <> 'terminada') AS "activas"
-  FROM (SELECT DISTINCT "proyectoId", "usuarioId", "usuario" FROM vw_miembros_proyecto) m
+  FROM vw_miembros_proyecto m
   LEFT JOIN "ACTIVIDAD" a ON a."proyectoId" = m."proyectoId" AND a."responsableId" = m."usuarioId"
  GROUP BY m."proyectoId", m."usuarioId", m."usuario";
 

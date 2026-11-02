@@ -7,6 +7,8 @@ export const PRIORIDADES = {
   urgente: { etiqueta: 'Urgente', color: '#b8372b' },
 }
 
+export const ROLES_PROYECTO = { lider: 'Líder', miembro: 'Miembro' }
+export const ESTADOS_PROYECTO = { pendiente: 'Pendiente', en_proceso: 'En proceso', en_pausa: 'En pausa', completado: 'Completado', cancelado: 'Cancelado' }
 export const ESTADOS_ACTIVIDAD = { pendiente: 'Pendiente', en_proceso: 'En proceso', terminada: 'Terminada' }
 export const ESTADOS_REUNION = { propuesta: 'Propuesta', aprobada: 'Aprobada', rechazada: 'Rechazada' }
 export const MODALIDADES = { presencial: 'Presencial', virtual: 'Virtual' }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
+import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
 import Cabecera from './Cabecera'
 import { RanuraCabecera } from './ranuraCabecera'
@@ -28,6 +29,7 @@ export default function Layout() {
         </div>
       </div>
       <Toast />
+      <Confirmacion />
     </ProyectoProvider>
   )
 }

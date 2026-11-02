@@ -13,15 +13,17 @@ from comun.archivos import SubirArchivoView
 from documentos.views import ComentarioViewSet, MinutaViewSet, PlantillaViewSet, ReporteViewSet
 from incidentes.views import IncidenteViewSet
 from notificaciones.views import NotificacionViewSet
-from proyectos.views import ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, ProyectoViewSet
+from proyectos.views import (ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, InvitacionViewSet,
+                             ProyectoViewSet)
 from reuniones.views import ReunionViewSet
-from usuarios.views import (CambiarPasswordView, LoginView, PerfilView, RecuperarPasswordView,
-                            RestablecerPasswordView, UsuarioViewSet)
+from usuarios.views import (CambiarPasswordView, LoginView, PerfilView, RecuperarPasswordView, ReenviarVerificacionView,
+                            RegistroView, RestablecerPasswordView, UsuarioViewSet, VerificarCorreoView)
 
 router = DefaultRouter()
 router.register('usuarios', UsuarioViewSet, basename='usuario')
 router.register('funciones', FuncionViewSet, basename='funcion')
 router.register('proyectos', ProyectoViewSet, basename='proyecto')
+router.register('invitaciones', InvitacionViewSet, basename='invitacion')
 router.register('equipos', EquipoViewSet, basename='equipo')
 router.register('gastos', GastoViewSet, basename='gasto')
 router.register('archivos-proyecto', ArchivoProyectoViewSet, basename='archivo-proyecto')
@@ -40,6 +42,9 @@ router.register('analitica/modelos', ModeloAnalisisViewSet, basename='modelo-ana
 
 auth = [
     path('login/', LoginView.as_view(), name='login'),
+    path('registro/', RegistroView.as_view(), name='registro'),
+    path('verificar/', VerificarCorreoView.as_view(), name='verificar'),
+    path('reenviar-verificacion/', ReenviarVerificacionView.as_view(), name='reenviar-verificacion'),
     path('refresh/', TokenRefreshView.as_view(), name='refresh'),
     path('yo/', PerfilView.as_view(), name='perfil'),
     path('cambiar-password/', CambiarPasswordView.as_view(), name='cambiar-password'),

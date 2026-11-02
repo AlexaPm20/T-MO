@@ -1,30 +1,99 @@
-import secrets
-
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from drf_spectacular.utils import extend_schema
-from rest_framework import generics, mixins, viewsets
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import generics, mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView
 
 from basedatos import procedimientos
-from comun.api import LiderEscribe
+from comun.api import proyectos_visibles
+from comun.correo import DIAS_INVITACION, DIAS_VERIFICACION, enlace, enviar, firmar, leer_token
 
 from .models import Usuario
 from .serializers import (CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer, PerfilSerializer,
-                          RecuperarSerializer, RestablecerSerializer, UsuarioSerializer, validar_nueva)
+                          RecuperarSerializer, RegistroSerializer, RestablecerSerializer, UsuarioSerializer,
+                          VerificarSerializer, validar_nueva)
+
+SAL_VERIFICAR = 'verificar-correo'
+
+
+def enviar_verificacion(usuario):
+    """Correo con el enlace para verificar la cuenta; devuelve el enlace."""
+    destino = enlace('/verificar', token=firmar({'u': usuario.pk, 'c': usuario.correo}, SAL_VERIFICAR))
+    enviar(usuario.correo, 'Verifica tu correo',
+           f'Hola {usuario.nombre_pila}:\n\nPara activar tu cuenta entra a:\n{destino}\n\n'
+           f'El enlace vence en {DIAS_VERIFICACION} días. Si no creaste esta cuenta, ignora este correo.')
+    return destino
 
 
 class LoginView(TokenObtainPairView):
     """Inicia sesión y devuelve los tokens JWT."""
     serializer_class = LoginSerializer
+
+
+class RegistroView(APIView):
+    """Crea una cuenta. Si viene de una invitación a ese mismo correo, queda verificada; si no, se envía el enlace."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=RegistroSerializer, responses={201: inline_serializer('Registro', {
+        'correo': serializers.EmailField(), 'verificado': serializers.BooleanField()})})
+    def post(self, request):
+        datos = RegistroSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        invitacion = leer_token(datos.validated_data.pop('invitacion', ''), 'invitacion', DIAS_INVITACION)
+        password = datos.validated_data.pop('password')
+        verificado = bool(invitacion and invitacion.get('c') == datos.validated_data['correo'])
+        usuario = Usuario.objects.create_user(password=password, debe_cambiar_password=False,
+                                              correo_verificado=verificado, **datos.validated_data)
+        respuesta = {'correo': usuario.correo, 'verificado': verificado}
+        if not verificado:
+            destino = enviar_verificacion(usuario)
+            if settings.DEBUG:
+                respuesta['enlace'] = destino
+        return Response(respuesta, status=201)
+
+
+class VerificarCorreoView(APIView):
+    """Marca el correo como verificado con el token del enlace."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=VerificarSerializer, responses={204: None})
+    def post(self, request):
+        datos = VerificarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        token = leer_token(datos.validated_data['token'], SAL_VERIFICAR, DIAS_VERIFICACION)
+        usuario = token and Usuario.objects.filter(pk=token.get('u'), correo=token.get('c')).first()
+        if not usuario:
+            raise ValidationError({'detail': 'El enlace no es válido o ya venció. Pide uno nuevo desde el inicio de sesión.'})
+        if not usuario.correo_verificado:
+            usuario.correo_verificado = True
+            usuario.save(update_fields=['correo_verificado'])
+        return Response(status=204)
+
+
+class ReenviarVerificacionView(APIView):
+    """Vuelve a enviar el enlace de verificación (responde igual exista o no la cuenta)."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=RecuperarSerializer, responses={204: None})
+    def post(self, request):
+        datos = RecuperarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        usuario = Usuario.objects.filter(correo=Usuario.objects.normalize_email(datos.validated_data['correo']),
+                                         correo_verificado=False, estado='activo').first()
+        if usuario:
+            enviar_verificacion(usuario)
+        return Response(status=204)
 
 
 class PerfilView(generics.RetrieveUpdateAPIView):
@@ -91,28 +160,15 @@ class RestablecerPasswordView(APIView):
         return Response(status=204)
 
 
-class UsuarioViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
-                     mixins.UpdateModelMixin, viewsets.GenericViewSet):
-    """API de usuarios para el líder."""
+class UsuarioViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Personas con las que comparto algún proyecto. Las cuentas se crean con el registro y se suman por invitación."""
     serializer_class = UsuarioSerializer
-    permission_classes = [LiderEscribe]
-    queryset = Usuario.objects.prefetch_related('membresias__equipo__proyecto').order_by('id')
+    permission_classes = [IsAuthenticated]
+    queryset = Usuario.objects.none()
 
-    def perform_create(self, serializer):
-        temporal = secrets.token_urlsafe(9)
-        usuario = serializer.save(debe_cambiar_password=True)
-        usuario.set_password(temporal)
-        usuario.save(update_fields=['password'])
-        send_mail('Tu cuenta en Gestión de equipos',
-                  f'Hola {usuario.nombre_pila}:\n\nTu contraseña temporal es: {temporal}\n'
-                  f'Inicia sesión en {settings.FRONTEND_URL} y cámbiala.', None, [usuario.correo])
-        self.temporal = temporal
-
-    def create(self, request, *args, **kwargs):
-        respuesta = super().create(request, *args, **kwargs)
-        if settings.DEBUG:
-            respuesta.data['password_temporal'] = self.temporal
-        return respuesta
+    def get_queryset(self):
+        return (Usuario.objects.filter(participaciones__proyecto__in=proyectos_visibles(self.request.user))
+                .distinct().prefetch_related('membresias__equipo__proyecto').order_by('id'))
 
     @extend_schema(request=EstadoUsuarioSerializer, responses=UsuarioSerializer)
     @action(detail=True, methods=['post'])

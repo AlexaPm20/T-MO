@@ -1,17 +1,11 @@
 BEGIN;
 
 -- ===================== Usuarios y catálogo =====================
-INSERT INTO "USUARIO" ("id", "nombrePila", "priApe", "segApe", "correo", "password", "estado", "rol", "debeCambiarPassword") VALUES
-  (1, 'Elías',    'Gómez',   NULL, 'elias@ut-tijuana.edu.mx',    'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', 'lider',   FALSE),
-  (2, 'Luis',     'Morales', NULL, 'luis@ut-tijuana.edu.mx',     'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', 'miembro', FALSE),
-  (3, 'Alexa',    'Pérez',   NULL, 'alexa@ut-tijuana.edu.mx',    'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', 'miembro', TRUE),
-  (4, 'Mauricio', 'Romero',  NULL, 'mauricio@ut-tijuana.edu.mx', 'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', 'miembro', FALSE);
-
-INSERT INTO "FUNCION" ("id", "nombre", "color") VALUES
-  (1, 'Backend',      '#244CA5'),
-  (2, 'Frontend',     '#5A2D7C'),
-  (3, 'Contabilidad', '#21306D'),
-  (4, 'Diseño',       '#B97612');
+INSERT INTO "USUARIO" ("id", "nombrePila", "priApe", "segApe", "correo", "password", "estado", "correoVerificado", "debeCambiarPassword") VALUES
+  (1, 'Elías',    'Gómez',   NULL, 'elias@ut-tijuana.edu.mx',    'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', TRUE, FALSE),
+  (2, 'Luis',     'Morales', NULL, 'luis@ut-tijuana.edu.mx',     'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', TRUE, FALSE),
+  (3, 'Alexa',    'Pérez',   NULL, 'alexa@ut-tijuana.edu.mx',    'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', TRUE, TRUE),
+  (4, 'Mauricio', 'Romero',  NULL, 'mauricio@ut-tijuana.edu.mx', 'bcrypt_sha256$$2b$12$XZlcBi1wZad5mkl02sz7puuTHNwkTJRHXFEFCfMCLHBlGdGwU9.Ii', 'activo', TRUE, FALSE);
 
 -- ===================== Proyectos y equipos =====================
 INSERT INTO "PROYECTO" ("id", "nombre", "prioridad", "objetivos", "estado", "presupuesto", "fechaInicio", "fechaFin", "descripcion", "diasAlerta", "creadoPor") VALUES
@@ -25,9 +19,24 @@ INSERT INTO "EQUIPO" ("id", "nombre", "proyectoId", "fechaRegistro") VALUES
   (1, 'Equipo de desarrollo',    1, '2026-09-01 09:00-07'),
   (2, 'Equipo de documentación', 3, '2026-09-15 09:00-07');
 
-INSERT INTO "USUARIO_EQUIPO" ("equipoId", "usuarioId", "funcionId") VALUES
-  (1, 1, 1), (1, 2, 3), (1, 3, 2), (1, 4, 1),
-  (2, 3, 4), (2, 2, 3);
+-- Áreas de trabajo de cada proyecto
+INSERT INTO "FUNCION" ("id", "nombre", "color", "proyectoId") VALUES
+  (1, 'Backend',      '#244CA5', 1),
+  (2, 'Frontend',     '#5A2D7C', 1),
+  (3, 'Contabilidad', '#21306D', 1),
+  (4, 'Diseño',       '#B97612', 3),
+  (5, 'Redacción',    '#2A8A68', 3);
+
+-- Elías creó los proyectos y ya es su líder (trg_proyecto_lider); los demás entran como miembros de un área
+INSERT INTO "PROYECTO_MIEMBRO" ("proyectoId", "usuarioId", "rol", "funcionId") VALUES
+  (1, 2, 'miembro', 3), (1, 3, 'miembro', 2), (1, 4, 'miembro', 1),
+  (3, 2, 'miembro', 5), (3, 3, 'miembro', 4);
+UPDATE "PROYECTO_MIEMBRO" SET "funcionId" = 1 WHERE "proyectoId" = 1 AND "usuarioId" = 1;
+UPDATE "PROYECTO_MIEMBRO" SET "funcionId" = 5 WHERE "proyectoId" = 3 AND "usuarioId" = 1;
+
+INSERT INTO "USUARIO_EQUIPO" ("equipoId", "usuarioId") VALUES
+  (1, 1), (1, 2), (1, 3), (1, 4),
+  (2, 3), (2, 2);
 
 -- ===================== Actividades =====================
 INSERT INTO "ACTIVIDAD" ("id", "titulo", "descripcion", "fechaInicio", "fechaLimite", "fechaRegistro", "estado", "prioridad", "responsableId", "creadoPor", "proyectoId", "funcionId") VALUES
@@ -101,18 +110,26 @@ INSERT INTO "INCIDENTE" ("id", "nombre", "descripcion", "estado", "prioridad", "
   (2, 'No llega el correo de aviso',     'Las notificaciones no salen por SMTP.',       'en_atencion', 'urgente', 1, 1, 7, '2026-10-21 09:30-07'),
   (3, 'Texto cortado en minutas',        'La vista previa corta párrafos largos.',      'resuelto',    'baja',    4, 1, 6, '2026-10-18 15:00-07');
 
+-- Los documentos de prueba no se han editado: su última actualización es su registro
+UPDATE "REPORTE" SET "fechaActualizacion" = "fechaRegistro";
+UPDATE "MINUTA"  SET "fechaActualizacion" = "fechaRegistro";
+
 -- ===================== Reuniones =====================
 INSERT INTO "REUNION" ("id", "titulo", "fecha", "hora", "modalidad", "notas", "proyectoId", "creadoPor") VALUES
   (1, 'Reunión de seguimiento',          '2026-10-23', '10:00', 'presencial', NULL,                          1, 1),
   (2, 'Entrega parcial al cliente',      '2026-10-30', '12:00', 'virtual',    'Demo del tablero y login.',   1, 1),
   (3, 'Revisión de sprint',              '2026-11-05', '09:00', 'presencial', NULL,                          1, 1),
-  (4, 'Revisión de diseño de pantallas', '2026-10-28', '16:00', 'virtual',    'Revisar el prototipo.',       1, 3);
+  (4, 'Revisión de diseño de pantallas', '2026-10-28', '16:00', 'virtual',    'Revisar el prototipo.',       1, 3),
+  (5, 'Reunión de arranque',             '2026-10-12', '10:00', 'presencial', 'Alcance y reparto de módulos.', 1, 1),
+  (6, 'Revisión de sprint 1',            '2026-10-19', '11:00', 'presencial', NULL,                          1, 1);
 
 INSERT INTO "USUARIO_REUNION" ("reunionId", "usuarioId") VALUES
   (1, 1), (1, 2), (1, 3), (1, 4),
   (2, 1), (2, 3),
   (3, 1), (3, 2), (3, 3), (3, 4),
-  (4, 1), (4, 3), (4, 4);
+  (4, 1), (4, 3), (4, 4),
+  (5, 1), (5, 2), (5, 3), (5, 4),
+  (6, 1), (6, 2), (6, 3), (6, 4);
 
 -- ===================== Agente =====================
 INSERT INTO "AGENTE" ("id", "nombre", "identificadorDispositivo", "estadoConexion", "ultimaConexion", "usuarioId") VALUES
@@ -134,7 +151,7 @@ INSERT INTO "EXTRACCION" ("id", "fuente", "fechaExtraccion", "tiposDatos", "estr
   (1, 'vw_dataset_actividades', '2026-10-22 20:00-07',
       '{"prioridad":"categórico","estado":"categórico","funcion":"categórico","duracionPlaneadaDias":"entero","comentarios":"entero","entregables":"entero","incidentes":"entero","cargaResponsable":"entero","vencida":"booleano"}',
       '{"formato":"csv","filas":"una por actividad","objetivo":"vencida"}',
-      '2026-09-01', '2026-10-22', 9, 3);
+      '2026-09-01', '2026-10-22', 9, 1);
 
 INSERT INTO "CONJUNTO_DATOS" ("nombre", "tipo", "url", "cantidadRegistros", "extraccionId") VALUES
   ('actividades_entrenamiento', 'entrenamiento', 'https://res.cloudinary.com/demo/raw/upload/actividades_entrenamiento.csv', 7, 1),
