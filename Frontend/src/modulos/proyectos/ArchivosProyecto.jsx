@@ -1,20 +1,15 @@
-// Librerías
 import { FileText, Link, Paperclip, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
-
-// Componentes
 import { aviso } from '../../componentes/aviso'
 
-// URL con protocolo http o https
 function urlWeb(valor) {
   try { return ['http:', 'https:'].includes(new URL(valor).protocol) } catch { return false }
 }
 
-// Pestaña «Archivos y enlaces» del formulario; los cambios se aplican al guardar el proyecto
 export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEnlacesChange, eliminados, onAgregar, onQuitar, onQuitarEnlace, onAlternarExistente, errorConsulta, cargando, disabled }) {
   const [error, setError] = useState('')
-  useEffect(() => { if (errorConsulta) aviso(`No se pudieron consultar los archivos: ${errorConsulta.message}`) }, [errorConsulta])
-  const fallar = (mensaje) => { setError(mensaje); aviso(mensaje) }
+  useEffect(() => { if (errorConsulta) aviso.error(`No se pudieron consultar los archivos: ${errorConsulta.message}`) }, [errorConsulta])
+  const fallar = (mensaje) => { setError(mensaje); aviso.error(mensaje) }
   const seleccionar = (e) => {
     const archivos = [...e.target.files]
     if (archivos.some((archivo) => archivo.size > 10 * 1024 * 1024)) {

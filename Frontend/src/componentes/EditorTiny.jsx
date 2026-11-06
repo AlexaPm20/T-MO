@@ -1,14 +1,8 @@
-// Librerías
 import { LoaderCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-
-// Componentes
+import { elementosTiny, estilosTiny } from '../modulos/proyectos/htmlPermitido'
 import { aviso } from './aviso'
 
-// HTML permitido (el mismo que limpia el backend)
-import { elementosTiny, estilosTiny } from '../modulos/proyectos/htmlPermitido'
-
-// TinyMCE se carga una sola vez desde el CDN
 let carga
 function cargarTiny() {
   if (window.tinymce) return Promise.resolve(window.tinymce)
@@ -29,7 +23,6 @@ function cargarTiny() {
   return carga
 }
 
-// Editor de texto enriquecido; solo admite el HTML que también acepta el backend
 export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible, disabled }) {
   const destino = useRef(null)
   const instancia = useRef(null)
@@ -46,10 +39,13 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
       return tiny.init({
         license_key: 'gpl',
         target: destino.current, height: 325, min_height: 180, branding: false, promotion: false,
-        menubar: 'edit view insert format tools table',
-        plugins: ['advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview', 'anchor', 'searchreplace', 'visualblocks',
-          'code', 'fullscreen', 'insertdatetime', 'media', 'table', 'help', 'wordcount'],
-        toolbar: 'undo redo | blocks | bold italic backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat | help',
+        menubar: "edit view insert format tools table",
+        plugins: [
+            'advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview',
+            'anchor', 'searchreplace', 'visualblocks', 'code', 'fullscreen',
+            'insertdatetime', 'media', 'table', 'help', 'wordcount',
+        ],
+        toolbar: "undo redo | blocks | bold italic backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | table link | removeformat | help",
         toolbar_mode: 'sliding', resize: false, statusbar: true, elementpath: false,
         valid_elements: elementosTiny,
         valid_styles: { '*': estilosTiny },
@@ -69,7 +65,7 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
         },
       })
     }).catch((e) => {
-      if (!cancelado) { setError(e.message); setEstado('error'); callbacks.current.onDisponible?.(false); aviso(`${etiqueta}: ${e.message}`) }
+      if (!cancelado) { setError(e.message); setEstado('error'); callbacks.current.onDisponible?.(false); aviso.error(`${etiqueta}: ${e.message}`) }
     })
     return () => { cancelado = true; instancia.current = null; editorLocal?.remove() }
   }, [intento, etiqueta])

@@ -314,7 +314,8 @@ def cargar_datos_si_vacia(python):
 def instalar_frontend(npm):
     cmd, op = [npm, "install"], {}
     if os.name == "nt" and Path(npm).suffix.lower() in {".cmd", ".bat"}:
-        op["shell"], cmd = True, [f'"{npm}" install']
+        #op["shell"], cmd = True, [f'"{npm}" install']
+        op["shell"], cmd = True, f'"{npm}" install'     # ← string directo
     ejecutar(cmd, cwd=FRONTEND, **op)
 
 def abrir_servidores(python, node, vite, b_p, f_p):

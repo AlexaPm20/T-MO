@@ -1,4 +1,3 @@
-"""Descarga de archivos del proyecto desde el almacenamiento local o Cloudinary."""
 import io
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -18,13 +17,11 @@ class AlmacenamientoNoDisponible(APIException):
 
 
 class SinRedirecciones(HTTPRedirectHandler):
-    """No sigue redirecciones al descargar de Cloudinary."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
 
 
 def descargar_archivo(archivo):
-    """Devuelve el archivo como descarga; los enlaces externos no se descargan."""
     if archivo.tipo != 'archivo':
         raise ValidationError('Este adjunto es un enlace externo. Usa Abrir enlace.')
     nombre = archivo.nombre.replace('\\', '/').split('/')[-1].replace('\r', '').replace('\n', '') or 'archivo'

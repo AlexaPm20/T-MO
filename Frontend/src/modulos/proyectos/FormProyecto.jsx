@@ -1,31 +1,20 @@
-// Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { FileText, LoaderCircle, Paperclip } from 'lucide-react'
 import { useRef, useState } from 'react'
-
-// Conexión con el backend (API)
-import { api } from '../../conexion/cliente'
-
-// Variables de la API (rutas del backend)
-import { ARCHIVOS, ARCHIVOS_DEL_PROYECTO, ARCHIVOS_PROYECTO, ARCHIVO_PROYECTO, PROYECTO, PROYECTOS } from '../api'
-
-// Componentes
-import { aviso } from '../../componentes/aviso'
 import CampoMoneda from '../../componentes/CampoMoneda'
-import { confirmar } from '../../componentes/confirmar'
 import EditorTiny from '../../componentes/EditorTiny'
 import Modal from '../../componentes/Modal'
-import SelectorFecha from '../../componentes/SelectorFecha'
-
-// Utilidades
-import { ESTADOS_PROYECTO, hoyIso, PRIORIDADES } from '../../utilidades/formato'
+import { aviso } from '../../componentes/aviso'
+import { api } from '../../conexion/cliente'
+import { hoyIso } from '../../utilidades/formato'
 import { textoDe } from '../../utilidades/html'
-
-// Archivos del módulo
+import { ARCHIVOS_DEL_PROYECTO, ARCHIVOS_PROYECTO, ARCHIVO_PROYECTO, PROYECTO, PROYECTOS } from '../api'
 import ArchivosProyecto from './ArchivosProyecto'
 import { htmlProyecto } from './texto'
 
-// Crea un proyecto (quien lo crea queda como su líder) o edita uno que lidero, con sus archivos y enlaces
+const ESTADOS = { pendiente: 'Pendiente', en_proceso: 'En proceso', en_pausa: 'En pausa', completado: 'Completado', cancelado: 'Cancelado' }
+const PRIORIDADES = { baja: 'Baja', media: 'Media', alta: 'Alta', urgente: 'Urgente' }
+
 export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: '', archivado: false, prioridad: 'media', estado: 'pendiente', presupuesto: '0.00', fecha_fin: '', ...proyecto,
@@ -64,7 +53,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
         if (adjunto.archivo && !url) {
           const datos = new FormData()
           datos.append('archivo', adjunto.archivo); datos.append('carpeta', 'proyectos')
-          url = (await api(ARCHIVOS, { metodo: 'POST', datos })).url
+          url = (await api('archivos/', { metodo: 'POST', datos })).url
           progreso.current.subidas.set(adjunto.id, url)
         }
         const referencia = await api(ARCHIVOS_PROYECTO, { metodo: 'POST', datos: { nombre: adjunto.nombre, tipo: adjunto.archivo ? 'archivo' : 'enlace', url, proyecto: p.id } })
@@ -81,28 +70,23 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
       cliente.invalidateQueries({ queryKey: ['archivos-proyecto', p.id] })
       return p
     },
-    onSuccess: (p) => {
-      cliente.invalidateQueries({ queryKey: ['proyectos'] })
-      aviso(proyecto.id ? 'Proyecto actualizado' : 'Proyecto creado: eres su líder')
-      onGuardado(p)
-    },
+    onSuccess: (p) => { aviso.success(proyecto.id ? 'Proyecto actualizado correctamente.' : 'Proyecto creado correctamente.'); onGuardado(p) },
     onError: (e) => {
       const mensaje = infoGuardada.current ? `La información del proyecto se guardó, pero no se completaron los archivos: ${e.message}. Puedes volver a guardar para continuar.` : e.message
-      setReintentarGuardado(infoGuardada.current); setError(mensaje); aviso(mensaje)
+      setReintentarGuardado(infoGuardada.current); setError(mensaje); aviso.error(mensaje)
       setTab(infoGuardada.current ? 'archivos' : 'informacion')
     },
     onSettled: () => setPaso(''),
   })
-  const cerrar = async () => {
+  const cerrar = () => {
     if (guardar.isPending) return
-    if (idGuardado.current && !proyecto.id && guardar.isError && !await confirmar({ titulo: 'Cerrar formulario',
-      mensaje: 'El proyecto ya fue creado. ¿Cerrar y continuar con los archivos al editarlo?', aceptar: 'Cerrar' })) return
+    if (idGuardado.current && !proyecto.id && guardar.isError && !window.confirm('El proyecto ya fue creado. ¿Cerrar y continuar con los archivos al editarlo?')) return
     onCerrar()
   }
   const enviar = (e) => {
     e.preventDefault(); setError('')
     const fallar = (mensaje, foco) => {
-      setError(mensaje); aviso(mensaje); setTab('informacion')
+      setError(mensaje); aviso.error(mensaje); setTab('informacion')
       requestAnimationFrame(() => {
         if (foco === 'objetivos') window.tinymce?.get('proyecto-objetivos')?.focus()
         else document.getElementById(foco)?.focus()
@@ -126,7 +110,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
         catch { mensaje = `Enlace ${i + 1}: escribe una URL válida que empiece con http:// o https://.` }
       }
       if (mensaje) {
-        setError(mensaje); aviso(mensaje); setTab('archivos')
+        setError(mensaje); aviso.error(mensaje); setTab('archivos')
         requestAnimationFrame(() => document.getElementById(`${enlace.id}-${!enlace.nombre.trim() ? 'nombre' : 'url'}`)?.focus())
         return
       }
@@ -136,7 +120,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
   }
   const cantidad = (archivos.data || []).filter((archivo) => !eliminados.includes(archivo.id)).length + pendientes.length + enlaces.filter((e) => e.nombre.trim() || e.url.trim()).length
   return <Modal titulo={proyecto.id ? 'Editar proyecto' : 'Crear proyecto'} ancho={960} className="proyecto-modal" onCerrar={cerrar}>
-    <div className="proyecto-form-sub">{proyecto.id ? 'Actualiza la información y los recursos de tu proyecto.' : 'Serás el líder de este proyecto y podrás invitar a tu equipo por correo.'}</div>
+    <div className="proyecto-form-sub">{proyecto.id ? 'Actualiza la información y los recursos de tu proyecto.' : 'Define los objetivos y agrega los recursos que necesitará tu equipo.'}</div>
     <form className="proyecto-form" onSubmit={enviar} noValidate>
       <div className="proyecto-tabs" role="tablist" aria-label="Secciones del proyecto">
         <button type="button" id="tab-informacion" role="tab" aria-selected={tab === 'informacion'} aria-controls="panel-informacion" onClick={() => setTab('informacion')}><FileText size={17} /> Información general</button>
@@ -149,11 +133,10 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
             <label className="w">Nombre del proyecto *<input id="proyecto-nombre" required maxLength={150} value={v.nombre} onChange={cambiar('nombre')} placeholder="Ej. Plataforma de colaboración" autoFocus /></label>
             <div className="w"><EditorTiny id="proyecto-objetivos" etiqueta="Objetivos *" valor={v.objetivos} onChange={(valor) => setV((prev) => ({ ...prev, objetivos: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, objetivos: listo }))} disabled={guardar.isPending} /></div>
             <div className="w"><EditorTiny id="proyecto-descripcion" etiqueta="Descripción" valor={v.descripcion} onChange={(valor) => setV((prev) => ({ ...prev, descripcion: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, descripcion: listo }))} disabled={guardar.isPending} /></div>
-            <label>Fin estimado<SelectorFecha id="proyecto-fin" opcional min={proyecto.fecha_inicio || hoyIso()} valor={v.fecha_fin ?? ''} etiqueta="Elegir fin estimado"
-              onCambio={(valor) => setV((prev) => ({ ...prev, fecha_fin: valor }))} /></label>
-            <label>Prioridad<select value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, p]) => <option key={id} value={id}>{p.etiqueta}</option>)}</select></label>
+            <label>Fin estimado<input id="proyecto-fin" type="date" min={proyecto.fecha_inicio || hoyIso()} value={v.fecha_fin ?? ''} onChange={cambiar('fecha_fin')} /></label>
+            <label>Prioridad<select value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>
             <label htmlFor="proyecto-presupuesto">Presupuesto (MXN)<CampoMoneda id="proyecto-presupuesto" valor={v.presupuesto} onChange={(valor) => setV((prev) => ({ ...prev, presupuesto: valor }))} /></label>
-            {proyecto.id && <label>Estado<select value={v.estado} onChange={cambiar('estado')}>{Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>}
+            {proyecto.id && <label>Estado<select value={v.estado} onChange={cambiar('estado')}>{Object.entries(ESTADOS).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>}
             {proyecto.id && <label className="w control-check"><input type="checkbox" checked={v.archivado} onChange={(e) => setV((prev) => ({ ...prev, archivado: e.target.checked }))} /> Archivar proyecto (conservar su historial)</label>}
           </div></fieldset>
           {!proyecto.id && <p className="proyecto-form-nota">La fecha de creación se registra automáticamente. El proyecto iniciará en estado Pendiente.</p>}

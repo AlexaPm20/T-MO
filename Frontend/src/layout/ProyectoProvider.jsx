@@ -24,8 +24,8 @@ function leerGuardado() {
 
 // Mantiene el proyecto activo
 export default function ProyectoProvider({ children }) {
-  // La API solo devuelve los proyectos de los que soy parte, con mi rol en cada uno
-  const { data: proyectos = [], isLoading } = useQuery({ queryKey: ['proyectos'], queryFn: () => api(PROYECTOS) })
+  // La API ya filtra: el líder recibe todos los proyectos; un miembro, solo los suyos
+  const { data: proyectos = [] } = useQuery({ queryKey: ['proyectos'], queryFn: () => api(PROYECTOS), retry: false })
   const [elegido, setElegido] = useState(leerGuardado)
 
   const valor = useMemo(() => {
@@ -38,8 +38,8 @@ export default function ProyectoProvider({ children }) {
         // sin almacenamiento: la elección dura lo que la pestaña
       }
     }
-    return { proyectos, proyecto, setProyectoId, rol: proyecto?.mi_rol ?? 'miembro', cargando: isLoading }
-  }, [proyectos, elegido, isLoading])
+    return { proyectos, proyecto, setProyectoId }
+  }, [proyectos, elegido])
 
   return <ProyectoContext.Provider value={valor}>{children}</ProyectoContext.Provider>
 }
