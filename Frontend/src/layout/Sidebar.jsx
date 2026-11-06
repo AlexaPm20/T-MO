@@ -69,6 +69,7 @@ export default function Sidebar({ abierto, onNavegar }) {
           </div>
           <button className="btn ghost" onClick={salir}>Cerrar sesión</button>
         </div>
+        <small className="version-app">T'MO v{import.meta.env.VITE_VERSION}</small>
       </div>
     </aside>
   )

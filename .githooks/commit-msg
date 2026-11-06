@@ -1,0 +1,12 @@
+#!/bin/sh
+# Exige los prefijos del plan de versionamiento en la primera línea del commit
+primera=$(head -n 1 "$1")
+case "$primera" in
+  Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;
+esac
+if printf '%s\n' "$primera" | grep -Eq '^(feat|fix|style|refactor|docs|chore)(\([a-z0-9-]+\))?: .+'; then
+  exit 0
+fi
+echo "El commit debe empezar con feat:, fix:, style:, refactor:, docs: o chore:" >&2
+echo "Ejemplo: feat: agrega filtros por área" >&2
+exit 1
