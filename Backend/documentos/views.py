@@ -2,7 +2,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from basedatos import procedimientos
@@ -109,17 +109,7 @@ class ComentarioViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.D
         return qs
 
     def perform_create(self, serializer):
-        datos = serializer.validated_data
-        destino = datos.get('actividad') or datos.get('reporte') or datos.get('minuta')
-        proyecto_id = destino.proyecto_id if datos.get('actividad') else destino.equipo.proyecto_id
-        if not proyectos_visibles(self.request.user).filter(pk=proyecto_id).exists():
-            raise PermissionDenied('No tienes acceso a esa publicación.')
         serializer.save(usuario=self.request.user)
 
     def perform_destroy(self, instance):
-        usuario = self.request.user
-        publicacion = instance.actividad or instance.reporte or instance.minuta
-        if not (usuario.es_lider or instance.usuario_id == usuario.pk
-                or publicacion.creado_por_id == usuario.pk):
-            raise PermissionDenied('Solo el autor del comentario, el autor de la publicación o el líder pueden eliminarlo.')
-        instance.delete()
+        procedimientos.eliminar_comentario(instance, self.request.user)

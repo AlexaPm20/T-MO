@@ -1,7 +1,4 @@
 asgiref==3.13.0
-bleach[css]==6.4.0
-tinycss2==1.5.1
-webencodings==0.6.1
 attrs==26.1.0
 bcrypt==5.0.0
 bleach[css]==6.4.0

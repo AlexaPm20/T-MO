@@ -1,5 +1,7 @@
+// Librerías
 import crearPurificador from 'dompurify'
 
+// Mismas etiquetas, atributos y estilos que permite el backend (proyectos/html.py)
 const etiquetas = ['p', 'br', 'div', 'span', 'strong', 'b', 'em', 'i', 'u', 's', 'sub', 'sup', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre', 'code', 'address', 'hr', 'ul', 'ol', 'li', 'a', 'img', 'figure', 'figcaption', 'table', 'caption', 'colgroup', 'col', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'video', 'audio', 'source', 'iframe']
 const comunes = ['style', 'title', 'dir', 'id']
 const porEtiqueta = {
@@ -14,6 +16,7 @@ const purificador = crearPurificador(window)
 export const elementosTiny = etiquetas.map((tag) => `${tag}[${[...comunes, ...(porEtiqueta[tag] || [])].join('|')}]`).join(',')
 export const estilosTiny = [...estilos].join(',')
 
+// Solo videos incrustados de YouTube o Vimeo
 function iframePermitido(valor) {
   try {
     const url = new URL(valor)
@@ -23,6 +26,7 @@ function iframePermitido(valor) {
   } catch { return false }
 }
 
+// Limpia el HTML antes de mostrarlo
 export function limpiarHtmlProyecto(html) {
   const fragmento = purificador.sanitize(html || '', { ALLOWED_TAGS: etiquetas, ALLOWED_ATTR: [...new Set([...comunes, ...Object.values(porEtiqueta).flat()])], ALLOW_DATA_ATTR: false, RETURN_DOM_FRAGMENT: true })
   for (const nodo of fragmento.querySelectorAll('*')) {

@@ -1,5 +1,7 @@
+// Librerías
 import { CircleAlert, FolderOpen, LoaderCircle } from 'lucide-react'
 
+// Estado vacío, de carga o de error de una sección
 export default function EstadoContenido({ cargando = false, error = false, titulo, descripcion, children }) {
   const Icono = cargando ? LoaderCircle : error ? CircleAlert : FolderOpen
   return <section className="estado-contenido llena" role={error ? 'alert' : 'status'} aria-live="polite" aria-busy={cargando}>

@@ -11,6 +11,7 @@ import { COMENTARIO, COMENTARIOS, COMENTARIOS_DE } from '../modulos/api'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
+import { useRol } from '../layout/proyectoActivo'
 
 // Componentes
 import Avatar from './Avatar'
@@ -20,12 +21,13 @@ import { aviso } from './aviso'
 import { fechaHora } from '../utilidades/formato'
 
 // Comentarios de una actividad, reporte o minuta
-export default function Comentarios({ tipo, id, nombre, alCambiar, autorPublicacion }) {
+export default function Comentarios({ tipo, id, nombre, alCambiar }) {
   const { usuario } = useSesion()
+  const rol = useRol()
   const cliente = useQueryClient()
   const [texto, setTexto] = useState('')
   const clave = ['comentarios', tipo, id]
-  const { data: comentarios = [], isLoading, error: errorConsulta } = useQuery({
+  const { data: comentarios = [], isLoading } = useQuery({
     queryKey: clave,
     queryFn: () => api(COMENTARIOS_DE(tipo, id)),
   })
@@ -49,7 +51,7 @@ export default function Comentarios({ tipo, id, nombre, alCambiar, autorPublicac
       aviso('Comentario eliminado')
     },
   })
-  const error = errorConsulta ?? publicar.error ?? borrar.error
+  const error = publicar.error ?? borrar.error
 
   return (
     <div>
@@ -61,7 +63,7 @@ export default function Comentarios({ tipo, id, nombre, alCambiar, autorPublicac
                 <Avatar nombre={nombre(c.usuario)} />
                 <b className="flex1" style={{ fontWeight: 600 }}>{nombre(c.usuario)}</b>
                 <span className="sub">{fechaHora(c.fecha_registro)}</span>
-                {(c.usuario === usuario.id || autorPublicacion === usuario.id || usuario.rol === 'lider') && (
+                {(c.usuario === usuario.id || rol === 'lider') && (
                   <button className="btn ghost chico" aria-label="Eliminar comentario" disabled={borrar.isPending}
                     title={c.usuario === usuario.id ? 'Eliminar' : 'Eliminar (líder)'} onClick={() => borrar.mutate(c.id)}>
                     <Trash2 size={16} />

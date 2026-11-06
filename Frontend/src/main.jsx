@@ -11,8 +11,8 @@ const queryClient = new QueryClient({
     queries: {
       staleTime: 30_000,
       refetchOnWindowFocus: false,
-      // Los errores 500 requieren corregir el servidor. Solo reintentar una falla transitoria.
-      retry: (intentos, error) => (!error?.status || [502, 503, 504].includes(error.status)) && intentos < 1,
+      // No reintentar errores de permisos o datos (4xx); sí fallas de red
+      retry: (intentos, error) => !(error?.status >= 400 && error?.status < 500) && intentos < 2,
     },
   },
 })

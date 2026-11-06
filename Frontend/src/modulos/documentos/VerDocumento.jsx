@@ -6,6 +6,7 @@ import { api } from '../../conexion/cliente'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
+import { useRol } from '../../layout/proyectoActivo'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
@@ -21,6 +22,7 @@ import { TIPOS } from './tipos'
 export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onCambio, onCerrar }) {
   const t = TIPOS[tipo]
   const { usuario } = useSesion()
+  const rol = useRol()
   const { data: r, isLoading, error } = useQuery({
     queryKey: ['documento', tipo, id],
     queryFn: async () => {
@@ -30,9 +32,20 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
     },
   })
 
-  const puedeEditar = r && (r.creado_por === usuario.id || usuario.rol === 'lider')
+  const puedeEditar = r && (r.creado_por === usuario.id || rol === 'lider')
+  const lateral = r && (
+    <>
+      <p className="sub" style={{ marginTop: 12 }}>Visto por</p>
+      <div className="row envuelve" style={{ gap: 6, marginTop: 4 }}>
+        {r.vistos_por.map((u) => <Avatar key={u} nombre={nombre(u)} />)}
+      </div>
+      <h2 style={{ marginTop: 20 }}>Comentarios</h2>
+      <Comentarios tipo={tipo} id={r.id} nombre={nombre} alCambiar={onCambio} />
+    </>
+  )
+
   return (
-    <Modal titulo={r?.nombre ?? t.titulo} ancho={r?.archivo ? 1000 : 760} onCerrar={onCerrar}
+    <Modal titulo={r?.nombre ?? t.titulo} ancho={r?.archivo ? 1240 : 1100} documento onCerrar={onCerrar}
       extra={r && (
         <>
           {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}>Editar</button>}
@@ -43,24 +56,22 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
       {isLoading ? <p className="sub" style={{ marginTop: 16 }}>Cargando…</p>
         : error ? <p className="error">{error.message}</p>
           : (
-            <>
+            // El documento ocupa el alto a la izquierda (solo él se desplaza) y los comentarios van en su propia columna
+            <div className="ver-word">
               {r.archivo ? (
-                <div style={{ marginTop: 16 }}>
-                  <p className="sub" style={{ marginBottom: 8 }}>{meta(r)}</p>
+                <div className="columna">
+                  <p className="sub" style={{ margin: '12px 0 8px' }}>{meta(r)}</p>
                   <EditorWord documento={r.archivo} soloLectura />
                 </div>
               ) : (
-                <div className="paper" style={{ marginTop: 16 }}>
-                  <Documento plantilla={plantillaDe(r.plantilla_documento)} nombre={r.nombre} meta={meta(r)} contenido={r.contenido} />
+                <div className="desplaza ver-papel">
+                  <div className="paper">
+                    <Documento plantilla={plantillaDe(r.plantilla_documento)} nombre={r.nombre} meta={meta(r)} contenido={r.contenido} />
+                  </div>
                 </div>
               )}
-              <p className="sub" style={{ marginTop: 12 }}>Visto por</p>
-              <div className="row" style={{ gap: 6, marginTop: 4 }}>
-                {r.vistos_por.map((u) => <Avatar key={u} nombre={nombre(u)} />)}
-              </div>
-              <h2 style={{ marginTop: 20 }}>Comentarios</h2>
-              <Comentarios tipo={tipo} id={r.id} nombre={nombre} alCambiar={onCambio} autorPublicacion={r.creado_por} />
-            </>
+              <div className="ver-lateral">{lateral}</div>
+            </div>
           )}
     </Modal>
   )

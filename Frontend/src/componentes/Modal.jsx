@@ -2,19 +2,20 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 
-// Ventana modal; se cierra con Escape, el botón cerrar o clic fuera
-export default function Modal({ titulo, ancho = 620, onCerrar, extra, children, className = '' }) {
+// Ventana modal; se cierra con Escape, el botón cerrar o clic fuera.
+// El contenido se desplaza por dentro (las esquinas curvas no se cortan); con «documento» ocupa todo el alto y solo se desplaza el documento Word
+export default function Modal({ titulo, ancho = 620, onCerrar, extra, documento = false, className = '', children }) {
   useCerrarConEscape(onCerrar)
   return createPortal(
     <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <div className={`dlg ${className}`} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: ancho }}>
+      <div className={`dlg${documento ? ' dlg-documento' : ''}${className ? ` ${className}` : ''}`} role="dialog" aria-modal="true" aria-label={titulo} style={{ width: ancho }}>
         {/* El botón cerrar queda siempre arriba a la derecha; en teléfono los botones extra bajan a su propia fila */}
         <div className="dlg-cab">
           <h2 className="titulo">{titulo}</h2>
           <button className="btn ghost cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
           {extra && <span className="row envuelve dlg-extra">{extra}</span>}
         </div>
-        {children}
+        <div className="dlg-cuerpo">{children}</div>
       </div>
     </div>,
     document.body,
@@ -36,11 +37,18 @@ export function Panel({ titulo, onCerrar, children }) {
   )
 }
 
+// Ventanas abiertas, la de arriba al final: Escape solo cierra esa
+const abiertas = []
+
 // Ejecuta alCerrar al presionar Escape
 function useCerrarConEscape(onCerrar) {
   useEffect(() => {
-    const tecla = (e) => e.key === 'Escape' && onCerrar()
+    const tecla = (e) => e.key === 'Escape' && abiertas.at(-1) === tecla && onCerrar()
+    abiertas.push(tecla)
     window.addEventListener('keydown', tecla)
-    return () => window.removeEventListener('keydown', tecla)
+    return () => {
+      abiertas.splice(abiertas.indexOf(tecla), 1)
+      window.removeEventListener('keydown', tecla)
+    }
   }, [onCerrar])
 }

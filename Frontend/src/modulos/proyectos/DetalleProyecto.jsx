@@ -1,26 +1,30 @@
-import { Book, CalendarDays, Folder, Pencil, Target, Wallet } from 'lucide-react'
+// Librerías
+import { Book, CalendarDays, Pencil, Target, Wallet } from 'lucide-react'
+
+// Componentes
 import Modal from '../../componentes/Modal'
-import { fechaLarga } from '../../utilidades/formato'
-import { htmlProyecto } from './texto'
+
+// Utilidades
+import { ESTADOS_PROYECTO, fechaLarga, moneda, PRIORIDADES } from '../../utilidades/formato'
+
+// Archivos del módulo
 import AdjuntosDetalle from './AdjuntosDetalle'
+import { htmlProyecto } from './texto'
 
-const ESTADOS = { pendiente: 'Pendiente', en_proceso: 'En proceso', en_pausa: 'En pausa', completado: 'Completado', cancelado: 'Cancelado' }
-const PRIORIDADES = { baja: 'Baja', media: 'Media', alta: 'Alta', urgente: 'Urgente' }
-const dinero = (valor) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(valor)
-
+// Detalle de solo lectura del proyecto; onEditar solo llega si lo lidero
 export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
   return <Modal titulo="Detalle del proyecto" ancho={1020} className="proyecto-modal" onCerrar={onCerrar}>
     <div className="proyecto-modal-cuerpo">
-      <div className="proyecto-detalle-hero"><div className="proyecto-icono"><Folder size={27} /></div><div><div className="proyecto-etiquetas">
-        <div className={`proyecto-etiqueta estado-${proyecto.estado}`}><span />{ESTADOS[proyecto.estado]}</div>
-        <div className={`proyecto-etiqueta prioridad-${proyecto.prioridad}`}>Prioridad {PRIORIDADES[proyecto.prioridad]}</div>
+      <div className="proyecto-detalle-hero"><div><div className="proyecto-etiquetas">
+        <div className={`proyecto-etiqueta estado-${proyecto.estado}`}><span />{ESTADOS_PROYECTO[proyecto.estado]}</div>
+        <div className={`proyecto-etiqueta prioridad-${proyecto.prioridad}`}>Prioridad {PRIORIDADES[proyecto.prioridad]?.etiqueta}</div>
         {proyecto.archivado && <div className="proyecto-etiqueta estado-pendiente">Archivado</div>}
       </div><h2>{proyecto.nombre}</h2></div></div>
       <div className="proyecto-detalle-grid">
         <div className="proyecto-detalle-textos">
-          <section className="proyecto-detalle-seccion proyecto-datos" style={{background: '#e4e9f6'}}>
-            <h3><Book size={18} /> Información general </h3>
-            <div className="proyecto-informarcion-general">
+          <section className="proyecto-detalle-seccion proyecto-datos proyecto-datos-resumen">
+            <h3><Book size={18} /> Información general</h3>
+            <div className="proyecto-informacion-general">
               <div className="proyecto-dato-item">
                 <CalendarDays size={18} />
                 <div>
@@ -28,7 +32,6 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
                   <dd>{fechaLarga(proyecto.fecha_inicio)}</dd>
                 </div>
               </div>
-              
               <div className="proyecto-dato-item">
                 <CalendarDays size={18} />
                 <div>
@@ -36,12 +39,11 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
                   <dd>{proyecto.fecha_fin ? fechaLarga(proyecto.fecha_fin) : 'Sin fecha definida'}</dd>
                 </div>
               </div>
-              
               <div className="proyecto-dato-item">
                 <Wallet size={18} />
                 <div>
                   <dt>Presupuesto</dt>
-                  <dd>{dinero(proyecto.presupuesto)}</dd>
+                  <dd>{moneda(proyecto.presupuesto)}</dd>
                 </div>
               </div>
             </div>

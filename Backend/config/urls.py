@@ -7,7 +7,6 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet
 from agente.views import MiAgenteView, PeticionViewSet
-from agente.dispositivo import CredencialDispositivoView, LatidoView, PendientesDispositivoView
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import SubirArchivoView
@@ -56,9 +55,6 @@ auth = [
 urlpatterns = [
     path('api/auth/', include(auth)),
     path('api/agente/', MiAgenteView.as_view(), name='mi-agente'),
-    path('api/agente/credencial/', CredencialDispositivoView.as_view(), name='credencial-dispositivo'),
-    path('api/dispositivo/latido/', LatidoView.as_view(), name='latido-dispositivo'),
-    path('api/dispositivo/pendientes/', PendientesDispositivoView.as_view(), name='pendientes-dispositivo'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
     path('api/analitica/dataset/', DatasetActividadesView.as_view(), name='dataset'),
     path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),

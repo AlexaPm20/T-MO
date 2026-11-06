@@ -1,11 +1,14 @@
+// Librerías
 import { useRef } from 'react'
 
+// Separa los miles con comas
 function agrupar(valor) {
   const [entero, decimal] = String(valor ?? '').split('.')
   const miles = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   return decimal === undefined ? miles : `${miles}.${decimal}`
 }
 
+// Campo de pesos con separador de miles y hasta dos decimales
 export default function CampoMoneda({ id, valor, onChange, disabled }) {
   const campo = useRef(null)
   const cambiar = (e) => {
