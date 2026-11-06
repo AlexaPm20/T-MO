@@ -27,6 +27,10 @@ class ActividadSerializer(serializers.ModelSerializer):
         limite = attrs.get('fecha_limite', getattr(self.instance, 'fecha_limite', None))
         if inicio and limite and limite < inicio:
             raise serializers.ValidationError({'fecha_limite': 'La fecha límite no puede ser anterior a la de inicio.'})
+        proyecto = attrs.get('proyecto', getattr(self.instance, 'proyecto', None))
+        funcion = attrs.get('funcion', getattr(self.instance, 'funcion', None))
+        if proyecto and funcion and funcion.proyecto_id != proyecto.pk:
+            raise serializers.ValidationError({'funcion': 'Elige un área de trabajo de este proyecto.'})
         return attrs
 
 

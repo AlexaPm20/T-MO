@@ -23,3 +23,21 @@ export const AUTH_RECUPERAR = 'auth/recuperar/'
  * Módulo: Login · Parte: pantalla de restablecer contraseña (enlace del correo).
  */
 export const AUTH_RESTABLECER = 'auth/restablecer/'
+
+/**
+ * POST · Crea una cuenta; con el token de una invitación al mismo correo queda verificada.
+ * Módulo: auth · Parte: pantalla «Crear cuenta» (auth/Registro.jsx).
+ */
+export const AUTH_REGISTRO = 'auth/registro/'
+
+/**
+ * POST · Verifica el correo con el token del enlace.
+ * Módulo: auth · Parte: pantalla «Verificar correo» (auth/Verificar.jsx).
+ */
+export const AUTH_VERIFICAR = 'auth/verificar/'
+
+/**
+ * POST · Reenvía el enlace de verificación.
+ * Módulo: auth · Parte: aviso de correo sin verificar en el login, el registro y la verificación.
+ */
+export const AUTH_REENVIAR_VERIFICACION = 'auth/reenviar-verificacion/'

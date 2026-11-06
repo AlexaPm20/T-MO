@@ -1,9 +1,11 @@
 BEGIN;
 
 CREATE INDEX "ix_usuario_equipo_usuario" ON "USUARIO_EQUIPO" ("usuarioId");
-CREATE INDEX "ix_usuario_equipo_funcion" ON "USUARIO_EQUIPO" ("funcionId");
+CREATE INDEX "ix_proyecto_miembro_funcion" ON "PROYECTO_MIEMBRO" ("funcionId");
 CREATE INDEX "ix_equipo_proyecto"        ON "EQUIPO" ("proyectoId");
 CREATE INDEX "ix_proyecto_estado"        ON "PROYECTO" ("estado");
+CREATE INDEX "ix_proyecto_miembro_usuario" ON "PROYECTO_MIEMBRO" ("usuarioId");
+CREATE INDEX "ix_invitacion_correo"      ON "INVITACION" (lower("correo"), "estado");
 
 CREATE INDEX "ix_actividad_proyecto_estado" ON "ACTIVIDAD" ("proyectoId", "estado");
 CREATE INDEX "ix_actividad_responsable"     ON "ACTIVIDAD" ("responsableId", "estado");

@@ -1,11 +1,13 @@
 from django.db.models import Count, Q
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from basedatos import procedimientos
-from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, proyecto_param, proyectos_visibles
+from comun.api import (BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider, proyecto_param,
+                        proyectos_visibles)
 
 from .models import Comentario, Minuta, PlantillaDocumento, Reporte
 from .serializers import ComentarioSerializer, MinutaSerializer, PlantillaSerializer, ReporteSerializer
@@ -17,9 +19,12 @@ class PlantillaViewSet(BorradoRestringidoMixin, viewsets.ModelViewSet):
     """API de plantillas de documentos."""
     serializer_class = PlantillaSerializer
     permission_classes = [LiderEscribe]
+    campo_proyecto = 'equipo__proyecto'
 
+    # Plantillas generales (sin equipo) y las de los equipos de mis proyectos
     def get_queryset(self):
-        qs = PlantillaDocumento.objects.order_by('id')
+        qs = PlantillaDocumento.objects.filter(
+            Q(equipo__isnull=True) | Q(equipo__proyecto__in=proyectos_visibles(self.request.user))).order_by('id')
         tipo = self.request.query_params.get('tipo')
         if tipo:
             qs = qs.filter(tipo=tipo)
@@ -29,6 +34,8 @@ class PlantillaViewSet(BorradoRestringidoMixin, viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
+        equipo = serializer.validated_data.get('equipo')
+        exigir_lider(self.request.user, equipo.proyecto if equipo else None)
         serializer.save(creado_por=self.request.user)
 
 
@@ -59,9 +66,10 @@ class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         serializer.save(creado_por=self.request.user)
 
     def perform_update(self, serializer):
-        if serializer.instance.creado_por_id != self.request.user.pk and not self.request.user.es_lider:
-            raise ValidationError({'detail': 'Solo su autor o el líder puede editarlo.'})
-        serializer.save()
+        if (serializer.instance.creado_por_id != self.request.user.pk
+                and not self.request.user.es_lider_de(serializer.instance.equipo.proyecto)):
+            raise ValidationError({'detail': 'Solo su autor o un líder del proyecto puede editarlo.'})
+        serializer.save(fecha_actualizacion=timezone.now())
 
 
 class ReporteViewSet(DocumentoViewSet):

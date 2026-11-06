@@ -314,8 +314,14 @@ def cargar_datos_si_vacia(python):
 def instalar_frontend(npm):
     cmd, op = [npm, "install"], {}
     if os.name == "nt" and Path(npm).suffix.lower() in {".cmd", ".bat"}:
-        op["shell"], cmd = True, [f'"{npm}" install']
+        op["shell"], cmd = True, f'"{npm}" install'  # con shell=True en Windows el comando va como texto
     ejecutar(cmd, cwd=FRONTEND, **op)
+
+def activar_hooks():
+    # Hook commit-msg con los prefijos del plan de versionamiento
+    git = shutil.which("git")
+    if git and (ROOT / ".git").exists():
+        subprocess.run([git, "config", "core.hooksPath", ".githooks"], cwd=ROOT, check=False)
 
 def abrir_servidores(python, node, vite, b_p, f_p):
     servs = [
@@ -352,6 +358,7 @@ def main():
         raise RuntimeError("Se requiere Python 3.12 o superior.")
     
     sis_op = seleccionar_sistema_operativo()
+    activar_hooks()
     docker, npm, node = shutil.which("docker"), shutil.which("npm"), shutil.which("node")
     if not docker:
         raise RuntimeError("No se encontró Docker. Instálalo y vuelve a intentar.")

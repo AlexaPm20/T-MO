@@ -1,5 +1,6 @@
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework.exceptions import APIException
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -7,12 +8,11 @@ from .models import Usuario
 
 
 class MembresiaSerializer(serializers.Serializer):
-    """Equipo, proyecto y función de un usuario."""
+    """Equipo y proyecto de un usuario."""
     equipo_id = serializers.IntegerField()
     equipo = serializers.CharField(source='equipo.nombre')
     proyecto_id = serializers.IntegerField(source='equipo.proyecto_id')
     proyecto = serializers.CharField(source='equipo.proyecto.nombre')
-    funcion_id = serializers.IntegerField()
 
 
 class UsuarioSerializer(serializers.ModelSerializer):
@@ -22,9 +22,9 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Usuario
-        fields = ['id', 'nombre_pila', 'pri_ape', 'seg_ape', 'nombre_completo', 'correo', 'foto', 'estado', 'rol',
-                  'debe_cambiar_password', 'membresias']
-        read_only_fields = ['estado', 'debe_cambiar_password']
+        fields = ['id', 'nombre_pila', 'pri_ape', 'seg_ape', 'nombre_completo', 'correo', 'foto', 'estado',
+                  'correo_verificado', 'debe_cambiar_password', 'membresias']
+        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password']
         extra_kwargs = {'correo': {'validators': [UniqueValidator(
             Usuario.objects.all(), lookup='iexact', message='Ya existe un usuario con ese correo.')]}}
 
@@ -39,15 +39,58 @@ class PerfilSerializer(UsuarioSerializer):
         read_only_fields = [f for f in UsuarioSerializer.Meta.fields if f != 'foto']
 
 
+class CorreoNoVerificado(APIException):
+    status_code = 403
+    default_detail = 'Verifica tu correo antes de iniciar sesión.'
+
+
 class LoginSerializer(TokenObtainPairSerializer):
-    """Valida el login con correo y devuelve los tokens JWT."""
+    """Valida el login con correo y devuelve los tokens JWT; la cuenta debe tener el correo verificado."""
 
     default_error_messages = {'no_active_account': 'Correo o contraseña incorrectos, o la cuenta está inactiva.'}
 
     def validate(self, attrs):
         datos = super().validate(attrs)
+        if not self.user.correo_verificado:
+            raise CorreoNoVerificado({'detail': 'Verifica tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.',
+                                      'codigo': 'correo_no_verificado'})
         datos['usuario'] = UsuarioSerializer(self.user).data
         return datos
+
+
+class RegistroSerializer(serializers.ModelSerializer):
+    """Datos para crear una cuenta; invitacion es el token del correo de invitación, si lo hay."""
+    password = serializers.CharField(write_only=True)
+    invitacion = serializers.CharField(write_only=True, required=False, allow_blank=True)
+
+    class Meta:
+        model = Usuario
+        fields = ['nombre_pila', 'pri_ape', 'seg_ape', 'correo', 'password', 'invitacion']
+        extra_kwargs = {'correo': {'validators': [UniqueValidator(
+            Usuario.objects.all(), lookup='iexact', message='Ya existe una cuenta con ese correo.')]}}
+
+    def validate_correo(self, valor):
+        return Usuario.objects.normalize_email(valor)
+
+    def validate(self, attrs):
+        for campo in ('nombre_pila', 'pri_ape', 'seg_ape'):
+            if isinstance(attrs.get(campo), str):
+                attrs[campo] = attrs[campo].strip() or None
+        if not attrs.get('nombre_pila'):
+            raise serializers.ValidationError({'nombre_pila': 'Escribe tu nombre.'})
+        if not attrs.get('pri_ape'):
+            raise serializers.ValidationError({'pri_ape': 'Escribe tu primer apellido.'})
+        try:
+            validate_password(attrs['password'], Usuario(correo=attrs['correo'], nombre_pila=attrs['nombre_pila'],
+                                                          pri_ape=attrs['pri_ape']))
+        except Exception as error:
+            raise serializers.ValidationError({'password': list(getattr(error, 'messages', [str(error)]))})
+        return attrs
+
+
+class VerificarSerializer(serializers.Serializer):
+    """Token del enlace de verificación."""
+    token = serializers.CharField()
 
 
 def validar_nueva(password, usuario=None):

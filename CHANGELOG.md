@@ -1,0 +1,55 @@
+# Changelog
+
+Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
+
+## [0.3.0] - 2026-11-06
+
+### Nuevas funciones (feat)
+- Presupuesto: resumen del proyecto activo (total, utilizado y disponible), tabla de gastos, totales por categoría, registro y detalle de gastos.
+- Incidentes: filtros por estado, registro con el equipo preseleccionado y detalle; solo el líder cambia el estado.
+- Versión de la app visible en el menú lateral.
+
+### Correcciones (fix)
+- `dev` vuelve al estado integrado tras la mezcla de la rama de Luis, que traía sin adaptar el commit de Elias: migraciones duplicadas, `proyectos.css` y reversiones.
+
+### Mantenimiento (chore / docs)
+- `CHANGELOG.md`, diagrama de ramas y versiones en el README y plantilla de Pull Request.
+- Hook `commit-msg` que exige los prefijos del plan; `iniciar_proyecto.py` lo activa.
+- `verificar.py`: revisa versiones, pruebas del backend, lint y build del frontend antes de integrar.
+
+## [0.2.0] - 2026-11-04
+
+### Nuevas funciones (feat)
+- Proyectos: archivado, adjuntos (archivos y enlaces) con descarga, detalle, editor de texto enriquecido y campo de moneda.
+- Áreas de trabajo por proyecto: cada persona tiene una; el líder las administra y se eligen al invitar.
+- Equipos como grupos de personas; filtros por equipo y por área en Usuarios y equipos.
+- Invitaciones siempre como miembro; registro, verificación de correo e invitaciones por correo.
+- Calendario filtrado por área de trabajo; selector de fecha propio en formularios.
+- Reportes y minutas con vista de lista o tarjetas.
+- Validación de contraseñas parecidas a los datos personales.
+
+### Correcciones (fix)
+- Alertas de vencimiento sin duplicados según la hora local.
+
+### Estilos (style)
+- Ajustes visuales en el menú lateral, analítica y tablas.
+
+### Documentación (docs)
+- README con módulos, tecnologías, requisitos, inicio rápido y comandos.
+
+## [0.1.0] - 2026-10-31
+
+### Nuevas funciones (feat)
+- Versión inicial del sistema: backend Django REST, frontend React y base de datos PostgreSQL con triggers, vistas y procedimientos.
+- Módulos de proyectos y equipos, actividades, calendario y reuniones, documentos, minutas y reportes, incidentes, notificaciones, dashboard y analítica, usuarios y agente.
+
+### Estilos (style)
+- Acceso al agente junto al botón de perfil en la barra superior.
+
+### Mantenimiento (chore)
+- `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
+- Se quitan logos sin uso.
+
+[0.3.0]: https://github.com/AlexaPm20/T-MO/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/AlexaPm20/T-MO/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/AlexaPm20/T-MO/releases/tag/v0.1.0

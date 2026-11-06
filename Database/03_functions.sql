@@ -1,10 +1,19 @@
 BEGIN;
 
+CREATE OR REPLACE FUNCTION fn_es_lider_proyecto(p_usuario BIGINT, p_proyecto BIGINT)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "PROYECTO_MIEMBRO" pm JOIN "USUARIO" u ON u."id" = pm."usuarioId"
+     WHERE pm."usuarioId" = p_usuario AND pm."proyectoId" = p_proyecto
+       AND pm."rol" = 'lider' AND u."estado" = 'activo');
+$$;
+
+-- Lidera al menos un proyecto (plantillas generales, analítica y agente)
 CREATE OR REPLACE FUNCTION fn_es_lider(p_usuario BIGINT)
 RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
   SELECT EXISTS (
-    SELECT 1 FROM "USUARIO"
-     WHERE "id" = p_usuario AND "rol" = 'lider' AND "estado" = 'activo');
+    SELECT 1 FROM "PROYECTO_MIEMBRO" pm JOIN "USUARIO" u ON u."id" = pm."usuarioId"
+     WHERE pm."usuarioId" = p_usuario AND pm."rol" = 'lider' AND u."estado" = 'activo');
 $$;
 
 CREATE OR REPLACE FUNCTION fn_usuario_activo(p_usuario BIGINT)
@@ -14,16 +23,21 @@ $$;
 
 CREATE OR REPLACE FUNCTION fn_pertenece_proyecto(p_usuario BIGINT, p_proyecto BIGINT)
 RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
-  SELECT EXISTS (
-    SELECT 1
-      FROM "USUARIO_EQUIPO" ue
-      JOIN "EQUIPO" e ON e."id" = ue."equipoId"
-     WHERE ue."usuarioId" = p_usuario AND e."proyectoId" = p_proyecto);
+  SELECT EXISTS (SELECT 1 FROM "PROYECTO_MIEMBRO" WHERE "usuarioId" = p_usuario AND "proyectoId" = p_proyecto);
 $$;
 
 CREATE OR REPLACE FUNCTION fn_tiene_acceso_proyecto(p_usuario BIGINT, p_proyecto BIGINT)
 RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
-  SELECT fn_es_lider(p_usuario) OR fn_pertenece_proyecto(p_usuario, p_proyecto);
+  SELECT fn_usuario_activo(p_usuario) AND fn_pertenece_proyecto(p_usuario, p_proyecto);
+$$;
+
+-- El líder comparte con el usuario algún proyecto que él lidera
+CREATE OR REPLACE FUNCTION fn_lidera_a(p_lider BIGINT, p_usuario BIGINT)
+RETURNS BOOLEAN LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (
+    SELECT 1 FROM "PROYECTO_MIEMBRO" l JOIN "PROYECTO_MIEMBRO" m ON m."proyectoId" = l."proyectoId"
+     WHERE l."usuarioId" = p_lider AND l."rol" = 'lider' AND m."usuarioId" = p_usuario)
+    AND fn_usuario_activo(p_lider);
 $$;
 
 CREATE OR REPLACE FUNCTION fn_proyecto_de_equipo(p_equipo BIGINT)
@@ -59,12 +73,14 @@ RETURNS VOID LANGUAGE sql AS $$
   VALUES (p_usuario, p_tipo, p_mensaje, p_canal);
 $$;
 
-CREATE OR REPLACE FUNCTION fn_notificar_lideres(p_tipo TEXT, p_mensaje TEXT, p_excepto BIGINT DEFAULT NULL)
+CREATE OR REPLACE FUNCTION fn_notificar_lideres(p_proyecto BIGINT, p_tipo TEXT, p_mensaje TEXT, p_excepto BIGINT DEFAULT NULL)
 RETURNS VOID LANGUAGE sql AS $$
   INSERT INTO "NOTIFICACION" ("usuarioId", "tipo", "mensaje", "canal")
-  SELECT "id", p_tipo, p_mensaje, 'app'
-    FROM "USUARIO"
-   WHERE "rol" = 'lider' AND "estado" = 'activo' AND "id" IS DISTINCT FROM p_excepto;
+  SELECT DISTINCT pm."usuarioId", p_tipo, p_mensaje, 'app'
+    FROM "PROYECTO_MIEMBRO" pm JOIN "USUARIO" u ON u."id" = pm."usuarioId"
+   WHERE pm."rol" = 'lider' AND u."estado" = 'activo' AND pm."usuarioId" IS DISTINCT FROM p_excepto
+     AND (pm."proyectoId" = p_proyecto
+          OR (p_proyecto IS NULL AND fn_pertenece_proyecto(p_excepto, pm."proyectoId")));
 $$;
 
 COMMIT;

@@ -1,0 +1,72 @@
+// Librerías
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
+
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { INVITACION_RESPONDER, INVITACIONES } from '../api'
+
+// Proyecto activo
+import { useProyectoActivo } from '../../layout/proyectoActivo'
+
+// Componentes
+import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
+import Encabezado from '../../componentes/Encabezado'
+
+// Utilidades
+import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
+
+// Invitaciones pendientes a proyectos: al aceptar, entras como miembro en el área indicada
+export default function InvitacionesPage() {
+  const cliente = useQueryClient()
+  const navegar = useNavigate()
+  const { setProyectoId } = useProyectoActivo()
+  const { data: lista = [], isLoading, error } = useQuery({ queryKey: ['invitaciones'], queryFn: () => api(INVITACIONES) })
+
+  const responder = useMutation({
+    mutationFn: ({ invitacion, respuesta }) => api(INVITACION_RESPONDER(invitacion.id, respuesta), { metodo: 'POST' }),
+    onSuccess: async (_, { invitacion, respuesta }) => {
+      cliente.invalidateQueries({ queryKey: ['invitaciones'] })
+      cliente.invalidateQueries({ queryKey: ['notificaciones'] })
+      if (respuesta === 'rechazar') return aviso('Invitación rechazada')
+      await cliente.invalidateQueries({ queryKey: ['proyectos'] })
+      setProyectoId(invitacion.proyecto)
+      aviso(`Te uniste a «${invitacion.proyecto_nombre}»`)
+      navegar('/')
+    },
+    onError: (e) => aviso(e.message),
+  })
+
+  const rechazar = async (invitacion) => {
+    if (await confirmar({ titulo: 'Rechazar invitación', mensaje: `¿Rechazar la invitación a «${invitacion.proyecto_nombre}»?`,
+      aceptar: 'Rechazar', peligro: true })) responder.mutate({ invitacion, respuesta: 'rechazar' })
+  }
+
+  return (
+    <>
+      <Encabezado titulo="Invitaciones" sub="Proyectos a los que te invitaron; al aceptar, entras como miembro del área indicada" />
+      {error ? <div className="card error">{error.message}</div>
+        : isLoading ? <div className="card vacio">Cargando…</div>
+          : lista.length ? (
+            <div className="grid g3 desplaza">
+              {lista.map((i) => (
+                <div className="card" key={i.id}>
+                  <span className="tag">{ROLES_PROYECTO[i.rol]}</span>{i.funcion_nombre && <> <span className="tag p">{i.funcion_nombre}</span></>}
+                  <h2 style={{ margin: '12px 0 4px' }}>{i.proyecto_nombre}</h2>
+                  <p className="sub">{i.invitado_por_nombre} te invitó el {fechaCorta(i.fecha_registro)}.</p>
+                  <div className="row" style={{ gap: 8, marginTop: 16 }}>
+                    <button className="btn" disabled={responder.isPending} onClick={() => responder.mutate({ invitacion: i, respuesta: 'aceptar' })}>
+                      Aceptar
+                    </button>
+                    <button className="btn ghost" disabled={responder.isPending} onClick={() => rechazar(i)}>Rechazar</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : <div className="card vacio">No tienes invitaciones pendientes.</div>}
+    </>
+  )
+}

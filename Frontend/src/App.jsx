@@ -1,15 +1,18 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
-import { useSesion } from './auth/contexto'
+import Registro from './auth/Registro'
+import Verificar from './auth/Verificar'
 import Layout from './layout/Layout'
 import SoloRoles from './layout/SoloRoles'
-import { MODULOS, inicioDe } from './layout/menu'
+import { MODULOS, inicioDe, requiereProyecto } from './layout/menu'
+import { useProyectoActivo } from './layout/proyectoActivo'
 import ActividadesPage from './modulos/actividades/ActividadesPage'
 import AgentePage from './modulos/agente/AgentePage'
 import AnaliticaPage from './modulos/analitica/AnaliticaPage'
 import CalendarioPage from './modulos/calendario/CalendarioPage'
 import DashboardPage from './modulos/dashboard/DashboardPage'
 import IncidentesPage from './modulos/incidentes/IncidentesPage'
+import InvitacionesPage from './modulos/invitaciones/InvitacionesPage'
 import MinutasPage from './modulos/minutas/MinutasPage'
 import NotificacionesPage from './modulos/notificaciones/NotificacionesPage'
 import PerfilPage from './modulos/perfil/PerfilPage'
@@ -33,10 +36,11 @@ const PAGINAS = {
   perfil: PerfilPage,
 }
 
-// Redirige a la pantalla inicial según el rol
+// Pantalla inicial según mi rol en el proyecto activo; sin proyectos, a Proyectos para crear uno o aceptar invitaciones
 function Inicio() {
-  const { usuario } = useSesion()
-  return <Navigate to={inicioDe(usuario.rol)} replace />
+  const { proyectos, rol, cargando } = useProyectoActivo()
+  if (cargando) return null
+  return <Navigate to={proyectos.length ? inicioDe(rol) : '/proyectos'} replace />
 }
 
 // Rutas de la aplicación
@@ -44,13 +48,19 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/registro" element={<Registro />} />
+      <Route path="/verificar" element={<Verificar />} />
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
-        {MODULOS.map(({ ruta, roles }) => {
-          const Pagina = PAGINAS[ruta]
-          return <Route key={ruta} path={ruta} element={<SoloRoles roles={roles}><Pagina /></SoloRoles>} />
+        {MODULOS.map((modulo) => {
+          const Pagina = PAGINAS[modulo.ruta]
+          return (
+            <Route key={modulo.ruta} path={modulo.ruta}
+              element={<SoloRoles roles={modulo.roles} requiereProyecto={requiereProyecto(modulo)}><Pagina /></SoloRoles>} />
+          )
         })}
         <Route path="notificaciones" element={<NotificacionesPage />} />
+        <Route path="invitaciones" element={<InvitacionesPage />} />
         <Route path="*" element={<Inicio />} />
       </Route>
     </Routes>

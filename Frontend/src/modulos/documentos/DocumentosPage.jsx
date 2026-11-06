@@ -1,7 +1,7 @@
 // Librerías
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Eye, MessageSquare } from 'lucide-react'
+import { Eye, LayoutGrid, List, MessageSquare } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -31,16 +31,21 @@ import Plantillas from './Plantillas'
 import { TIPOS } from './tipos'
 import VerDocumento from './VerDocumento'
 
+// Vista elegida (tarjetas o lista); se recuerda en este navegador
+const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
+const guardarVista = (tipo, vista) => { try { localStorage.setItem(`vista-${tipo}`, vista) } catch { /* sin almacenamiento */ } }
+
 // Reportes o minutas del proyecto activo
 export default function DocumentosPage({ tipo }) {
   const t = TIPOS[tipo]
   const { usuario } = useSesion()
-  const { proyecto } = useProyectoActivo()
+  const { proyecto, rol } = useProyectoActivo()
   const cliente = useQueryClient()
   const [mios, setMios] = useState(false)
   const [editando, setEditando] = useState(null) // null = lista; {} = nuevo; documento = editar
   const [viendo, setViendo] = useState(null)
   const [plantillasAbiertas, setPlantillasAbiertas] = useState(false)
+  const [vista, setVista] = useState(() => leerVista(tipo))
 
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
@@ -71,7 +76,7 @@ export default function DocumentosPage({ tipo }) {
   }
 
   const nuevo = () => {
-    if (!plantillas.length) return aviso(usuario.rol === 'lider' ? t.sinPlantilla : 'No hay plantillas disponibles')
+    if (!plantillas.length) return aviso(rol === 'lider' ? t.sinPlantilla : 'No hay plantillas disponibles')
     if (!equipos.length) return aviso('Este proyecto aún no tiene equipos')
     setEditando({})
   }
@@ -101,18 +106,58 @@ export default function DocumentosPage({ tipo }) {
   return (
     <>
       <Encabezado titulo={t.titulo} sub={`Documentos compartidos con el equipo · ${proyecto.nombre}`}>
-        {usuario.rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}>Plantillas</button>}
+        {rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}>Plantillas</button>}
         <button className="btn" onClick={nuevo}>{t.nuevo}</button>
       </Encabezado>
 
       <div className="chips">
         <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
         <button className="chip" aria-pressed={mios} onClick={() => setMios(true)}>{t.mios}</button>
+        <span className="flex1" />
+        {[['tarjetas', LayoutGrid, 'Ver como tarjetas'], ['lista', List, 'Ver como lista']].map(([clave, Icono, texto]) => (
+          <button key={clave} className="chip chip-icono" aria-pressed={vista === clave} aria-label={texto} title={texto}
+            onClick={() => { setVista(clave); guardarVista(tipo, clave) }}><Icono size={16} /></button>
+        ))}
       </div>
 
       {error ? <div className="card error">{error.message}</div>
         : isLoading ? <div className="card vacio">Cargando…</div>
-          : documentos.length ? (
+          : documentos.length ? vista === 'lista' ? (
+            <div className="card llena columna">
+              <div className="tabla desplaza">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Nombre</th><th>Autor</th>{tipo === 'minuta' && <th>Reunión</th>}<th>Última actualización</th>
+                      <th className="num">Vistas</th><th className="num">Comentarios</th><th aria-label="Acciones" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {documentos.map((d) => (
+                      <tr key={d.id}>
+                        <td>
+                          <b>{d.nombre}</b><br />
+                          <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                          {d.archivo && <> <span className="tag">Word</span></>}
+                        </td>
+                        <td><div className="row" style={{ gap: 8 }}><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div></td>
+                        {tipo === 'minuta' && <td>{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
+                        <td>{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</td>
+                        <td className="num">{d.vistos_por.length}</td>
+                        <td className="num">{d.comentarios}</td>
+                        <td className="num">
+                          <div className="row" style={{ gap: 8, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                            <button className="btn sec chico" onClick={() => setViendo(d.id)}>Ver y comentar</button>
+                            <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
             <div className="grid g3 llena desplaza">
               {documentos.map((d) => (
                 <div className="card" key={d.id}>
@@ -126,10 +171,11 @@ export default function DocumentosPage({ tipo }) {
                   <div className="row" style={{ gap: 8 }}>
                     <Avatar nombre={miembros.nombre(d.creado_por)} />
                     <span className="sub">
-                      {miembros.nombre(d.creado_por)} · {fechaCorta(d.fecha_registro)} ·{' '}
+                      {miembros.nombre(d.creado_por)} ·{' '}
                       <span title="Visto por"><Eye size={14} /> {d.vistos_por.length}</span> · <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios}</span>
                     </span>
                   </div>
+                  <p className="sub" style={{ fontSize: 13 }}>Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
                   <div className="row" style={{ gap: 8, marginTop: 16 }}>
                     <button className="btn sec" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                     <button className="btn ghost" onClick={() => pdf(d)}>PDF</button>

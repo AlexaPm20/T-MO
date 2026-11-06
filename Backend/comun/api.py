@@ -1,7 +1,7 @@
 from django.db import DatabaseError, connection, transaction
 from django.http import Http404
 from rest_framework import permissions, status
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -10,31 +10,78 @@ from proyectos.models import Proyecto
 
 
 # ===================== Permisos =====================
+# El rol es por proyecto: una cuenta puede liderar unos proyectos y ser miembro de otros.
+# Cada vista indica en campo_proyecto cómo llegar del registro a su proyecto ('' si el registro es el proyecto;
+# None si no pertenece a un proyecto, y entonces basta con liderar alguno).
+
+MENSAJE_LIDER = 'Solo un líder del proyecto puede realizar esta acción.'
+
+
+def proyecto_de(objeto, campo):
+    """Proyecto de un registro siguiendo campo_proyecto (p. ej. 'equipo__proyecto')."""
+    for parte in filter(None, campo.split('__')):
+        objeto = getattr(objeto, parte, None)
+        if objeto is None:
+            return None
+    return objeto
+
+
+def exigir_lider(usuario, proyecto):
+    if proyecto is None and not usuario.es_lider or proyecto is not None and not usuario.es_lider_de(proyecto):
+        raise PermissionDenied(MENSAJE_LIDER)
+
+
+def _lider_del_registro(usuario, view, obj):
+    campo = getattr(view, 'campo_proyecto', None)
+    proyecto = None if campo is None else proyecto_de(obj, campo)
+    return usuario.es_lider_de(proyecto) if proyecto is not None else usuario.es_lider
+
 
 class EsLider(permissions.BasePermission):
-    """Permite el acceso solo al líder."""
-    message = 'Solo el líder puede realizar esta acción.'
+    """Permite el acceso a quien lidera al menos un proyecto."""
+    message = 'Solo un líder puede realizar esta acción.'
 
     def has_permission(self, request, view):
         return bool(request.user and request.user.is_authenticated and request.user.es_lider)
 
 
-class LiderEscribe(permissions.BasePermission):
-    """Todos pueden leer; solo el líder puede modificar."""
-    message = EsLider.message
+class EsLiderDelProyecto(permissions.BasePermission):
+    """Solo un líder del proyecto (el de ?proyecto= en las listas o el del registro) puede entrar."""
+    message = MENSAJE_LIDER
 
     def has_permission(self, request, view):
         if not (request.user and request.user.is_authenticated):
             return False
-        return request.method in permissions.SAFE_METHODS or request.user.es_lider
+        valor = request.query_params.get('proyecto')
+        return not valor or not valor.isdigit() or request.user.es_lider_de(int(valor))
+
+    def has_object_permission(self, request, view, obj):
+        return _lider_del_registro(request.user, view, obj)
+
+
+class LiderEscribe(permissions.BasePermission):
+    """Los miembros leen; solo un líder del proyecto del registro lo modifica (las altas se validan en la vista)."""
+    message = MENSAJE_LIDER
+
+    def has_permission(self, request, view):
+        if not (request.user and request.user.is_authenticated):
+            return False
+        if request.method in permissions.SAFE_METHODS or getattr(view, 'campo_proyecto', None) is not None:
+            return True
+        return request.user.es_lider
+
+    def has_object_permission(self, request, view, obj):
+        return request.method in permissions.SAFE_METHODS or _lider_del_registro(request.user, view, obj)
 
 
 # ===================== Acceso a proyectos =====================
 
 def proyectos_visibles(usuario):
-    if usuario.es_lider:
-        return Proyecto.objects.all()
-    return Proyecto.objects.filter(equipos__integrantes__usuario=usuario).distinct()
+    return Proyecto.objects.filter(miembros__usuario=usuario)
+
+
+def proyectos_liderados(usuario):
+    return Proyecto.objects.filter(miembros__usuario=usuario, miembros__rol='lider')
 
 
 def proyecto_param(request, obligatorio=True):
@@ -97,6 +144,9 @@ MENSAJES_RESTRICCION = {
     'AGENTE_usuarioId_key': 'Ya tienes un dispositivo vinculado.',
     'USUARIO_EQUIPO_pkey': 'El usuario ya pertenece a ese equipo.',
     'USUARIO_REUNION_pkey': 'El usuario ya participa en la reunión.',
+    'PROYECTO_MIEMBRO_pkey': 'Esa persona ya es parte del proyecto.',
+    'uq_invitacion_pendiente': 'Ya hay una invitación pendiente para ese correo.',
+    'ck_invitacion_correo': 'Escribe un correo válido.',
 }
 
 POR_SQLSTATE = {

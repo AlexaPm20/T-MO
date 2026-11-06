@@ -3,8 +3,8 @@ import { porcentaje } from '../../utilidades/formato'
 // Barra de una métrica entre 0 y 1
 export function BarraMetrica({ etiqueta, valor, color = 'var(--p)', ayuda }) {
   return (
-    <div className="metrica" title={ayuda}>
-      <span>{etiqueta}</span>
+    <div className={`metrica${etiqueta ? '' : ' sin-etiqueta'}`} title={ayuda}>
+      {etiqueta && <span>{etiqueta}</span>}
       <div className="bar"><i style={{ width: `${Math.max(0, Math.min(1, valor ?? 0)) * 100}%`, background: color }} /></div>
       <span>{porcentaje(valor, 1)}</span>
     </div>
@@ -47,9 +47,9 @@ export function Importancia({ lista, maximo = 6 }) {
   ))
 }
 
-// Colores de las gráficas: azul de la app y naranja de acento
+// Colores de las gráficas, los mismos del dashboard: azul de la app y rojo de vencido
 export const AZUL = 'var(--p)'
-export const NARANJA = 'var(--naranja)'
+export const ROJO = 'var(--bad)'
 
 // Escala limpia para el eje: máximo y marcas (a lo más 4 pasos)
 const escala = (mayor, porciento) => {

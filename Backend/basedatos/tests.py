@@ -10,7 +10,7 @@ from agente.models import Agente, PeticionAgente
 from documentos.models import Comentario, Minuta, PlantillaDocumento, Vista
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
-from proyectos.models import Funcion, Gasto, Proyecto
+from proyectos.models import Funcion, Gasto, Proyecto, ProyectoMiembro, UsuarioEquipo
 from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
@@ -59,7 +59,8 @@ class ReglasQueDebenFallar(ConDatosPrueba):
     def test_estado_de_actividad_invalido(self):
         self.regla(lambda: Actividad.objects.filter(id=3).update(estado='en revision'), 'ck_actividad_estado')
 
-    def test_miembro_crea_proyecto(self):
+    def test_cuenta_inactiva_crea_proyecto(self):
+        Usuario.objects.filter(id=2).update(estado='inactivo')
         self.regla(lambda: Proyecto.objects.create(nombre='x', objetivos='y', fecha_inicio=date(2026, 10, 1),
                                                    creado_por_id=2))
 
@@ -67,8 +68,16 @@ class ReglasQueDebenFallar(ConDatosPrueba):
         self.debe_fallar(IntegrityError, lambda: Usuario(nombre_pila='a', pri_ape='b', correo='ELIAS@ut-tijuana.edu.mx',
                                                          password='x').save())
 
-    def test_desactivar_al_ultimo_lider(self):
-        self.regla(lambda: Usuario.objects.filter(id=1).update(estado='inactivo'))
+    def test_quitar_al_ultimo_lider_del_proyecto(self):
+        self.regla(lambda: ProyectoMiembro.objects.filter(proyecto_id=2, usuario_id=1).delete(), 'al menos un líder')
+        self.regla(lambda: ProyectoMiembro.objects.filter(proyecto_id=2, usuario_id=1).update(rol='miembro'))
+
+    def test_integrante_de_equipo_que_no_es_miembro_del_proyecto(self):
+        self.regla(lambda: UsuarioEquipo.objects.create(equipo_id=2, usuario_id=4), 'miembro del proyecto')
+
+    def test_area_de_otro_proyecto(self):
+        self.regla(lambda: ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=2).update(funcion_id=4), 'no pertenece')
+        self.regla(lambda: Actividad.objects.filter(id=9).update(funcion_id=1), 'no pertenece')
 
     def test_comentario_sin_destino(self):
         self.regla(lambda: Comentario.objects.create(contenido='hola', usuario_id=1), 'ck_comentario_destino')
@@ -143,7 +152,7 @@ class ReglasQueDebenFallar(ConDatosPrueba):
         self.debe_fallar(NoEncontradoError, lambda: sp.resolver_peticion(4, 1, True))
 
     def test_color_de_funcion_invalido(self):
-        self.regla(lambda: Funcion.objects.create(nombre='QA', color='azul'), 'ck_funcion_color')
+        self.regla(lambda: Funcion.objects.create(nombre='QA', color='azul', proyecto_id=1), 'ck_funcion_color')
 
 
 class AccionesOnDelete(ConDatosPrueba):
@@ -197,7 +206,7 @@ class Vistas(ConDatosPrueba):
     def test_calendario(self):
         octubre = VistaCalendario.objects.filter(proyecto_id=1, fecha__month=10)
         self.assertEqual(octubre.filter(tipo='actividad').count(), 8)
-        self.assertEqual(set(octubre.filter(tipo='reunion').values_list('id', flat=True)), {1, 2, 4})
+        self.assertEqual(set(octubre.filter(tipo='reunion').values_list('id', flat=True)), {1, 2, 4, 5, 6})
 
     def test_documentos(self):
         minuta = VistaDocumento.objects.get(tipo='minuta', id=1)

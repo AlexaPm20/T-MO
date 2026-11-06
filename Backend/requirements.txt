@@ -1,6 +1,7 @@
 asgiref==3.13.0
 attrs==26.1.0
 bcrypt==5.0.0
+bleach[css]==6.4.0
 cloudinary==1.46.3
 django-cors-headers==4.9.0
 Django==6.1.2
@@ -23,4 +24,6 @@ scikit-learn==1.9.1
 scipy==1.18.1
 sqlparse==0.6.0
 threadpoolctl==3.7.0
+tinycss2==1.5.1
 uritemplate==4.2.0
+webencodings==0.6.1

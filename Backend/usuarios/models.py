@@ -25,8 +25,8 @@ class UsuarioManager(BaseUserManager):
         return usuario
 
     def create_superuser(self, correo, password=None, **extra):
-        extra.setdefault('rol', Usuario.Rol.LIDER)
         extra.setdefault('debe_cambiar_password', False)
+        extra.setdefault('correo_verificado', True)
         return self.create_user(correo, password, **extra)
 
 
@@ -36,17 +36,10 @@ class EstadoUsuario(models.TextChoices):
     INACTIVO = 'inactivo', 'Inactivo'
 
 
-class RolUsuario(models.TextChoices):
-    """Roles del sistema: líder o miembro."""
-    LIDER = 'lider', 'Líder'
-    MIEMBRO = 'miembro', 'Miembro'
-
-
 class Usuario(AbstractBaseUser):
-    """Usuario del sistema; inicia sesión con su correo."""
+    """Usuario del sistema; inicia sesión con su correo. Su rol (líder o miembro) es por proyecto."""
 
     Estado = EstadoUsuario
-    Rol = RolUsuario
     last_login = None
 
     nombre_pila = models.CharField(max_length=80, db_column='nombrePila')
@@ -56,7 +49,7 @@ class Usuario(AbstractBaseUser):
     password = models.CharField(max_length=255)
     foto = models.URLField(max_length=500, null=True, blank=True)
     estado = models.CharField(max_length=20, choices=Estado, default=Estado.ACTIVO, db_default=Estado.ACTIVO)
-    rol = models.CharField(max_length=20, choices=Rol, default=Rol.MIEMBRO, db_default=Rol.MIEMBRO)
+    correo_verificado = models.BooleanField(default=False, db_default=False, db_column='correoVerificado')
     debe_cambiar_password = models.BooleanField(default=True, db_default=True, db_column='debeCambiarPassword')
 
     objects = UsuarioManager()
@@ -69,7 +62,6 @@ class Usuario(AbstractBaseUser):
         db_table = 'USUARIO'
         constraints = [
             check_choices('estado', EstadoUsuario, 'ck_usuario_estado'),
-            check_choices('rol', RolUsuario, 'ck_usuario_rol'),
             models.CheckConstraint(condition=Q(correo__regex=r'^[^@\s]+@[^@\s]+\.[^@\s]+$'), name='ck_usuario_correo'),
         ]
 
@@ -82,7 +74,14 @@ class Usuario(AbstractBaseUser):
 
     @property
     def es_lider(self):
-        return self.rol == self.Rol.LIDER
+        """Lidera al menos un proyecto (catálogos generales, analítica y agente)."""
+        return self.participaciones.filter(rol='lider').exists()
+
+    def es_lider_de(self, proyecto):
+        return self.participaciones.filter(proyecto=proyecto, rol='lider').exists()
+
+    def rol_en(self, proyecto):
+        return self.participaciones.filter(proyecto=proyecto).values_list('rol', flat=True).first()
 
     @property
     def nombre_completo(self) -> str:

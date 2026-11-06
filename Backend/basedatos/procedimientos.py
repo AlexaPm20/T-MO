@@ -42,6 +42,10 @@ def cambiar_estado_usuario(usuario, lider, activo):
     _call('sp_cambiar_estado_usuario', _id(usuario), _id(lider), activo)
 
 
+def responder_invitacion(invitacion, usuario, aceptar):
+    _call('sp_responder_invitacion', _id(invitacion), _id(usuario), aceptar)
+
+
 def registrar_vista(usuario, actividad=None, reporte=None, minuta=None):
     _call('sp_registrar_vista', _id(usuario), p_actividad=_id(actividad), p_reporte=_id(reporte),
           p_minuta=_id(minuta))

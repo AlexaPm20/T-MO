@@ -1,14 +1,14 @@
 // Rutas del módulo Usuarios y equipos (solo líder escribe)
 
 /**
- * GET · Lista de usuarios. POST · Crea un usuario.
- * Módulo: Usuarios y equipos · Parte: tabla de usuarios y modal «Agregar usuario».
+ * GET · Personas con las que comparto algún proyecto (las cuentas se crean con el registro).
+ * Módulo: Usuarios y equipos · Parte: consulta de personas.
  */
 export const USUARIOS = 'usuarios/'
 
 /**
- * GET · Detalle de un usuario. PATCH · Lo edita.
- * Módulo: Usuarios y equipos · Parte: modal «Editar usuario».
+ * GET · Detalle de una persona.
+ * Módulo: Usuarios y equipos · Parte: detalle de una persona.
  */
 export const USUARIO = (id) => `usuarios/${id}/`
 
@@ -19,15 +19,20 @@ export const USUARIO = (id) => `usuarios/${id}/`
 export const USUARIO_ESTADO = (id) => `usuarios/${id}/estado/`
 
 /**
- * GET · Catálogo de funciones (roles dentro del equipo). POST · Crea una función.
- * Módulo: compartido y Usuarios y equipos · Parte: hook useFunciones (conexion/consultas.js), usado en Calendario
- * (filtro por función); en Usuarios y equipos, el modal «Nueva función».
+ * POST · Crea un área de trabajo en el proyecto (solo su líder).
+ * Módulo: Usuarios y equipos · Parte: tarjeta «Áreas de trabajo».
  */
 export const FUNCIONES = 'funciones/'
 
 /**
- * PATCH · Edita una función. DELETE · La elimina.
- * Módulo: Usuarios y equipos · Parte: acciones de cada función del catálogo.
+ * GET · Áreas de trabajo del proyecto.
+ * Módulo: compartido · Parte: hook useFunciones (conexion/consultas.js), usado en Calendario (filtros) y en Usuarios y equipos.
+ */
+export const FUNCIONES_DEL_PROYECTO = (proyectoId) => `funciones/?proyecto=${proyectoId}`
+
+/**
+ * PATCH · Edita un área de trabajo. DELETE · La elimina (si nadie la usa).
+ * Módulo: Usuarios y equipos · Parte: acciones de cada área de trabajo.
  */
 export const FUNCION = (id) => `funciones/${id}/`
 
@@ -51,13 +56,13 @@ export const EQUIPOS_DEL_PROYECTO = (proyectoId) => `equipos/?proyecto=${proyect
 export const EQUIPO = (id) => `equipos/${id}/`
 
 /**
- * POST · Agrega un integrante al equipo con su función.
- * Módulo: Usuarios y equipos · Parte: modal «Agregar a <equipo>».
+ * POST · Agrega una persona del proyecto al equipo.
+ * Módulo: Usuarios y equipos · Parte: selector «Agregar persona» de cada equipo.
  */
 export const EQUIPO_INTEGRANTES = (equipoId) => `equipos/${equipoId}/integrantes/`
 
 /**
- * PATCH · Cambia la función de un integrante. DELETE · Lo quita del equipo.
- * Módulo: Usuarios y equipos · Parte: acciones de cada integrante dentro de la tarjeta del equipo.
+ * DELETE · Quita a la persona del equipo (sigue en el proyecto).
+ * Módulo: Usuarios y equipos · Parte: botón × de cada integrante del equipo.
  */
 export const EQUIPO_INTEGRANTE = (equipoId, usuarioId) => `equipos/${equipoId}/integrantes/${usuarioId}/`

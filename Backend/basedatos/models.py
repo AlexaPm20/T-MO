@@ -16,20 +16,18 @@ class VistaBase(models.Model):
 
 
 class VistaMiembrosProyecto(VistaBase):
-    """Integrantes de cada proyecto con su equipo y función."""
+    """Personas de cada proyecto con su rol y su área de trabajo."""
 
-    pk = models.CompositePrimaryKey('equipo_id', 'usuario_id')
+    pk = models.CompositePrimaryKey('proyecto_id', 'usuario_id')
     proyecto_id = models.BigIntegerField(db_column='proyectoId')
-    equipo_id = models.BigIntegerField(db_column='equipoId')
-    equipo = models.CharField(max_length=100)
     usuario_id = models.BigIntegerField(db_column='usuarioId')
     usuario = models.TextField()
     correo = models.CharField(max_length=150)
     rol = models.CharField(max_length=20)
     estado = models.CharField(max_length=20)
-    funcion_id = models.BigIntegerField(db_column='funcionId')
-    funcion = models.CharField(max_length=60)
-    funcion_color = models.CharField(max_length=7, db_column='funcionColor')
+    funcion_id = models.BigIntegerField(null=True, db_column='funcionId')
+    funcion = models.CharField(max_length=60, null=True)
+    funcion_color = models.CharField(max_length=7, null=True, db_column='funcionColor')
 
     class Meta(VistaBase.Meta):
         db_table = 'vw_miembros_proyecto'

@@ -107,7 +107,7 @@ CALL pg_temp.debe_fallar('Asignación por agente sin aprobación',
 CALL pg_temp.debe_fallar('Resolver dos veces una petición',
   $q$CALL sp_resolver_peticion(4, 1, TRUE)$q$);
 CALL pg_temp.debe_fallar('Color de función inválido',
-  $q$INSERT INTO "FUNCION" ("nombre","color") VALUES ('QA','azul')$q$);
+  $q$INSERT INTO "FUNCION" ("nombre","color","proyectoId") VALUES ('QA','azul',1)$q$);
 ROLLBACK;
 \set QUIET off
 
