@@ -1,41 +1,51 @@
-from rest_framework import serializers
 from django.utils import timezone
 from django.utils.html import strip_tags
-from .html import limpiar_html_proyecto
+from rest_framework import serializers
 
 from basedatos.models import (VistaActividadPorVencer, VistaCalendario, VistaCargaTrabajo, VistaDashboardProyecto,
                               VistaGastosPorCategoria, VistaMiembrosProyecto, VistaPresupuestoProyecto)
 
-from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Proyecto, UsuarioEquipo
+from usuarios.models import Usuario
+
+from .html import limpiar_html_proyecto
+from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro, UsuarioEquipo
 
 
 class FuncionSerializer(serializers.ModelSerializer):
-    """Serializa las funciones."""
+    """Serializa las áreas de trabajo de un proyecto."""
     integrantes = serializers.IntegerField(source='num_integrantes', read_only=True)
     actividades = serializers.IntegerField(source='num_actividades', read_only=True)
 
     class Meta:
         model = Funcion
-        fields = ['id', 'nombre', 'color', 'fecha_registro', 'integrantes', 'actividades']
+        fields = ['id', 'nombre', 'color', 'proyecto', 'fecha_registro', 'integrantes', 'actividades']
         read_only_fields = ['fecha_registro']
 
     def validate_nombre(self, valor):
-        valor = valor.strip()
-        if Funcion.objects.filter(nombre__iexact=valor).exclude(pk=getattr(self.instance, 'pk', None)).exists():
-            raise serializers.ValidationError('Esa función ya existe.')
-        return valor
+        return valor.strip()
+
+    def validate(self, attrs):
+        proyecto = attrs.get('proyecto', getattr(self.instance, 'proyecto', None))
+        if self.instance and 'proyecto' in attrs and attrs['proyecto'] != self.instance.proyecto:
+            raise serializers.ValidationError({'proyecto': 'Un área no puede cambiarse de proyecto.'})
+        nombre = attrs.get('nombre')
+        if nombre and Funcion.objects.filter(proyecto=proyecto, nombre__iexact=nombre).exclude(
+                pk=getattr(self.instance, 'pk', None)).exists():
+            raise serializers.ValidationError({'nombre': 'Esa área ya existe en el proyecto.'})
+        return attrs
 
 
 class ProyectoSerializer(serializers.ModelSerializer):
-    """Serializa y valida los proyectos."""
+    """Serializa y valida los proyectos; mi_rol es el rol de quien consulta en ese proyecto."""
     avance = serializers.DecimalField(max_digits=5, decimal_places=2, read_only=True)
+    mi_rol = serializers.SerializerMethodField()
     presupuesto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
     dias_alerta = serializers.IntegerField(min_value=1, max_value=365, required=False)
 
     class Meta:
         model = Proyecto
         fields = ['id', 'nombre', 'archivado', 'prioridad', 'objetivos', 'estado', 'presupuesto', 'fecha_inicio', 'fecha_fin',
-                  'descripcion', 'dias_alerta', 'creado_por', 'avance']
+                  'descripcion', 'dias_alerta', 'creado_por', 'avance', 'mi_rol']
         read_only_fields = ['creado_por', 'fecha_inicio']
 
     def validate_objetivos(self, valor):
@@ -53,6 +63,11 @@ class ProyectoSerializer(serializers.ModelSerializer):
         except ValueError as error:
             raise serializers.ValidationError(str(error))
 
+    def get_mi_rol(self, proyecto) -> str | None:
+        if hasattr(proyecto, 'mi_rol'):
+            return proyecto.mi_rol
+        return self.context['request'].user.rol_en(proyecto)
+
     def validate(self, attrs):
         if self.instance is None:
             attrs['fecha_inicio'] = timezone.localdate()
@@ -68,42 +83,89 @@ class IntegranteSerializer(serializers.ModelSerializer):
     """Serializa un integrante de equipo."""
     class Meta:
         model = UsuarioEquipo
-        fields = ['usuario', 'funcion']
+        fields = ['usuario']
 
 
 class EquipoSerializer(serializers.ModelSerializer):
-    """Serializa los equipos con sus integrantes."""
+    """Serializa los equipos (grupos de personas del proyecto) con sus integrantes."""
     integrantes = IntegranteSerializer(many=True, read_only=True)
     usuarios = serializers.ListField(child=serializers.IntegerField(), write_only=True, required=False)
-    funcion = serializers.IntegerField(write_only=True, required=False)
 
     class Meta:
         model = Equipo
-        fields = ['id', 'nombre', 'proyecto', 'fecha_registro', 'integrantes', 'usuarios', 'funcion']
+        fields = ['id', 'nombre', 'proyecto', 'fecha_registro', 'integrantes', 'usuarios']
         read_only_fields = ['fecha_registro']
 
+    def validate_nombre(self, valor):
+        return valor.strip()
+
     def validate(self, attrs):
-        if attrs.get('usuarios') and not attrs.get('funcion'):
-            raise serializers.ValidationError({'funcion': 'Elige la función inicial de los integrantes.'})
+        if self.instance and 'proyecto' in attrs and attrs['proyecto'] != self.instance.proyecto:
+            raise serializers.ValidationError({'proyecto': 'Un equipo no puede cambiarse de proyecto.'})
         return attrs
 
     def create(self, datos):
-        usuarios, funcion = datos.pop('usuarios', []), datos.pop('funcion', None)
+        usuarios = datos.pop('usuarios', [])
         equipo = super().create(datos)
-        UsuarioEquipo.objects.bulk_create(
-            [UsuarioEquipo(equipo=equipo, usuario_id=u, funcion_id=funcion) for u in dict.fromkeys(usuarios)])
+        UsuarioEquipo.objects.bulk_create([UsuarioEquipo(equipo=equipo, usuario_id=u) for u in dict.fromkeys(usuarios)])
         return equipo
+
+
+class ColaboradorSerializer(serializers.ModelSerializer):
+    """Persona con acceso al proyecto, su rol, su área de trabajo y sus equipos."""
+    usuario = serializers.IntegerField(source='usuario_id', read_only=True)
+    nombre = serializers.CharField(source='usuario.nombre_completo', read_only=True)
+    correo = serializers.CharField(source='usuario.correo', read_only=True)
+    foto = serializers.CharField(source='usuario.foto', read_only=True, allow_null=True)
+    estado = serializers.CharField(source='usuario.estado', read_only=True)
+    equipos = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProyectoMiembro
+        fields = ['usuario', 'nombre', 'correo', 'foto', 'estado', 'rol', 'funcion', 'fecha_registro', 'equipos']
+        read_only_fields = fields
+
+    def get_equipos(self, miembro) -> list[str]:
+        return [m.equipo.nombre for m in miembro.usuario.membresias.all() if m.equipo.proyecto_id == miembro.proyecto_id]
+
+
+class AreaColaboradorSerializer(serializers.Serializer):
+    """Nueva área de trabajo de una persona en el proyecto."""
+    funcion = serializers.IntegerField()
+
+
+class InvitacionSerializer(serializers.ModelSerializer):
+    """Invitación a un proyecto, vista por el líder o por la persona invitada; siempre invita como miembro."""
+    proyecto_nombre = serializers.CharField(source='proyecto.nombre', read_only=True)
+    funcion = serializers.PrimaryKeyRelatedField(queryset=Funcion.objects.all(),
+                                                 error_messages={'required': 'Elige el área de trabajo.',
+                                                                 'null': 'Elige el área de trabajo.'})
+    funcion_nombre = serializers.CharField(source='funcion.nombre', read_only=True, default=None)
+    invitado_por_nombre = serializers.CharField(source='invitado_por.nombre_completo', read_only=True)
+    tiene_cuenta = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Invitacion
+        fields = ['id', 'correo', 'rol', 'funcion', 'funcion_nombre', 'estado', 'fecha_registro', 'fecha_respuesta',
+                  'proyecto', 'proyecto_nombre', 'invitado_por_nombre', 'tiene_cuenta']
+        read_only_fields = ['rol', 'estado', 'fecha_registro', 'fecha_respuesta', 'proyecto']
+
+    def validate_correo(self, valor):
+        return Usuario.objects.normalize_email(valor)
+
+    def validate_funcion(self, funcion):
+        proyecto = self.context.get('proyecto')
+        if proyecto is not None and funcion.proyecto_id != proyecto.pk:
+            raise serializers.ValidationError('Elige un área de este proyecto.')
+        return funcion
+
+    def get_tiene_cuenta(self, invitacion) -> bool:
+        return Usuario.objects.filter(correo=invitacion.correo).exists()
 
 
 class AgregarIntegranteSerializer(serializers.Serializer):
     """Datos para agregar un integrante a un equipo."""
     usuario = serializers.IntegerField()
-    funcion = serializers.IntegerField()
-
-
-class FuncionIntegranteSerializer(serializers.Serializer):
-    """Datos para cambiar la función de un integrante."""
-    funcion = serializers.IntegerField()
 
 
 class GastoSerializer(serializers.ModelSerializer):
