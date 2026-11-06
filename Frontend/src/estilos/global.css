@@ -137,6 +137,7 @@ aside nav svg { width: 20px; height: 20px; stroke-width: 1.8 }
 .who small { display: block; opacity: .75; font-size: 12px }
 .who .btn { width: 100%; margin-top: 8px; padding-block: 7px; color: #fff; background: none; border-color: rgba(255,255,255,.4) }
 .who .btn:hover { background: rgba(255,255,255,.12) }
+.version-app { text-align: center; font-size: 11px; opacity: .6; letter-spacing: .02em }
 
 /* Aviso de módulo en construcción */
 .proximamente { text-align: center; padding: 56px 24px }
@@ -235,6 +236,12 @@ a.btn { text-decoration: none; display: inline-flex; justify-content: center }
 .flex1 { flex: 1; min-width: 0 }
 .kpi b { display: block; font-size: 30px; line-height: 1.1; margin: 6px 0 2px; color: var(--p) }
 .kpi span { color: var(--mu); font-size: 13px }
+.kpi .bar { margin: 8px 0 4px }
+.kpi.sobregiro b { color: var(--bad) }
+.detalle-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin: 14px 0 0 }
+.detalle-datos .w { grid-column: 1 / -1 }
+.detalle-datos dt { color: var(--mu); font-size: 12px; font-weight: 600 }
+.detalle-datos dd { margin: 2px 0 0 }
 .bar { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden }
 .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--p), #4a6fd0); border-radius: 99px }
 .list > * { padding: 12px 0; border-bottom: 1px solid var(--ln) }
@@ -567,7 +574,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 @media (max-width: 1200px) {
   .g4 { grid-template-columns: repeat(2, 1fr) }
   .g3 { grid-template-columns: repeat(2, 1fr) }
-  .g2, .g2i { grid-template-columns: 1fr }
+  .g2, .g2i, .detalle-datos { grid-template-columns: 1fr }
   .frm.c4 { grid-template-columns: repeat(2, 1fr) }
   .editor { grid-template-columns: 340px minmax(0, 1fr) }
 }

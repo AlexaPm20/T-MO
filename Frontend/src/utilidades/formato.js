@@ -49,9 +49,9 @@ export const deLocal = (local) => (local ? new Date(local).toISOString() : null)
 // Hora
 export const hora = (valor) => valor?.slice(0, 5) ?? ''
 
-// Cantidad en pesos
-export const moneda = (valor) =>
-  Number(valor).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 })
+// Cantidad en pesos (sin centavos, salvo que se pidan decimales)
+export const moneda = (valor, decimales = 0) =>
+  Number(valor).toLocaleString('es-MX', { style: 'currency', currency: 'MXN', minimumFractionDigits: decimales, maximumFractionDigits: decimales })
 
 // Número como porcentaje
 export const porcentaje = (fraccion, decimales = 0) =>
