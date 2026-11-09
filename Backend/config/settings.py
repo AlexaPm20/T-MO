@@ -89,6 +89,8 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = 'static/'
+# collectstatic copia aquí los archivos estáticos; en producción los sirve Caddy.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 CLOUDINARY_URL = os.getenv('CLOUDINARY_URL', '')
 MEDIA_URL = '/media/'
@@ -139,3 +141,9 @@ SPECTACULAR_SETTINGS = {
 }
 
 CORS_ALLOWED_ORIGINS = env_list('CORS_ALLOWED_ORIGINS', 'http://localhost:5173')
+CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', '')
+
+# Detrás de un proxy con HTTPS (Caddy + Tailscale Funnel) Django recibe HTTP; este
+# encabezado le indica que la petición original llegó por HTTPS.
+if os.getenv('DJANGO_TRUST_X_FORWARDED_PROTO', 'False') == 'True':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
