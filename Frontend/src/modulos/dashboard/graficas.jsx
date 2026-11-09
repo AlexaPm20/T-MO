@@ -107,7 +107,9 @@ export function Burndown({ datos }) {
   const y = (v) => m.arr + h - (v / Math.max(1, total)) * h
   const pasoY = Math.max(1, Math.ceil(total / 4))
   const marcasY = Array.from({ length: Math.floor(total / pasoY) + 1 }, (_, i) => i * pasoY)
-  const marcasX = Array.from({ length: 6 }, (_, i) => Math.round((i / 5) * dias))
+  // Una fecha por cada ~90px para que no se encimen en pantallas angostas
+  const tramosX = Math.max(1, Math.min(5, Math.floor(w / 90)))
+  const marcasX = Array.from({ length: tramosX + 1 }, (_, i) => Math.round((i / tramosX) * dias))
   const linea = restantes.map((v, d) => `${d ? 'L' : 'M'}${x(d)},${y(v)}`).join('')
   const ultimo = restantes.length - 1
 
