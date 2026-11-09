@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Instala o actualiza TMO en el servidor. Se puede repetir sin romper nada.
+# Requisitos: Docker, uv, nvm (Node 22), Caddy y Backend/.env (ver deploy/backend.env.ejemplo).
+# Uso, desde la carpeta del proyecto:  bash deploy/instalar.sh
+set -euo pipefail
+
+raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+usuario="$(id -un)"
+paso() { printf '\n== %s\n' "$1"; }
+
+[[ -f "$raiz/Backend/.env" ]] || { echo "Falta Backend/.env: corre bash deploy/configurar_env.sh"; exit 1; }
+if grep -qE '^VITE_API_URL=.+' "$raiz/Frontend/.env" 2>/dev/null; then
+  echo "Frontend/.env tiene VITE_API_URL con valor; en el servidor debe ir vacío (mismo origen)."; exit 1
+fi
+
+paso "Base de datos (gestion_equipos_db)"
+(cd "$raiz/Backend" && docker compose up -d --wait)
+
+paso "Backend: entorno de Python 3.12 y dependencias"
+cd "$raiz/Backend"
+[[ -x .venv/bin/python ]] || uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+.venv/bin/python manage.py check
+.venv/bin/python manage.py migrate --noinput
+.venv/bin/python manage.py collectstatic --noinput
+mkdir -p media
+
+paso "Frontend: build de producción"
+export NVM_DIR="$HOME/.nvm"
+# shellcheck disable=SC1091
+[[ -s "$NVM_DIR/nvm.sh" ]] && . "$NVM_DIR/nvm.sh"
+cd "$raiz/Frontend"
+npm ci --no-audit --no-fund
+NODE_OPTIONS=--max-old-space-size=1536 npm run build
+
+paso "Caddy y servicios de systemd (pide sudo)"
+plantilla() { sed -e "s#__RAIZ__#$raiz#g" -e "s#__USUARIO__#$usuario#g" "$raiz/deploy/$1" | sudo tee "$2" >/dev/null; }
+sudo install -d /etc/caddy/sitios
+if ! grep -q 'import /etc/caddy/sitios/\*.caddy' /etc/caddy/Caddyfile 2>/dev/null; then
+  printf '{\n\tauto_https off\n}\n\nimport /etc/caddy/sitios/*.caddy\n' | sudo tee /etc/caddy/Caddyfile >/dev/null
+fi
+plantilla tmo.caddy /etc/caddy/sitios/tmo.caddy
+plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
+plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
+plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
+sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo systemctl daemon-reload
+sudo systemctl enable tmo-gunicorn tmo-respaldo.timer caddy
+sudo systemctl restart tmo-gunicorn
+sudo systemctl start tmo-respaldo.timer
+sudo systemctl reload-or-restart caddy
+
+paso "Comprobación"
+sleep 3
+curl -fsS -o /dev/null http://127.0.0.1:8080/ && echo "Web: OK"
+curl -fsS -o /dev/null http://127.0.0.1:8080/api/schema/ && echo "API: OK"
+echo "TMO listo en http://127.0.0.1:8080 (público en https://tmo.<tailnet>.ts.net con: sudo tailscale funnel --bg 8080)"

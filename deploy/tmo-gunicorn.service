@@ -1,0 +1,19 @@
+[Unit]
+Description=TMO - API Django (gunicorn)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+User=__USUARIO__
+Group=__USUARIO__
+WorkingDirectory=__RAIZ__/Backend
+ExecStart=__RAIZ__/Backend/.venv/bin/gunicorn config.wsgi:application \
+    --bind 127.0.0.1:8000 --workers 2 --timeout 120 \
+    --max-requests 500 --max-requests-jitter 50 --access-logfile -
+UMask=0022
+Restart=on-failure
+RestartSec=5
+MemoryMax=900M
+
+[Install]
+WantedBy=multi-user.target

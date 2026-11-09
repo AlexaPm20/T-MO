@@ -1,0 +1,30 @@
+# TMO: Tailscale Funnel (https 443) -> Caddy 127.0.0.1:8080
+# __RAIZ__ lo reemplaza deploy/instalar.sh por la carpeta del proyecto.
+http://:8080 {
+	bind 127.0.0.1
+	encode zstd gzip
+
+	# API de Django (gunicorn)
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+
+	# Estáticos de Django (collectstatic) y archivos subidos
+	handle_path /static/* {
+		root * __RAIZ__/Backend/staticfiles
+		file_server
+	}
+	handle_path /media/* {
+		root * __RAIZ__/Backend/media
+		file_server
+	}
+
+	# Web de React (vite build); las rutas del SPA caen en index.html
+	handle {
+		root * __RAIZ__/Frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+}
