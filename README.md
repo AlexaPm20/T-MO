@@ -144,3 +144,36 @@ gitGraph
   checkout main
   merge dev id: "Integra dev" tag: "v0.3.0"
 ```
+
+## Servidor
+
+TMO está publicado en **https://tmo.tailb3f7d8.ts.net**. Corre en un servidor propio: una laptop
+con Debian 13 sin escritorio (4 GB de RAM, disco de 698 GB) que funciona como VPS casero.
+
+**Cómo llega una visita**
+
+```text
+Navegador ──HTTPS──▶ Tailscale Funnel ──▶ Caddy :8080 ──┬─▶ web compilada (Frontend/dist)
+ (cualquier red)    (certificado y 443)  (127.0.0.1)    ├─▶ /static y /media
+                                                         └─▶ /api ──▶ gunicorn :8000 ──▶ PostgreSQL (Docker)
+```
+
+- **Publicación:** Tailscale Funnel da la URL `https`, el certificado y el puerto 443 sin dominio
+  propio ni puertos abiertos en el router, así que se entra desde cualquier red.
+- **Web:** Vite la compila una vez (`npm run build`) y Caddy sirve los archivos estáticos.
+- **API:** Django con gunicorn (2 workers) como servicio de systemd `tmo-gunicorn`, que se
+  reinicia solo si falla y arranca con el equipo.
+- **Base de datos:** PostgreSQL en Docker (`gestion_equipos_db`), con límite de memoria y solo
+  en `127.0.0.1`.
+- **Correo:** Gmail por SMTP con una contraseña de aplicación de la cuenta del proyecto.
+- **Respaldos:** `tmo-respaldo.timer` respalda a diario la base y `media`: guarda 7 días en el
+  servidor y 30 en Google Drive.
+- **Disponibilidad:** el equipo no se suspende con la tapa cerrada ni por inactividad, usa el
+  cable de red si está conectado y el Wi-Fi como respaldo, y aplica solo las actualizaciones de
+  seguridad.
+
+**Actualizar el servidor** después de subir cambios a `dev`: desde el servidor,
+`bash deploy/desplegar.sh` (trae `dev`, migra, recompila y reinicia).
+
+El acceso por SSH desde cualquier red, los comandos de operación y la instalación desde cero
+están en [`deploy/README.md`](deploy/README.md).

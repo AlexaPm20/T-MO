@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import SesionProvider from './auth/SesionProvider'
 import './estilos/global.css'
+import { etiquetarTablas } from './utilidades/tablasMovil'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,3 +29,5 @@ createRoot(document.getElementById('root')).render(
     </QueryClientProvider>
   </StrictMode>,
 )
+
+etiquetarTablas()

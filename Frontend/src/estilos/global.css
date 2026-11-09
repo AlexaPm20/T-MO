@@ -589,7 +589,8 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   .analitico .columnas { min-height: 220px }
   .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; overflow: visible }
   main { height: auto; display: block; overflow: visible }
-  .llena { min-height: 0 }
+  /* Sin alto fijo, la base 0 de flex dejaría tablas y listas con 0 px: toman el alto de su contenido */
+  .llena, .desplaza, .recorta { flex: none; min-height: 0 }
   .desplaza:not(.tabla), .recorta { overflow: visible }
   .tablero .recorta { flex: none }
   .tablero { grid-template-rows: none }
@@ -632,10 +633,32 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   .dlg { padding: 16px 0; max-width: calc(100vw - 16px) }
   .dlg > .dlg-cab { padding-inline: 16px }
   .dlg-cuerpo { padding-inline: 16px }
-  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px }
+  /* Filtros: bajan de renglón en vez de quedar cortados; el buscador ocupa todo el ancho */
+  .chips { flex-wrap: wrap }
   .chip { flex: none }
   .chips .flex1 { display: none }
-  .mes { min-width: 0; flex: none }
+  .chips .filtro.buscar { flex-basis: 100% }
+  .filtro.buscar input { width: auto; flex: 1; min-width: 0 }
+  .mes { min-width: 0; flex: 1; text-align: center; white-space: nowrap }
+  /* Indicadores en dos columnas; si queda uno solo al final, ocupa el renglón */
+  .grid:has(> .kpi) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+  .grid:has(> .kpi) > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1 }
+  .kpi { padding: 14px }
+  .kpi b { font-size: 22px; overflow-wrap: anywhere }
+  .kpi span { font-size: 12px }
+  /* Tablas como tarjetas: un renglón por bloque y cada dato con el nombre de su columna (utilidades/tablasMovil.js) */
+  .tabla table { min-width: 0 }
+  .tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .tabla tbody, .tabla td { display: block }
+  .tabla tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 12px 0; border-bottom: 1px solid var(--ln) }
+  .tabla tr:last-child { border-bottom: 0 }
+  .tabla td { border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere }
+  .tabla td:first-child, .tabla td[data-label=""], .tabla td:not([data-label]) { grid-column: 1 / -1 }
+  .tabla td:first-child { font-weight: 600 }
+  .tabla td select, .tabla td .campo { max-width: 100% }
+  .tabla td[data-label]:not([data-label=""]):not(:first-child)::before { content: attr(data-label); display: block;
+    font-size: 11px; font-weight: 600; color: var(--mu); text-transform: uppercase; letter-spacing: .03em }
+  .tabla.desplaza { max-height: none }
   .cal > div, .cal button.dia { min-height: 56px }
   .cal .h { font-size: 11px; padding: 4px 0 }
   .ev { height: 6px; padding: 0; font-size: 0; border-left-width: 0 !important }
