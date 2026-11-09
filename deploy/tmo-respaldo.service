@@ -1,6 +1,7 @@
 [Unit]
 Description=TMO - respaldo de la base y de media
-After=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
 
 [Service]
 Type=oneshot
