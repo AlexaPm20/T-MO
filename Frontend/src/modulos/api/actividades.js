@@ -13,8 +13,8 @@ export const ACTIVIDADES = 'actividades/'
 export const ACTIVIDADES_DEL_PROYECTO = (proyectoId) => `actividades/?proyecto=${proyectoId}`
 
 /**
- * GET · Detalle de una actividad. PATCH · La edita. DELETE · La elimina (solo líder).
- * Módulo: Actividades y Calendario · Parte: panel lateral de detalle de la actividad;
+ * GET · Detalle de una actividad (registra la vista del usuario). PATCH · La edita. DELETE · La elimina (solo líder).
+ * Módulo: Actividades y Calendario · Parte: panel lateral de detalle (modulos/actividades/DetalleActividad.jsx);
  * en Calendario, el panel del día al abrir una actividad (modulos/calendario/DetalleDia.jsx).
  */
 export const ACTIVIDAD = (id) => `actividades/${id}/`
@@ -26,7 +26,8 @@ export const ACTIVIDAD = (id) => `actividades/${id}/`
 export const ACTIVIDAD_ESTADO = (id) => `actividades/${id}/estado/`
 
 /**
- * POST · Registra un entregable (evidencia) de la actividad.
- * Módulo: Actividades · Parte: modal «Agregar entregable» desde la sección «Entregables» del panel de detalle.
+ * POST · Registra un entregable de la actividad: { nombre, tipo: 'enlace' | 'archivo', url }.
+ * Los archivos se suben antes con ARCHIVOS (carpeta «entregables») y se guarda la URL que devuelve.
+ * Módulo: Actividades · Parte: sección «Entregables» del panel de detalle.
  */
 export const ACTIVIDAD_ENTREGABLES = (id) => `actividades/${id}/entregables/`

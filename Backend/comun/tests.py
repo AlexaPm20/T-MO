@@ -347,6 +347,13 @@ class Actividades(ApiTestCase):
         self.assertEqual(r.status_code, 400)
         self.assertTrue(self.detalle(r))
 
+    def test_abrir_el_detalle_registra_la_vista(self):
+        self.entrar(3)
+        antes = self.client.get('/api/actividades/?proyecto=1').json()
+        vistas = next(a['vistas'] for a in antes if a['id'] == 3)
+        self.assertEqual(self.client.get('/api/actividades/3/').status_code, 200)
+        self.assertEqual(self.client.get('/api/actividades/3/').json()['vistas'], vistas + 1)  # la misma persona cuenta una vez
+
     def test_cambio_de_estado(self):
         self.entrar(3)
         r = self.client.post('/api/actividades/3/estado/', {'estado': 'terminada'})

@@ -94,8 +94,8 @@ function DetalleActividad({ id, nombre }) {
         )) : 'Sin entregables')}
         {fila('Comentarios', a.comentarios)}
       </div>
-      <Link className="btn sec" to="/actividades" style={{ display: 'inline-block', marginTop: 16, textDecoration: 'none' }}>
-        Ir a actividades
+      <Link className="btn sec" to={`/actividades?actividad=${a.id}`} style={{ display: 'inline-block', marginTop: 16, textDecoration: 'none' }}>
+        Abrir en Actividades
       </Link>
     </>
   )

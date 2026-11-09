@@ -206,7 +206,7 @@ export function RequierenAtencion({ porVencer, pendientes }) {
               const retraso = -a.dias_restantes
               return (
                 <div className="fila-graf" key={a.id}>
-                  <span className="fila-etiqueta" title={a.titulo}>{a.titulo}</span>
+                  <Link className="fila-etiqueta enlace-fila" to={`/actividades?actividad=${a.id}`} title={a.titulo}>{a.titulo}</Link>
                   <div className="fila-pista" data-tip={`${a.responsable} · ${a.funcion} · ${vence(a.dias_restantes)}`} tabIndex={0}>
                     {retraso > 0 && <i className="barra-retraso" style={{ width: `${(retraso / mayor) * 100}%`, background: severidad(retraso) }} />}
                   </div>

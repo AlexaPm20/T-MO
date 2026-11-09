@@ -1,6 +1,151 @@
-import Proximamente from '../../componentes/Proximamente'
+// Librerías
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { CalendarDays, MessageSquare, Paperclip, Plus, Search } from 'lucide-react'
 
-// Pantalla de actividades
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+import { useFunciones, useMiembros } from '../../conexion/consultas'
+
+// Variables de la API (rutas del backend)
+import { ACTIVIDADES_DEL_PROYECTO } from '../api'
+
+// Sesión y proyecto activo
+import { useSesion } from '../../auth/contexto'
+import { useProyectoActivo } from '../../layout/proyectoActivo'
+
+// Componentes
+import Avatar from '../../componentes/Avatar'
+import Encabezado from '../../componentes/Encabezado'
+import DetalleActividad from './DetalleActividad'
+import FormActividad from './FormActividad'
+import { CLASE_PRIORIDAD, vencida } from './comun'
+
+// Utilidades
+import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
+
+// Tablero de actividades del proyecto activo: el líder las crea y asigna; el responsable avanza su estado
 export default function ActividadesPage() {
-  return <Proximamente titulo="Actividades" modulo="actividades" icono="task" />
+  const { usuario } = useSesion()
+  const { proyecto, rol } = useProyectoActivo()
+  const esLider = rol === 'lider'
+  const miembros = useMiembros(proyecto?.id)
+  const funciones = useFunciones(proyecto?.id)
+  const [filtro, setFiltro] = useState('todas')
+  const [busqueda, setBusqueda] = useState('')
+  const [editando, setEditando] = useState(null) // {} = nueva · actividad = editar
+  // La actividad abierta va en la URL (?actividad=id): así la abren el calendario y el dashboard
+  const [params, setParams] = useSearchParams()
+  const abierta = Number(params.get('actividad')) || null
+  const abrir = (id) => setParams(id ? { actividad: String(id) } : {}, { replace: !id })
+
+  const { data: actividades = [], isLoading, error } = useQuery({
+    queryKey: ['actividades', proyecto?.id],
+    queryFn: () => api(ACTIVIDADES_DEL_PROYECTO(proyecto.id)),
+    enabled: !!proyecto,
+  })
+
+  const area = (id) => funciones.find((f) => f.id === id)
+  const visibles = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    return actividades.filter((a) => {
+      if (filtro === 'mias' && a.responsable !== usuario.id) return false
+      if (filtro === 'vencidas' && !vencida(a)) return false
+      if (PRIORIDADES[filtro] && a.prioridad !== filtro) return false
+      return !texto || `${a.titulo} ${a.descripcion ?? ''} ${miembros.nombre(a.responsable)}`.toLowerCase().includes(texto)
+    })
+  }, [actividades, filtro, busqueda, usuario.id, miembros])
+
+  if (!proyecto) {
+    return <><Encabezado titulo="Actividades" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+  }
+
+  const cuenta = (estado) => actividades.filter((a) => a.estado === estado).length
+  const vencidas = actividades.filter(vencida).length
+  const filtros = [['todas', 'Todas'], ['mias', 'Mis actividades'], ['vencidas', `Vencidas · ${vencidas}`],
+    ...Object.entries(PRIORIDADES).map(([clave, p]) => [clave, p.etiqueta])]
+
+  return (
+    <>
+      <Encabezado titulo="Actividades" sub={`Tablero de trabajo · ${proyecto.nombre}`}>
+        {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
+      </Encabezado>
+
+      <div className="grid g4">
+        <div className="card kpi"><span>Pendientes</span><b>{cuenta('pendiente')}</b><span>por iniciar</span></div>
+        <div className="card kpi"><span>En proceso</span><b>{cuenta('en_proceso')}</b><span>en marcha</span></div>
+        <div className="card kpi"><span>Terminadas</span><b className="pill-ok">{cuenta('terminada')}</b><span>de {actividades.length}</span></div>
+        <div className={`card kpi${vencidas ? ' sobregiro' : ''}`}><span>Vencidas</span><b>{vencidas}</b><span>sin terminar a tiempo</span></div>
+      </div>
+
+      <div className="chips mt">
+        {filtros.map(([clave, etiqueta]) => (
+          <button key={clave} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
+        ))}
+        <span className="flex1" />
+        <label className="filtro buscar"><Search size={16} aria-hidden="true" />
+          <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar actividad o responsable…" />
+        </label>
+      </div>
+
+      {error && <p className="error" role="alert">{error.message}</p>}
+      {isLoading ? <div className="card vacio">Cargando actividades…</div> : (
+        <div className="tablero-actividades">
+          {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
+            const columna = visibles.filter((a) => a.estado === estado)
+            return (
+              <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
+                <div className="row entre columna-cab">
+                  <h2>{etiqueta}</h2><span className="tag p">{columna.length}</span>
+                </div>
+                {columna.map((a) => (
+                  <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
+                    onAbrir={() => abrir(a.id)} />
+                ))}
+                {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
+              </section>
+            )
+          })}
+        </div>
+      )}
+
+      {editando && (
+        <FormActividad actividad={editando.id ? editando : null} proyectoId={proyecto.id} miembros={miembros.lista} funciones={funciones}
+          onCerrar={() => setEditando(null)} onGuardada={(a) => { setEditando(null); abrir(a.id) }} />
+      )}
+      {abierta && !editando && (
+        <DetalleActividad id={abierta} proyectoId={proyecto.id} esLider={esLider} nombre={miembros.nombre} area={area}
+          onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
+      )}
+    </>
+  )
+}
+
+// Tarjeta de una actividad en su columna
+function TarjetaActividad({ actividad: a, area, responsable, onAbrir }) {
+  const atrasada = vencida(a)
+  return (
+    <button className="tarjeta-actividad" onClick={onAbrir} aria-label={`Abrir actividad ${a.titulo}`}>
+      <div className="row entre">
+        <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>{PRIORIDADES[a.prioridad].etiqueta}</span>
+        {area && <span className="area-etiqueta tarjeta-area"><i style={{ background: area.color }} />{area.nombre}</span>}
+      </div>
+      <strong>{a.titulo}</strong>
+      {a.descripcion && <p className="sub recorta-2">{a.descripcion}</p>}
+      <div className="row entre tarjeta-pie">
+        <span className="row tarjeta-responsable"><Avatar nombre={responsable} />{responsable}</span>
+        <span className={`row tarjeta-meta${atrasada ? ' pill-bad' : ''}`} title={atrasada ? 'Vencida' : 'Fecha límite'}>
+          <CalendarDays size={14} aria-hidden="true" />{fechaCorta(a.fecha_limite)}
+        </span>
+      </div>
+      {(a.entregables.length > 0 || a.comentarios > 0) && (
+        <div className="row tarjeta-meta">
+          {a.entregables.length > 0 && <span className="row"><Paperclip size={13} aria-hidden="true" />{a.entregables.length}</span>}
+          {a.comentarios > 0 && <span className="row"><MessageSquare size={13} aria-hidden="true" />{a.comentarios}</span>}
+        </div>
+      )}
+    </button>
+  )
 }

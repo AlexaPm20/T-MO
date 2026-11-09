@@ -15,11 +15,12 @@ class ActividadSerializer(serializers.ModelSerializer):
     """Serializa y valida las actividades."""
     entregables = EntregableSerializer(many=True, read_only=True)
     comentarios = serializers.IntegerField(source='num_comentarios', read_only=True)
+    vistas = serializers.IntegerField(source='num_vistas', read_only=True)
 
     class Meta:
         model = Actividad
         fields = ['id', 'titulo', 'descripcion', 'fecha_inicio', 'fecha_limite', 'fecha_registro', 'fecha_terminada', 'estado',
-                  'prioridad', 'responsable', 'creado_por', 'proyecto', 'funcion', 'entregables', 'comentarios']
+                  'prioridad', 'responsable', 'creado_por', 'proyecto', 'funcion', 'entregables', 'comentarios', 'vistas']
         read_only_fields = ['fecha_registro', 'fecha_terminada', 'estado', 'creado_por']
 
     def validate(self, attrs):
