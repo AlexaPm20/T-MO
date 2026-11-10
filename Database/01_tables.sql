@@ -325,6 +325,7 @@ CREATE TABLE "AGENTE" (
   "estadoConexion"           VARCHAR(15) NOT NULL DEFAULT 'desconectado',
   "ultimaConexion"           TIMESTAMPTZ,
   "usuarioId"                BIGINT      NOT NULL,
+  "claveHash"                VARCHAR(64),
   CONSTRAINT "pk_agente"                PRIMARY KEY ("id"),
   CONSTRAINT "fk_agente_usuario"        FOREIGN KEY ("usuarioId") REFERENCES "USUARIO" ("id") ON DELETE CASCADE,
   CONSTRAINT "uq_agente_dispositivo"    UNIQUE ("identificadorDispositivo"),

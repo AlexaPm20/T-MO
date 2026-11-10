@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { MI_AGENTE, PETICION_RESOLVER, PETICIONES } from '../api'
+import { AGENTE_CLAVE, AGENTE_PROBAR, MI_AGENTE, PETICION_RESOLVER, PETICIONES } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -65,7 +65,10 @@ export default function AgentePage() {
           </section>
         </div>
 
-        <MiDispositivo esLider={esLider} />
+        <div className="columna" style={{ gap: 'var(--s2)' }}>
+          <MiDispositivo esLider={esLider} />
+          <ProbarAgente />
+        </div>
       </div>
     </>
   )
@@ -96,8 +99,8 @@ function PeticionPendiente({ peticion: p }) {
   const resolver = useMutation({
     mutationFn: (aprobar) => api(PETICION_RESOLVER(p.id), { metodo: 'POST', datos: { aprobar } }),
     onSuccess: (r) => {
-      cliente.invalidateQueries({ queryKey: ['peticiones'] })
-      cliente.invalidateQueries({ queryKey: ['dashboard'] })
+      // Al aprobar se reasigna la actividad o se agenda la reunión
+      for (const clave of ['peticiones', 'dashboard', 'actividades', 'reuniones', 'notificaciones']) cliente.invalidateQueries({ queryKey: [clave] })
       aviso(r.estado === 'aprobada' ? 'Petición aprobada' : 'Petición rechazada')
     },
     onError: (e) => aviso(e.message),
@@ -122,6 +125,7 @@ function PeticionPendiente({ peticion: p }) {
 function MiDispositivo({ esLider }) {
   const cliente = useQueryClient()
   const [vinculando, setVinculando] = useState(false)
+  const [clave, setClave] = useState(null) // se muestra una sola vez
   const { data: agente, isLoading } = useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE) })
 
   const desvincular = useMutation({
@@ -132,6 +136,20 @@ function MiDispositivo({ esLider }) {
     },
     onError: (e) => aviso(e.message),
   })
+
+  const generarClave = useMutation({
+    mutationFn: () => api(AGENTE_CLAVE, { metodo: 'POST' }),
+    onSuccess: (r) => {
+      cliente.setQueryData(['mi-agente'], (previo) => previo && { ...previo, tiene_clave: true })
+      setClave(r.clave)
+    },
+    onError: (e) => aviso(e.message),
+  })
+
+  const pedirClave = async () => {
+    if (!agente.tiene_clave || await confirmar({ titulo: 'Generar clave nueva',
+      mensaje: 'La clave actual dejará de servir y tendrás que configurar la nueva en el dispositivo.', aceptar: 'Generar' })) generarClave.mutate()
+  }
 
   const pedirDesvincular = async () => {
     if (await confirmar({ titulo: 'Desvincular dispositivo', mensaje: `¿Desvincular «${agente.nombre}»? Dejará de recibir y responder tus peticiones.`,
@@ -151,7 +169,9 @@ function MiDispositivo({ esLider }) {
             <div><dt>Estado</dt><dd><span className={`tag ${conectado ? 'ok' : 'bad'}`}>{conectado ? 'Conectado' : 'Desconectado'}</span></dd></div>
             <div><dt>Última conexión</dt><dd>{agente.ultima_conexion ? fechaHora(agente.ultima_conexion) : 'Nunca'}</dd></div>
           </dl>
-          <div className="acciones">
+          {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no tiene clave: genera una para configurarla en el ESP.</p>}
+          <div className="acciones envuelve">
+            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}>{agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
             <button className="btn peligro" disabled={desvincular.isPending} onClick={pedirDesvincular}>Desvincular dispositivo</button>
           </div>
         </>
@@ -165,13 +185,14 @@ function MiDispositivo({ esLider }) {
         El dispositivo solo captura y reproduce audio; la transcripción, la interpretación y la respuesta se procesan en el servidor con los permisos de tu cuenta.
         {!esLider && ' Lo que pidas asignar o agendar queda pendiente hasta que el líder lo apruebe.'}
       </p>
-      {vinculando && <FormVincular onCerrar={() => setVinculando(false)} />}
+      {vinculando && <FormVincular onCerrar={() => setVinculando(false)} onClave={setClave} />}
+      {clave && <ClaveDispositivo clave={clave} identificador={agente?.identificador_dispositivo} onCerrar={() => setClave(null)} />}
     </section>
   )
 }
 
 // Vincula el dispositivo del usuario con su nombre e identificador
-function FormVincular({ onCerrar }) {
+function FormVincular({ onCerrar, onClave }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: `M5Stack de ${usuario.nombre_pila ?? ''}`.trim(), identificador: '' })
@@ -180,10 +201,11 @@ function FormVincular({ onCerrar }) {
 
   const guardar = useMutation({
     mutationFn: () => api(MI_AGENTE, { metodo: 'POST', datos: { nombre: v.nombre.trim(), identificador_dispositivo: v.identificador.trim() } }),
-    onSuccess: (agente) => {
+    onSuccess: ({ clave, ...agente }) => {
       cliente.setQueryData(['mi-agente'], agente)
       aviso('Dispositivo vinculado')
       onCerrar()
+      onClave(clave)
     },
     onError: (e) => deApi(e, { nombre: 'nombre', identificador_dispositivo: 'identificador' }),
   })
@@ -214,5 +236,62 @@ function FormVincular({ onCerrar }) {
         </div>
       </form>
     </Modal>
+  )
+}
+
+// Clave del dispositivo recién generada: se muestra una sola vez para configurarla en el ESP
+function ClaveDispositivo({ clave, identificador, onCerrar }) {
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(clave)
+      aviso('Clave copiada')
+    } catch {
+      aviso('No se pudo copiar; selecciónala y cópiala a mano')
+    }
+  }
+  return (
+    <Modal titulo="Clave del dispositivo" ancho={520} onCerrar={onCerrar}>
+      <p>Configura esta clave en el ESP. <b>Solo se muestra esta vez</b>; si la pierdes, genera una nueva.</p>
+      <div className="clave-dispositivo"><code>{clave}</code></div>
+      <p className="sub">El dispositivo la envía en cada petición como <code>Authorization: Dispositivo {identificador}:&lt;clave&gt;</code>.</p>
+      <div className="acciones">
+        <button className="btn ghost" onClick={copiar}>Copiar</button>
+        <button className="btn" onClick={onCerrar}>Listo</button>
+      </div>
+    </Modal>
+  )
+}
+
+// Prueba el agente escribiendo lo que se le diría por voz, mientras el dispositivo no está listo
+function ProbarAgente() {
+  const cliente = useQueryClient()
+  const [texto, setTexto] = useState('')
+  const [respuesta, setRespuesta] = useState('')
+  const { data: agente } = useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE) })
+
+  const enviar = useMutation({
+    mutationFn: () => api(AGENTE_PROBAR, { metodo: 'POST', datos: { texto: texto.trim() } }),
+    onSuccess: (r) => {
+      setRespuesta(r.respuesta)
+      if (r.peticion) {
+        setTexto('')
+        for (const clave of ['peticiones', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave] })
+      }
+    },
+    onError: (e) => setRespuesta(e.message),
+  })
+
+  if (!agente) return null
+  return (
+    <section className="card">
+      <h2>Probar el agente</h2>
+      <p className="sub" style={{ marginTop: 0 }}>Escribe lo que le dirías por voz; se procesa igual que desde el dispositivo.</p>
+      <form className="row probar-agente" onSubmit={(e) => { e.preventDefault(); if (texto.trim()) enviar.mutate() }}>
+        <input className="campo" value={texto} maxLength={500} placeholder="Ej. ¿Qué actividades tengo?" aria-label="Petición al agente"
+          onChange={(e) => setTexto(e.target.value)} />
+        <button className="btn" disabled={enviar.isPending || !texto.trim()}>Enviar</button>
+      </form>
+      {respuesta && <p className="respuesta-agente" role="status"><span aria-hidden="true">🤖</span> {respuesta}</p>}
+    </section>
   )
 }

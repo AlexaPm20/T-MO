@@ -1,3 +1,7 @@
+import hashlib
+import hmac
+import secrets
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -24,6 +28,8 @@ class Agente(models.Model):
     ultima_conexion = models.DateTimeField(null=True, blank=True, db_column='ultimaConexion')
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
                                    related_name='agente')
+    # SHA-256 de la clave con la que el dispositivo se identifica; la clave solo se muestra al generarla
+    clave_hash = models.CharField(max_length=64, null=True, blank=True, db_column='claveHash')
 
     class Meta:
         db_table = 'AGENTE'
@@ -31,6 +37,19 @@ class Agente(models.Model):
 
     def __str__(self):
         return self.nombre
+
+    @staticmethod
+    def _hash(clave):
+        return hashlib.sha256(clave.encode()).hexdigest()
+
+    def generar_clave(self):
+        """Crea una clave nueva para el dispositivo, guarda su hash y la regresa (no se puede volver a consultar)."""
+        clave = secrets.token_urlsafe(24)
+        self.clave_hash = self._hash(clave)
+        return clave
+
+    def verificar_clave(self, clave):
+        return bool(self.clave_hash) and hmac.compare_digest(self.clave_hash, self._hash(clave))
 
 
 class EstadoPeticionAgente(models.TextChoices):

@@ -3,13 +3,17 @@ import re
 import shutil
 import tempfile
 import zipfile
+from datetime import date, datetime, time
 from urllib.parse import unquote
 
 from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
-from rest_framework.test import APITestCase
+from django.utils import timezone
+from rest_framework.test import APIClient, APITestCase
 
+from actividades.models import Actividad
+from agente.models import Agente, PeticionAgente
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
 from proyectos.models import Equipo, Funcion, ProyectoMiembro
@@ -529,6 +533,94 @@ class AgenteYNotificaciones(ApiTestCase):
         self.assertEqual(self.client.post('/api/notificaciones/leer-todas/').status_code, 204)
         self.assertEqual(self.client.get('/api/notificaciones/resumen/').json()['no_leidas'], 0)
 
+
+
+
+class AgenteDispositivo(ApiTestCase):
+    """Pruebas de las rutas del dispositivo, el intérprete y la ejecución de peticiones aprobadas."""
+    def dispositivo(self, identificador, clave):
+        """Cliente que se autentica como el dispositivo (sin la sesión del usuario)."""
+        cliente = APIClient()
+        cliente.credentials(HTTP_AUTHORIZATION=f'Dispositivo {identificador}:{clave}')
+        return cliente
+
+    def setUp(self):
+        # Mauricio genera la clave de su M5Stack (los datos de prueba no traen clave)
+        self.entrar(4)
+        self.esp = self.dispositivo('M5S3-7E01D2C4', self.client.post('/api/agente/clave/').json()['clave'])
+
+    def decir(self, texto):
+        r = self.esp.post('/api/dispositivo/entrada/', {'texto': texto})
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def aprobar(self, peticion_id, lider=1):
+        self.entrar(lider)
+        return self.client.post(f'/api/peticiones/{peticion_id}/resolver/', {'aprobar': True})
+
+    def test_vincular_regresa_la_clave_y_el_dispositivo_se_autentica_con_ella(self):
+        self.entrar(3)
+        r = self.client.post('/api/agente/', {'nombre': 'M5 de Alexa', 'identificador_dispositivo': 'm5s3-alexa'})
+        clave = r.json()['clave']
+        self.assertTrue(r.json()['tiene_clave'])
+        self.assertNotIn('clave', self.client.get('/api/agente/').json())
+        self.assertEqual(self.dispositivo('M5S3-ALEXA', 'incorrecta').post('/api/dispositivo/conexion/').status_code, 401)
+        self.assertEqual(self.dispositivo('m5s3-alexa', clave).post('/api/dispositivo/conexion/').status_code, 200)
+        self.assertEqual(Agente.objects.get(usuario_id=3).estado_conexion, 'conectado')
+
+    def test_consulta_se_responde_al_momento(self):
+        r = self.decir('¿Qué actividades tengo?')
+        self.assertIn('Tablero de actividades', r['respuesta'])
+        self.assertEqual((r['peticion']['tipo'], r['peticion']['estado']), ('consultar', 'respondida'))
+
+    def test_comando_no_entendido_no_guarda_peticion(self):
+        antes = PeticionAgente.objects.count()
+        r = self.decir('Cuéntame un chiste')
+        self.assertIsNone(r['peticion'])
+        self.assertIn('Puedes pedirme', r['respuesta'])
+        self.assertEqual(PeticionAgente.objects.count(), antes)
+
+    def test_asignar_queda_pendiente_y_al_aprobar_se_reasigna(self):
+        r = self.decir('Asigna plantillas de minuta a Luis')
+        self.assertEqual((r['peticion']['estado'], r['peticion']['actividad']), ('pendiente', 6))
+        self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 4)
+        r = self.aprobar(r['peticion']['id'])
+        self.assertEqual(r.json()['respuesta'], 'Se asignó «Plantillas de minuta» a Luis Morales.')
+        self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 2)
+
+    def test_al_aprobar_avisa_al_dispositivo(self):
+        peticion = self.decir('Asigna a Luis la actividad plantillas de minuta')['peticion']
+        self.assertEqual(peticion['actividad'], 6)
+        self.aprobar(peticion['id'])
+        avisos = self.esp.post('/api/dispositivo/conexion/').json()['avisos']
+        self.assertIn('Se asignó «Plantillas de minuta» a Luis Morales.', [a['mensaje'] for a in avisos])
+        self.assertEqual(self.esp.post('/api/dispositivo/conexion/').json()['avisos'], [])
+
+    def test_agendar_reunion_al_aprobar_crea_la_reunion(self):
+        peticion = self.decir('Agenda reunión de seguimiento el viernes a las diez')['peticion']
+        self.assertEqual(peticion['estado'], 'pendiente')
+        r = self.aprobar(peticion['id']).json()
+        reunion = Reunion.objects.get(pk=r['reunion'])
+        self.assertEqual((reunion.titulo, reunion.hora, reunion.estado, reunion.fecha.weekday()),
+                         ('Reunión de seguimiento', time(10, 0), 'aprobada', 4))
+        self.assertEqual(set(reunion.participantes.values_list('usuario_id', flat=True)), {1, 2, 3, 4})
+
+    def test_peticion_vieja_con_fecha_pasada_no_se_puede_aprobar(self):
+        r = self.aprobar(2)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('ya pasó', self.detalle(r))
+        self.assertEqual(PeticionAgente.objects.get(pk=2).estado, 'pendiente')
+
+    def test_interprete_horas_y_fechas(self):
+        from agente.interprete import interpretar
+        mauricio = Usuario.objects.get(pk=4)
+        ahora = timezone.make_aware(datetime(2026, 11, 10, 9, 0))  # martes
+        i = interpretar('Programa una reunión sobre el diseño mañana a las 4 y media de la tarde, virtual', mauricio, ahora)
+        self.assertEqual((i.titulo, i.fecha, i.hora, i.modalidad),
+                         ('Reunión sobre el diseño', date(2026, 11, 11), time(16, 30), 'virtual'))
+        i = interpretar('Agenda reunión de cierre el 3 de diciembre a las 9 con Luis', mauricio, ahora)
+        self.assertEqual((i.fecha, i.hora, [u.pk for u in i.participantes]), (date(2026, 12, 3), time(9, 0), [2]))
+        self.assertIsNone(interpretar('Agenda una reunión el viernes', mauricio, ahora).tipo)
 
 class Archivos(ApiTestCase):
     """Pruebas de la subida de archivos."""

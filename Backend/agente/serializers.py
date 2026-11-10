@@ -4,12 +4,17 @@ from .models import Agente, PeticionAgente
 
 
 class AgenteSerializer(serializers.ModelSerializer):
-    """Serializa el agente del usuario."""
+    """Serializa el agente del usuario; la clave solo viaja al generarla (campo clave)."""
+    tiene_clave = serializers.SerializerMethodField()
+
     class Meta:
         model = Agente
         fields = ['id', 'nombre', 'identificador_dispositivo', 'estado_conexion', 'ultima_conexion', 'fecha_registro',
-                  'usuario']
+                  'usuario', 'tiene_clave']
         read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario']
+
+    def get_tiene_clave(self, agente) -> bool:
+        return bool(agente.clave_hash)
 
     def validate_identificador_dispositivo(self, valor):
         valor = valor.strip().upper()
@@ -33,3 +38,32 @@ class ResolverSerializer(serializers.Serializer):
     """Datos para aprobar o rechazar una petición."""
     aprobar = serializers.BooleanField()
     respuesta = serializers.CharField(required=False, allow_blank=True)
+
+
+class ClaveSerializer(serializers.Serializer):
+    """Clave del dispositivo; se muestra una sola vez."""
+    clave = serializers.CharField()
+
+
+class EntradaSerializer(serializers.Serializer):
+    """Lo que el usuario le dijo al agente, ya transcrito a texto."""
+    texto = serializers.CharField(max_length=500)
+
+
+class RespuestaAgenteSerializer(serializers.Serializer):
+    """Respuesta del agente para leerla en voz alta y la petición que se guardó (null si no se entendió)."""
+    respuesta = serializers.CharField()
+    peticion = PeticionSerializer(allow_null=True)
+
+
+class AvisoDispositivoSerializer(serializers.Serializer):
+    """Aviso para que el dispositivo lo lea en voz alta."""
+    id = serializers.IntegerField()
+    tipo = serializers.CharField()
+    mensaje = serializers.CharField()
+    fecha = serializers.DateTimeField()
+
+
+class ConexionSerializer(serializers.Serializer):
+    """Señal del dispositivo con los avisos que tiene por leer."""
+    avisos = AvisoDispositivoSerializer(many=True)

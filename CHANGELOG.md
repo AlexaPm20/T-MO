@@ -7,6 +7,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ### Nuevas funciones (feat)
 - Agente: peticiones por voz por aprobar (el líder las aprueba o rechaza), historial con el estado y la respuesta del agente, y «Mi dispositivo» para vincular o desvincular el M5Stack S3.
 - La API de peticiones incluye el nombre de quien hizo cada petición.
+- Agente conectado al backend sin IA externa: un intérprete por reglas en español entiende «asigna <actividad> a <persona>», «agenda reunión … el <día> a las <hora>» y consultas de actividades, vencimientos, reuniones y avance. Las consultas se responden al momento; asignar y agendar esperan la aprobación del líder.
+- Al aprobar una petición se ejecuta la acción: se reasigna la actividad o se crea la reunión ya aprobada. Si la fecha ya pasó, no se puede aprobar.
+- Rutas del ESP32 (`api/dispositivo/conexion/` y `api/dispositivo/entrada/`) con la clave que se genera al vincular el dispositivo (columna `AGENTE.claveHash`). El estado pasa a desconectado tras 2 minutos sin señal.
+- «Probar el agente» en la web, para usar el agente escribiendo mientras el dispositivo no está listo.
 
 ## [0.3.0] - 2026-11-06
 

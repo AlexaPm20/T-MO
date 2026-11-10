@@ -111,6 +111,17 @@ verificar.py          Verificación antes de integrar
 CHANGELOG.md          Cambios por versión
 ```
 
+## Agente y dispositivo (ESP32)
+
+Cada usuario vincula su M5Stack S3 en «Agente» → «Vincular dispositivo». Al vincularlo, o con «Generar clave nueva», se muestra una sola vez la clave que se configura en el ESP. El dispositivo se autentica en cada llamada con `Authorization: Dispositivo <identificador>:<clave>`:
+
+| Ruta | Uso |
+| --- | --- |
+| `POST /api/dispositivo/conexion/` | Señal cada minuto. Marca el dispositivo como conectado y regresa `avisos` para leer en voz alta. |
+| `POST /api/dispositivo/entrada/` | `{ "texto": "..." }` con lo que dijo el usuario, ya transcrito. Regresa `{ respuesta, peticion }`. |
+
+Por ahora la interpretación es por reglas en español, sin IA externa. Las consultas se responden al momento; asignar actividades y agendar reuniones quedan pendientes hasta que un líder las aprueba, y al aprobarlas se ejecutan. Mientras el ESP no está configurado, «Probar el agente» en la web hace lo mismo escribiendo el texto. El detalle de cada ruta está en `/api/docs/`.
+
 ## Versionamiento
 
 Versión actual: **v0.3.0** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
