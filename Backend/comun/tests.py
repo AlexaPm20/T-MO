@@ -515,7 +515,9 @@ class AgenteYNotificaciones(ApiTestCase):
 
     def test_resolver_peticiones(self):
         self.entrar(4)
-        self.assertEqual([p['id'] for p in self.client.get('/api/peticiones/').json()], [2, 3])
+        peticiones = self.client.get('/api/peticiones/').json()
+        self.assertEqual([p['id'] for p in peticiones], [2, 3])
+        self.assertEqual(peticiones[0]['usuario_nombre'], 'Mauricio Romero')
         self.assertEqual(self.client.post('/api/peticiones/2/resolver/', {'aprobar': True}).status_code, 403)
         self.entrar(1)
         r = self.client.post('/api/peticiones/2/resolver/', {'aprobar': False})

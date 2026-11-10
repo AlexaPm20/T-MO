@@ -2,6 +2,12 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [Sin publicar]
+
+### Nuevas funciones (feat)
+- Agente: peticiones por voz por aprobar (el líder las aprueba o rechaza), historial con el estado y la respuesta del agente, y «Mi dispositivo» para vincular o desvincular el M5Stack S3.
+- La API de peticiones incluye el nombre de quien hizo cada petición.
+
 ## [0.3.0] - 2026-11-06
 
 ### Nuevas funciones (feat)

@@ -4,7 +4,7 @@ Sistema web para gestionar proyectos y equipos: actividades, reuniones, document
 
 ## Módulos
 
-Proyectos y equipos · Actividades · Calendario y reuniones · Documentos · Minutas y reportes · Incidentes · Notificaciones · Dashboard y analítica · Usuarios
+Proyectos y equipos · Actividades · Calendario y reuniones · Documentos · Minutas y reportes · Incidentes · Notificaciones · Dashboard y analítica · Usuarios · Agente inteligente
 
 ## Tecnologías
 

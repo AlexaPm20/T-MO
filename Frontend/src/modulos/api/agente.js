@@ -7,7 +7,8 @@
 export const MI_AGENTE = 'agente/'
 
 /**
- * GET · Peticiones al agente (el líder ve todas, el miembro solo las suyas), opcionalmente por estado.
+ * GET · Peticiones al agente (el líder ve las de las personas de sus proyectos, el miembro solo las suyas), opcionalmente
+ * por estado. Cada una trae usuario_nombre (quien la hizo).
  * Módulo: Agente · Parte: secciones «Peticiones por aprobar» (líder, estado pendiente),
  * «Historial de peticiones» (líder) y «Mis peticiones» (miembro).
  */
