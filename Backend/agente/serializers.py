@@ -20,10 +20,12 @@ class AgenteSerializer(serializers.ModelSerializer):
 
 class PeticionSerializer(serializers.ModelSerializer):
     """Serializa las peticiones al agente."""
+    usuario_nombre = serializers.CharField(source='usuario.nombre_completo', read_only=True)
+
     class Meta:
         model = PeticionAgente
-        fields = ['id', 'fecha_registro', 'comando', 'accion', 'estado', 'tipo', 'respuesta', 'usuario', 'actividad',
-                  'agente', 'reunion']
+        fields = ['id', 'fecha_registro', 'comando', 'accion', 'estado', 'tipo', 'respuesta', 'usuario', 'usuario_nombre',
+                  'actividad', 'agente', 'reunion']
         read_only_fields = fields
 
 

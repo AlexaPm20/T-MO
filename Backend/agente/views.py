@@ -45,7 +45,8 @@ class PeticionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
     def get_queryset(self):
         # Las propias y, como líder, las de las personas de los proyectos que lidera
         personas = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(self.request.user)).values('usuario')
-        qs = PeticionAgente.objects.filter(Q(usuario=self.request.user) | Q(usuario__in=personas)).order_by('-fecha_registro')
+        qs = (PeticionAgente.objects.filter(Q(usuario=self.request.user) | Q(usuario__in=personas))
+              .select_related('usuario').order_by('-fecha_registro'))
         estado = self.request.query_params.get('estado')
         return qs.filter(estado=estado) if estado else qs
 
