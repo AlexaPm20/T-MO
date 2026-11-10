@@ -1,0 +1,79 @@
+// Librerías
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+// Conexión con el backend (API)
+import { api } from '../../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { PETICION_RESOLVER } from '../api'
+
+// Proyecto activo
+import { useProyectoActivo } from '../../layout/proyectoActivo'
+
+// Componentes
+import Avatar from '../../componentes/Avatar'
+import { aviso } from '../../componentes/aviso'
+
+// Utilidades
+import { fechaHora } from '../../utilidades/formato'
+
+export const TIPOS = { asignar_actividad: 'Asignar actividad', agendar_reunion: 'Agendar reunión', consultar: 'Consulta' }
+export const ESTADOS = {
+  pendiente: ['Por aprobar', 'warn'], ejecutada: ['Ejecutada', 'ok'], aprobada: ['Aceptada', 'ok'],
+  rechazada: ['Denegada', 'bad'], respondida: ['Respondida', 'p'],
+}
+
+// La pantalla no depende del proyecto activo: es líder si lidera algún proyecto
+export function useEsLider() {
+  const { proyectos } = useProyectoActivo()
+  return proyectos.some((p) => p.mi_rol === 'lider')
+}
+
+// Tras ejecutar o resolver una petición pueden cambiar actividades, reuniones y avisos
+export function refrescarTrasAgente(cliente) {
+  for (const clave of ['peticiones', 'dashboard', 'actividades', 'reuniones', 'calendario', 'notificaciones']) {
+    cliente.invalidateQueries({ queryKey: [clave] })
+  }
+}
+
+// Una petición con su estado, riesgo y la respuesta del agente
+export function Peticion({ peticion: p, conUsuario, compacta = false, children }) {
+  const [etiqueta, clase] = ESTADOS[p.estado] ?? [p.estado, '']
+  return (
+    <li className={`peticion${compacta ? ' compacta' : ''}`}>
+      <div className="row envuelve" style={{ gap: 6 }}>
+        <span className={`tag ${clase}`}>{etiqueta}</span>
+        <span className="tag">{TIPOS[p.tipo] ?? p.tipo}</span>
+        {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
+      </div>
+      <p className="comando">«{p.comando}»</p>
+      {p.respuesta && !compacta && <p className="respuesta">{p.respuesta}</p>}
+      <p className="sub row envuelve" style={{ gap: 8 }}>
+        {conUsuario && <><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre} ·</>}
+        {fechaHora(p.fecha_registro)}
+      </p>
+      {children}
+    </li>
+  )
+}
+
+// Petición de alto riesgo con los botones para aceptarla (se ejecuta) o denegarla
+export function PeticionPendiente({ peticion }) {
+  const cliente = useQueryClient()
+  const resolver = useMutation({
+    mutationFn: (aprobar) => api(PETICION_RESOLVER(peticion.id), { metodo: 'POST', datos: { aprobar } }),
+    onSuccess: (r) => {
+      refrescarTrasAgente(cliente)
+      aviso(r.estado === 'aprobada' ? 'Petición aceptada y ejecutada' : 'Petición denegada')
+    },
+    onError: (e) => aviso(e.message),
+  })
+  return (
+    <Peticion peticion={peticion} conUsuario>
+      <div className="row acciones-peticion">
+        <button className="btn ghost chico peligro-suave" disabled={resolver.isPending} onClick={() => resolver.mutate(false)}>Denegar</button>
+        <button className="btn chico" disabled={resolver.isPending} onClick={() => resolver.mutate(true)}>Aceptar</button>
+      </div>
+    </Peticion>
+  )
+}

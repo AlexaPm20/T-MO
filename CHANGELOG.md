@@ -4,6 +4,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.4.0] - 2026-11-10
+
 ### Nuevas funciones (feat)
 - Agente: peticiones por voz por aprobar (el líder las aprueba o rechaza), historial con el estado y la respuesta del agente, y «Mi dispositivo» para vincular o desvincular el M5Stack S3.
 - La API de peticiones incluye el nombre de quien hizo cada petición.
@@ -11,6 +13,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Al aprobar una petición se ejecuta la acción: se reasigna la actividad o se crea la reunión ya aprobada. Si la fecha ya pasó, no se puede aprobar.
 - Rutas del ESP32 (`api/dispositivo/conexion/` y `api/dispositivo/entrada/`) con la clave que se genera al vincular el dispositivo (columna `AGENTE.claveHash`). El estado pasa a desconectado tras 2 minutos sin señal.
 - «Probar el agente» en la web, para usar el agente escribiendo mientras el dispositivo no está listo.
+- Agente con aprobación por riesgo (columna `PETICION_AGENTE.riesgo` y estado `ejecutada`): las consultas, agendar reunión y lo que pide un líder se ejecutan al momento con los permisos de quien pide (la reunión de un miembro nace como propuesta y se aprueba en el calendario). Solo reasignar una actividad cuando lo pide un miembro es de alto riesgo y espera a que un líder la acepte o la deniegue.
+- Pantalla del agente rediseñada: área central limpia con la casilla de petición y las respuestas de la sesión; botones de Historial (panel izquierdo con lo más reciente), Mis dispositivos (modal) y Por aprobar (modal con Aceptar / Denegar). Sin emoji en las respuestas.
+- Página «Historial del agente» (`/agente/historial`) con filtros por estado, tipo, riesgo, persona, fechas y texto; la API de peticiones acepta esos filtros y `limite`.
+- Reportes y minutas se pueden eliminar (su autor o un líder del proyecto), desde la lista, las tarjetas y la vista del documento. Al eliminar una minuta, su reunión queda libre para hacerle otra.
+- Usuarios y equipos: «Personas del proyecto» ocupa todo el alto y el botón «Invitar» abre ahí mismo el correo y el área de trabajo; a la derecha, áreas e invitaciones pendientes, que ahora se pueden reenviar.
+
+### Correcciones (fix)
+- Una actividad solo se puede marcar como terminada si tiene al menos un entregable (`sp_cambiar_estado_actividad`); el responsable o un líder siguen siendo los únicos que cambian el estado. En la pantalla, «Terminada» queda desactivada con el motivo.
+- Detalle de actividad en dos columnas (actividad y entregables | comentarios) para no tener que desplazarse.
+- Si el correo de invitación no se puede enviar (sin SMTP o por un error), la invitación queda creada, no hay error 500 y el líder recibe el enlace para compartirlo a mano.
 
 ## [0.3.0] - 2026-11-06
 

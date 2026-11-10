@@ -33,8 +33,9 @@ export const PROYECTO_COLABORADORES = (proyectoId) => `proyectos/${proyectoId}/c
 export const PROYECTO_COLABORADOR = (proyectoId, usuarioId) => `proyectos/${proyectoId}/colaboradores/${usuarioId}/`
 
 /**
- * GET · Invitaciones pendientes del proyecto. POST · Invita a un correo con un rol.
- * Módulo: Usuarios y equipos · Parte: formulario «Invitar por correo» y lista de invitaciones pendientes.
+ * GET · Invitaciones pendientes del proyecto. POST · Invita a un correo con un área; responde correo_enviado y, si el
+ * correo no salió, el enlace para compartirlo a mano.
+ * Módulo: Usuarios y equipos · Parte: formulario «Invitar» de «Personas del proyecto» y lista de invitaciones pendientes.
  */
 export const PROYECTO_INVITACIONES = (proyectoId) => `proyectos/${proyectoId}/invitaciones/`
 
@@ -43,6 +44,12 @@ export const PROYECTO_INVITACIONES = (proyectoId) => `proyectos/${proyectoId}/in
  * Módulo: Usuarios y equipos · Parte: botón «Cancelar» de cada invitación pendiente.
  */
 export const PROYECTO_INVITACION = (proyectoId, id) => `proyectos/${proyectoId}/invitaciones/${id}/`
+
+/**
+ * POST · Vuelve a enviar el correo de una invitación pendiente (misma respuesta que al invitar).
+ * Módulo: Usuarios y equipos · Parte: botón «Reenviar» de cada invitación pendiente.
+ */
+export const PROYECTO_INVITACION_REENVIAR = (proyectoId, id) => `proyectos/${proyectoId}/invitaciones/${id}/reenviar/`
 
 /**
  * GET · Invitaciones pendientes dirigidas a mi correo.

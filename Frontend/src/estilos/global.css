@@ -895,7 +895,6 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .enlace-fila { color: inherit; text-decoration: none } .enlace-fila:hover { color: var(--p); text-decoration: underline }
 
 /* Agente: peticiones por voz y dispositivo */
-.agente { align-items: start }
 .peticiones { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px }
 .peticion { border: 1px solid var(--ln); border-radius: var(--r-s); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px }
 .peticion p { margin: 0 }
@@ -903,8 +902,101 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .peticion .respuesta { background: var(--bg); border-radius: var(--r-s); padding: 8px 10px }
 .dispositivo .vacio .btn { margin-top: 8px }
 .clave-dispositivo { background: var(--bg); border: 1px dashed var(--ln); border-radius: var(--r-s); padding: 12px; text-align: center; word-break: break-all; font-size: 15px }
-.probar-agente { gap: 8px; flex-wrap: nowrap } .probar-agente .campo { margin: 0; flex: 1; min-width: 0 }
-.respuesta-agente { background: var(--bg); border-radius: var(--r-s); padding: 10px 12px; margin: 12px 0 0 }
 .aviso-clave { margin-top: 12px }
 .peticion > .tag { align-self: flex-start }
-@media (max-width: 900px) { .agente > .columna:last-child { order: -1 } }
+
+/* Botón de eliminar discreto (rojo al pasar el cursor) */
+.btn.ghost.peligro-suave { color: var(--bad) }
+.btn.ghost.peligro-suave:hover { background: #fbeceb; border-color: #f0c9c5 }
+
+/* Detalle de actividad: panel ancho en dos columnas para no desplazarse (actividad | comentarios) */
+.panel.panel-actividad { width: min(940px, 100vw); display: flex; flex-direction: column; gap: 4px; overflow: hidden; padding: 24px 28px }
+.panel-actividad > .row:first-child .titulo { margin: 0 }
+.actividad-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 28px }
+.actividad-principal, .actividad-comentarios { min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 4px }
+.actividad-comentarios { border-left: 1px solid var(--ln); padding-left: 24px }
+.actividad-comentarios > .detalle-actividad-sub { margin-top: 4px }
+.actividad-principal .detalle-actividad-tags { margin-top: 4px }
+.datos-actividad { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin-top: 12px }
+.datos-actividad dd { font-size: 14px }
+.estado-actividad { gap: 8px; margin-top: 16px }
+.estado-actividad .chips { margin: 0 }
+.nota-estado { margin: 8px 0 0; font-size: 13px }
+.panel-actividad .detalle-actividad-sub { margin: 18px 0 8px }
+.panel-actividad .nuevo-entregable { margin-top: 10px; padding: 12px }
+.panel-actividad .nuevo-entregable .frm { margin-top: 8px; gap: 10px }
+@media (max-width: 900px) {
+  .panel.panel-actividad { overflow: auto; display: block }
+  .actividad-cuerpo { display: block }
+  .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
+  .actividad-comentarios { border-left: 0; margin-top: 8px }
+}
+@media (max-width: 560px) {
+  .panel.panel-actividad { padding: 20px 16px }
+  .datos-actividad { grid-template-columns: 1fr 1fr }
+}
+
+/* Agente: área central limpia, panel izquierdo de historial */
+.agente-chat { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; min-height: calc(100vh - 180px) }
+.agente-chat.vacia { justify-content: center }
+.agente-bienvenida { text-align: center } .agente-bienvenida h2 { font-size: 24px; color: var(--p) }
+.agente-hilo { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; flex: 1 }
+.burbuja { max-width: 85%; padding: 10px 14px; border-radius: 18px; display: flex; flex-direction: column; gap: 6px }
+.burbuja p { margin: 0; white-space: pre-wrap }
+.burbuja.yo { align-self: flex-end; background: var(--p); color: #fff; border-bottom-right-radius: 6px }
+.burbuja.agente { align-self: flex-start; background: #fff; border: 1px solid var(--ln); border-bottom-left-radius: 6px }
+.burbuja.error { align-self: flex-start; background: #fbeceb; color: var(--bad) }
+.burbuja.pensando { flex-direction: row; gap: 4px } .burbuja.pensando span { width: 6px; height: 6px; border-radius: 50%; background: var(--mu); animation: parpadeo 1s infinite alternate }
+.burbuja.pensando span:nth-child(2) { animation-delay: .2s } .burbuja.pensando span:nth-child(3) { animation-delay: .4s }
+@keyframes parpadeo { from { opacity: .25 } }
+.agente-entrada { display: flex; gap: 8px; background: #fff; border: 1px solid var(--ln); border-radius: 99px; padding: 6px 6px 6px 18px; box-shadow: var(--sombra); position: sticky; bottom: 12px }
+.agente-entrada input { flex: 1; border: 0; outline: 0; background: none; min-width: 0 }
+.agente-entrada .btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center }
+.agente-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+.contador-boton { margin-left: 6px; background: #fff; color: var(--p); border-radius: 99px; padding: 0 7px; font-size: 12px }
+.acciones-peticion { justify-content: flex-end; gap: 8px }
+.peticion.compacta { padding: 10px 12px }
+.cajon-fondo { position: fixed; inset: 0; background: rgba(22, 26, 75, .35); backdrop-filter: blur(2px); z-index: 30 }
+.cajon { position: fixed; inset: 0 auto 0 0; width: min(400px, 100vw); background: #fff; display: flex; flex-direction: column;
+  border-radius: 0 24px 24px 0; box-shadow: 8px 0 30px rgba(25,19,56,.2); animation: cajon-entra .18s ease-out }
+@keyframes cajon-entra { from { transform: translateX(-100%) } }
+.cajon-cab { padding: 22px 22px 12px; border-bottom: 1px solid var(--ln) } .cajon-cab .sub { margin: 0; font-size: 12px }
+.cajon-cuerpo { flex: 1; overflow: auto; padding: 14px 18px; scrollbar-width: thin }
+.cajon-pie { display: block; text-align: center; padding: 14px; border-top: 1px solid var(--ln); background: var(--bg); font-weight: 600; text-decoration: none }
+.cajon-pie:hover { background: var(--p-soft) }
+.filtros-historial { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; align-items: end }
+.filtros-historial .campo { margin: 0 }
+.filtros-historial input[type=search] { grid-column: span 2 }
+.filtros-historial > .btn { justify-self: start; align-self: center }
+.filtro-fecha { display: flex; flex-direction: column; font-size: 12px; color: var(--mu); font-weight: 600 }
+.historial-agente { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)) }
+@media (max-width: 560px) {
+  .historial-agente { grid-template-columns: 1fr }
+  .filtros-historial { grid-template-columns: 1fr 1fr }
+  .filtros-historial input[type=search] { grid-column: 1 / -1 }
+  .agente-chat { min-height: calc(100vh - 220px) }
+}
+
+/* Usuarios y equipos: personas a todo el alto a la izquierda; áreas e invitaciones apiladas a la derecha */
+.usuarios-rejilla { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 560px }
+.usuarios-rejilla > :first-child { grid-row: 1 / -1 }
+.usuarios-rejilla.sin-invitaciones { grid-template-rows: minmax(0, 1fr) }
+.usuarios-rejilla > .card { min-height: 0 }
+.usuarios-rejilla .lista-invitaciones.desplaza { flex: 1 1 0 }
+.boton-invitar { padding: 6px 14px !important; display: inline-flex; align-items: center; gap: 6px }
+.invitar-linea { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: start;
+  padding: 14px; margin-bottom: 12px; border: 1px dashed var(--ln); border-radius: var(--r-s); background: #fafbfe;
+  animation: panel-entra .14s ease-out }
+.invitar-linea label { font-weight: 600; font-size: 13px; display: flex; flex-direction: column }
+.invitar-linea input, .invitar-linea select { margin-top: 6px }
+.invitar-linea > .btn { margin-top: 25px; white-space: nowrap }
+.invitar-linea .ayuda, .invitar-linea .error { grid-column: 1 / -1; margin: 0; font-size: 12px }
+p.invitar-linea { display: block }
+.enlace-manual { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px }
+.enlace-manual code { word-break: break-all; background: #fff; border: 1px solid var(--ln); border-radius: 8px; padding: 6px 8px; font-size: 12px }
+@media (max-width: 900px) {
+  .usuarios-rejilla { grid-template-columns: 1fr; grid-template-rows: none; min-height: 0 }
+  .usuarios-rejilla > :first-child { grid-row: auto }
+  .invitar-linea { grid-template-columns: 1fr }
+  .invitar-linea > .btn { margin-top: 0 }
+}

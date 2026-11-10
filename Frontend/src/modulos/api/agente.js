@@ -3,17 +3,22 @@
 /**
  * GET · Dispositivo vinculado del usuario (204 si no tiene). POST · Lo vincula y regresa su clave (solo esa vez).
  * DELETE · Lo desvincula.
- * Módulo: Agente · Parte: sección «Mi dispositivo» / «Mi agente» y modal «Vincular dispositivo».
+ * Módulo: Agente · Parte: modal «Mis dispositivos» y su formulario «Vincular dispositivo».
  */
 export const MI_AGENTE = 'agente/'
 
 /**
- * GET · Peticiones al agente (el líder ve las de las personas de sus proyectos, el miembro solo las suyas), opcionalmente
- * por estado. Cada una trae usuario_nombre (quien la hizo).
- * Módulo: Agente · Parte: secciones «Peticiones por aprobar» (líder, estado pendiente),
- * «Historial de peticiones» (líder) y «Mis peticiones» (miembro).
+ * GET · Peticiones al agente (el líder ve las de las personas de sus proyectos, el miembro solo las suyas). Cada una trae
+ * usuario_nombre (quien la hizo) y riesgo (bajo: se ejecutó sola; alto: espera a un líder). Filtros opcionales:
+ * estado, tipo, riesgo, usuario, desde y hasta (AAAA-MM-DD), q (texto del comando o la respuesta) y limite (las N más recientes).
+ * Módulo: Agente · Parte: modal «Por aprobar» (estado pendiente), panel «Historial» (limite) y página
+ * «Historial del agente» (filtros).
  */
-export const PETICIONES = (estado) => `peticiones/${estado ? `?estado=${estado}` : ''}`
+export const PETICIONES = (filtros = {}) => {
+  const params = new URLSearchParams(Object.entries(typeof filtros === 'string' ? { estado: filtros } : filtros)
+    .filter(([, v]) => v !== '' && v != null))
+  return `peticiones/${params.size ? `?${params}` : ''}`
+}
 
 /**
  * GET · Detalle de una petición.
@@ -22,20 +27,20 @@ export const PETICIONES = (estado) => `peticiones/${estado ? `?estado=${estado}`
 export const PETICION = (id) => `peticiones/${id}/`
 
 /**
- * POST · El líder aprueba o rechaza una petición ({ aprobar, respuesta }).
- * Módulo: Agente · Parte: botones aprobar/rechazar de «Peticiones por aprobar».
+ * POST · El líder acepta o deniega una petición de alto riesgo ({ aprobar, respuesta }); al aceptarla se ejecuta.
+ * Módulo: Agente · Parte: botones «Aceptar» / «Denegar» del modal «Por aprobar».
  */
 export const PETICION_RESOLVER = (id) => `peticiones/${id}/resolver/`
 
 /**
  * POST · Genera una clave nueva para el dispositivo ({ clave }); la anterior deja de servir.
- * Módulo: Agente · Parte: botón «Generar clave nueva» de «Mi dispositivo».
+ * Módulo: Agente · Parte: botón «Generar clave nueva» del modal «Mis dispositivos».
  */
 export const AGENTE_CLAVE = 'agente/clave/'
 
 /**
- * POST · Prueba el agente escribiendo lo que se le diría por voz ({ texto } → { respuesta, peticion }).
- * Módulo: Agente · Parte: sección «Probar el agente».
+ * POST · Le pide algo al agente por escrito, igual que por voz desde el dispositivo ({ texto } → { respuesta, peticion }).
+ * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */
 export const AGENTE_PROBAR = 'agente/probar/'
 

@@ -1,4 +1,5 @@
-"""Procesa lo que llega del dispositivo y ejecuta las peticiones que el líder aprueba."""
+"""Procesa lo que llega del dispositivo: responde consultas, ejecuta las acciones de riesgo bajo y deja las de
+riesgo alto pendientes de que un líder las acepte."""
 from datetime import datetime, timedelta
 
 from django.db import transaction
@@ -6,6 +7,8 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from basedatos import procedimientos
+from comun.api import proyectos_liderados
+from proyectos.models import ProyectoMiembro
 from basedatos.excepciones import traducir_errores
 from notificaciones.models import Notificacion
 from reuniones.models import Reunion, UsuarioReunion
@@ -40,26 +43,61 @@ def avisos_pendientes(usuario):
     return [{'id': a.id, 'tipo': a.tipo, 'mensaje': a.mensaje, 'fecha': a.fecha_registro} for a in avisos]
 
 
+def riesgo_de(resultado, usuario):
+    """Riesgo de la acción interpretada.
+
+    - Consultas: sin riesgo, se responden al momento.
+    - Agendar reunión: riesgo bajo. Si quien pide es líder del proyecto la reunión nace aprobada; si es miembro
+      nace como propuesta y la aprueba un líder desde el calendario, igual que al proponerla en la web.
+    - Asignar actividad: riesgo bajo para un líder del proyecto (ya puede reasignar); alto para un miembro, porque
+      cambia el trabajo de otra persona: queda pendiente hasta que un líder la acepte o la deniegue.
+    """
+    if resultado.tipo == interprete.ASIGNAR_ACTIVIDAD and not usuario.es_lider_de(resultado.actividad.proyecto):
+        return PeticionAgente.Riesgo.ALTO
+    return PeticionAgente.Riesgo.BAJO
+
+
 def procesar(agente, texto):
-    """Interpreta el comando del usuario del dispositivo. Las consultas se responden al momento; asignar y agendar
-    quedan pendientes hasta que un líder las apruebe. Si no se entendió, no se guarda petición."""
-    resultado = interprete.interpretar(texto, agente.usuario)
+    """Interpreta el comando del usuario del dispositivo. Las consultas se responden al momento, las acciones de
+    riesgo bajo se ejecutan con los permisos de quien pide y las de riesgo alto quedan pendientes de un líder.
+    Si no se entendió, no se guarda petición."""
+    usuario = agente.usuario
+    resultado = interprete.interpretar(texto, usuario)
     if not resultado.tipo:
         return {'respuesta': resultado.respuesta, 'peticion': None}
-    consulta = resultado.tipo == interprete.CONSULTAR
-    with traducir_errores():
-        peticion = PeticionAgente.objects.create(
-            comando=texto.strip(), accion=resultado.accion, tipo=resultado.tipo, usuario=agente.usuario, agente=agente,
-            actividad=resultado.actividad,
-            estado=PeticionAgente.Estado.RESPONDIDA if consulta else PeticionAgente.Estado.PENDIENTE,
-            respuesta=resultado.respuesta if consulta else None)
-    respuesta = resultado.respuesta if consulta else f'{resultado.respuesta} Queda pendiente de que el líder la apruebe.'
+    comun = {'comando': texto.strip(), 'accion': resultado.accion, 'tipo': resultado.tipo, 'usuario': usuario,
+             'agente': agente, 'actividad': resultado.actividad}
+    if resultado.tipo == interprete.CONSULTAR:
+        with traducir_errores():
+            peticion = PeticionAgente.objects.create(**comun, estado=PeticionAgente.Estado.RESPONDIDA,
+                                                     respuesta=resultado.respuesta)
+        return {'respuesta': resultado.respuesta, 'peticion': peticion}
+
+    if riesgo_de(resultado, usuario) == PeticionAgente.Riesgo.ALTO:
+        with traducir_errores():
+            peticion = PeticionAgente.objects.create(**comun, riesgo=PeticionAgente.Riesgo.ALTO,
+                                                     estado=PeticionAgente.Estado.PENDIENTE)
+        return {'respuesta': f'{resultado.respuesta} Es una acción de alto riesgo: queda pendiente de que un líder '
+                              'la acepte.', 'peticion': peticion}
+
+    with transaction.atomic():
+        peticion = PeticionAgente(**comun, riesgo=PeticionAgente.Riesgo.BAJO, estado=PeticionAgente.Estado.EJECUTADA)
+        if resultado.tipo == interprete.ASIGNAR_ACTIVIDAD:
+            respuesta = _asignar(peticion, resultado, usuario)
+        else:
+            respuesta = _agendar(peticion, resultado, usuario)
+        peticion.respuesta = respuesta
+        with traducir_errores():
+            peticion.save()
     return {'respuesta': respuesta, 'peticion': peticion}
 
 
 @transaction.atomic
 def resolver(peticion, lider, aprobar, respuesta=''):
-    """Aprueba o rechaza la petición; al aprobarla ejecuta la acción con los permisos del líder."""
+    """Acepta o deniega la petición de alto riesgo; al aceptarla ejecuta la acción con los permisos del líder."""
+    lidera = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(lider), usuario_id=peticion.usuario_id)
+    if not lidera.exists():
+        raise PermissionDenied('Solo un líder de un proyecto de quien hizo la petición puede resolverla.')
     if aprobar and peticion.estado == PeticionAgente.Estado.PENDIENTE:
         respuesta = respuesta or _ejecutar(peticion, lider)
     procedimientos.resolver_peticion(peticion, lider, aprobar, respuesta or None)
@@ -69,13 +107,18 @@ def _ejecutar(peticion, lider):
     # Se vuelve a interpretar con la fecha de la petición: «el viernes» es el viernes siguiente a cuando se pidió
     resultado = interprete.interpretar(peticion.comando, peticion.usuario, peticion.fecha_registro)
     if peticion.tipo == PeticionAgente.Tipo.ASIGNAR_ACTIVIDAD:
-        return _asignar(peticion, resultado, lider)
-    if peticion.tipo == PeticionAgente.Tipo.AGENDAR_REUNION:
-        return _agendar(peticion, resultado, lider)
-    return None
+        respuesta = _asignar(peticion, resultado, lider)
+    elif peticion.tipo == PeticionAgente.Tipo.AGENDAR_REUNION:
+        respuesta = _agendar(peticion, resultado, lider)
+    else:
+        return None
+    if peticion.reunion_id:
+        peticion.save(update_fields=['reunion'])
+    return respuesta
 
 
 def _asignar(peticion, resultado, lider):
+    """Reasigna la actividad con los permisos de un líder del proyecto (quien pide o quien aprueba)."""
     actividad = peticion.actividad or resultado.actividad
     if not actividad or not resultado.responsable:
         raise ValidationError({'detail': f'No se puede ejecutar: {resultado.respuesta} Rechaza la petición.'})
@@ -83,24 +126,29 @@ def _asignar(peticion, resultado, lider):
     return f'Se asignó «{actividad.titulo}» a {resultado.responsable.nombre_completo}.'
 
 
-def _agendar(peticion, resultado, lider):
+def _agendar(peticion, resultado, quien):
+    """Crea la reunión a nombre de quien la ejecuta: si es líder del proyecto nace aprobada; si no, como propuesta."""
     if resultado.tipo != interprete.AGENDAR_REUNION:
         raise ValidationError({'detail': f'No se puede ejecutar: {resultado.respuesta} Rechaza la petición.'})
-    if not lider.es_lider_de(resultado.proyecto):
+    aprobando = peticion.pk and peticion.usuario_id != quien.pk
+    if aprobando and not quien.es_lider_de(resultado.proyecto):
         raise PermissionDenied(f'Solo un líder de «{resultado.proyecto.nombre}» puede aprobar esta reunión.')
     inicio = timezone.make_aware(datetime.combine(resultado.fecha, resultado.hora))
     if inicio < timezone.now():
         raise ValidationError({'detail': f'La fecha de la reunión ({resultado.fecha:%d/%m/%Y} {resultado.hora:%H:%M}) '
                                          'ya pasó. Rechaza la petición y pide que se haga de nuevo.'})
     with traducir_errores():
-        # La crea el líder, así que nace aprobada y avisa a los participantes
+        # Un trigger decide el estado: aprobada si la crea un líder (avisa a los participantes), propuesta si no
         reunion = Reunion.objects.create(
             titulo=resultado.titulo, fecha=resultado.fecha, hora=resultado.hora, modalidad=resultado.modalidad,
-            proyecto=resultado.proyecto, creado_por=lider,
+            proyecto=resultado.proyecto, creado_por=quien,
             notas=f'Agendada por el agente a petición de {peticion.usuario.nombre_completo}.')
-        personas = dict.fromkeys([lider.pk, peticion.usuario_id, *(u.pk for u in resultado.participantes)])
+        personas = dict.fromkeys([quien.pk, peticion.usuario_id, *(u.pk for u in resultado.participantes)])
         UsuarioReunion.objects.bulk_create([UsuarioReunion(reunion=reunion, usuario_id=u) for u in personas])
+        reunion.refresh_from_db(fields=['estado'])
     peticion.reunion = reunion
-    peticion.save(update_fields=['reunion'])
-    return (f'Se agendó «{reunion.titulo}» el {interprete.fecha_corta(reunion.fecha)} '
-            f'a las {interprete.hora_texto(reunion.hora)}.')
+    cuando = f'el {interprete.fecha_corta(reunion.fecha)} a las {interprete.hora_texto(reunion.hora)}'
+    if reunion.estado == Reunion.Estado.PROPUESTA:
+        return f'Propuse «{reunion.titulo}» {cuando}; un líder la aprueba desde el calendario.'
+    return f'Se agendó «{reunion.titulo}» {cuando}.'
+

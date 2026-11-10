@@ -67,11 +67,11 @@ def enviar_invitacion(invitacion):
     else:
         token = firmar({'i': invitacion.pk, 'c': invitacion.correo}, 'invitacion')
         destino, paso = enlace('/registro', correo=invitacion.correo, invitacion=token), 'Crea tu cuenta con este correo para unirte:'
-    enviar(invitacion.correo, f'Te invitaron a «{proyecto}»',
+    enviado = enviar(invitacion.correo, f'Te invitaron a «{proyecto}»',
            f'Hola:\n\n{invitacion.invitado_por.nombre_completo} te invitó a unirte al proyecto «{proyecto}»'
            f'{f" en el área de {area}" if area else ""}.\n\n'
            f'{paso}\n{destino}\n\nLa invitación vence en {DIAS_INVITACION} días. Si no la esperabas, ignora este correo.')
-    return destino
+    return destino, enviado
 
 
 class ProyectoViewSet(viewsets.ModelViewSet):
@@ -202,9 +202,11 @@ class ProyectoViewSet(viewsets.ModelViewSet):
         datos.is_valid(raise_exception=True)
         with transaction.atomic():
             invitacion = datos.save(proyecto=proyecto, invitado_por=request.user, rol=ProyectoMiembro.Rol.MIEMBRO)
-        destino = enviar_invitacion(invitacion)
+        destino, enviado = enviar_invitacion(invitacion)
         respuesta = InvitacionSerializer(invitacion).data
-        if settings.DEBUG:
+        # Si el correo no salió (sin SMTP o por un error), el líder recibe el enlace para compartirlo él mismo
+        respuesta['correo_enviado'] = enviado
+        if settings.DEBUG or not enviado:
             respuesta['enlace'] = destino
         return Response(respuesta, status=201)
 
@@ -219,6 +221,22 @@ class ProyectoViewSet(viewsets.ModelViewSet):
         if not actualizadas:
             raise ValidationError({'detail': 'La invitación no existe o ya fue respondida.'})
         return Response(status=204)
+
+    @extend_schema(request=None, responses=InvitacionSerializer)
+    @action(detail=True, methods=['post'], url_path=r'invitaciones/(?P<invitacion>\d+)/reenviar',
+            permission_classes=[IsAuthenticated])
+    def reenviar_invitacion(self, request, pk=None, invitacion=None):
+        """Vuelve a mandar el correo de una invitación pendiente."""
+        proyecto = self.get_object()
+        exigir_lider(request.user, proyecto)
+        invitacion = proyecto.invitaciones.filter(pk=invitacion, estado=Invitacion.Estado.PENDIENTE).first()
+        if not invitacion:
+            raise ValidationError({'detail': 'La invitación no existe o ya fue respondida.'})
+        destino, enviado = enviar_invitacion(invitacion)
+        respuesta = {**InvitacionSerializer(invitacion).data, 'correo_enviado': enviado}
+        if settings.DEBUG or not enviado:
+            respuesta['enlace'] = destino
+        return Response(respuesta)
 
 
 class InvitacionViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):

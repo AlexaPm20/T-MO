@@ -1,7 +1,7 @@
 // Librerías
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Eye, LayoutGrid, List, MessageSquare } from 'lucide-react'
+import { Eye, LayoutGrid, List, MessageSquare, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -17,6 +17,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 
 // Utilidades
@@ -60,6 +61,18 @@ export default function DocumentosPage({ tipo }) {
     enabled: !!proyecto,
   })
 
+  // Eliminar un reporte o minuta; la lista y el calendario de minutas se vuelven a pedir
+  const eliminar = useMutation({
+    mutationFn: (d) => api(t.api.detalle(d.id), { metodo: 'DELETE' }),
+    onSuccess: (_, d) => {
+      cliente.invalidateQueries({ queryKey: ['documentos', tipo] })
+      cliente.removeQueries({ queryKey: ['documento', tipo, d.id] })
+      if (viendo === d.id) setViendo(null)
+      aviso(tipo === 'minuta' ? 'Minuta eliminada; su reunión quedó libre' : 'Reporte eliminado')
+    },
+    onError: (e) => aviso(e.message),
+  })
+
   if (!proyecto) {
     return <><Encabezado titulo={t.titulo} /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
   }
@@ -73,6 +86,15 @@ export default function DocumentosPage({ tipo }) {
     refrescar()
     cliente.invalidateQueries({ queryKey: ['documento', tipo] })
     setEditando(null)
+  }
+
+  // Eliminar: su autor o un líder. Una minuta libera su reunión para que se le pueda hacer otra.
+  const puedeEliminar = (d) => d.creado_por === usuario.id || rol === 'lider'
+  const pedirEliminar = async (d) => {
+    const reunion = tipo === 'minuta' && d.fecha_inicio
+      ? ` La reunión del ${fechaHora(d.fecha_inicio)} quedará sin minuta y podrás hacerle una nueva.` : ''
+    if (await confirmar({ titulo: `Eliminar ${t.uno}`, aceptar: 'Eliminar', peligro: true,
+      mensaje: `¿Eliminar «${d.nombre}»? También se borran sus comentarios y vistas; no se puede deshacer.${reunion}` })) eliminar.mutate(d)
   }
 
   const nuevo = () => {
@@ -149,6 +171,10 @@ export default function DocumentosPage({ tipo }) {
                           <div className="row" style={{ gap: 8, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
                             <button className="btn sec chico" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                             <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
+                            {puedeEliminar(d) && (
+                              <button className="btn ghost chico peligro-suave" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
+                                disabled={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={14} /></button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -179,6 +205,10 @@ export default function DocumentosPage({ tipo }) {
                   <div className="row" style={{ gap: 8, marginTop: 16 }}>
                     <button className="btn sec" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                     <button className="btn ghost" onClick={() => pdf(d)}>PDF</button>
+                    {puedeEliminar(d) && (
+                      <button className="btn ghost peligro-suave" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
+                        disabled={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
+                    )}
                   </div>
                 </div>
               ))}
@@ -192,7 +222,8 @@ export default function DocumentosPage({ tipo }) {
 
       {viendo && (
         <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf}
-          onEditar={(d) => { setViendo(null); setEditando(d) }} onCambio={refrescar} onCerrar={() => setViendo(null)} />
+          onEditar={(d) => { setViendo(null); setEditando(d) }} onEliminar={pedirEliminar} onCambio={refrescar}
+          onCerrar={() => setViendo(null)} />
       )}
       {plantillasAbiertas && (
         <Plantillas tipo={tipo} plantillas={plantillas} equipos={equipos} onCerrar={() => setPlantillasAbiertas(false)} />

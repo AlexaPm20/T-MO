@@ -256,6 +256,9 @@ class Flujos(ConDatosPrueba):
         self.assertEqual(reunion.estado, 'propuesta')
 
     def test_responsable_termina_su_actividad_y_se_notifica_al_lider(self):
+        with self.assertRaisesMessage(Exception, 'al menos un entregable'):
+            sp.cambiar_estado_actividad(3, 3, 'terminada')
+        Entregable.objects.create(nombre='Login', tipo='enlace', url='https://figma.com/l', actividad_id=3, usuario_id=3)
         sp.cambiar_estado_actividad(3, 3, 'terminada')
         self.assertEqual(Actividad.objects.get(id=3).estado, 'terminada')
         self.assertTrue(Notificacion.objects.filter(tipo='cambio_estado', usuario_id=1,

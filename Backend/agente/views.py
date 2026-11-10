@@ -1,5 +1,5 @@
 from django.db.models import Q
-from drf_spectacular.utils import OpenApiExample, extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
@@ -107,6 +107,11 @@ class DispositivoEntradaView(DispositivoView):
         return _respuesta(servicio.procesar(request.auth, datos.validated_data['texto']))
 
 
+@extend_schema_view(list=extend_schema(parameters=[
+    OpenApiParameter('estado', str), OpenApiParameter('tipo', str), OpenApiParameter('riesgo', str),
+    OpenApiParameter('usuario', int), OpenApiParameter('desde', str, description='AAAA-MM-DD'),
+    OpenApiParameter('hasta', str, description='AAAA-MM-DD'), OpenApiParameter('q', str),
+    OpenApiParameter('limite', int, description='Las N más recientes')]))
 class PeticionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """API de peticiones al agente y su resolución por el líder."""
     serializer_class = PeticionSerializer
@@ -117,11 +122,20 @@ class PeticionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
         personas = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(self.request.user)).values('usuario')
         qs = (PeticionAgente.objects.filter(Q(usuario=self.request.user) | Q(usuario__in=personas))
               .select_related('usuario').order_by('-fecha_registro'))
-        estado = self.request.query_params.get('estado')
-        return qs.filter(estado=estado) if estado else qs
+        # Filtros del historial: estado, tipo, riesgo, persona, rango de fechas y texto del comando o la respuesta
+        p = self.request.query_params
+        filtros = {campo: p[clave] for clave, campo in (('estado', 'estado'), ('tipo', 'tipo'), ('riesgo', 'riesgo'),
+                                                        ('usuario', 'usuario_id'), ('desde', 'fecha_registro__date__gte'),
+                                                        ('hasta', 'fecha_registro__date__lte')) if p.get(clave)}
+        qs = qs.filter(**filtros)
+        if texto := p.get('q', '').strip():
+            qs = qs.filter(Q(comando__icontains=texto) | Q(respuesta__icontains=texto))
+        if self.action == 'list' and (limite := p.get('limite', '')).isdigit():
+            qs = qs[:int(limite)]
+        return qs
 
     @extend_schema(request=ResolverSerializer, responses=PeticionSerializer,
-                   description='Al aprobar se ejecuta la acción: se reasigna la actividad o se agenda la reunión.')
+                   description='Acepta o deniega una petición de alto riesgo; al aceptarla se ejecuta la acción.')
     @action(detail=True, methods=['post'])
     def resolver(self, request, pk=None):
         datos = ResolverSerializer(data=request.data)

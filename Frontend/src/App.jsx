@@ -8,6 +8,7 @@ import { MODULOS, inicioDe, requiereProyecto } from './layout/menu'
 import { useProyectoActivo } from './layout/proyectoActivo'
 import ActividadesPage from './modulos/actividades/ActividadesPage'
 import AgentePage from './modulos/agente/AgentePage'
+import HistorialAgentePage from './modulos/agente/HistorialAgentePage'
 import AnaliticaPage from './modulos/analitica/AnaliticaPage'
 import CalendarioPage from './modulos/calendario/CalendarioPage'
 import DashboardPage from './modulos/dashboard/DashboardPage'
@@ -59,6 +60,7 @@ export default function App() {
               element={<SoloRoles roles={modulo.roles} requiereProyecto={requiereProyecto(modulo)}><Pagina /></SoloRoles>} />
           )
         })}
+        <Route path="agente/historial" element={<HistorialAgentePage />} />
         <Route path="notificaciones" element={<NotificacionesPage />} />
         <Route path="invitaciones" element={<InvitacionesPage />} />
         <Route path="*" element={<Inicio />} />

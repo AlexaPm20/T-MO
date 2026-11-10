@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -10,7 +10,7 @@ import { useEquipos, useFunciones } from '../../conexion/consultas'
 // Variables de la API (rutas del backend)
 import {
   EQUIPO, EQUIPO_INTEGRANTE, EQUIPO_INTEGRANTES, EQUIPOS, FUNCION, FUNCIONES, PROYECTO_COLABORADOR, PROYECTO_COLABORADORES,
-  PROYECTO_INVITACION, PROYECTO_INVITACIONES,
+  PROYECTO_INVITACION, PROYECTO_INVITACION_REENVIAR, PROYECTO_INVITACIONES,
 } from '../api'
 
 // Sesión y proyecto activo
@@ -42,6 +42,8 @@ export default function UsuariosEquiposPage() {
   const areas = useFunciones(id)
   const equipos = useEquipos(id)
   const [gestionEquipos, setGestionEquipos] = useState(false)
+  const [invitando, setInvitando] = useState(false)
+  const [enlaceManual, setEnlaceManual] = useState(null) // { correo, enlace } cuando el correo no salió
   const [filtroEquipo, setFiltroEquipo] = useState('')
   const [filtroArea, setFiltroArea] = useState('')
   const refrescar = () => {
@@ -86,6 +88,19 @@ export default function UsuariosEquiposPage() {
     onSuccess: () => { refrescar(); aviso('Invitación cancelada') },
     onError: (e) => aviso(e.message),
   })
+  const reenviar = useMutation({
+    mutationFn: (invitacion) => api(PROYECTO_INVITACION_REENVIAR(id, invitacion.id), { metodo: 'POST' }),
+    onSuccess: (i) => alInvitar(i, 'reenviada'),
+    onError: (e) => aviso(e.message),
+  })
+  // Tras invitar o reenviar: si el correo no salió, se muestra el enlace para compartirlo a mano
+  const alInvitar = (i, accion = 'enviada') => {
+    refrescar()
+    if (i.correo_enviado) { setEnlaceManual(null); aviso(`Invitación ${accion} a ${i.correo}`) } else {
+      setEnlaceManual({ correo: i.correo, enlace: i.enlace })
+      aviso('La invitación quedó registrada, pero el correo no se pudo enviar')
+    }
+  }
 
   if (!proyecto) return <div className="card vacio">Elige o crea un proyecto para administrar a su equipo.</div>
 
@@ -115,8 +130,24 @@ export default function UsuariosEquiposPage() {
             <option value="sin">Sin área</option>
           </select>
           {esLider && <button className="btn ghost chico" aria-label="Nuevo equipo" title="Nuevo equipo" onClick={() => setGestionEquipos(true)}><Plus size={16} /></button>}
+          {esLider && (
+            <button className={`btn chico boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
+              {invitando ? <><X size={15} /> Cerrar</> : <><UserPlus size={15} /> Invitar</>}
+            </button>
+          )}
         </div>
       </div>
+      {esLider && invitando && <Invitar proyectoId={id} areas={areas} onInvitado={alInvitar} />}
+      {esLider && enlaceManual && (
+        <div className="nota enlace-manual" role="status">
+          <span>No se pudo enviar el correo a <b>{enlaceManual.correo}</b>. Compártele este enlace para que se una:</span>
+          <code>{enlaceManual.enlace}</code>
+          <span className="row" style={{ gap: 6 }}>
+            <button className="btn ghost chico" onClick={() => copiar(enlaceManual.enlace)}>Copiar enlace</button>
+            <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={14} /></button>
+          </span>
+        </div>
+      )}
       {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
@@ -169,40 +200,53 @@ export default function UsuariosEquiposPage() {
     </div>
   )
 
+  const invitaciones = (
+    <div className="card columna">
+      <h2>Invitaciones pendientes {pendientes.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· {pendientes.length}</span>}</h2>
+      {pendientes.length ? (
+        <div className="lista-invitaciones desplaza">
+          {pendientes.map((i) => (
+            <div key={i.id} className="invitacion-fila">
+              <div>
+                <b>{i.correo}</b>
+                <span className="sub">{i.funcion_nombre ?? 'Sin área'} · {fechaCorta(i.fecha_registro)} · {i.tiene_cuenta ? 'Ya tiene cuenta' : 'Aún sin cuenta'}</span>
+              </div>
+              <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+                <button className="btn ghost chico" title="Reenviar el correo" aria-label={`Reenviar a ${i.correo}`}
+                  disabled={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={14} /></button>
+                <button className="btn ghost chico" disabled={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="sub">No hay invitaciones pendientes. Usa «Invitar» en Personas del proyecto.</p>}
+    </div>
+  )
+
   return (
     <>
       <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos`} />
-      {/* Arriba ocupa el alto disponible; cada lista se desplaza por dentro */}
-      <div className="grid g2 llena" style={{ minHeight: 420 }}>
+      {/* Personas ocupa todo el alto a la izquierda; a la derecha, áreas e invitaciones. Cada lista se desplaza por dentro */}
+      <div className={`grid usuarios-rejilla llena${esLider ? '' : ' sin-invitaciones'}`}>
         {tablaPersonas}
         <Areas proyectoId={id} areas={areas} esLider={esLider} onCambio={refrescar} />
+        {esLider && invitaciones}
       </div>
       {gestionEquipos && <Equipos proyectoId={id} equipos={equipos} onCambio={refrescar} onCerrar={() => setGestionEquipos(false)} />}
-
-      {esLider && (
-        <div className="grid g2" style={{ marginTop: 'var(--s2)' }}>
-          <Invitar proyectoId={id} areas={areas} onInvitado={refrescar} />
-          <div className="card">
-            <h2>Invitaciones pendientes</h2>
-            {pendientes.length ? (
-              <div className="lista-invitaciones">
-                {pendientes.map((i) => (
-                  <div key={i.id} className="invitacion-fila">
-                    <div>
-                      <b>{i.correo}</b>
-                      <span className="sub">{i.funcion_nombre ?? 'Sin área'} · {fechaCorta(i.fecha_registro)} · {i.tiene_cuenta ? 'Ya tiene cuenta' : 'Aún sin cuenta'}</span>
-                    </div>
-                    <button className="btn ghost chico" disabled={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
-                  </div>
-                ))}
-              </div>
-            ) : <p className="sub">No hay invitaciones pendientes.</p>}
-          </div>
-        </div>
-      )}
     </>
   )
 }
+
+// Copia el enlace de invitación cuando el correo no salió
+async function copiar(texto) {
+  try {
+    await navigator.clipboard.writeText(texto)
+    aviso('Enlace copiado')
+  } catch {
+    aviso('No se pudo copiar; selecciónalo y cópialo a mano')
+  }
+}
+
 
 // Punto de color con el nombre del área
 function EtiquetaArea({ area }) {
@@ -241,7 +285,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
   }
 
   return (
-    <div className="card columna llena">
+    <div className="card columna">
       <h2>Áreas de trabajo</h2>
       <p className="sub" style={{ marginTop: -6 }}>Cada persona trabaja en un área; las actividades y los filtros del calendario se organizan por área.</p>
       {areas.length ? (
@@ -330,18 +374,15 @@ function Equipos({ proyectoId, equipos, onCambio, onCerrar }) {
   )
 }
 
-// Formulario para invitar a un correo como miembro de un área de trabajo
+// Formulario en línea dentro de «Personas del proyecto»: correo y área de trabajo
 function Invitar({ proyectoId, areas, onInvitado }) {
   const [v, setV] = useState({ correo: '', funcion: '' })
-  const [enlace, setEnlace] = useState('')
   const { errores, validar, limpiar, deApi } = useErrores()
   const invitar = useMutation({
     mutationFn: () => api(PROYECTO_INVITACIONES(proyectoId), { metodo: 'POST', datos: { correo: v.correo.trim(), funcion: Number(v.funcion) } }),
     onSuccess: (i) => {
-      aviso(`Invitación enviada a ${i.correo}`)
-      setEnlace(i.enlace ?? '')
       setV({ correo: '', funcion: v.funcion })
-      onInvitado()
+      onInvitado(i)
     },
     onError: (e) => deApi(e, { correo: 'correo', funcion: 'funcion' }),
   })
@@ -354,28 +395,21 @@ function Invitar({ proyectoId, areas, onInvitado }) {
     })) return
     invitar.mutate()
   }
+  if (!areas.length) return <p className="nota invitar-linea">Primero crea al menos un área de trabajo para poder invitar.</p>
   return (
-    <form className="card" onSubmit={enviar} noValidate>
-      <h2>Invitar por correo</h2>
-      <p className="sub" style={{ marginTop: -6 }}>Entrará como miembro del área que elijas. Si aún no tiene cuenta, podrá crearla desde el enlace del correo.</p>
-      {areas.length ? (
-        <div className="frm c1">
-          <label>Correo *<input type="email" value={v.correo} placeholder="nombre@ut-tijuana.edu.mx" {...invalido(errores, 'correo')}
-            onChange={(e) => { setV({ ...v, correo: e.target.value }); limpiar('correo') }} />
-            <ErrorCampo campo="correo" errores={errores} /></label>
-          <label>Área de trabajo *
-            <select value={v.funcion} {...invalido(errores, 'funcion')} onChange={(e) => { setV({ ...v, funcion: e.target.value }); limpiar('funcion') }}>
-              <option value="" disabled>Elige un área…</option>
-              {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-            </select>
-            <ErrorCampo campo="funcion" errores={errores} /></label>
-        </div>
-      ) : <p className="nota">Primero crea al menos un área de trabajo para poder invitar.</p>}
-      <p className="error" role="alert">{errores.general}</p>
-      {enlace && <p className="nota">Modo desarrollo: el correo se imprime en la consola del backend. <a href={enlace}>Enlace de la invitación</a></p>}
-      <div className="acciones">
-        <button className="btn" disabled={invitar.isPending || !areas.length}>{invitar.isPending ? 'Enviando…' : 'Enviar invitación'}</button>
-      </div>
+    <form className="invitar-linea" onSubmit={enviar} noValidate>
+      <label>Correo *<input className="campo" type="email" value={v.correo} autoFocus placeholder="nombre@ut-tijuana.edu.mx" {...invalido(errores, 'correo')}
+        onChange={(e) => { setV({ ...v, correo: e.target.value }); limpiar('correo') }} />
+        <ErrorCampo campo="correo" errores={errores} /></label>
+      <label>Área de trabajo *
+        <select className="campo" value={v.funcion} {...invalido(errores, 'funcion')} onChange={(e) => { setV({ ...v, funcion: e.target.value }); limpiar('funcion') }}>
+          <option value="" disabled>Elige un área…</option>
+          {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+        </select>
+        <ErrorCampo campo="funcion" errores={errores} /></label>
+      <button className="btn" disabled={invitar.isPending}>{invitar.isPending ? 'Enviando…' : 'Enviar invitación'}</button>
+      {errores.general && <p className="error" role="alert">{errores.general}</p>}
+      <p className="sub ayuda">Entrará como miembro del área que elijas. Si aún no tiene cuenta, podrá crearla desde el enlace del correo.</p>
     </form>
   )
 }

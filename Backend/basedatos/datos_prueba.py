@@ -243,16 +243,16 @@ def cargar():
     ])
     PeticionAgente.objects.bulk_create([
         PeticionAgente(id=1, tipo='asignar_actividad', comando='Asigna conectar correo con el agente a Mauricio',
-                       accion='reasignar_actividad', usuario_id=1, agente_id=1, actividad_id=7,
+                       riesgo='alto', accion='reasignar_actividad', usuario_id=1, agente_id=1, actividad_id=7,
                        fecha_registro=dt('2026-10-23 09:12')),
         PeticionAgente(id=2, tipo='agendar_reunion', comando='Agenda reunión de seguimiento el viernes a las diez',
-                       accion='crear_reunion', usuario_id=4, agente_id=2, fecha_registro=dt('2026-10-22 17:40')),
+                       riesgo='alto', accion='crear_reunion', usuario_id=4, agente_id=2, fecha_registro=dt('2026-10-22 17:40')),
         PeticionAgente(id=3, tipo='consultar', comando='¿Qué actividades tengo para esta semana?',
                        accion='listar_actividades', estado='respondida',
                        respuesta='Tienes dos: Tablero de actividades (29 oct) y Plantillas de minuta (30 oct).',
                        usuario_id=4, agente_id=2, fecha_registro=dt('2026-10-22 11:05')),
         PeticionAgente(id=4, tipo='asignar_actividad', comando='Asigna el reporte de gastos a Alexa',
-                       accion='reasignar_actividad', usuario_id=2, agente_id=3, actividad_id=8,
+                       riesgo='alto', accion='reasignar_actividad', usuario_id=2, agente_id=3, actividad_id=8,
                        fecha_registro=dt('2026-10-21 13:20')),
     ])
     procedimientos.resolver_peticion(4, 1, False, 'No tienes permiso para asignar actividades.')

@@ -29,8 +29,8 @@ class PeticionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PeticionAgente
-        fields = ['id', 'fecha_registro', 'comando', 'accion', 'estado', 'tipo', 'respuesta', 'usuario', 'usuario_nombre',
-                  'actividad', 'agente', 'reunion']
+        fields = ['id', 'fecha_registro', 'comando', 'accion', 'estado', 'tipo', 'riesgo', 'respuesta', 'usuario',
+                  'usuario_nombre', 'actividad', 'agente', 'reunion']
         read_only_fields = fields
 
 

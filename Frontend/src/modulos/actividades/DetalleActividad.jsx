@@ -61,58 +61,75 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
     }
   }
 
+  const sinEntregables = !a.entregables.length
   return (
-    <Panel titulo={a.titulo} onCerrar={onCerrar}>
-      <div className="row envuelve detalle-actividad-tags">
-        <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
-        {vencida(a) && <span className="tag bad">Vencida</span>}
-        {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
-      </div>
-      {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
+    // Dos columnas: la actividad (datos, estado y entregables) y los comentarios, cada una con su propio desplazamiento
+    <Panel titulo={a.titulo} onCerrar={onCerrar} className="panel-actividad">
+      <div className="actividad-cuerpo">
+        <div className="actividad-principal">
+          <div className="row envuelve detalle-actividad-tags">
+            <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
+            {vencida(a) && <span className="tag bad">Vencida</span>}
+            {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
+          </div>
+          {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
 
-      <dl className="detalle-datos">
-        <div><dt>Responsable</dt><dd>{nombre(a.responsable)}</dd></div>
-        <div><dt>Creada por</dt><dd>{nombre(a.creado_por)}</dd></div>
-        <div><dt>Inicio</dt><dd>{fechaLarga(a.fecha_inicio)}</dd></div>
-        <div><dt>Fecha límite</dt><dd className={vencida(a) ? 'pill-bad' : ''}>{fechaLarga(a.fecha_limite)}</dd></div>
-        {a.fecha_terminada && <div><dt>Terminada</dt><dd>{fechaLarga(a.fecha_terminada)}</dd></div>}
-        <div><dt>Vistas</dt><dd className="row" style={{ gap: 6 }}><Eye size={14} aria-hidden="true" />{a.vistas ?? 0}</dd></div>
-      </dl>
+          <dl className="detalle-datos datos-actividad">
+            <div><dt>Responsable</dt><dd>{nombre(a.responsable)}</dd></div>
+            <div><dt>Creada por</dt><dd>{nombre(a.creado_por)}</dd></div>
+            <div><dt>Vistas</dt><dd className="row" style={{ gap: 6 }}><Eye size={14} aria-hidden="true" />{a.vistas ?? 0}</dd></div>
+            <div><dt>Inicio</dt><dd>{fechaLarga(a.fecha_inicio)}</dd></div>
+            <div><dt>Fecha límite</dt><dd className={vencida(a) ? 'pill-bad' : ''}>{fechaLarga(a.fecha_limite)}</dd></div>
+            <div><dt>Terminada</dt><dd>{a.fecha_terminada ? fechaLarga(a.fecha_terminada) : '—'}</dd></div>
+          </dl>
 
-      <h3 className="detalle-actividad-sub">Estado</h3>
-      <div className="chips" role="group" aria-label="Estado de la actividad">
-        {Object.entries(ESTADOS_ACTIVIDAD).map(([clave, etiqueta]) => (
-          <button key={clave} className="chip" aria-pressed={a.estado === clave} disabled={!puedeAvanzar || cambiarEstado.isPending}
-            onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{etiqueta}</button>
-        ))}
-      </div>
-      {!puedeAvanzar && <p className="sub">Solo el responsable o un líder del proyecto cambian el estado.</p>}
-
-      {esLider && (
-        <div className="row envuelve">
-          <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
-          <button className="btn ghost chico" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
-        </div>
-      )}
-
-      <h3 className="detalle-actividad-sub">Entregables · {a.entregables.length}</h3>
-      {a.entregables.length ? (
-        <div className="list">
-          {a.entregables.map((e) => (
-            <div className="row" key={e.id}>
-              {e.tipo === 'archivo' ? <FileText size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-              <span className="flex1">
-                <a href={e.url} target="_blank" rel="noreferrer">{e.nombre}</a>
-                <small className="sub" style={{ display: 'block' }}>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
-              </span>
+          <div className="row entre envuelve estado-actividad">
+            <div className="chips" role="group" aria-label="Estado de la actividad">
+              {Object.entries(ESTADOS_ACTIVIDAD).map(([clave, etiqueta]) => {
+                // Para terminarla hace falta al menos un entregable (la base de datos también lo exige)
+                const bloqueada = clave === 'terminada' && a.estado !== 'terminada' && sinEntregables
+                return (
+                  <button key={clave} className="chip chico" aria-pressed={a.estado === clave}
+                    disabled={!puedeAvanzar || bloqueada || cambiarEstado.isPending}
+                    title={bloqueada ? 'Sube al menos un entregable para poder terminarla' : undefined}
+                    onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{etiqueta}</button>
+                )
+              })}
             </div>
-          ))}
-        </div>
-      ) : <p className="sub">Aún sin entregables.</p>}
-      {puedeAvanzar && <NuevoEntregable actividadId={a.id} onAgregado={refrescar} />}
+            {esLider && (
+              <div className="row" style={{ gap: 6 }}>
+                <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
+                <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+              </div>
+            )}
+          </div>
+          {!puedeAvanzar ? <p className="sub nota-estado">Solo el responsable o un líder del proyecto cambian el estado.</p>
+            : a.estado !== 'terminada' && sinEntregables && (
+              <p className="sub nota-estado">Para marcarla como terminada, primero sube al menos un entregable (archivo o enlace).</p>
+            )}
 
-      <h3 className="detalle-actividad-sub">Comentarios</h3>
-      <Comentarios tipo="actividad" id={a.id} nombre={nombre} alCambiar={refrescar} />
+          <h3 className="detalle-actividad-sub">Entregables · {a.entregables.length}</h3>
+          {a.entregables.length ? (
+            <div className="list">
+              {a.entregables.map((e) => (
+                <div className="row" key={e.id}>
+                  {e.tipo === 'archivo' ? <FileText size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
+                  <span className="flex1">
+                    <a href={e.url} target="_blank" rel="noreferrer">{e.nombre}</a>
+                    <small className="sub" style={{ display: 'block' }}>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : <p className="sub" style={{ margin: 0 }}>Aún sin entregables.</p>}
+          {puedeAvanzar && <NuevoEntregable actividadId={a.id} onAgregado={refrescar} />}
+        </div>
+
+        <section className="actividad-comentarios" aria-label="Comentarios">
+          <h3 className="detalle-actividad-sub">Comentarios</h3>
+          <Comentarios tipo="actividad" id={a.id} nombre={nombre} alCambiar={refrescar} />
+        </section>
+      </div>
     </Panel>
   )
 }
@@ -158,11 +175,16 @@ function NuevoEntregable({ actividadId, onAgregado }) {
 
   return (
     <form className="nuevo-entregable" onSubmit={enviar} noValidate>
-      <div className="chips" role="group" aria-label="Tipo de entregable">
-        <button type="button" className="chip chico" aria-pressed={tipo === 'enlace'} onClick={() => setTipo('enlace')}>Enlace</button>
-        <button type="button" className="chip chico" aria-pressed={tipo === 'archivo'} onClick={() => setTipo('archivo')}>Archivo</button>
+      <div className="row entre envuelve" style={{ gap: 8 }}>
+        <div className="chips" role="group" aria-label="Tipo de entregable">
+          <button type="button" className="chip chico" aria-pressed={tipo === 'enlace'} onClick={() => setTipo('enlace')}>Enlace</button>
+          <button type="button" className="chip chico" aria-pressed={tipo === 'archivo'} onClick={() => setTipo('archivo')}>Archivo</button>
+        </div>
+        <button className="btn chico" disabled={agregar.isPending}>
+          {agregar.isPending ? (tipo === 'archivo' ? 'Subiendo…' : 'Guardando…') : tipo === 'archivo' ? 'Adjuntar archivo' : 'Agregar enlace'}
+        </button>
       </div>
-      <div className="frm c1">
+      <div className="frm">
         <label>Nombre{tipo === 'enlace' ? ' *' : ' (opcional)'}
           <input value={nombreEntregable} maxLength={200} placeholder={tipo === 'enlace' ? 'Ej. Prototipo en Figma' : 'Se usa el nombre del archivo'}
             onChange={(e) => { setNombre(e.target.value); limpiar('nombre') }} {...invalido(errores, 'nombre')} />
@@ -178,10 +200,7 @@ function NuevoEntregable({ actividadId, onAgregado }) {
             <ErrorCampo campo="archivo" errores={errores} /></label>
         )}
       </div>
-      <p className="error" role="alert">{errores.general}</p>
-      <button className="btn chico" disabled={agregar.isPending}>
-        {agregar.isPending ? (tipo === 'archivo' ? 'Subiendo…' : 'Guardando…') : tipo === 'archivo' ? 'Adjuntar archivo' : 'Agregar enlace'}
-      </button>
+      {errores.general && <p className="error" role="alert">{errores.general}</p>}
     </form>
   )
 }

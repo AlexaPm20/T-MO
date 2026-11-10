@@ -4,6 +4,7 @@ import shutil
 import tempfile
 import zipfile
 from datetime import date, datetime, time
+from unittest import mock
 from urllib.parse import unquote
 
 from django.core import mail
@@ -13,6 +14,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
 from actividades.models import Actividad
+from documentos.models import Minuta, Reporte
 from agente.models import Agente, PeticionAgente
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
@@ -183,6 +185,23 @@ class Registro(ApiTestCase):
         invitacion = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'x@ut.mx', 'funcion': area}).json()
         self.assertEqual(self.client.delete(f'/api/proyectos/2/invitaciones/{invitacion["id"]}/').status_code, 204)
         self.assertEqual(self.client.get('/api/proyectos/2/invitaciones/').json(), [])
+
+    def test_reenviar_y_correo_que_no_sale(self):
+        self.entrar(1)
+        area = Funcion.objects.create(nombre='Ventas', color='#2a8a68', proyecto_id=2).pk
+        # Sin SMTP real (en pruebas) el correo no cuenta como enviado y el líder recibe el enlace para compartirlo
+        r = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'x@ut.mx', 'funcion': area}).json()
+        self.assertEqual(r['correo_enviado'], False)
+        self.assertIn('/registro', r['enlace'])
+        enviados = len(mail.outbox)
+        r = self.client.post(f'/api/proyectos/2/invitaciones/{r["id"]}/reenviar/')
+        self.assertEqual((r.status_code, len(mail.outbox)), (200, enviados + 1))
+        # Si el servidor de correo falla, la invitación queda creada y no hay error 500
+        with mock.patch('comun.correo.send_mail', side_effect=OSError('SMTP caído')), self.assertLogs('comun.correo'):
+            r = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'y@ut.mx', 'funcion': area})
+        self.assertEqual((r.status_code, r.json()['correo_enviado']), (201, False))
+        self.entrar(2)
+        self.assertEqual(self.client.post(f'/api/proyectos/2/invitaciones/{r.json()["id"]}/reenviar/').status_code, 404)  # no es de ese proyecto
 
 
 class Usuarios(ApiTestCase):
@@ -360,6 +379,12 @@ class Actividades(ApiTestCase):
 
     def test_cambio_de_estado(self):
         self.entrar(3)
+        # Sin entregables no se puede terminar
+        r = self.client.post('/api/actividades/3/estado/', {'estado': 'terminada'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('al menos un entregable', self.detalle(r))
+        self.assertEqual(self.client.post('/api/actividades/3/estado/', {'estado': 'en_proceso'}).status_code, 200)
+        self.client.post('/api/actividades/3/entregables/', {'nombre': 'Login', 'tipo': 'enlace', 'url': 'https://figma.com/l'})
         r = self.client.post('/api/actividades/3/estado/', {'estado': 'terminada'})
         self.assertEqual(r.json()['estado'], 'terminada')
         r = self.client.post('/api/actividades/2/estado/', {'estado': 'terminada'})
@@ -581,8 +606,11 @@ class AgenteDispositivo(ApiTestCase):
         self.assertEqual(PeticionAgente.objects.count(), antes)
 
     def test_asignar_queda_pendiente_y_al_aprobar_se_reasigna(self):
+        # Un miembro que reasigna trabajo de otra persona: alto riesgo, espera al líder
         r = self.decir('Asigna plantillas de minuta a Luis')
-        self.assertEqual((r['peticion']['estado'], r['peticion']['actividad']), ('pendiente', 6))
+        self.assertEqual((r['peticion']['estado'], r['peticion']['actividad'], r['peticion']['riesgo']),
+                         ('pendiente', 6, 'alto'))
+        self.assertIn('alto riesgo', r['respuesta'])
         self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 4)
         r = self.aprobar(r['peticion']['id'])
         self.assertEqual(r.json()['respuesta'], 'Se asignó «Plantillas de minuta» a Luis Morales.')
@@ -596,14 +624,30 @@ class AgenteDispositivo(ApiTestCase):
         self.assertIn('Se asignó «Plantillas de minuta» a Luis Morales.', [a['mensaje'] for a in avisos])
         self.assertEqual(self.esp.post('/api/dispositivo/conexion/').json()['avisos'], [])
 
-    def test_agendar_reunion_al_aprobar_crea_la_reunion(self):
-        peticion = self.decir('Agenda reunión de seguimiento el viernes a las diez')['peticion']
-        self.assertEqual(peticion['estado'], 'pendiente')
-        r = self.aprobar(peticion['id']).json()
-        reunion = Reunion.objects.get(pk=r['reunion'])
-        self.assertEqual((reunion.titulo, reunion.hora, reunion.estado, reunion.fecha.weekday()),
-                         ('Reunión de seguimiento', time(10, 0), 'aprobada', 4))
+    def test_agendar_reunion_es_de_riesgo_bajo_y_un_miembro_la_propone(self):
+        r = self.decir('Agenda reunión de seguimiento el viernes a las diez')
+        peticion = r['peticion']
+        self.assertEqual((peticion['estado'], peticion['riesgo']), ('ejecutada', 'bajo'))
+        self.assertIn('Propuse', r['respuesta'])
+        reunion = Reunion.objects.get(pk=peticion['reunion'])
+        self.assertEqual((reunion.titulo, reunion.hora, reunion.estado, reunion.fecha.weekday(), reunion.creado_por_id),
+                         ('Reunión de seguimiento', time(10, 0), 'propuesta', 4, 4))
         self.assertEqual(set(reunion.participantes.values_list('usuario_id', flat=True)), {1, 2, 3, 4})
+
+    def test_el_lider_asigna_y_agenda_sin_aprobacion(self):
+        self.entrar(1)
+        r = self.client.post('/api/agente/probar/', {'texto': 'Asigna plantillas de minuta a Luis'}).json()
+        self.assertEqual((r['peticion']['estado'], r['peticion']['riesgo']), ('ejecutada', 'bajo'))
+        self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 2)
+        r = self.client.post('/api/agente/probar/', {'texto': 'Agenda reunión de cierre el viernes a las diez en el proyecto App de inventario'}).json()
+        self.assertEqual(Reunion.objects.get(pk=r['peticion']['reunion']).estado, 'aprobada')
+        self.assertEqual(PeticionAgente.objects.filter(estado='pendiente').count(), 2)  # solo las de los datos de prueba
+
+    def test_historial_con_filtros(self):
+        self.entrar(1)
+        self.assertEqual([p['id'] for p in self.client.get('/api/peticiones/?riesgo=alto&estado=pendiente').json()], [1, 2])
+        self.assertEqual([p['id'] for p in self.client.get('/api/peticiones/?q=gastos').json()], [4])
+        self.assertEqual(len(self.client.get('/api/peticiones/?limite=2').json()), 2)
 
     def test_peticion_vieja_con_fecha_pasada_no_se_puede_aprobar(self):
         r = self.aprobar(2)
@@ -621,6 +665,29 @@ class AgenteDispositivo(ApiTestCase):
         i = interpretar('Agenda reunión de cierre el 3 de diciembre a las 9 con Luis', mauricio, ahora)
         self.assertEqual((i.fecha, i.hora, [u.pk for u in i.participantes]), (date(2026, 12, 3), time(9, 0), [2]))
         self.assertIsNone(interpretar('Agenda una reunión el viernes', mauricio, ahora).tipo)
+
+class EliminarDocumentos(ApiTestCase):
+    """Pruebas de la eliminación de reportes y minutas."""
+    def test_eliminar_minuta_libera_su_reunion(self):
+        minuta = Minuta.objects.get(pk=1)
+        self.entrar(2)  # miembro que no es el autor
+        self.assertEqual(self.client.delete('/api/minutas/1/').status_code, 403)
+        self.entrar(1)
+        self.assertEqual(self.client.delete('/api/minutas/1/').status_code, 204)
+        self.assertFalse(Minuta.objects.filter(pk=1).exists())
+        # La reunión de esa fecha y hora vuelve a aceptar una minuta
+        r = self.client.post('/api/minutas/', {
+            'nombre': 'Arranque (nueva)', 'contenido': {}, 'equipo': minuta.equipo_id,
+            'plantilla_documento': minuta.plantilla_documento_id, 'fecha_inicio': minuta.fecha_inicio.isoformat()},
+            format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+
+    def test_eliminar_reporte(self):
+        reporte = Reporte.objects.first()
+        self.entrar(reporte.creado_por_id)
+        self.assertEqual(self.client.delete(f'/api/reportes/{reporte.pk}/').status_code, 204)
+        self.assertFalse(Reporte.objects.filter(pk=reporte.pk).exists())
+
 
 class Archivos(ApiTestCase):
     """Pruebas de la subida de archivos."""

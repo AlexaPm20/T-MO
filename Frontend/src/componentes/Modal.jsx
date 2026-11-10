@@ -23,10 +23,10 @@ export default function Modal({ titulo, ancho = 620, onCerrar, extra, documento 
 }
 
 // Panel lateral derecho
-export function Panel({ titulo, onCerrar, children }) {
+export function Panel({ titulo, onCerrar, className = '', children }) {
   useCerrarConEscape(onCerrar)
   return createPortal(
-    <section className="panel" aria-label={titulo}>
+    <section className={`panel${className ? ` ${className}` : ''}`} aria-label={titulo}>
       <div className="row entre">
         <h2 className="titulo">{titulo}</h2>
         <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
@@ -41,7 +41,7 @@ export function Panel({ titulo, onCerrar, children }) {
 const abiertas = []
 
 // Ejecuta alCerrar al presionar Escape
-function useCerrarConEscape(onCerrar) {
+export function useCerrarConEscape(onCerrar) {
   useEffect(() => {
     const tecla = (e) => e.key === 'Escape' && abiertas.at(-1) === tecla && onCerrar()
     abiertas.push(tecla)

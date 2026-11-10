@@ -2,7 +2,7 @@ from django.db.models import Count, Q
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from basedatos import procedimientos
@@ -40,7 +40,8 @@ class PlantillaViewSet(BorradoRestringidoMixin, viewsets.ModelViewSet):
 
 
 class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
-                       mixins.CreateModelMixin, mixins.UpdateModelMixin, viewsets.GenericViewSet):
+                       mixins.CreateModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
+                       viewsets.GenericViewSet):
     """Base de la API de reportes y minutas."""
     campo_proyecto = 'equipo__proyecto'
     permission_classes = [IsAuthenticated]
@@ -65,11 +66,19 @@ class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
             raise ValidationError({'equipo': 'No tienes acceso a ese equipo.'})
         serializer.save(creado_por=self.request.user)
 
+    def _exigir_autor_o_lider(self, documento, accion):
+        if documento.creado_por_id != self.request.user.pk and not self.request.user.es_lider_de(documento.equipo.proyecto):
+            raise PermissionDenied(f'Solo su autor o un líder del proyecto puede {accion}lo.')
+
     def perform_update(self, serializer):
-        if (serializer.instance.creado_por_id != self.request.user.pk
-                and not self.request.user.es_lider_de(serializer.instance.equipo.proyecto)):
-            raise ValidationError({'detail': 'Solo su autor o un líder del proyecto puede editarlo.'})
+        self._exigir_autor_o_lider(serializer.instance, 'editar')
         serializer.save(fecha_actualizacion=timezone.now())
+
+    def perform_destroy(self, instance):
+        # Sus comentarios y vistas se borran con él. Una minuta se liga a su reunión por la fecha y hora
+        # (fecha_inicio), así que al borrarla la reunión queda libre para hacerle una minuta nueva.
+        self._exigir_autor_o_lider(instance, 'eliminar')
+        instance.delete()
 
 
 class ReporteViewSet(DocumentoViewSet):

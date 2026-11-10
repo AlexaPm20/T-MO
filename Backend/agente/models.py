@@ -58,6 +58,13 @@ class EstadoPeticionAgente(models.TextChoices):
     APROBADA = 'aprobada', 'Aprobada'
     RECHAZADA = 'rechazada', 'Rechazada'
     RESPONDIDA = 'respondida', 'Respondida'
+    EJECUTADA = 'ejecutada', 'Ejecutada'
+
+
+class RiesgoPeticionAgente(models.TextChoices):
+    """Riesgo de la acción pedida: las de riesgo bajo se ejecutan solas; las de alto esperan al líder."""
+    BAJO = 'bajo', 'Bajo'
+    ALTO = 'alto', 'Alto'
 
 
 class TipoPeticionAgente(models.TextChoices):
@@ -68,16 +75,19 @@ class TipoPeticionAgente(models.TextChoices):
 
 
 class PeticionAgente(models.Model):
-    """Acción solicitada al agente que el líder debe aprobar."""
+    """Acción solicitada al agente. Las de riesgo bajo se ejecutan al momento; las de riesgo alto quedan
+    pendientes hasta que un líder las acepte o las deniegue."""
 
     Estado = EstadoPeticionAgente
     Tipo = TipoPeticionAgente
+    Riesgo = RiesgoPeticionAgente
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     comando = models.TextField()
     accion = models.CharField(max_length=100, null=True, blank=True)
     estado = models.CharField(max_length=15, choices=Estado, default=Estado.PENDIENTE, db_default=Estado.PENDIENTE)
     tipo = models.CharField(max_length=25, choices=Tipo)
     respuesta = models.TextField(null=True, blank=True)
+    riesgo = models.CharField(max_length=5, choices=Riesgo, default=Riesgo.BAJO, db_default=Riesgo.BAJO)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
                                 related_name='peticiones_agente')
     actividad = models.ForeignKey('actividades.Actividad', models.DB_SET_NULL, null=True, blank=True,
@@ -91,6 +101,7 @@ class PeticionAgente(models.Model):
         constraints = [
             check_choices('estado', EstadoPeticionAgente, 'ck_peticion_agente_estado'),
             check_choices('tipo', TipoPeticionAgente, 'ck_peticion_agente_tipo'),
+            check_choices('riesgo', RiesgoPeticionAgente, 'ck_peticion_agente_riesgo'),
         ]
         indexes = [
             models.Index(fields=['fecha_registro'], name='ix_peticion_agente_pendiente',

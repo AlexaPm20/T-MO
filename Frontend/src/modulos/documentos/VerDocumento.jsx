@@ -19,7 +19,7 @@ import Documento from './Documento'
 import { TIPOS } from './tipos'
 
 // Muestra un reporte o minuta con comentarios y descargas
-export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onCambio, onCerrar }) {
+export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onEliminar, onCambio, onCerrar }) {
   const t = TIPOS[tipo]
   const { usuario } = useSesion()
   const rol = useRol()
@@ -49,6 +49,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
       extra={r && (
         <>
           {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}>Editar</button>}
+          {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}>Eliminar</button>}
           {r.archivo && <a className="btn ghost" href={r.archivo} download={`${r.nombre}.docx`} style={{ textDecoration: 'none' }}>Word</a>}
           <button className="btn sec" onClick={() => onPdf(r)}>Descargar PDF</button>
         </>

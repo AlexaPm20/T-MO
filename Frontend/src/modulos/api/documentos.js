@@ -32,8 +32,9 @@ export const REPORTES = 'reportes/'
 export const REPORTES_DEL_PROYECTO = (proyectoId, mios) => `reportes/?proyecto=${proyectoId}${mios ? '&mios=1' : ''}`
 
 /**
- * GET · Detalle de un reporte. PATCH · Lo edita.
- * Módulo: Reportes · Parte: modal de vista del reporte (modulos/documentos/VerDocumento.jsx) y pantalla «Editar reporte».
+ * GET · Detalle de un reporte. PATCH · Lo edita. DELETE · Lo elimina (su autor o un líder del proyecto).
+ * Módulo: Reportes · Parte: modal de vista del reporte (modulos/documentos/VerDocumento.jsx), pantalla «Editar reporte»
+ * y botón «Eliminar» de la lista.
  */
 export const REPORTE = (id) => `reportes/${id}/`
 
@@ -50,8 +51,10 @@ export const MINUTAS = 'minutas/'
 export const MINUTAS_DEL_PROYECTO = (proyectoId, mios) => `minutas/?proyecto=${proyectoId}${mios ? '&mios=1' : ''}`
 
 /**
- * GET · Detalle de una minuta. PATCH · La edita.
- * Módulo: Minutas · Parte: modal de vista de la minuta (modulos/documentos/VerDocumento.jsx) y pantalla «Editar minuta».
+ * GET · Detalle de una minuta. PATCH · La edita. DELETE · La elimina (su autor o un líder del proyecto); su reunión
+ * queda libre para hacerle una minuta nueva.
+ * Módulo: Minutas · Parte: modal de vista de la minuta (modulos/documentos/VerDocumento.jsx), pantalla «Editar minuta»
+ * y botón «Eliminar» de la lista.
  */
 export const MINUTA = (id) => `minutas/${id}/`
 

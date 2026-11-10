@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -8,8 +9,22 @@ DIAS_VERIFICACION = 3
 DIAS_INVITACION = 14
 
 
+log = logging.getLogger(__name__)
+
+
+def correo_configurado():
+    """Si hay un servidor SMTP real; con el backend de consola los correos solo se imprimen en el log."""
+    return settings.EMAIL_BACKEND.endswith('smtp.EmailBackend') and bool(settings.EMAIL_HOST)
+
+
 def enviar(destinatario, asunto, texto):
-    send_mail(f'{asunto} · Gestión de equipos', texto, None, [destinatario])
+    """Envía el correo. Regresa False si no hay SMTP configurado o si el envío falló (queda en el log)."""
+    try:
+        send_mail(f'{asunto} · Gestión de equipos', texto, None, [destinatario])
+    except Exception:
+        log.exception('No se pudo enviar el correo «%s»', asunto)
+        return False
+    return correo_configurado()
 
 
 def enlace(ruta, **parametros):
