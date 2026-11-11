@@ -48,6 +48,7 @@ export const AGENTE_PROBAR = 'agente/probar/'
  * POST · Chat de texto de Tmo-T AI ({ mensaje, contexto } → { respuesta, contexto, tool?, codigo?, opciones?, accion?, tokens }).
  * Con mensaje vacío regresa el resumen de pendientes y avisos. «contexto» se devuelve tal cual en el siguiente mensaje
  * (tool a medias, acción por confirmar y última respuesta). Si hay «accion», «sí» la ejecuta y «no» la descarta.
+ * GET responde {activo}: si hay un ESP puente conectado (sin él, el agente no atiende).
  * Módulo: Agente · Parte: conversación de la pantalla del agente.
  */
 export const AGENTE_CHAT = 'agente/chat/'

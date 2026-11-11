@@ -23,6 +23,14 @@ http://:8080 {
 		}
 	}
 
+	# IA local (Ollama del host) para el ESP32 puente de Tmo-T AI: solo con la clave del puente
+	# (__PUENTE_CLAVE__ la pone deploy/instalar.sh desde IA_PUENTE_CLAVE de Backend/.env).
+	handle_path /puente-ia/* {
+		@sin_clave not header X-Puente-Clave "__PUENTE_CLAVE__"
+		respond @sin_clave 403
+		reverse_proxy 127.0.0.1:11434
+	}
+
 	# Estáticos de Django (collectstatic) y archivos subidos
 	handle_path /static/* {
 		root * __RAIZ__/Backend/staticfiles

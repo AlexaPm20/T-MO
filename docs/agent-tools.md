@@ -8,7 +8,8 @@ El agente **no explora el proyecto ni razona sobre la estructura de datos**. Ide
 correspondiente, que ya conoce los formatos, las validaciones y los permisos. Siempre actúa con los permisos del
 usuario que inició sesión.
 
-Código: `Backend/agente/` (`tools.py`, `chat.py`, `banco.py`, `banco_memoria.yaml`). Swagger: `/api/docs/`
+Código: `Backend/agente/` (`tools.py`, `chat.py`, `puente.py`, `banco.py`, `banco_memoria.yaml`); firmware del
+puente en `IoT/micropython/`. Swagger: `/api/docs/`
 (etiqueta `agente-tools`).
 
 ## Rutas
@@ -21,7 +22,11 @@ Todas usan el JWT de la sesión (`Authorization: Bearer <access>`).
 | `POST /api/agente/tools/<nombre>/` | Ejecuta una tool; el cuerpo son sus argumentos. |
 | `POST /api/agente/acciones/<id>/confirmar/` | Ejecuta una acción preparada (equivale a la tool `confirmar_accion`). |
 | `POST /api/agente/acciones/<id>/cancelar/` | Descarta una acción preparada (equivale a `cancelar_accion`). |
+| `GET /api/agente/chat/` | `{activo}`: si hay un ESP puente conectado. |
 | `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). |
+
+Sin un ESP puente vivo, las tools, confirmar, cancelar y el chat responden `agente_inactivo` (503). El catálogo sí se
+puede leer.
 
 ## Formato de respuesta
 
@@ -56,6 +61,8 @@ la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
 | `accion_vencida` | 404 | La acción ya se confirmó o canceló, venció (15 min) o es de otro usuario. |
 | `conflicto_horario` | 409 | «Ya hay una reunión en ese horario. ¿Elegimos otro?» |
 | `correo_fallido` | 502 | «No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?» |
+| `agente_inactivo` | 503 | El ESP puente no está conectado: el agente no atiende (ver «Puente»). |
+| `ia_no_disponible` | 503 | La IA no respondió a tiempo, la cola está llena o el ESP reportó un error. |
 | `fuera_de_alcance` | 404 | Tool desconocida; texto fijo del banco. |
 
 `datos.campo_para_continuar` indica qué argumento poner en `true` cuando el usuario acepta continuar.
@@ -127,34 +134,52 @@ Para gastar pocos tokens:
 
 Las consultas quedan en el historial (`tipo: consultar`, `canal: web`) con `tokensEntrada` y `tokensSalida`.
 
-### IA local (Ollama)
+### Puente (ESP32) e IA local (Ollama)
 
-El chat usa el Ollama del servidor (`/api/chat` con `tools`). Variables en `Backend/.env`:
+El agente **solo funciona con un ESP32 puente vivo**. El servidor nunca llama a Ollama directamente:
+
+1. El chat (o la minuta) deja la petición en la cola `PUENTE_TRABAJO` y espera hasta `IA_ESPERA_SEGUNDOS`.
+2. El ESP consulta `GET /api/dispositivo/puente/tomar/` (espera larga de hasta 15 s). Recibe `{id, ruta, cuerpo}`
+   o 204 si no hay trabajo. Cada consulta actualiza `AGENTE.ultimaConsultaPuente`; si pasan 30 s sin consultas, el
+   agente queda inactivo.
+3. El ESP manda `cuerpo` tal cual a `/puente-ia/api/chat`. Caddy lo pasa a Ollama (127.0.0.1:11434) solo si trae
+   `X-Puente-Clave`.
+4. El ESP devuelve el `message` de Ollama, con sus `tool_calls`, y los tokens con
+   `POST /api/dispositivo/puente/entregar/` (`{id, mensaje | error, tokens_entrada, tokens_salida}`).
+
+Las rutas del puente usan la autenticación del dispositivo (`Authorization: Dispositivo <identificador>:<clave>`,
+la clave que se genera en «Mi agente»). La cola vive en PostgreSQL para que la compartan los procesos de gunicorn
+(hilos: `--threads 8`, porque las esperas largas ocupan un hilo cada una).
+
+Variables en `Backend/.env`:
 
 | Variable | Por defecto | Uso |
 |---|---|---|
-| `IA_URL` | vacía | `http://127.0.0.1:11434`. Vacía: chat sin IA (resumen, confirmar, cancelar, ayuda y consultas simples). |
+| `IA_PUENTE_CLAVE` | vacía | Clave de `/puente-ia/`; la misma va en `secrets.py` del ESP. `deploy/instalar.sh` la pone en Caddy. |
+| `IA_PUENTE_DISPOSITIVOS` | vacía | Identificadores que pueden ser puente, separados por comas. Vacía: cualquier dispositivo vinculado. |
 | `IA_MODELO` | `qwen2.5:0.5b` | Modelo con soporte de tools. |
 | `IA_CONTEXTO` | `1024` | `num_ctx`. Con la instancia compartida conviene el mismo modelo y contexto que el otro agente para que Ollama no recargue. |
-| `IA_HILOS` | `3` | `num_thread`, para que la API siga atendiendo mientras la IA trabaja. |
+| `IA_HILOS` | `3` | `num_thread`, para que el servidor siga atendiendo mientras la IA trabaja. |
 | `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta; si se pasa, «No puedo procesar tu petición en este momento…». |
 
-Si Ollama no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme mis avisos») y avisa
-en lo demás.
+Con el puente vivo, si la IA no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme
+mis avisos») y avisa en lo demás.
 
 ## Huecos y decisiones
 
 - **Plantilla por defecto**: nueva columna `PLANTILLA_DOCUMENTO.predeterminada` (una por tipo en general y una por tipo
-  por equipo). Falta que el líder la marque desde la web; mientras no haya una, la tool lista las disponibles.
-- **Avisos y correos manuales**: nuevo tipo de notificación `aviso`; el correo usa el SMTP configurado.
+  por equipo). Aún no se marca desde la web; mientras no haya una, la tool lista las disponibles.
+- **Avisos y correos**: tipo de notificación `aviso`; el correo usa el SMTP configurado. El líder los envía a
+  integrantes de sus proyectos. El miembro los envía solo en emergencias: van marcados «Urgente» y cada líder del
+  proyecto recibe una copia en la aplicación.
+- **Incidentes**: los registran el líder y los miembros.
+- **Dashboard**: el líder ve el proyecto completo (avance, estados, carga de trabajo, lo que vence y propuestas); el
+  miembro solo sus actividades (avance propio, estados, retrasadas y por vencer).
+- **Minutas**: el agente pregunta de qué trató la reunión y redacta los campos de la plantilla con esos puntos clave.
 - **Conflicto de horario**: se revisa solo en el agente (misma fecha y hora, reuniones aprobadas o propuestas del
   proyecto o de los participantes); la web no cambió.
-- **Dashboard**: el miembro ve avance y actividades por estado; la carga de trabajo, lo que vence y las propuestas son
-  del líder.
-- **Puntos por definir del catálogo, tomados así**: los miembros no envían avisos ni correos; el líder sí reporta
-  incidentes; las consultas no piden confirmación.
-- **Pendiente para después**: proponer como actividades los pendientes de una minuta (requiere extraer texto con la
-  IA); voz y vinculación del dispositivo.
+- **Las consultas** no piden confirmación.
+- **Pendiente para después**: voz.
 
 ## Tools
 
@@ -747,9 +772,9 @@ Ejemplo:
 
 ### `consultar_dashboard`
 
-Indicadores del proyecto: porcentaje de avance y actividades por estado; el líder ve además quién tiene más carga, lo que vence pronto y las propuestas por aprobar.
+Indicadores: el líder ve el avance del proyecto, actividades por estado, quién tiene más carga, lo que vence y las propuestas por aprobar; el miembro ve solo sus propias actividades.
 
-- Rol: lider (completo), miembro (avance y estados)
+- Rol: lider (proyecto completo), miembro (sus actividades)
 - Modifica datos: no
 - Ruta: `POST /api/agente/tools/consultar_dashboard/`
 
@@ -998,9 +1023,9 @@ Ejemplo:
 
 ### `preparar_aviso`
 
-Prepara un aviso en la aplicación, un correo o ambos para un integrante de un proyecto que lidera el usuario, con el texto indicado. Solo líder. Requiere confirmar_accion.
+Prepara un aviso en la aplicación, un correo o ambos para un integrante de los proyectos del usuario, con el texto indicado. El miembro solo lo usa en emergencias: va como aviso urgente con copia al líder. Requiere confirmar_accion.
 
-- Rol: lider
+- Rol: lider; miembro solo urgentes (con copia al líder)
 - Modifica datos: sí (preparar → confirmar)
 - Ruta: `POST /api/agente/tools/preparar_aviso/`
 
@@ -1217,7 +1242,7 @@ Ejemplo:
 
 ### `preparar_minuta`
 
-Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Requiere confirmar_accion.
+Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Si no hay contenido por campo, pide los puntos clave de la reunión (puntos_clave) y redacta los campos con ellos. Requiere confirmar_accion.
 
 - Rol: lider, miembro
 - Modifica datos: sí (preparar → confirmar)
@@ -1239,6 +1264,10 @@ Parámetros:
     "fecha": {
       "type": "string",
       "description": "Fecha de la reunión, p. ej. «hoy»"
+    },
+    "puntos_clave": {
+      "type": "string",
+      "description": "De qué trató la reunión, tal como lo dijo el usuario"
     },
     "campos": {
       "type": "object",
@@ -1275,25 +1304,22 @@ Parámetros:
 Ejemplo:
 
 ```json
-// petición
-{"fecha": "hoy", "plantilla": "Minuta estándar", "campos": {"Asistentes": "Todos", "Temas tratados": "Avance"}}
+// petición sin contenido: pide los puntos clave
+{"fecha": "hoy", "plantilla": "Minuta estándar"}
 // respuesta
 {
   "ok": false,
   "codigo": "datos_faltantes",
-  "mensaje": "¿Qué escribo en «Acuerdos»?",
-  "faltantes": [
-    {
-      "campo": "campos.Acuerdos",
-      "pregunta": "¿Qué escribo en «Acuerdos»?"
-    },
-    {
-      "campo": "campos.Próxima reunión",
-      "pregunta": "¿Qué escribo en «Próxima reunión»?"
-    }
-  ]
+  "mensaje": "¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes.",
+  "faltantes": [{"campo": "puntos_clave", "pregunta": "¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes."}]
 }
+// petición con los puntos clave: la IA redacta cada campo de la plantilla (salida JSON con las claves de la
+// plantilla) y regresa la vista previa para confirmar
+{"fecha": "hoy", "plantilla": "Minuta estándar", "puntos_clave": "revisamos el login, se acordó terminarlo el lunes"}
 ```
+
+Lo que el usuario dicte por campo (`campos`) tiene prioridad sobre lo redactado. Sin puente o si la IA no responde,
+regresa `agente_inactivo` o `ia_no_disponible`; con `campos` completos no se usa la IA.
 
 ### `preparar_incidente`
 

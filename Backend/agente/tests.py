@@ -3,6 +3,7 @@
 Datos de prueba: Elías (1) lidera todos los proyectos; Luis (2), Alexa (3) y Mauricio (4) son miembros.
 Proyectos abiertos: 1 App de inventario (todos), 2 Sitio web (solo Elías), 3 Manual (Elías, Luis, Alexa).
 """
+import json
 from datetime import timedelta
 from unittest import mock
 
@@ -18,13 +19,22 @@ from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
 from . import banco
-from .models import AccionAgente, PeticionAgente
+from .models import AccionAgente, Agente, PeticionAgente, TrabajoPuente
 from .tools import TOOLS
 
 ELIAS, LUIS, ALEXA, MAURICIO = 1, 2, 3, 4
 
 
 class ToolsTestCase(ApiTestCase):
+    def setUp(self):
+        super().setUp()
+        self.puente_vivo()
+
+    def puente_vivo(self, vivo=True):
+        """El ESP puente del agente (dispositivo de Elías) consultó hace poco, o hace mucho."""
+        Agente.objects.filter(pk=1).update(
+            ultima_consulta_puente=timezone.now() - timedelta(seconds=0 if vivo else 600))
+
     def tool(self, _tool, **argumentos):
         r = self.client.post(f'/api/agente/tools/{_tool}/', argumentos, format='json')
         return r.status_code, r.json()
@@ -262,14 +272,17 @@ class PresupuestoYDashboard(ToolsTestCase):
         self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
         self.assertEqual(c['mensaje'], 'Esa acción solo la puede realizar el líder.')
 
-    def test_dashboard_completo_para_lider_y_reducido_para_miembro(self):
+    def test_dashboard_completo_para_lider_y_de_sus_actividades_para_miembro(self):
         self.entrar(ELIAS)
         lider = self.tool('consultar_dashboard', proyecto=1)[1]['datos']
         self.assertIn('carga', lider)
         self.entrar(MAURICIO)
-        miembro = self.tool('consultar_dashboard')[1]['datos']
-        self.assertIn('avance', miembro)
-        self.assertNotIn('carga', miembro)
+        c = self.tool('consultar_dashboard')[1]
+        mias = Actividad.objects.filter(proyecto_id=1, responsable_id=MAURICIO)
+        self.assertNotIn('carga', c['datos'])
+        self.assertEqual(c['datos']['actividades'], mias.count())
+        self.assertEqual(c['datos']['terminadas'], mias.filter(estado='terminada').count())
+        self.assertIn('de tus actividades', c['mensaje'])
 
 
 class AsignarActividad(ToolsTestCase):
@@ -414,10 +427,21 @@ class EnviarAviso(ToolsTestCase):
         self.assertEqual(self.tool('preparar_aviso', destinatario='Luis', mensaje='Hola', canal='aviso')[1]['codigo'],
                          'ambiguo')
 
-    def test_miembro_sin_permiso(self):
+    def test_miembro_envia_aviso_urgente_con_copia_al_lider(self):
         self.entrar(MAURICIO)
-        estado, c = self.tool('preparar_aviso', destinatario='Alexa', mensaje='Hola', canal='aviso')
-        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+        c = self.preparada('preparar_aviso', destinatario='Alexa', mensaje='Se cayó el servidor', canal='aviso')
+        self.assertIn('irá como aviso urgente y el líder recibirá una copia', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual((estado, c['mensaje']), (200, 'Aviso enviado. El líder recibió una copia.'))
+        aviso = Notificacion.objects.get(usuario__nombre_pila='Alexa', tipo='aviso')
+        self.assertTrue(aviso.mensaje.startswith('Urgente · Mauricio'))
+        self.assertTrue(Notificacion.objects.filter(usuario_id=ELIAS, tipo='aviso',
+                                                    mensaje__contains='aviso urgente a').exists())
+
+    def test_no_se_envia_aviso_a_si_mismo(self):
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('preparar_aviso', destinatario=MAURICIO, mensaje='x', canal='aviso')[1]['codigo'],
+                         'invalido')
 
 
 class AgendarReunion(ToolsTestCase):
@@ -517,6 +541,7 @@ class CrearMinuta(ToolsTestCase):
     CAMPOS = {'Asistentes': 'Todos', 'Temas tratados': 'Avance', 'Acuerdos': 'Seguir', 'Próxima reunión': 'Lunes'}
 
     def setUp(self):
+        super().setUp()
         self.reunion = Reunion.objects.create(titulo='Seguimiento', fecha=timezone.localdate(), hora='08:00',
                                               modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
 
@@ -548,6 +573,33 @@ class CrearMinuta(ToolsTestCase):
         self.entrar(MAURICIO)
         estado, c = self.tool('preparar_minuta', reunion=999999, plantilla=1, campos=self.CAMPOS)
         self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+    def test_sin_contenido_pide_los_puntos_clave(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_minuta', fecha='hoy', plantilla='Minuta estándar')[1]
+        self.assertEqual(self.falta(c, 'puntos_clave'),
+                         '¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes.')
+
+    def test_redacta_los_campos_con_los_puntos_clave(self):
+        plantilla = PlantillaDocumento.objects.get(nombre='Minuta estándar')
+        redactado = {c['clave']: f'Texto de {c["etiqueta"]}' for c in plantilla.campos}
+        self.entrar(MAURICIO)
+        with mock.patch('agente.tools.puente.pedir',
+                        return_value=({'role': 'assistant', 'content': json.dumps(redactado)}, 120, 60)) as pedir:
+            c = self.preparada('preparar_minuta', fecha='hoy', plantilla='Minuta estándar',
+                               puntos_clave='revisamos el login, se acordó terminarlo el lunes')
+        cuerpo = pedir.call_args[0][0]
+        self.assertIn('revisamos el login', cuerpo['messages'][1]['content'])
+        self.assertEqual(set(cuerpo['format']['required']), set(redactado))
+        self.assertIn('Texto de Acuerdos', c['mensaje'])
+
+    def test_sin_ia_no_redacta(self):
+        from .puente import IANoDisponible
+        self.entrar(MAURICIO)
+        with mock.patch('agente.tools.puente.pedir', side_effect=IANoDisponible('x')):
+            estado, c = self.tool('preparar_minuta', fecha='hoy', plantilla=1, puntos_clave='avance')
+        self.assertEqual((estado, c['codigo']), (503, 'ia_no_disponible'))
 
 
 class RegistrarIncidente(ToolsTestCase):
@@ -769,3 +821,73 @@ class Chat(ToolsTestCase):
             c = self.chat('¿Qué vence esta semana?')
         self.assertNotIn('tool', c)
         self.assertFalse(Notificacion.objects.filter(tipo='aviso').exists())
+
+
+class Puente(ToolsTestCase):
+    """El ESP puente lleva las peticiones a la IA: sin él, el agente no atiende."""
+
+    def dispositivo(self):
+        from rest_framework.test import APIClient
+        agente = Agente.objects.get(pk=1)
+        clave = agente.generar_clave()
+        agente.save(update_fields=['clave_hash'])
+        cliente = APIClient()
+        cliente.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
+        return cliente
+
+    def test_sin_puente_vivo_el_agente_no_atiende(self):
+        self.puente_vivo(False)
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_actividades')
+        self.assertEqual((estado, c['codigo']), (503, 'agente_inactivo'))
+        r = self.client.post('/api/agente/chat/', {'mensaje': ''}, format='json').json()
+        self.assertEqual(r['codigo'], 'agente_inactivo')
+        self.assertFalse(self.client.get('/api/agente/chat/').json()['activo'])
+
+    def test_tomar_marca_vivo_y_sin_trabajo_responde_204(self):
+        self.puente_vivo(False)
+        with mock.patch('agente.puente.ESPERA_TOMAR', 0):
+            r = self.dispositivo().get('/api/dispositivo/puente/tomar/')
+        self.assertEqual(r.status_code, 204)
+        self.entrar(MAURICIO)
+        self.assertTrue(self.client.get('/api/agente/chat/').json()['activo'])
+
+    def test_tomar_y_entregar(self):
+        from . import puente
+        trabajo = TrabajoPuente.objects.create(cuerpo={'messages': []}, vence=timezone.now() + timedelta(seconds=30))
+        cliente = self.dispositivo()
+        r = cliente.get('/api/dispositivo/puente/tomar/')
+        self.assertEqual((r.status_code, r.json()['id']), (200, str(trabajo.pk)))
+        r = cliente.post('/api/dispositivo/puente/entregar/', {'id': str(trabajo.pk), 'tokens_entrada': 90,
+                         'tokens_salida': 12, 'mensaje': {'role': 'assistant', 'content': 'hola'}}, format='json')
+        self.assertEqual(r.status_code, 204)
+        trabajo.refresh_from_db()
+        self.assertEqual((trabajo.respuesta['content'], trabajo.tokens_entrada), ('hola', 90))
+        # Un trabajo ya tomado no se vuelve a entregar a otro ESP
+        with mock.patch('agente.puente.ESPERA_TOMAR', 0):
+            self.assertEqual(cliente.get('/api/dispositivo/puente/tomar/').status_code, 204)
+        self.assertIsNone(puente.tomar(Agente.objects.get(pk=1), espera=0))
+
+    def test_pedir_espera_la_respuesta_del_esp(self):
+        from . import puente
+
+        def responder(*_):  # mientras el chat espera, el ESP toma el trabajo y entrega la respuesta
+            esp = Agente.objects.get(pk=1)
+            if trabajo := puente.tomar(esp, espera=0):
+                puente.entregar(esp, trabajo['id'], {'role': 'assistant', 'content': 'ok'}, None, 5, 2)
+
+        with mock.patch('agente.puente.time.sleep', side_effect=responder):
+            self.assertEqual(puente.pedir(puente.cuerpo([])), ({'role': 'assistant', 'content': 'ok'}, 5, 2))
+        self.assertFalse(TrabajoPuente.objects.exists())
+
+    def test_error_del_esp_y_cola_llena(self):
+        from . import puente
+        with mock.patch('agente.puente.MAX_EN_COLA', 0), self.assertRaises(puente.IANoDisponible):
+            puente.pedir(puente.cuerpo([]))
+        self.puente_vivo(False)
+        with self.assertRaises(puente.AgenteInactivo):
+            puente.pedir(puente.cuerpo([]))
+
+    def test_dispositivo_no_configurado_como_puente(self):
+        with self.settings(IA_PUENTE_DISPOSITIVOS=['OTRO']):
+            self.assertEqual(self.dispositivo().get('/api/dispositivo/puente/tomar/').status_code, 403)

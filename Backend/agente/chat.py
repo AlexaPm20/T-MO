@@ -1,4 +1,6 @@
-"""Chat de texto de Tmo-T AI con la IA local del servidor (Ollama, la misma instancia compartida del host).
+"""Chat de texto de Tmo-T AI con la IA local del servidor (Ollama del host), siempre a través del ESP puente.
+
+Sin un ESP puente vivo el agente no funciona: todo mensaje responde «agente_inactivo» (ver puente.py).
 
 Para gastar los menos tokens posibles el modelo solo elige la tool y sus argumentos; no explora el proyecto ni
 redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo que no necesita modelo se resuelve antes:
@@ -14,15 +16,13 @@ que recibió (tool a medias, acción por confirmar y última respuesta).
 """
 import json
 import re
-import urllib.error
-import urllib.request
 
-from django.conf import settings
 from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import banco, tools
+from . import banco, puente, tools
+from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
 from .models import PeticionAgente
 
@@ -46,29 +46,9 @@ APOYO = ('Si el usuario está atorado con su trabajo, responde en máximo tres f
          'bloqueo o una sugerencia concreta, sin inventar datos del proyecto.')
 
 
-class IANoDisponible(Exception):
-    """Ollama no respondió (apagado, sin modelo o tardó demasiado)."""
-
-
 def ollama(mensajes, herramientas):
-    """Una llamada a /api/chat de Ollama. Regresa (mensaje del asistente, tokens de entrada, tokens de salida)."""
-    if not settings.IA_URL:
-        raise IANoDisponible('IA_URL vacía')
-    cuerpo = {'model': settings.IA_MODELO, 'stream': False, 'keep_alive': '10m', 'messages': mensajes,
-              'options': {'temperature': 0, 'num_ctx': settings.IA_CONTEXTO, 'num_predict': 200,
-                          'num_thread': settings.IA_HILOS}}
-    if herramientas:
-        cuerpo['tools'] = herramientas
-    peticion = urllib.request.Request(f'{settings.IA_URL.rstrip("/")}/api/chat', data=json.dumps(cuerpo).encode(),
-                                      headers={'Content-Type': 'application/json'})
-    try:
-        with urllib.request.urlopen(peticion, timeout=settings.IA_ESPERA_SEGUNDOS) as r:
-            datos = json.loads(r.read())
-    except (urllib.error.URLError, TimeoutError, ConnectionError, json.JSONDecodeError, OSError) as error:
-        raise IANoDisponible(str(error)) from error
-    if 'message' not in datos:
-        raise IANoDisponible(datos.get('error', 'respuesta sin mensaje'))
-    return datos['message'], int(datos.get('prompt_eval_count') or 0), int(datos.get('eval_count') or 0)
+    """Una llamada a /api/chat de Ollama a través del ESP puente. Regresa (mensaje, tokens de entrada, de salida)."""
+    return puente.pedir(puente.cuerpo(mensajes, herramientas))
 
 
 def _esquemas(nombres):
@@ -121,6 +101,8 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
 
 def conversar(usuario, mensaje, contexto=None):
     """Atiende un mensaje del chat con los permisos del usuario. Regresa {respuesta, contexto, tokens, …}."""
+    if not puente.activo():
+        return _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
     contexto = dict(contexto or {})
     mensaje = (mensaje or '').strip()
     normal = normalizar(mensaje)
@@ -163,6 +145,8 @@ def conversar(usuario, mensaje, contexto=None):
     try:
         respuesta, entrada, salida = ollama([{'role': 'system', 'content': sistema},
                                              {'role': 'user', 'content': mensaje}], _esquemas(nombres))
+    except AgenteInactivo:
+        return _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
     except IANoDisponible:
         return _sin_ia(usuario, mensaje, nombres, contexto)
     tokens = (entrada, salida)

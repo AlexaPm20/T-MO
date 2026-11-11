@@ -6,7 +6,8 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet
-from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, MiAgenteView,
+from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
+                          DispositivoPuenteTomarView, MiAgenteView,
                           PeticionViewSet, ProbarAgenteView)
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
@@ -61,6 +62,8 @@ urlpatterns = [
     path('api/agente/', include('agente.urls')),
     path('api/dispositivo/conexion/', DispositivoConexionView.as_view(), name='dispositivo-conexion'),
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
+    path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
+    path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
     path('api/analitica/dataset/', DatasetActividadesView.as_view(), name='dataset'),
     path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),

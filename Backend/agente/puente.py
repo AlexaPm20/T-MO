@@ -1,0 +1,113 @@
+"""Puente de Tmo-T AI: el ESP32 lleva las peticiones del agente a la IA local del servidor (Ollama).
+
+Sin un ESP puente vivo, el agente no funciona. El chat deja una petición en la cola (tabla PUENTE_TRABAJO) y espera.
+El ESP pregunta si hay trabajo (`GET /api/dispositivo/puente/tomar/`, espera larga de hasta ESPERA_TOMAR s) y lo
+envía tal cual a Ollama por `/puente-ia/api/chat` del mismo servidor, con la cabecera `X-Puente-Clave`. Después
+devuelve el mensaje completo de Ollama, incluidas las tool_calls, con `POST /api/dispositivo/puente/entregar/`.
+Cada consulta marca al ESP como vivo; si deja de consultar ACTIVO_SEGUNDOS, el agente queda inactivo en la web.
+"""
+import time
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Agente, TrabajoPuente
+
+ACTIVO_SEGUNDOS = 30  # sin consultas en este tiempo, el puente está caído
+ESPERA_TOMAR = 15  # espera larga del ESP (el hilo de gunicorn queda ocupado mientras tanto)
+INTERVALO = 0.3  # cada cuánto se revisa la cola o la respuesta
+MAX_EN_COLA = 4  # con más peticiones esperando, el agente responde que está ocupado
+
+
+class AgenteInactivo(Exception):
+    """No hay un ESP puente consultando: el agente no puede atender."""
+
+
+class IANoDisponible(Exception):
+    """La IA no respondió a tiempo, la cola está llena o el ESP reportó un error."""
+
+
+def _puentes():
+    qs = Agente.objects.all()
+    if settings.IA_PUENTE_DISPOSITIVOS:
+        qs = qs.filter(identificador_dispositivo__in=settings.IA_PUENTE_DISPOSITIVOS)
+    return qs
+
+
+def activo():
+    """Hay al menos un ESP puente que consultó hace menos de ACTIVO_SEGUNDOS."""
+    limite = timezone.now() - timedelta(seconds=ACTIVO_SEGUNDOS)
+    return _puentes().filter(ultima_consulta_puente__gte=limite).exists()
+
+
+def puede_ser_puente(agente):
+    return not settings.IA_PUENTE_DISPOSITIVOS or agente.identificador_dispositivo in settings.IA_PUENTE_DISPOSITIVOS
+
+
+def cuerpo(mensajes, herramientas=None, formato=None, num_predict=200):
+    """Cuerpo para /api/chat de Ollama, con el mismo modelo y contexto que ya tiene cargado el servidor."""
+    datos = {'model': settings.IA_MODELO, 'stream': False, 'keep_alive': '10m', 'messages': mensajes,
+             'options': {'temperature': 0, 'num_ctx': settings.IA_CONTEXTO, 'num_predict': num_predict,
+                         'num_thread': settings.IA_HILOS}}
+    if herramientas:
+        datos['tools'] = herramientas
+    if formato:
+        datos['format'] = formato  # salida estructurada: Ollama solo puede devolver ese JSON
+    return datos
+
+
+def pedir(cuerpo_ollama, espera=None):
+    """Pone la petición en la cola y espera la respuesta del ESP. Regresa (mensaje, tokens_entrada, tokens_salida)."""
+    if not activo():
+        raise AgenteInactivo()
+    ahora = timezone.now()
+    TrabajoPuente.objects.filter(vence__lt=ahora - timedelta(minutes=5)).delete()
+    if TrabajoPuente.objects.filter(respuesta__isnull=True, error__isnull=True, vence__gte=ahora).count() >= MAX_EN_COLA:
+        raise IANoDisponible('cola llena')
+    espera = espera or settings.IA_ESPERA_SEGUNDOS
+    trabajo = TrabajoPuente.objects.create(cuerpo=cuerpo_ollama, vence=ahora + timedelta(seconds=espera))
+    fin = time.monotonic() + espera
+    try:
+        while time.monotonic() < fin:
+            listo = (TrabajoPuente.objects.filter(pk=trabajo.pk)
+                     .exclude(respuesta__isnull=True, error__isnull=True).first())
+            if listo:
+                if listo.error or not isinstance(listo.respuesta, dict):
+                    raise IANoDisponible(listo.error or 'respuesta vacía')
+                return listo.respuesta, listo.tokens_entrada or 0, listo.tokens_salida or 0
+            time.sleep(INTERVALO)
+        raise IANoDisponible('sin respuesta a tiempo')
+    finally:
+        TrabajoPuente.objects.filter(pk=trabajo.pk).delete()
+
+
+def marcar_vivo(agente):
+    Agente.objects.filter(pk=agente.pk).update(ultima_consulta_puente=timezone.now())
+
+
+def tomar(agente, espera=ESPERA_TOMAR):
+    """Lo llama el ESP: queda como puente vivo y recibe la petición más antigua sin tomar (o None)."""
+    fin = time.monotonic() + espera
+    while True:
+        marcar_vivo(agente)
+        with transaction.atomic():
+            trabajo = (TrabajoPuente.objects.select_for_update(skip_locked=True)
+                       .filter(tomado__isnull=True, vence__gt=timezone.now()).order_by('fecha_registro').first())
+            if trabajo:
+                trabajo.tomado, trabajo.agente = timezone.now(), agente
+                trabajo.save(update_fields=['tomado', 'agente'])
+                return {'id': str(trabajo.pk), 'ruta': '/api/chat', 'cuerpo': trabajo.cuerpo}
+        if time.monotonic() >= fin:
+            return None
+        time.sleep(INTERVALO)
+
+
+def entregar(agente, id_, mensaje=None, error=None, tokens_entrada=0, tokens_salida=0):
+    """Respuesta del ESP: el mensaje de Ollama (con tool_calls) o el error que tuvo al llamarlo."""
+    marcar_vivo(agente)
+    return TrabajoPuente.objects.filter(pk=id_, agente=agente, respuesta__isnull=True, error__isnull=True).update(
+        respuesta=mensaje if isinstance(mensaje, dict) else None,
+        error=None if isinstance(mensaje, dict) else (error or 'sin mensaje'),
+        tokens_entrada=int(tokens_entrada or 0), tokens_salida=int(tokens_salida or 0))

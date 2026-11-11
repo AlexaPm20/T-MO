@@ -1,0 +1,247 @@
+"""Puente de Tmo-T AI: este ESP32 lleva las peticiones del agente a la IA local del servidor (Ollama).
+
+Ciclo:
+1. Pregunta al servidor si hay trabajo (GET /api/dispositivo/puente/tomar/, espera larga de hasta 15 s).
+2. Manda el cuerpo tal cual a Ollama por /puente-ia/<ruta> del mismo servidor (cabecera X-Puente-Clave).
+3. Devuelve el «message» de Ollama, con sus tool_calls, y los tokens usados
+   (POST /api/dispositivo/puente/entregar/).
+
+Cada consulta le avisa al servidor que el puente está vivo. Si el ESP se apaga o se queda sin red,
+el agente deja de atender en la web.
+
+Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en isrg_raiz.pem), así que
+funciona desde cualquier red con internet.
+"""
+
+import gc
+import json
+import socket
+import ssl
+import time
+
+import machine
+import network
+import ntptime
+
+import secrets
+
+RAIZ = "/tmo/isrg_raiz.pem"
+ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
+ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
+
+
+def _redes():
+    """Redes conocidas, en orden: REDES = [(ssid, clave), ...] y la de WIFI_SSID."""
+    redes = list(getattr(secrets, "REDES", []))
+    if getattr(secrets, "WIFI_SSID", None):
+        redes.append((secrets.WIFI_SSID, secrets.WIFI_PASSWORD))
+    return redes
+
+
+class Puente:
+    def __init__(self):
+        self.wlan = network.WLAN(network.STA_IF)
+        self.wlan.active(True)
+        self.host = secrets.PUENTE_HOST
+        self.cabeceras = {
+            "X-Puente-Clave": secrets.PUENTE_CLAVE,
+            "Authorization": "Dispositivo %s:%s" % (secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO),
+        }
+        with open(RAIZ, "rb") as f:
+            self.raiz = f.read()
+        self.led = machine.Pin(getattr(secrets, "LED_PIN", 2), machine.Pin.OUT)
+        self.sock = self.crudo = None
+
+    # ── Red ──────────────────────────────────────────────────────────────────────────
+    def conectar(self):
+        if self.wlan.isconnected():
+            return True
+        disponibles = set()
+        try:
+            disponibles = {r[0].decode() for r in self.wlan.scan()}
+        except OSError:
+            pass
+        for ssid, clave in _redes():
+            if disponibles and ssid not in disponibles:
+                continue
+            print("Wi-Fi: conectando a", ssid)
+            self.wlan.connect(ssid, clave)
+            for _ in range(80):
+                if self.wlan.isconnected():
+                    print("Wi-Fi: conectado", self.wlan.ifconfig()[0])
+                    return True
+                time.sleep_ms(250)
+            self.wlan.disconnect()
+        return False
+
+    def hora(self):
+        """El certificado se valida con la fecha: sin hora no se puede usar HTTPS."""
+        for _ in range(5):
+            try:
+                ntptime.settime()
+                return True
+            except OSError:
+                time.sleep(1)
+        return False
+
+    # ── HTTPS ────────────────────────────────────────────────────────────────────────
+    # Una sola conexión TLS reutilizada (keep-alive): el handshake cuesta ~2 s en el ESP32.
+    def _abrir(self, espera):
+        direccion = socket.getaddrinfo(self.host, 443, 0, socket.SOCK_STREAM)[0][-1]
+        crudo = socket.socket()
+        crudo.settimeout(espera)
+        try:
+            crudo.connect(direccion)
+            ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+            ctx.verify_mode = ssl.CERT_REQUIRED
+            ctx.load_verify_locations(cadata=self.raiz)
+            self.sock = ctx.wrap_socket(crudo, server_hostname=self.host)
+            self.crudo = crudo
+        except Exception:
+            crudo.close()
+            raise
+
+    def _cerrar(self):
+        if self.sock is not None:
+            try:
+                self.sock.close()
+            except OSError:
+                pass
+        self.sock = self.crudo = None
+
+    def _leer(self, n):
+        partes, falta = [], n
+        while falta > 0:
+            trozo = self.sock.read(min(falta, 2048))
+            if not trozo:
+                raise OSError("conexión cerrada a media respuesta")
+            partes.append(trozo)
+            falta -= len(trozo)
+        return b"".join(partes)
+
+    def _intercambio(self, metodo, ruta, datos, espera):
+        self.crudo.settimeout(espera)
+        cabeza = "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-puente\r\n" % (metodo, ruta, self.host)
+        for clave, valor in self.cabeceras.items():
+            cabeza += "%s: %s\r\n" % (clave, valor)
+        cabeza += "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: keep-alive\r\n\r\n" % len(datos)
+        self.sock.write(cabeza.encode() + datos)
+        linea = self.sock.readline()
+        if not linea:
+            raise OSError("el servidor cerró la conexión")
+        estado = int(linea.split()[1])
+        largo, trozos, cerrar = None, False, False
+        while True:
+            h = self.sock.readline()
+            if not h or h == b"\r\n":
+                break
+            clave, _, valor = h.decode().partition(":")
+            clave, valor = clave.strip().lower(), valor.strip().lower()
+            if clave == "content-length":
+                largo = int(valor)
+            elif clave == "transfer-encoding" and "chunked" in valor:
+                trozos = True
+            elif clave == "connection" and valor == "close":
+                cerrar = True
+        if trozos:
+            partes = []
+            while True:
+                tam = int(self.sock.readline().split(b";")[0].strip(), 16)
+                if tam == 0:
+                    self.sock.readline()
+                    break
+                partes.append(self._leer(tam))
+                self.sock.readline()
+            cuerpo = b"".join(partes)
+        elif largo is not None:
+            cuerpo = self._leer(largo)
+        elif estado in (204, 304):
+            cuerpo = b""
+        else:  # sin largo: el cuerpo termina cuando el servidor cierra
+            partes = []
+            while True:
+                trozo = self.sock.read(2048)
+                if not trozo:
+                    break
+                partes.append(trozo)
+            cuerpo, cerrar = b"".join(partes), True
+        if cerrar:
+            self._cerrar()
+        return estado, cuerpo
+
+    def pedir(self, metodo, ruta, cuerpo=None, espera=15):
+        """Petición HTTPS verificada: (estado, cuerpo en bytes). Si la conexión guardada ya no sirve, abre otra
+        y reintenta una vez."""
+        datos = json.dumps(cuerpo).encode() if cuerpo is not None else b""
+        for intento in (0, 1):
+            nueva = self.sock is None
+            try:
+                if nueva:
+                    self._abrir(espera)
+                return self._intercambio(metodo, ruta, datos, espera)
+            except (OSError, ValueError, IndexError):
+                self._cerrar()
+                if nueva or intento:
+                    raise
+        return 0, b""
+
+    # ── Ciclo ────────────────────────────────────────────────────────────────────────
+    def atender(self, trabajo):
+        inicio = time.ticks_ms()
+        self.led.value(1)
+        mensaje, error, entrada, salida = None, None, 0, 0
+        try:
+            estado, cuerpo = self.pedir("POST", "/puente-ia" + trabajo["ruta"], trabajo["cuerpo"], espera=ESPERA_IA)
+            if estado == 200:
+                r = json.loads(cuerpo)
+                mensaje = r.get("message")
+                entrada, salida = r.get("prompt_eval_count", 0), r.get("eval_count", 0)
+                if not mensaje:
+                    error = r.get("error") or "La IA no devolvió mensaje"
+            else:
+                error = "La IA respondió %d" % estado
+        except (OSError, ValueError) as e:
+            error = "Sin respuesta de la IA: %s" % e
+        finally:
+            self.led.value(0)
+        print("IA:", time.ticks_diff(time.ticks_ms(), inicio), "ms,", entrada, "+", salida, "tokens",
+              "(error: %s)" % error if error else "")
+        self.pedir("POST", "/api/dispositivo/puente/entregar/", {
+            "id": trabajo["id"], "mensaje": mensaje, "error": error,
+            "tokens_entrada": entrada, "tokens_salida": salida,
+        })
+
+    def ejecutar(self):
+        perro = machine.WDT(timeout=120000)  # si algo se cuelga, el ESP se reinicia solo
+        while not self.conectar():
+            perro.feed()
+            time.sleep(5)
+        while not self.hora():
+            perro.feed()
+            time.sleep(5)
+        print("Puente de Tmo-T AI listo en", self.host)
+        fallos = 0
+        while True:
+            perro.feed()
+            gc.collect()
+            if not self.conectar():
+                time.sleep(3)
+                continue
+            try:
+                estado, cuerpo = self.pedir("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
+                fallos = 0
+                if estado == 200:
+                    self.atender(json.loads(cuerpo))
+                elif estado != 204:
+                    print("Servidor:", estado, cuerpo[:120])
+                    time.sleep(5)
+            except (OSError, ValueError) as e:
+                fallos += 1
+                print("Error de red:", e)
+                time.sleep(min(30, 2 * fallos))
+                if fallos >= 10:
+                    machine.reset()
+
+
+def ejecutar():
+    Puente().ejecutar()

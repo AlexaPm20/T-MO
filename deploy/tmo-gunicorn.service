@@ -7,8 +7,9 @@ Wants=network-online.target
 User=__USUARIO__
 Group=__USUARIO__
 WorkingDirectory=__RAIZ__/Backend
+# Hilos: el ESP puente (espera larga) y el chat (espera a la IA) ocupan un hilo mientras esperan
 ExecStart=__RAIZ__/Backend/.venv/bin/gunicorn config.wsgi:application \
-    --bind 127.0.0.1:8000 --workers 2 --timeout 120 \
+    --bind 127.0.0.1:8000 --workers 2 --threads 8 --timeout 120 \
     --max-requests 500 --max-requests-jitter 50 --access-logfile -
 UMask=0022
 Restart=on-failure

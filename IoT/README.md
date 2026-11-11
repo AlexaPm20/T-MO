@@ -1,0 +1,34 @@
+# Puente de Tmo-T AI (ESP32)
+
+El agente Tmo-T AI solo funciona mientras este ESP32 esté conectado: lleva cada petición del agente a la IA local del
+servidor y devuelve la respuesta. Si se apaga o pierde la red, la pantalla del agente queda deshabilitada a los 30 s.
+
+## Cómo funciona
+
+1. Consulta `GET /api/dispositivo/puente/tomar/` (espera larga de hasta 15 s). Recibe `{id, ruta, cuerpo}` o 204.
+2. Manda `cuerpo` tal cual a `https://<servidor>/puente-ia/api/chat` con la cabecera `X-Puente-Clave`.
+3. Devuelve el `message` de la IA (con sus `tool_calls`) y los tokens con `POST /api/dispositivo/puente/entregar/`.
+
+Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en `tmo/isrg_raiz.pem`), así que funciona
+desde cualquier red con internet. Una sola conexión TLS se reutiliza (keep-alive). El LED se enciende mientras la IA
+trabaja y un watchdog reinicia el ESP si algo se cuelga.
+
+## Cargarlo
+
+Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
+
+1. En la web, en «Mi agente», vincula el dispositivo y genera su clave (se muestra una sola vez).
+2. Copia `micropython/secrets.example.py` como `micropython/secrets.py` y llena el Wi-Fi, el servidor, la clave del
+   puente (`IA_PUENTE_CLAVE` de `Backend/.env` del servidor) y el identificador y la clave del dispositivo.
+   `secrets.py` no se versiona.
+3. Con el ESP conectado por USB, desde `IoT/micropython`:
+
+   ```bash
+   mpremote fs cp -r boot.py main.py secrets.py tmo :
+   mpremote reset
+   ```
+
+4. `mpremote repl` muestra el registro: «Puente de Tmo-T AI listo en …» y una línea por petición atendida.
+
+En el servidor, `IA_PUENTE_DISPOSITIVOS` puede limitar qué dispositivos sirven de puente (identificadores separados
+por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.sh` para que Caddy tome la clave nueva.

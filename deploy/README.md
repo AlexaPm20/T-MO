@@ -41,6 +41,9 @@ En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en
   (`127.0.0.1:8000`, servicio `tmo-gunicorn`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). `tmo-respaldo.timer` la respalda a diario.
+- Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`), siempre a través del ESP32 puente. Caddy abre
+  `/puente-ia/` solo con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando,
+  el agente queda inactivo. Firmware y pasos para cargarlo en `IoT/README.md`.
 - La laptop no se suspende con la tapa cerrada ni por inactividad, y NetworkManager usa el cable
   si está conectado y el Wi-Fi como respaldo.
 

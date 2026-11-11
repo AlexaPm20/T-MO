@@ -98,10 +98,12 @@ MEDIA_ROOT = BASE_DIR / 'media'
 BACKEND_URL = os.getenv('BACKEND_URL', 'http://localhost:8000')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
-# Tmo-T AI: IA local del servidor (Ollama del host, compartido). Sin IA_URL el chat responde solo lo que no necesita
-# modelo (resumen, confirmar, cancelar, ayuda) y consultas simples. Mismo modelo y contexto que el otro agente del
-# servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro num_ctx obligarían a Ollama a recargar en cada cambio.
-IA_URL = os.getenv('IA_URL', '')
+# Tmo-T AI: IA local del servidor (Ollama del host) a la que llega solo el ESP puente, por Caddy (/puente-ia/) con
+# la cabecera X-Puente-Clave = IA_PUENTE_CLAVE. Sin un ESP puente vivo el agente no funciona (agente/puente.py).
+# Mismo modelo y contexto que el otro agente del servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro
+# num_ctx obligarían a Ollama a recargar en cada cambio.
+IA_PUENTE_CLAVE = os.getenv('IA_PUENTE_CLAVE', '')
+IA_PUENTE_DISPOSITIVOS = [x.upper() for x in env_list('IA_PUENTE_DISPOSITIVOS', '')]  # vacío: cualquiera
 IA_MODELO = os.getenv('IA_MODELO', 'qwen2.5:0.5b')
 IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '1024'))
 IA_HILOS = int(os.getenv('IA_HILOS', '3'))

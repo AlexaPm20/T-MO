@@ -27,6 +27,7 @@ sed -e "s#TU-TAILNET.ts.net#${url:-TU-TAILNET.ts.net}#g" \
     -e "s#tu_cuenta@gmail.com#${gmail:-tu_cuenta@gmail.com}#g" \
     -e "s#^DJANGO_SECRET_KEY=.*#DJANGO_SECRET_KEY=$(clave)#" \
     -e "s#^DB_PASSWORD=.*#DB_PASSWORD=$(clave)#" \
+    -e "s#^IA_PUENTE_CLAVE=.*#IA_PUENTE_CLAVE=$(clave)#" \
     -e "s#^EMAIL_HOST_PASSWORD=.*#EMAIL_HOST_PASSWORD=$app#" \
     "$plantilla" > "$destino"
 echo "Backend/.env creado. Revísalo con: grep -v PASSWORD Backend/.env"

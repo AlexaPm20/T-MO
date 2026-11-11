@@ -122,7 +122,7 @@ Cada usuario vincula su M5Stack S3 en «Agente» → «Vincular dispositivo». A
 
 Por ahora el dispositivo usa la interpretación por reglas en español. Las consultas se responden al momento; asignar actividades y agendar reuniones quedan pendientes hasta que un líder las aprueba, y al aprobarlas se ejecutan. El detalle de cada ruta está en `/api/docs/`.
 
-En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Lo que modifica datos se prepara y espera un «sí». Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
+En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Solo funciona con su ESP32 puente conectado, que lleva las peticiones a la IA (firmware en `IoT/micropython/`). Lo que modifica datos se prepara y espera un «sí». Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
 
 ## Versionamiento
 
@@ -174,7 +174,7 @@ Navegador ──HTTPS──▶ Tailscale Funnel ──▶ Caddy :8080 ──┬�
 - **Publicación:** Tailscale Funnel da la URL `https`, el certificado y el puerto 443 sin dominio
   propio ni puertos abiertos en el router, así que se entra desde cualquier red.
 - **Web:** Vite la compila una vez (`npm run build`) y Caddy sirve los archivos estáticos.
-- **API:** Django con gunicorn (2 workers) como servicio de systemd `tmo-gunicorn`, que se
+- **API:** Django con gunicorn (2 workers con 8 hilos cada uno) como servicio de systemd `tmo-gunicorn`, que se
   reinicia solo si falla y arranca con el equipo.
 - **Base de datos:** PostgreSQL en Docker (`gestion_equipos_db`), con límite de memoria y solo
   en `127.0.0.1`.

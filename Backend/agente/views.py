@@ -1,8 +1,9 @@
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -10,7 +11,7 @@ from rest_framework.views import APIView
 from comun.api import proyectos_liderados
 from proyectos.models import ProyectoMiembro
 
-from . import banco, chat, servicio, tools
+from . import banco, chat, puente, servicio, tools
 from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
@@ -163,6 +164,9 @@ RespuestaToolSerializer = inline_serializer('RespuestaTool', {
 
 
 def _respuesta_tool(nombre, request, argumentos):
+    if not puente.activo():  # sin ESP puente vivo, el agente no atiende
+        return Response({'ok': False, 'codigo': 'agente_inactivo', 'mensaje': banco.error('agente_inactivo')},
+                        status=503)
     cuerpo, estado = tools.llamar(nombre, request.user, argumentos)
     return Response(cuerpo, status=estado)
 
@@ -187,7 +191,7 @@ def vista_de_tool(herramienta):
                        request={'application/json': herramienta.esquema()['function']['parameters']},
                        responses={200: RespuestaToolSerializer, 400: RespuestaToolSerializer,
                                   403: RespuestaToolSerializer, 404: RespuestaToolSerializer,
-                                  409: RespuestaToolSerializer})
+                                  409: RespuestaToolSerializer, 503: RespuestaToolSerializer})
         def post(self, request):
             return _respuesta_tool(herramienta.nombre, request, request.data)
 
@@ -227,7 +231,42 @@ class ChatView(APIView):
         'opciones': serializers.ListField(child=serializers.DictField(), required=False),
         'accion': serializers.DictField(required=False), 'datos': serializers.JSONField(required=False),
     }))
+    @extend_schema(responses=inline_serializer('EstadoChat', {'activo': serializers.BooleanField()}),
+                   description='Si el agente puede atender: hay un ESP puente consultando.')
+    def get(self, request):
+        return Response({'activo': puente.activo()})
+
     def post(self, request):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
         return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}))
+
+
+class DispositivoPuenteTomarView(DispositivoView):
+    """El ESP puente pide trabajo (espera larga de hasta 15 s): regresa {id, ruta, cuerpo} para mandar tal cual a
+    Ollama por /puente-ia/<ruta> o 204 si no hay. Cada llamada lo mantiene como puente vivo."""
+
+    @extend_schema(tags=['dispositivo'], responses={200: inline_serializer('TrabajoPuente', {
+        'id': serializers.UUIDField(), 'ruta': serializers.CharField(), 'cuerpo': serializers.JSONField()}), 204: None})
+    def get(self, request):
+        if not puente.puede_ser_puente(request.auth):
+            raise PermissionDenied('Este dispositivo no está configurado como puente de la IA.')
+        trabajo = puente.tomar(request.auth)
+        return Response(trabajo) if trabajo else Response(status=204)
+
+
+class DispositivoPuenteEntregarView(DispositivoView):
+    """El ESP puente devuelve el «message» de la respuesta de Ollama (con tool_calls) y los tokens, o el error."""
+
+    @extend_schema(tags=['dispositivo'], request=inline_serializer('EntregaPuente', {
+        'id': serializers.UUIDField(), 'mensaje': serializers.JSONField(required=False),
+        'error': serializers.CharField(required=False), 'tokens_entrada': serializers.IntegerField(required=False),
+        'tokens_salida': serializers.IntegerField(required=False)}), responses={204: None})
+    def post(self, request):
+        d = request.data
+        try:
+            puente.entregar(request.auth, d.get('id'), d.get('mensaje'), d.get('error'), d.get('tokens_entrada'),
+                            d.get('tokens_salida'))
+        except (ValueError, DjangoValidationError):
+            raise ValidationError({'id': 'Id de trabajo inválido.'})
+        return Response(status=204)

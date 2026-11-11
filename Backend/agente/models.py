@@ -31,6 +31,8 @@ class Agente(models.Model):
                                    related_name='agente')
     # SHA-256 de la clave con la que el dispositivo se identifica; la clave solo se muestra al generarla
     clave_hash = models.CharField(max_length=64, null=True, blank=True, db_column='claveHash')
+    # Última vez que el ESP pidió trabajo como puente de la IA; sin consultas recientes el agente está inactivo
+    ultima_consulta_puente = models.DateTimeField(null=True, blank=True, db_column='ultimaConsultaPuente')
 
     class Meta:
         db_table = 'AGENTE'
@@ -149,3 +151,24 @@ class AccionAgente(models.Model):
 
     class Meta:
         db_table = 'ACCION_AGENTE'
+
+
+class TrabajoPuente(models.Model):
+    """Petición a la IA (cuerpo de /api/chat de Ollama) que espera a que un ESP puente la lleve y devuelva la
+    respuesta. La cola vive en la BD para que la compartan los procesos de gunicorn; se borra al recibir la respuesta."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    cuerpo = models.JSONField()
+    respuesta = models.JSONField(null=True, blank=True)
+    error = models.TextField(null=True, blank=True)
+    tokens_entrada = models.IntegerField(null=True, blank=True, db_column='tokensEntrada')
+    tokens_salida = models.IntegerField(null=True, blank=True, db_column='tokensSalida')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    vence = models.DateTimeField()
+    tomado = models.DateTimeField(null=True, blank=True)
+    agente = models.ForeignKey(Agente, models.DB_SET_NULL, null=True, blank=True, db_column='agenteId',
+                               related_name='trabajos_puente')
+
+    class Meta:
+        db_table = 'PUENTE_TRABAJO'
+        indexes = [models.Index(fields=['vence'], name='ix_puente_trabajo_libre', condition=Q(tomado__isnull=True))]

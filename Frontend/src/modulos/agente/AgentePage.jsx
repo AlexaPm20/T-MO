@@ -81,6 +81,10 @@ function Conversacion({ nombre }) {
   const contexto = useRef({})
   const final = useRef(null)
 
+  // Sin el ESP puente conectado el agente no atiende: se revisa cada 15 s
+  const { data: estado } = useQuery({ queryKey: ['agente-activo'], queryFn: () => api(AGENTE_CHAT), refetchInterval: 15000 })
+  const activo = estado?.activo ?? false
+
   const enviar = useMutation({
     mutationFn: (pedido) => api(AGENTE_CHAT, { metodo: 'POST', datos: { mensaje: pedido, contexto: contexto.current } }),
     onMutate: (pedido) => {
@@ -88,6 +92,7 @@ function Conversacion({ nombre }) {
       setTexto('')
     },
     onSuccess: (r) => {
+      if (r.codigo === 'agente_inactivo') { cliente.invalidateQueries({ queryKey: ['agente-activo'] }); return }
       contexto.current = r.contexto ?? {}
       setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones }])
       if (r.tool === 'confirmar_accion' || r.tool === 'marcar_avisos_leidos') refrescarTrasAgente(cliente)
@@ -95,17 +100,17 @@ function Conversacion({ nombre }) {
     onError: (e) => setMensajes((m) => [...m, { de: 'error', texto: e.message }]),
   })
 
-  // Resumen al abrir el chat (mensaje vacío)
+  // Resumen al abrir el chat (mensaje vacío), en cuanto el agente está activo
   const { mutate } = enviar
   const saludado = useRef(false)
   useEffect(() => {
-    if (saludado.current) return
+    if (saludado.current || !activo) return
     saludado.current = true
     mutate('')
-  }, [mutate])
+  }, [mutate, activo])
   useEffect(() => { final.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [mensajes.length, enviar.isPending])
 
-  const pedir = (valor) => { const t = valor.trim(); if (t && !enviar.isPending) enviar.mutate(t) }
+  const pedir = (valor) => { const t = valor.trim(); if (t && activo && !enviar.isPending) enviar.mutate(t) }
   const soloResumen = mensajes.length <= 1
 
   return (
@@ -114,6 +119,11 @@ function Conversacion({ nombre }) {
         <h2>Hola, {nombre}</h2>
         <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
       </div>
+      {estado && !activo && (
+        <p className="agente-inactivo" role="status">
+          Tmo-T AI no está disponible porque su dispositivo puente no está conectado. En cuanto se conecte podrás usarlo.
+        </p>
+      )}
       <ol className="agente-hilo" aria-live="polite">
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}`}>
@@ -139,11 +149,11 @@ function Conversacion({ nombre }) {
       </ol>
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
-        <input value={texto} maxLength={500} autoFocus placeholder="Escribe tu petición…" aria-label="Petición al agente"
-          onChange={(e) => setTexto(e.target.value)} />
-        <button className="btn" aria-label="Enviar" disabled={enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
+        <input value={texto} maxLength={500} autoFocus placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
+          aria-label="Petición al agente" disabled={!activo} onChange={(e) => setTexto(e.target.value)} />
+        <button className="btn" aria-label="Enviar" disabled={!activo || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
-      {soloResumen && (
+      {soloResumen && activo && (
         <div className="agente-sugerencias">
           {SUGERENCIAS.map((s) => <button key={s} className="chip chico" onClick={() => pedir(s)}>{s}</button>)}
         </div>
