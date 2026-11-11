@@ -15,6 +15,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - El agente solo funciona con un ESP32 puente vivo: el chat deja la petición en la cola `PUENTE_TRABAJO` y el ESP la lleva a la IA por `/puente-ia/` (Caddy, clave `IA_PUENTE_CLAVE`), con las rutas `api/dispositivo/puente/tomar/` y `entregar/`. Sin consultas del ESP en 30 s el agente responde `agente_inactivo` y la pantalla lo muestra deshabilitado. Firmware MicroPython del puente en `IoT/micropython/`; gunicorn corre con hilos para las esperas largas.
 - Los miembros pueden enviar avisos o correos en emergencias (van como urgentes, con copia en la aplicación a los líderes del proyecto) y su dashboard muestra solo sus actividades: avance propio, estados, retrasadas y por vencer.
 - La minuta se arma con los puntos clave de la reunión: el agente los pregunta y la IA redacta cada campo de la plantilla.
+- Banco de preguntas y respuestas predefinidas y sugerencias en tiempo real (`atajos`, `dinamicas` y `siguientes` en el banco de memoria; ruta `api/agente/sugerencias/`). La web filtra mientras se escribe, sin pedir nada por tecla, y muestra los siguientes pasos de cada respuesta. Lo que se elige o se escribe igual a un atajo se atiende sin IA (0 tokens), incluidas sugerencias con datos del usuario como «Marca «X» como terminada».
+- Modelo de la IA local: `qwen2.5:1.5b`, el mismo que usa el otro agente del servidor, para que Ollama no recargue al alternar.
 - Plantilla por defecto de reportes y minutas (`PLANTILLA_DOCUMENTO.predeterminada`, una por tipo en general y por equipo), tipo de notificación `aviso` y peticiones al agente desde la web sin dispositivo (`PETICION_AGENTE.canal`, `parametros` y tokens de la IA).
 
 ## [0.4.1] - 2026-11-10

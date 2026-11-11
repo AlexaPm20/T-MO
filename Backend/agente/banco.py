@@ -7,7 +7,8 @@ import yaml
 from .interprete import normalizar
 
 ARCHIVO = Path(__file__).with_name('banco_memoria.yaml')
-SECCIONES = ['reglas', 'valores', 'intenciones', 'preguntas_frecuentes', 'permisos', 'errores']
+SECCIONES = ['reglas', 'valores', 'intenciones', 'preguntas_frecuentes', 'permisos', 'errores', 'atajos', 'dinamicas',
+             'siguientes']
 # Palabras que no ayudan a distinguir una intención
 VACIAS = {'el', 'la', 'los', 'las', 'de', 'del', 'a', 'al', 'que', 'me', 'mi', 'mis', 'un', 'una', 'y', 'o', 'en',
           'con', 'por', 'para', 'es', 'hay', 'tengo', 'tiene', 'se', 'lo', 'le', 'x', 'y'}

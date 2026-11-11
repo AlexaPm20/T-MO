@@ -953,6 +953,12 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .agente-entrada input { flex: 1; border: 0; outline: 0; background: none; min-width: 0 }
 .agente-entrada .btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center }
 .agente-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+.agente-autocompletar { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--ln); border-radius: 14px; box-shadow: var(--sombra); z-index: 5; max-height: 260px; overflow-y: auto }
+.agente-autocompletar li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer }
+.agente-autocompletar li:hover, .agente-autocompletar li.marcada { background: var(--p-soft) }
+.agente-autocompletar small { color: var(--mu); white-space: nowrap; font-size: 12px }
+.chip.sugerida { border-style: dashed }
+@media (max-width: 560px) { .agente-autocompletar small { display: none } }
 .agente-botones { gap: 6px; margin-top: 2px }
 .agente-inactivo { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--warn); color: var(--warn); font-size: 14px }
 .contador-boton { margin-left: 6px; background: #fff; color: var(--p); border-radius: 99px; padding: 0 7px; font-size: 12px }

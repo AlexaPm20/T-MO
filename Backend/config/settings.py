@@ -104,7 +104,7 @@ FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 # num_ctx obligarían a Ollama a recargar en cada cambio.
 IA_PUENTE_CLAVE = os.getenv('IA_PUENTE_CLAVE', '')
 IA_PUENTE_DISPOSITIVOS = [x.upper() for x in env_list('IA_PUENTE_DISPOSITIVOS', '')]  # vacío: cualquiera
-IA_MODELO = os.getenv('IA_MODELO', 'qwen2.5:0.5b')
+IA_MODELO = os.getenv('IA_MODELO', 'qwen2.5:1.5b')
 IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '1024'))
 IA_HILOS = int(os.getenv('IA_HILOS', '3'))
 IA_ESPERA_SEGUNDOS = float(os.getenv('IA_ESPERA_SEGUNDOS', '40'))

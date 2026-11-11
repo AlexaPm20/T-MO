@@ -9,6 +9,8 @@ redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo qu
 - «sí» / «no» / «cancela» con una acción preparada: confirmar_accion / cancelar_accion.
 - «sí» a una pregunta de continuar (reasignar, función distinta): se repite la tool con ese permiso.
 - «repite» y «¿qué puedes hacer?»: respuesta fija del banco de memoria.
+- Una sugerencia elegida, o un mensaje igual a un atajo del banco: su tool con argumentos fijos o su respuesta fija
+  (sugerencias.py). Cada respuesta trae «sugerencias» con los siguientes pasos más comunes.
 
 Al modelo solo se le mandan las tools de las intenciones que el banco reconoce en el mensaje (máximo 2), o la tool
 que está a medias cuando faltaban datos. El chat no guarda estado: el cliente devuelve en cada mensaje el «contexto»
@@ -21,7 +23,7 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import banco, puente, tools
+from . import banco, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
 from .models import PeticionAgente
@@ -99,14 +101,43 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
-def conversar(usuario, mensaje, contexto=None):
-    """Atiende un mensaje del chat con los permisos del usuario. Regresa {respuesta, contexto, tokens, …}."""
+def conversar(usuario, mensaje, contexto=None, sugerencia=None):
+    """Atiende un mensaje del chat (o la sugerencia elegida) con los permisos del usuario.
+    Regresa {respuesta, contexto, tokens, sugerencias, …}."""
     if not puente.activo():
         return _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
-    contexto = dict(contexto or {})
+    resultado = _conversar(usuario, mensaje, dict(contexto or {}), sugerencia)
+    # Siguientes pasos solo cuando no se espera un «sí», una opción o un dato
+    if not resultado.get('accion') and not resultado.get('opciones') and resultado.get('codigo') not in A_MEDIAS:
+        resultado['sugerencias'] = sugerencias.siguientes(usuario, resultado.get('tool') or 'cancelar_accion',
+                                                          excluir={resultado.get('atajo')})
+        if not resultado['sugerencias']:
+            del resultado['sugerencias']
+    return resultado
+
+
+def _atajo(usuario, mensaje, hecho, contexto):
+    """Atiende sin modelo un atajo del banco o una sugerencia elegida (0 tokens)."""
+    if 'respuesta' in hecho:
+        _registrar(usuario, mensaje, hecho['respuesta'], 'atajo', (0, 0))
+        return _respuesta(hecho['respuesta'], contexto, atajo=hecho.get('atajo'))
+    nombre, argumentos = hecho['tool'], hecho['argumentos']
+    cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+    sin_pendiente = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
+    resultado = _de_tool(nombre, argumentos, cuerpo, sin_pendiente)
+    if not tools.TOOLS[nombre].modifica and cuerpo.get('ok'):
+        _registrar(usuario, mensaje, cuerpo['mensaje'], nombre, (0, 0))
+    return {**resultado, **({'atajo': hecho['atajo']} if hecho.get('atajo') else {})}
+
+
+def _conversar(usuario, mensaje, contexto, sugerencia):
     mensaje = (mensaje or '').strip()
     normal = normalizar(mensaje)
     pendiente = contexto.get('pendiente') or {}
+
+    # Sugerencia elegida en la web: se ejecuta tal cual, sin modelo
+    if sugerencia and (hecho := sugerencias.resolver(usuario, sugerencia)):
+        return _atajo(usuario, mensaje or sugerencia, hecho, contexto)
 
     if not normal:
         cuerpo, _ = tools.llamar('resumen_inicio', usuario, {})
@@ -131,6 +162,10 @@ def conversar(usuario, mensaje, contexto=None):
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
     if pendiente and NO.match(normal):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
+
+    # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
+    if not pendiente and (hecho := sugerencias.atajo_de_texto(usuario, mensaje)):
+        return _atajo(usuario, mensaje, hecho, contexto)
 
     nombres = [pendiente['tool']] if pendiente else _tools_para(mensaje)
     ahora = timezone.localtime()

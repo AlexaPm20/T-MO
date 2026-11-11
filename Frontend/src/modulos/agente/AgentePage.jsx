@@ -9,7 +9,7 @@ import { ArrowUp, Cpu, History, ShieldAlert, X } from 'lucide-react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CHAT, PETICIONES } from '../api'
+import { AGENTE_CHAT, AGENTE_SUGERENCIAS, PETICIONES } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -19,9 +19,8 @@ import Encabezado from '../../componentes/Encabezado'
 import Modal, { useCerrarConEscape } from '../../componentes/Modal'
 import { Peticion, PeticionPendiente, refrescarTrasAgente, useEsLider } from './comun'
 import { MiDispositivo } from './Dispositivo'
+import { filtrar, inicio } from './sugerencias'
 
-const SUGERENCIAS = ['¿Qué vence esta semana?', 'Agenda reunión de seguimiento el viernes a las diez',
-  '¿Qué puedes hacer?']
 const RECIENTES = 8
 
 // Agente: un área limpia para pedirle algo y, aparte, el historial (panel izquierdo), los dispositivos y lo que
@@ -80,22 +79,34 @@ function Conversacion({ nombre }) {
   const [mensajes, setMensajes] = useState([])
   const contexto = useRef({})
   const final = useRef(null)
+  const caja = useRef(null)
+  const [marcada, setMarcada] = useState(-1) // sugerencia resaltada con las flechas
 
   // Sin el ESP puente conectado el agente no atiende: se revisa cada 15 s
   const { data: estado } = useQuery({ queryKey: ['agente-activo'], queryFn: () => api(AGENTE_CHAT), refetchInterval: 15000 })
   const activo = estado?.activo ?? false
+  // Todas las sugerencias del usuario (atajos y sus datos) en una sola petición; se filtran aquí en cada tecla
+  const { data: banco } = useQuery({ queryKey: ['agente-sugerencias'], queryFn: () => api(AGENTE_SUGERENCIAS), enabled: activo, staleTime: 60000 })
+  const todas = banco?.sugerencias ?? []
+  const coinciden = activo ? filtrar(todas, texto) : []
 
   const enviar = useMutation({
-    mutationFn: (pedido) => api(AGENTE_CHAT, { metodo: 'POST', datos: { mensaje: pedido, contexto: contexto.current } }),
+    // pedido: texto, o {mensaje, sugerencia} cuando se eligió una sugerencia (se atiende sin IA)
+    mutationFn: (pedido) => api(AGENTE_CHAT, {
+      metodo: 'POST', datos: { ...(typeof pedido === 'string' ? { mensaje: pedido } : pedido), contexto: contexto.current },
+    }),
     onMutate: (pedido) => {
-      if (pedido) setMensajes((m) => [...m.map(sinBotones), { de: 'yo', texto: pedido }])
+      const visible = typeof pedido === 'string' ? pedido : pedido.mensaje
+      if (visible) setMensajes((m) => [...m.map(sinBotones), { de: 'yo', texto: visible }])
       setTexto('')
+      setMarcada(-1)
     },
     onSuccess: (r) => {
       if (r.codigo === 'agente_inactivo') { cliente.invalidateQueries({ queryKey: ['agente-activo'] }); return }
       contexto.current = r.contexto ?? {}
-      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones }])
+      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias }])
       if (r.tool === 'confirmar_accion' || r.tool === 'marcar_avisos_leidos') refrescarTrasAgente(cliente)
+      if (r.tool === 'confirmar_accion') cliente.invalidateQueries({ queryKey: ['agente-sugerencias'] })
     },
     onError: (e) => setMensajes((m) => [...m, { de: 'error', texto: e.message }]),
   })
@@ -111,7 +122,27 @@ function Conversacion({ nombre }) {
   useEffect(() => { final.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [mensajes.length, enviar.isPending])
 
   const pedir = (valor) => { const t = valor.trim(); if (t && activo && !enviar.isPending) enviar.mutate(t) }
+  // «enviar» se manda tal cual (sin IA); «completar» llena la caja para que el usuario termine la frase
+  const elegir = (s) => {
+    if (!activo || enviar.isPending) return
+    if (s.modo === 'completar') { setTexto(s.texto); setMarcada(-1); caja.current?.focus(); return }
+    enviar.mutate({ mensaje: s.texto, sugerencia: s.id })
+  }
+  const teclas = (e) => {
+    if (!coinciden.length) return
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      const paso = e.key === 'ArrowDown' ? 1 : -1
+      // Recorre -1 (la caja) → 0 … n-1 → -1
+      setMarcada((i) => { const n = i + paso; return n >= coinciden.length ? -1 : n < -1 ? coinciden.length - 1 : n })
+    } else if (e.key === 'Enter' && marcada >= 0 && coinciden[marcada]) {
+      e.preventDefault(); elegir(coinciden[marcada])
+    } else if (e.key === 'Tab' && coinciden[Math.max(marcada, 0)]) {
+      e.preventDefault(); setTexto(coinciden[Math.max(marcada, 0)].texto); setMarcada(-1)
+    } else if (e.key === 'Escape') setMarcada(-1)
+  }
   const soloResumen = mensajes.length <= 1
+  const ultima = mensajes.length - 1
 
   return (
     <section className="agente-chat">
@@ -142,6 +173,13 @@ function Conversacion({ nombre }) {
                 ))}
               </div>
             )}
+            {i === ultima && m.sugerencias?.length > 0 && (
+              <div className="row envuelve agente-botones" aria-label="Siguientes pasos">
+                {m.sugerencias.map((s) => (
+                  <button key={s.id} className="chip chico sugerida" disabled={enviar.isPending} onClick={() => elegir(s)}>{s.texto}</button>
+                ))}
+              </div>
+            )}
           </li>
         ))}
         {enviar.isPending && <li className="burbuja agente pensando"><span /><span /><span /></li>}
@@ -149,13 +187,27 @@ function Conversacion({ nombre }) {
       </ol>
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
-        <input value={texto} maxLength={500} autoFocus placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
-          aria-label="Petición al agente" disabled={!activo} onChange={(e) => setTexto(e.target.value)} />
+        {coinciden.length > 0 && (
+          <ul className="agente-autocompletar" role="listbox" id="agente-sugerencias" aria-label="Sugerencias">
+            {coinciden.map((s, i) => (
+              <li key={s.id} id={`sugerencia-${i}`} role="option" aria-selected={i === marcada}
+                className={i === marcada ? 'marcada' : ''} onMouseDown={(e) => { e.preventDefault(); elegir(s) }}>
+                <span>{s.texto}</span>
+                <small>{TIPO_SUGERENCIA[s.tipo]}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+        <input ref={caja} value={texto} maxLength={500} autoFocus placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
+          aria-label="Petición al agente" disabled={!activo} role="combobox" aria-expanded={coinciden.length > 0}
+          aria-controls="agente-sugerencias" aria-autocomplete="list"
+          aria-activedescendant={marcada >= 0 ? `sugerencia-${marcada}` : undefined}
+          onKeyDown={teclas} onChange={(e) => { setTexto(e.target.value); setMarcada(-1) }} />
         <button className="btn" aria-label="Enviar" disabled={!activo || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
-      {soloResumen && activo && (
+      {soloResumen && activo && !texto && (
         <div className="agente-sugerencias">
-          {SUGERENCIAS.map((s) => <button key={s} className="chip chico" onClick={() => pedir(s)}>{s}</button>)}
+          {inicio(todas).map((s) => <button key={s.id} className="chip chico" onClick={() => elegir(s)}>{s.texto}</button>)}
         </div>
       )}
     </section>
@@ -164,6 +216,8 @@ function Conversacion({ nombre }) {
 
 // Los botones de confirmar u opciones solo sirven en la última respuesta
 const sinBotones = (m) => (m.accion || m.opciones ? { ...m, accion: undefined, opciones: undefined } : m)
+
+const TIPO_SUGERENCIA = { consulta: 'Consulta', accion: 'Pide confirmar', respuesta: 'Respuesta', completar: 'Completa la frase' }
 
 // Panel izquierdo con las peticiones más recientes y el enlace al historial completo
 function PanelHistorial({ esLider, usuarioId, onCerrar }) {

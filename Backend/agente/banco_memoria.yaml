@@ -1,7 +1,8 @@
 # Banco de memoria de Tmo-T AI: conocimiento fijo que el agente consulta sin usar el modelo.
 # Las tools toman de aquí las preguntas por dato faltante y los textos de error; las respuestas fijas se devuelven
 # tal cual. Si cambias una pregunta o una respuesta, súbele la versión.
-version: 1
+# Los «atajos» y las «dinamicas» alimentan las sugerencias en tiempo real del chat y se atienden sin modelo.
+version: 2
 agente: Tmo-T AI
 
 reglas:
@@ -299,3 +300,231 @@ errores:
   sin_conexion: No tengo conexión en este momento; no ejecuté ninguna acción.
   sin_respuesta: Repite la pregunta una vez; si sigue sin respuesta, cancela la acción.
   fuera_de_alcance: Eso no lo puedo hacer, pero puedo ayudarte con actividades, reuniones, reportes, minutas e incidentes.
+
+# ===================== Atajos: preguntas y respuestas predefinidas =====================
+# Se atienden sin modelo (0 tokens) cuando el usuario elige la sugerencia o escribe el texto o una de sus frases
+# (sin acentos ni signos; «por favor», «oye»… no cuentan). Cada atajo llama una tool con argumentos fijos o devuelve
+# una respuesta fija. modo: enviar (se manda al elegirla) o completar (llena la caja para que el usuario termine).
+# contiene: true también reconoce la frase dentro de un mensaje más largo (solo para frases inconfundibles).
+atajos:
+  # --- Consultas ---
+  - id: resumen
+    texto: 'Dame mi resumen'
+    frases: ['resumen', 'mi resumen', 'que tengo pendiente', 'mis pendientes', 'que hay de nuevo', 'que hay pendiente', 'buenos dias', 'hola']
+    tool: resumen_inicio
+  - id: mis_actividades
+    texto: '¿Qué actividades tengo?'
+    frases: ['mis actividades', 'que actividades tengo', 'mis tareas', 'que tareas tengo', 'que tengo que hacer', 'en que estoy trabajando']
+    tool: consultar_actividades
+  - id: en_proceso
+    texto: '¿Qué tengo en proceso?'
+    frases: ['actividades en proceso', 'que tengo en proceso', 'en que voy']
+    tool: consultar_actividades
+    argumentos: {estado: en_proceso}
+  - id: terminadas
+    texto: '¿Qué actividades ya terminé?'
+    frases: ['que he terminado', 'mis actividades terminadas', 'que termine']
+    tool: consultar_actividades
+    argumentos: {estado: terminada}
+  - id: vence_semana
+    texto: '¿Qué vence esta semana?'
+    frases: ['que vence esta semana', 'vencimientos de la semana', 'que vence pronto', 'mis vencimientos', 'que se vence']
+    tool: consultar_vencimientos
+    argumentos: {dias: 7}
+  - id: retrasado
+    texto: '¿Hay algo retrasado?'
+    frases: ['hay algo retrasado', 'que esta retrasado', 'actividades retrasadas', 'que esta vencido', 'actividades vencidas', 'hay atrasos']
+    tool: consultar_vencimientos
+    argumentos: {alcance: proyecto}
+  - id: reuniones_hoy
+    texto: '¿Tengo reuniones hoy?'
+    frases: ['tengo reuniones hoy', 'reuniones de hoy', 'que reuniones tengo hoy', 'tengo reunion hoy']
+    tool: consultar_reuniones
+    argumentos: {desde: hoy}
+  - id: reuniones_manana
+    texto: '¿Tengo reuniones mañana?'
+    frases: ['tengo reuniones manana', 'reuniones de manana', 'tengo reunion manana']
+    tool: consultar_reuniones
+    argumentos: {desde: manana}
+  - id: reuniones_semana
+    texto: '¿Qué reuniones tengo esta semana?'
+    frases: ['mis reuniones', 'que reuniones tengo', 'reuniones de la semana', 'proximas reuniones']
+    tool: consultar_reuniones
+  - id: avisos
+    texto: 'Léeme mis avisos'
+    frases: ['leeme mis avisos', 'mis avisos', 'tengo avisos', 'que avisos tengo', 'mis notificaciones', 'tengo notificaciones']
+    tool: leer_avisos
+  - id: marcar_leidos
+    texto: 'Márcalos como leídos'
+    frases: ['marcalos como leidos', 'marca mis avisos como leidos', 'ya los lei', 'marca todo como leido']
+    tool: marcar_avisos_leidos
+  - id: avance
+    texto: '¿En qué va el proyecto?'
+    frases: ['en que va el proyecto', 'avance del proyecto', 'como va el proyecto', 'dashboard', 'mi avance', 'como voy']
+    tool: consultar_dashboard
+  - id: presupuesto
+    texto: '¿Cuánto presupuesto queda?'
+    frases: ['cuanto presupuesto queda', 'presupuesto', 'cuanto dinero queda', 'como va el presupuesto']
+    tool: consultar_presupuesto
+    roles: [lider]
+  - id: plantillas_reporte
+    texto: '¿Qué plantillas de reporte hay?'
+    frases: ['plantillas de reporte', 'que plantillas hay', 'plantillas']
+    tool: listar_plantillas
+    argumentos: {tipo: reporte}
+  - id: plantillas_minuta
+    texto: '¿Qué plantillas de minuta hay?'
+    frases: ['plantillas de minuta']
+    tool: listar_plantillas
+    argumentos: {tipo: minuta}
+  # --- Para empezar una acción (el agente pregunta lo que falte) ---
+  - id: nuevo_reporte
+    texto: 'Haz un reporte con la plantilla por defecto'
+    frases: ['haz un reporte', 'crea un reporte', 'nuevo reporte', 'quiero hacer un reporte']
+    tool: preparar_reporte
+    argumentos: {usar_predeterminada: true}
+  - id: nueva_minuta
+    texto: 'Haz la minuta de la reunión de hoy'
+    frases: ['haz la minuta', 'minuta de hoy', 'haz la minuta de hoy', 'crea la minuta', 'nueva minuta']
+    tool: preparar_minuta
+    argumentos: {fecha: hoy}
+  - id: nuevo_incidente
+    texto: 'Quiero reportar un problema'
+    frases: ['quiero reportar un problema', 'reportar un problema', 'tengo un problema', 'registrar incidente', 'nuevo incidente', 'reporta un incidente']
+    tool: preparar_incidente
+  - id: nueva_reunion
+    texto: 'Agenda una reunión '
+    frases: ['agenda una reunion']
+    modo: completar
+  - id: nueva_actividad
+    texto: 'Asigna la actividad '
+    frases: ['asigna la actividad', 'crea una actividad', 'nueva actividad']
+    modo: completar
+  - id: nuevo_aviso
+    texto: 'Avísale a '
+    frases: ['avisale a', 'manda un aviso a', 'envia un correo a']
+    modo: completar
+  # --- Respuestas fijas sobre cómo funciona el agente ---
+  - id: que_es_propuesta
+    texto: '¿Qué es una propuesta?'
+    frases: ['que es una propuesta', 'por que quedo como propuesta', 'que significa propuesta']
+    contiene: true
+    respuesta: >-
+      Cuando un miembro pide algo que solo puede hacer el líder, como asignar una actividad o agendar una reunión,
+      queda como propuesta en «Por aprobar». Se ejecuta cuando un líder la aprueba.
+  - id: como_aprobar
+    texto: '¿Cómo apruebo una propuesta?'
+    frases: ['como apruebo una propuesta', 'como apruebo', 'donde apruebo', 'como rechazo una propuesta']
+    contiene: true
+    respuesta:
+      lider: 'En la pantalla del agente, en «Por aprobar», revisa cada propuesta y elige Aprobar o Rechazar. Al aprobarla se ejecuta.'
+      miembro: 'Las propuestas las aprueba o rechaza un líder del proyecto en «Por aprobar». Te avisaremos del resultado.'
+  - id: por_que_no_termina
+    texto: '¿Por qué no puedo terminar una actividad?'
+    frases: ['por que no puedo terminar', 'no me deja terminar', 'no puedo marcarla como terminada', 'no puedo terminar la actividad']
+    contiene: true
+    respuesta: >-
+      Una actividad solo se puede marcar como terminada si tiene al menos un entregable, y solo la cambian su
+      responsable o un líder. Sube el entregable en la actividad y vuelve a intentarlo.
+  - id: que_es_plantilla_defecto
+    texto: '¿Qué es la plantilla por defecto?'
+    frases: ['que es la plantilla por defecto', 'que es la plantilla predeterminada', 'para que sirve la plantilla por defecto']
+    contiene: true
+    respuesta: >-
+      Es la plantilla que se usa si no eliges otra al crear un reporte o una minuta. Si el equipo no tiene una, te
+      muestro las disponibles para que elijas.
+  - id: quien_envia_avisos
+    texto: '¿Quién puede enviar avisos?'
+    frases: ['quien puede enviar avisos', 'puedo enviar avisos', 'puedo mandar correos', 'quien manda avisos']
+    contiene: true
+    respuesta: >-
+      El líder envía avisos o correos a los integrantes de sus proyectos. Un miembro también puede hacerlo en una
+      emergencia: el aviso va como urgente y los líderes del proyecto reciben una copia.
+  - id: cuanto_dura_accion
+    texto: '¿Cuánto tiempo tengo para confirmar?'
+    frases: ['cuanto tiempo tengo para confirmar', 'cuanto dura la confirmacion', 'se vence la accion']
+    contiene: true
+    respuesta: 'Antes de cambiar algo te pido confirmación. Tienes 15 minutos para decir «sí»; después hay que pedirlo de nuevo.'
+  - id: deshacer
+    texto: '¿Puedo deshacer un cambio?'
+    frases: ['puedo deshacer', 'como deshago', 'se puede deshacer', 'revertir el cambio']
+    contiene: true
+    respuesta: >-
+      Ya confirmado, el cambio no se deshace solo. Pídeme el cambio contrario (por ejemplo, regresar la actividad a
+      «en proceso») o corrígelo desde su pantalla.
+  - id: no_disponible
+    texto: '¿Por qué a veces no estás disponible?'
+    frases: ['por que no estas disponible', 'por que no funcionas', 'agente no disponible', 'dispositivo puente']
+    contiene: true
+    respuesta: >-
+      Funciono solo mientras mi dispositivo puente está conectado; él lleva tus peticiones a la IA. Si se desconecta,
+      el chat se deshabilita y vuelve solo al reconectarse.
+  - id: prioridades
+    texto: '¿Qué prioridades hay?'
+    frases: ['que prioridades hay', 'que prioridad le pongo', 'niveles de prioridad']
+    contiene: true
+    respuesta: 'Las prioridades son baja, media, alta y urgente. Un incidente alta o urgente puede avisar al líder por correo.'
+  - id: estados
+    texto: '¿Qué estados tiene una actividad?'
+    frases: ['que estados tiene una actividad', 'estados de una actividad', 'que estados hay']
+    contiene: true
+    respuesta: 'Una actividad pasa por pendiente, en proceso y terminada. Para terminarla necesita al menos un entregable.'
+  - id: gracias
+    texto: 'Gracias'
+    frases: ['gracias', 'muchas gracias', 'ok gracias', 'listo gracias', 'perfecto gracias']
+    respuesta: 'Con gusto. Aquí estoy si necesitas algo más.'
+
+# Sugerencias con los datos del usuario (se arman al pedir las sugerencias; máximo 3 por plantilla).
+# fuente es una consulta fija del servidor; los {campos} salen de cada fila. El id de la sugerencia es
+# «<plantilla>:<id de la fila>», y al elegirla el servidor arma los argumentos (la tool vuelve a validar permisos).
+dinamicas:
+  terminar_actividad:
+    fuente: mis_actividades_en_proceso
+    texto: 'Marca «{titulo}» como terminada'
+    tool: preparar_estado_actividad
+    argumentos: {actividad: '{id}', estado: terminada}
+  empezar_actividad:
+    fuente: mis_actividades_pendientes
+    texto: 'Empieza «{titulo}»'
+    tool: preparar_estado_actividad
+    argumentos: {actividad: '{id}', estado: en_proceso}
+  estado_actividad:
+    fuente: mis_actividades_abiertas
+    texto: '¿En qué va «{titulo}»?'
+    tool: consultar_actividades
+    argumentos: {actividad: '{id}'}
+  minuta_reunion:
+    fuente: reuniones_sin_minuta
+    texto: 'Haz la minuta de «{titulo}»'
+    tool: preparar_minuta
+    argumentos: {reunion: '{id}'}
+  actividades_de:
+    fuente: integrantes
+    texto: '¿Qué actividades tiene {nombre}?'
+    tool: consultar_actividades
+    argumentos: {miembro: '{id}'}
+    roles: [lider]
+  avisar_a:
+    fuente: integrantes
+    texto: 'Avísale a {nombre} que '
+    modo: completar
+  incidente_en:
+    fuente: incidentes_abiertos
+    texto: 'Marca el incidente «{nombre}» como resuelto'
+    tool: preparar_estado_incidente
+    argumentos: {incidente: '{id}', estado: resuelto}
+    roles: [lider]
+
+# Siguiente paso: después de cada tool el chat sugiere estos atajos o plantillas dinámicas (las que apliquen).
+siguientes:
+  resumen_inicio: [avisos, vence_semana, reuniones_hoy]
+  consultar_actividades: [terminar_actividad, vence_semana, avance]
+  consultar_vencimientos: [terminar_actividad, retrasado, mis_actividades]
+  consultar_reuniones: [minuta_reunion, nueva_reunion]
+  leer_avisos: [marcar_leidos, resumen]
+  marcar_avisos_leidos: [resumen]
+  consultar_dashboard: [retrasado, presupuesto, mis_actividades]
+  consultar_presupuesto: [avance]
+  listar_plantillas: [nuevo_reporte, nueva_minuta]
+  confirmar_accion: [resumen, mis_actividades]
+  cancelar_accion: [resumen]

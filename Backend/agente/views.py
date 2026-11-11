@@ -11,7 +11,7 @@ from rest_framework.views import APIView
 from comun.api import proyectos_liderados
 from proyectos.models import ProyectoMiembro
 
-from . import banco, chat, puente, servicio, tools
+from . import banco, chat, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
@@ -219,27 +219,46 @@ class CancelarAccionView(APIView):
 
 class ChatView(APIView):
     """Chat de texto de Tmo-T AI: un mensaje y el contexto que regresó el mensaje anterior. Con mensaje vacío
-    responde el resumen de pendientes y avisos (al abrir el chat)."""
+    responde el resumen de pendientes y avisos (al abrir el chat). Con «sugerencia» ejecuta esa sugerencia sin IA."""
+
+    @extend_schema(tags=['agente-tools'], responses=inline_serializer('EstadoChat', {'activo': serializers.BooleanField()}),
+                   description='Si el agente puede atender: hay un ESP puente consultando.')
+    def get(self, request):
+        return Response({'activo': puente.activo()})
 
     @extend_schema(tags=['agente-tools'], request=inline_serializer('MensajeChat', {
         'mensaje': serializers.CharField(max_length=500, allow_blank=True, required=False),
         'contexto': serializers.JSONField(required=False, help_text='El «contexto» de la respuesta anterior'),
+        'sugerencia': serializers.CharField(required=False, help_text='Id de la sugerencia elegida (GET sugerencias/)'),
     }), responses=inline_serializer('RespuestaChat', {
         'respuesta': serializers.CharField(), 'contexto': serializers.JSONField(),
         'tokens': serializers.DictField(child=serializers.IntegerField()),
         'tool': serializers.CharField(required=False), 'codigo': serializers.CharField(required=False),
         'opciones': serializers.ListField(child=serializers.DictField(), required=False),
         'accion': serializers.DictField(required=False), 'datos': serializers.JSONField(required=False),
+        'sugerencias': serializers.ListField(child=serializers.DictField(), required=False,
+                                             help_text='Siguientes pasos: {id, texto, modo}'),
     }))
-    @extend_schema(responses=inline_serializer('EstadoChat', {'activo': serializers.BooleanField()}),
-                   description='Si el agente puede atender: hay un ESP puente consultando.')
-    def get(self, request):
-        return Response({'activo': puente.activo()})
-
     def post(self, request):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
-        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}))
+        sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
+        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia))
+
+
+class SugerenciasView(APIView):
+    """Todas las sugerencias del usuario para filtrarlas en la web mientras escribe (sin pedir nada por tecla): las
+    que salen de sus datos y los atajos de su rol. «claves» viene sin acentos ni signos, en minúsculas."""
+
+    @extend_schema(tags=['agente-tools'], responses=inline_serializer('Sugerencias', {
+        'version': serializers.IntegerField(), 'sugerencias': serializers.ListField(child=inline_serializer(
+            'Sugerencia', {'id': serializers.CharField(), 'texto': serializers.CharField(),
+                           'modo': serializers.ChoiceField(['enviar', 'completar']),
+                           'tipo': serializers.ChoiceField(['consulta', 'accion', 'respuesta', 'completar']),
+                           'claves': serializers.CharField()}))}))
+    def get(self, request):
+        lista = sugerencias.para_usuario(request.user) if puente.activo() else []
+        return Response({'version': banco.banco()['version'], 'sugerencias': lista})
 
 
 class DispositivoPuenteTomarView(DispositivoView):

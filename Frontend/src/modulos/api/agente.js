@@ -54,6 +54,14 @@ export const AGENTE_PROBAR = 'agente/probar/'
 export const AGENTE_CHAT = 'agente/chat/'
 
 /**
+ * GET · Todas las sugerencias del usuario para el chat: {version, sugerencias: [{id, texto, modo, tipo, claves}]}.
+ * Atajos del banco de su rol y sugerencias con sus datos («Marca «X» como terminada»). Se piden una vez y se filtran
+ * en el navegador mientras escribe. Al elegir una, se manda su id en «sugerencia» a AGENTE_CHAT (se atiende sin IA).
+ * Módulo: Agente · Parte: sugerencias en tiempo real del chat.
+ */
+export const AGENTE_SUGERENCIAS = 'agente/sugerencias/'
+
+/**
  * GET · Catálogo de tools del agente en formato de function calling. POST tools/<nombre>/ ejecuta una tool y
  * acciones/<id>/confirmar/ o cancelar/ cierran una acción preparada (ver docs/agent-tools.md).
  * Módulo: Agente · Parte: no se usa desde la pantalla; lo usa el chat del backend y servirá para la voz.

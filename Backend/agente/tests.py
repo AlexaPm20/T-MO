@@ -732,7 +732,7 @@ class Chat(ToolsTestCase):
     def test_consulta_con_ia_manda_solo_la_tool_de_la_intencion_y_registra_tokens(self):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=llamada('consultar_vencimientos', dias=7)) as ia:
-            c = self.chat('¿Qué vence esta semana?')
+            c = self.chat('¿Qué vence esta semana para Luis y para mí?')
         herramientas = ia.call_args[0][1]
         self.assertEqual([t['function']['name'] for t in herramientas], ['consultar_vencimientos'])
         self.assertEqual((c['tool'], c['tokens']), ('consultar_vencimientos', {'entrada': 300, 'salida': 20}))
@@ -818,7 +818,7 @@ class Chat(ToolsTestCase):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=llamada('preparar_aviso', destinatario='Alexa', mensaje='x',
                                                                    canal='aviso')):
-            c = self.chat('¿Qué vence esta semana?')
+            c = self.chat('¿Qué vence esta semana para Luis y para mí?')
         self.assertNotIn('tool', c)
         self.assertFalse(Notificacion.objects.filter(tipo='aviso').exists())
 
@@ -891,3 +891,100 @@ class Puente(ToolsTestCase):
     def test_dispositivo_no_configurado_como_puente(self):
         with self.settings(IA_PUENTE_DISPOSITIVOS=['OTRO']):
             self.assertEqual(self.dispositivo().get('/api/dispositivo/puente/tomar/').status_code, 403)
+
+
+class Sugerencias(ToolsTestCase):
+    """Banco de atajos y sugerencias en tiempo real: todo sin modelo."""
+
+    def chat(self, mensaje='', contexto=None, sugerencia=None):
+        datos = {'mensaje': mensaje, 'contexto': contexto or {}}
+        if sugerencia:
+            datos['sugerencia'] = sugerencia
+        r = self.client.post('/api/agente/chat/', datos, format='json')
+        self.assertEqual(r.status_code, 200)
+        return r.json()
+
+    def ids(self):
+        return {s['id'] for s in self.client.get('/api/agente/sugerencias/').json()['sugerencias']}
+
+    def test_lista_por_rol_con_datos_del_usuario(self):
+        self.entrar(ELIAS)
+        lider = self.ids()
+        self.assertIn('presupuesto', lider)
+        self.assertTrue(any(i.startswith('actividades_de:') for i in lider))
+        en_proceso = Actividad.objects.filter(responsable_id=ELIAS, estado='en_proceso').first()
+        self.assertIn(f'terminar_actividad:{en_proceso.pk}', lider)
+        self.entrar(MAURICIO)
+        miembro = self.ids()
+        self.assertNotIn('presupuesto', miembro)
+        self.assertFalse(any(i.startswith('actividades_de:') for i in miembro))
+        s = self.client.get('/api/agente/sugerencias/').json()['sugerencias']
+        vence = next(x for x in s if x['id'] == 'vence_semana')
+        self.assertEqual((vence['modo'], vence['tipo']), ('enviar', 'consulta'))
+        self.assertIn('que vence pronto', vence['claves'])  # normalizadas para filtrar en la web
+
+    def test_sin_puente_no_hay_sugerencias(self):
+        self.puente_vivo(False)
+        self.entrar(MAURICIO)
+        self.assertEqual(self.ids(), set())
+
+    def test_sugerencia_elegida_se_atiende_sin_ia_y_se_registra(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('¿Qué vence esta semana?', sugerencia='vence_semana')
+        ia.assert_not_called()
+        self.assertEqual((c['tool'], c['tokens']), ('consultar_vencimientos', {'entrada': 0, 'salida': 0}))
+        self.assertTrue(c['sugerencias'])
+        self.assertNotIn('vence_semana', {s['id'] for s in c['sugerencias']})
+        self.assertTrue(PeticionAgente.objects.filter(usuario_id=MAURICIO, accion='consultar_vencimientos',
+                                                      comando='¿Qué vence esta semana?').exists())
+
+    def test_sugerencia_dinamica_prepara_la_accion(self):
+        actividad = Actividad.objects.filter(responsable_id=ELIAS, estado='en_proceso').first()
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat(sugerencia=f'terminar_actividad:{actividad.pk}')
+        ia.assert_not_called()
+        self.assertEqual(c['tool'], 'preparar_estado_actividad')
+        self.assertNotIn('sugerencias', c)  # se espera el «sí» o la respuesta
+        self.assertIn('accion' if 'accion' in c else 'codigo', c)
+
+    def test_id_manipulado_no_da_acceso(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat(sugerencia='estado_actividad:999999')
+            self.assertEqual(c['codigo'], 'no_encontrado')
+            # Atajo de líder pedido por un miembro: se ignora y queda el mensaje vacío (resumen)
+            self.assertEqual(self.chat(sugerencia='presupuesto')['tool'], 'resumen_inicio')
+            self.assertEqual(self.chat(sugerencia='actividades_de:1')['tool'], 'resumen_inicio')
+        ia.assert_not_called()
+
+    def test_texto_igual_a_un_atajo_y_respuestas_fijas(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            self.assertEqual(self.chat('Mis pendientes, por favor')['tool'], 'resumen_inicio')
+            c = self.chat('oye, ¿qué es una propuesta? no entiendo')
+            self.assertTrue(c['respuesta'].startswith('Cuando un miembro pide algo'))
+            self.assertEqual(self.chat('¡Gracias!')['respuesta'], 'Con gusto. Aquí estoy si necesitas algo más.')
+            como = self.chat('¿Cómo apruebo una propuesta?')['respuesta']
+        ia.assert_not_called()
+        self.assertIn('las aprueba o rechaza un líder', como)
+
+    def test_peticion_con_datos_si_va_a_la_ia(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 10, 1)) as ia:
+            self.chat('haz un reporte de avance con la plantilla por defecto')
+        ia.assert_called_once()
+
+    def test_con_tool_a_medias_el_texto_no_se_toma_como_atajo(self):
+        self.entrar(MAURICIO)
+        contexto = {'pendiente': {'tool': 'preparar_incidente', 'argumentos': {}}}
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 10, 1)) as ia:
+            self.chat('mis avisos', contexto)
+        ia.assert_called_once()
+
+    def test_siguientes_del_banco(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama'):
+            c = self.chat()
+        self.assertEqual([s['id'] for s in c['sugerencias']], ['avisos', 'vence_semana', 'reuniones_hoy'])

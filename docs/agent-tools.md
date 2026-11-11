@@ -23,6 +23,7 @@ Todas usan el JWT de la sesión (`Authorization: Bearer <access>`).
 | `POST /api/agente/acciones/<id>/confirmar/` | Ejecuta una acción preparada (equivale a la tool `confirmar_accion`). |
 | `POST /api/agente/acciones/<id>/cancelar/` | Descarta una acción preparada (equivale a `cancelar_accion`). |
 | `GET /api/agente/chat/` | `{activo}`: si hay un ESP puente conectado. |
+| `GET /api/agente/sugerencias/` | Todas las sugerencias del usuario para filtrarlas en la web mientras escribe (ver «Atajos y sugerencias»). |
 | `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). |
 
 Sin un ESP puente vivo, las tools, confirmar, cancelar y el chat responden `agente_inactivo` (503). El catálogo sí se
@@ -122,6 +123,7 @@ Para gastar pocos tokens:
 
 1. **Sin modelo**:
    - Mensaje vacío (al abrir el chat): `resumen_inicio`.
+   - Una sugerencia elegida, o un mensaje igual a un atajo del banco (ver «Atajos y sugerencias»).
    - «sí» o «no» con una acción preparada: confirmar o cancelar.
    - «sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: repite la tool.
    - «cancela», «repite» y «¿qué puedes hacer?»: respuesta fija del banco.
@@ -133,6 +135,31 @@ Para gastar pocos tokens:
    de fuera de alcance.
 
 Las consultas quedan en el historial (`tipo: consultar`, `canal: web`) con `tokensEntrada` y `tokensSalida`.
+
+### Atajos y sugerencias
+
+El banco de memoria trae un banco de preguntas y respuestas predefinidas (`atajos`), plantillas con los datos del
+usuario (`dinamicas`) y los pasos que suelen seguir a cada tool (`siguientes`). Código: `agente/sugerencias.py`. Todo
+se atiende **sin modelo** (0 tokens, sin pasar por el ESP), así que responde al momento y no ocupa la IA.
+
+- **Atajos**: cada uno tiene `texto`, `frases` y una tool con argumentos fijos (p. ej. «¿Qué vence esta semana?» →
+  `consultar_vencimientos {dias: 7}`) o una `respuesta` fija (p. ej. «¿Qué es una propuesta?»). El chat lo reconoce si
+  el mensaje es igual al texto o a una frase, sin acentos, signos ni cortesías («por favor», «oye»). Con `contiene:
+  true`, la frase también cuenta dentro de un mensaje más largo; solo se usa para preguntas inconfundibles. Con una tool
+  a medias, el texto escrito no se toma como atajo, para no robarle la respuesta a la pregunta pendiente.
+- **Dinámicas**: a partir de las actividades en proceso o pendientes del usuario, sus reuniones sin minuta, los
+  integrantes de sus proyectos y los incidentes abiertos (líder), arman sugerencias como «Marca «Login» como
+  terminada». Su id es `<plantilla>:<id>`. La tool vuelve a validar los permisos, así que un id manipulado no da más
+  acceso.
+- **Modo**: `enviar` se manda al elegirla. `completar` llena la caja para que el usuario termine la frase (p. ej.
+  «Avísale a Luis Morales que …»).
+- **Siguientes**: cada respuesta del chat trae `sugerencias` (máximo 3, `{id, texto, modo}`) con los pasos más comunes
+  después de esa tool. No vienen cuando se espera un «sí», una opción o un dato.
+
+`GET /api/agente/sugerencias/` regresa `{version, sugerencias: [{id, texto, modo, tipo, claves}]}`. La web la pide una
+vez por conversación y la filtra en cada tecla en el navegador: las `claves` ya vienen normalizadas, así que escribir
+no hace ninguna petición. Al elegir una sugerencia, la web manda `POST /api/agente/chat/` con `{mensaje, sugerencia:
+id}`. Sin un ESP puente vivo, la lista viene vacía.
 
 ### Puente (ESP32) e IA local (Ollama)
 
@@ -157,7 +184,7 @@ Variables en `Backend/.env`:
 |---|---|---|
 | `IA_PUENTE_CLAVE` | vacía | Clave de `/puente-ia/`; la misma va en `secrets.py` del ESP. `deploy/instalar.sh` la pone en Caddy. |
 | `IA_PUENTE_DISPOSITIVOS` | vacía | Identificadores que pueden ser puente, separados por comas. Vacía: cualquier dispositivo vinculado. |
-| `IA_MODELO` | `qwen2.5:0.5b` | Modelo con soporte de tools. |
+| `IA_MODELO` | `qwen2.5:1.5b` | Modelo con soporte de tools; el mismo que usa el otro agente del servidor. |
 | `IA_CONTEXTO` | `1024` | `num_ctx`. Con la instancia compartida conviene el mismo modelo y contexto que el otro agente para que Ollama no recargue. |
 | `IA_HILOS` | `3` | `num_thread`, para que el servidor siga atendiendo mientras la IA trabaja. |
 | `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta; si se pasa, «No puedo procesar tu petición en este momento…». |
