@@ -4,6 +4,12 @@ http://:8080 {
 	bind 127.0.0.1
 	encode zstd gzip
 
+	# Bitácora de accesos en el journal de caddy (journalctl -u caddy), en JSON con la IP real del visitante
+	log {
+		output stderr
+		format json
+	}
+
 	# API de Django (gunicorn)
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8000 {
