@@ -1,0 +1,1283 @@
+"""Tools de Tmo-T AI (function calling): una por intención del catálogo, independientes del canal (texto o voz).
+
+Cada tool recibe argumentos simples (ids o nombres), resuelve los nombres en el servidor, valida con los serializers
+y procedimientos que ya usa la web, y responde compacto:
+
+    {ok, codigo?, mensaje, datos?, faltantes?: [{campo, pregunta}], opciones?: [{id, texto}], accion?: {id, resumen}}
+
+Las que modifican datos solo preparan: dejan una AccionAgente y regresan su resumen; se ejecutan con confirmar_accion
+después del «sí» del usuario. Las preguntas por dato faltante y los textos de error salen del banco de memoria.
+"""
+import html
+import re
+import uuid
+from dataclasses import dataclass, field
+from datetime import date, datetime, time, timedelta
+from difflib import SequenceMatcher
+from typing import Callable
+
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404
+from django.utils import timezone
+from rest_framework import exceptions as drf
+
+from actividades.models import Actividad
+from actividades.serializers import ActividadSerializer
+from basedatos import procedimientos
+from basedatos.excepciones import (NoEncontradoError, PermisoDenegadoError, ReglaNegocioError, traducir_errores)
+from basedatos.models import (VistaActividadPorVencer, VistaCargaTrabajo, VistaDashboardProyecto,
+                              VistaGastosPorCategoria, VistaPresupuestoProyecto)
+from comun import correo
+from comun.api import proyectos_liderados, proyectos_visibles
+from documentos.models import Minuta, PlantillaDocumento
+from documentos.serializers import MinutaSerializer, ReporteSerializer
+from incidentes.models import Incidente
+from incidentes.serializers import IncidenteSerializer
+from notificaciones.models import Notificacion
+from notificaciones.views import visibles as avisos_visibles
+from proyectos.models import Equipo, Funcion, ProyectoMiembro
+from reuniones.models import Reunion
+from reuniones.serializers import ReunionSerializer
+from usuarios.models import Usuario
+
+from . import banco
+from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos
+from .models import AccionAgente, PeticionAgente
+
+PRIORIDADES = ['baja', 'media', 'alta', 'urgente']
+ESTADOS_ACTIVIDAD = ['pendiente', 'en_proceso', 'terminada']
+ESTADOS_INCIDENTE = ['abierto', 'en_atencion', 'resuelto']
+MODALIDADES = ['presencial', 'virtual']
+CANALES = ['aviso', 'correo', 'ambos']
+TODOS = {'todos', 'todo el equipo', 'todo el proyecto', 'el equipo', 'equipo', 'todas', 'todos los integrantes'}
+MAX_OPCIONES = 5
+ESTADO_TEXTO = {'pendiente': 'pendiente', 'en_proceso': 'en proceso', 'terminada': 'terminada',
+                'abierto': 'abierto', 'en_atencion': 'en atención', 'resuelto': 'resuelto'}
+# Código → estado HTTP de la respuesta (el cuerpo siempre trae ok y codigo)
+HTTP = {'datos_faltantes': 400, 'ambiguo': 400, 'invalido': 400, 'fecha_pasada': 400, 'ya_asignada': 400,
+        'funcion_distinta': 400, 'sin_entregables': 400, 'sin_permiso': 403, 'no_encontrado': 404,
+        'accion_vencida': 404, 'conflicto_horario': 409, 'correo_fallido': 502}
+
+
+# ===================== Resultado y errores =====================
+
+class FallaTool(Exception):
+    """La tool no pudo completar la petición; el agente responde con mensaje y pregunta lo que indique."""
+
+    def __init__(self, codigo, mensaje=None, faltantes=None, opciones=None, datos=None, **formato):
+        super().__init__(codigo)
+        self.codigo = codigo
+        self.mensaje = mensaje or banco.error(codigo, **formato)
+        self.faltantes, self.opciones, self.datos = faltantes, opciones, datos
+
+    def respuesta(self):
+        return _compacto({'ok': False, 'codigo': self.codigo, 'mensaje': self.mensaje, 'faltantes': self.faltantes,
+                          'opciones': self.opciones, 'datos': self.datos})
+
+
+def _compacto(datos):
+    return {k: v for k, v in datos.items() if v not in (None, [], {})}
+
+
+def ok(mensaje, datos=None, **extra):
+    return _compacto({'ok': True, 'mensaje': mensaje, 'datos': datos, **extra})
+
+
+def faltan(tool, *campos, opciones=None, mensaje=None, **formato):
+    """Error datos_faltantes con la pregunta del banco para cada campo (el agente hace la primera)."""
+    faltantes = [{'campo': c, 'pregunta': banco.pregunta(tool, c, **formato)} for c in campos]
+    raise FallaTool('datos_faltantes', mensaje or faltantes[0]['pregunta'], faltantes=faltantes, opciones=opciones)
+
+
+def _primer_error(detalle):
+    if isinstance(detalle, dict):
+        return _primer_error(next(iter(detalle.values()), ''))
+    if isinstance(detalle, list):
+        return _primer_error(detalle[0]) if detalle else ''
+    return str(detalle)
+
+
+def traducir(error):
+    """Convierte los errores de DRF y de la BD en FallaTool con código estable."""
+    if isinstance(error, FallaTool):
+        return error
+    if isinstance(error, (drf.PermissionDenied, PermisoDenegadoError)):
+        return FallaTool('sin_permiso', getattr(error, 'mensaje', None) or _primer_error(error.detail))
+    if isinstance(error, (drf.NotFound, Http404, NoEncontradoError)):
+        return FallaTool('no_encontrado', getattr(error, 'mensaje', None) or str(error))
+    if isinstance(error, ReglaNegocioError):
+        return FallaTool('sin_entregables' if 'entregable' in error.mensaje else 'invalido', error.mensaje)
+    if isinstance(error, drf.ValidationError):
+        return FallaTool('invalido', _primer_error(error.detail))
+    raise error
+
+
+# ===================== Registro de tools =====================
+
+@dataclass
+class Tool:
+    nombre: str
+    descripcion: str
+    propiedades: dict
+    funcion: Callable
+    requeridos: list = field(default_factory=list)
+    modifica: bool = False
+    roles: str = 'lider, miembro'
+    tipo_peticion: str | None = None
+    ejecutar: Callable | None = None
+
+    def esquema(self):
+        """Definición para function calling (formato de Ollama / OpenAI)."""
+        return {'type': 'function', 'function': {
+            'name': self.nombre, 'description': self.descripcion,
+            'parameters': {'type': 'object', 'properties': self.propiedades, 'required': self.requeridos}}}
+
+
+TOOLS: dict[str, Tool] = {}
+
+
+def tool(nombre, descripcion, propiedades=None, requeridos=(), modifica=False, roles='lider, miembro', tipo=None):
+    def registrar(funcion):
+        TOOLS[nombre] = Tool(nombre, descripcion, propiedades or {}, funcion, list(requeridos), modifica, roles, tipo)
+        return funcion
+    return registrar
+
+
+def ejecutor(nombre):
+    def registrar(funcion):
+        TOOLS[nombre].ejecutar = funcion
+        return funcion
+    return registrar
+
+
+def catalogo():
+    return [t.esquema() for t in TOOLS.values()]
+
+
+def llamar(nombre, usuario, argumentos):
+    """Ejecuta la tool con los permisos del usuario. Regresa (cuerpo, estado HTTP)."""
+    herramienta = TOOLS.get(nombre)
+    if not herramienta:
+        return FallaTool('fuera_de_alcance').respuesta(), 404
+    argumentos = {k: v for k, v in (argumentos or {}).items() if v not in (None, '', [])}
+    try:
+        if vacios := [c for c in herramienta.requeridos if c not in argumentos]:
+            faltan(nombre, *vacios)
+        resultado = herramienta.funcion(usuario, argumentos)
+        if isinstance(resultado, Preparacion):
+            resultado = _guardar_preparacion(herramienta, usuario, resultado)
+        return resultado, 200
+    except Exception as error:  # noqa: BLE001 - se traducen a códigos estables; lo desconocido se vuelve a lanzar
+        falla = traducir(error)
+        return falla.respuesta(), HTTP.get(falla.codigo, 400)
+
+
+# ===================== Preparar y confirmar =====================
+
+@dataclass
+class Preparacion:
+    """Lo que devuelve una tool preparar_*: resumen para leerle al usuario y los datos validados."""
+    resumen: str
+    parametros: dict
+    propuesta: bool = False  # se guarda como petición pendiente y la ejecuta el líder al aprobarla
+    datos: dict | None = None
+    aprueba_lider: bool | None = None  # queda pendiente de un líder (por defecto, igual que propuesta)
+
+
+def _guardar_preparacion(herramienta, usuario, prep):
+    AccionAgente.objects.filter(usuario=usuario, fecha_registro__lt=timezone.now() - _vigencia()).delete()
+    accion = AccionAgente.objects.create(usuario=usuario, tool=herramienta.nombre, resumen=prep.resumen,
+                                         parametros={**prep.parametros, '_propuesta': prep.propuesta})
+    aprueba_lider = prep.propuesta if prep.aprueba_lider is None else prep.aprueba_lider
+    return ok(prep.resumen, prep.datos, accion={'id': str(accion.pk), 'propuesta': aprueba_lider,
+                                                'expira_minutos': AccionAgente.VIGENCIA_MINUTOS})
+
+
+def _vigencia():
+    return timedelta(minutes=AccionAgente.VIGENCIA_MINUTOS)
+
+
+def _accion(usuario, accion_id):
+    try:
+        accion = AccionAgente.objects.get(pk=uuid.UUID(str(accion_id)), usuario=usuario)
+    except (ValueError, AccionAgente.DoesNotExist):
+        raise FallaTool('accion_vencida') from None
+    if accion.fecha_registro < timezone.now() - _vigencia():
+        accion.delete()
+        raise FallaTool('accion_vencida')
+    return accion
+
+
+def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
+    """Ejecuta la acción preparada (con el «sí» del usuario) y la deja registrada como petición al agente.
+    Si quien confirma no puede ejecutarla (miembro que propone), queda pendiente de que un líder la apruebe."""
+    accion = _accion(usuario, accion_id)
+    herramienta = TOOLS[accion.tool]
+    parametros = {k: v for k, v in accion.parametros.items() if k != '_propuesta'}
+    comun = {'comando': accion.resumen, 'accion': accion.tool, 'tipo': herramienta.tipo_peticion, 'usuario': usuario,
+             'canal': canal, 'agente': agente, 'parametros': parametros}
+    with transaction.atomic():
+        if accion.parametros.get('_propuesta'):
+            with traducir_errores():
+                peticion = PeticionAgente.objects.create(**comun, riesgo=PeticionAgente.Riesgo.ALTO,
+                                                         actividad_id=parametros.get('actividad'))
+            accion.delete()
+            return ok('Listo. Quedó como propuesta; el líder la revisa en «Por aprobar».',
+                      {'peticion': peticion.pk, 'estado': peticion.estado})
+        resultado = herramienta.ejecutar(usuario, parametros)
+        with traducir_errores():
+            peticion = PeticionAgente.objects.create(
+                **comun, estado=PeticionAgente.Estado.EJECUTADA, respuesta=resultado['mensaje'],
+                actividad=resultado.pop('actividad', None), reunion=resultado.pop('reunion', None))
+        accion.delete()
+    codigo = resultado.pop('codigo', None)
+    datos = {**resultado.get('datos', {}), 'peticion': peticion.pk}
+    if codigo:
+        return _compacto({'ok': False, 'codigo': codigo, 'mensaje': resultado['mensaje'], 'datos': datos})
+    return ok(resultado['mensaje'], datos)
+
+
+def ejecutar_peticion(peticion, lider):
+    """Ejecuta una propuesta aprobada con los permisos del líder que la aprueba (ver servicio.resolver)."""
+    herramienta = TOOLS.get(peticion.accion)
+    if not herramienta or not herramienta.ejecutar:
+        raise drf.ValidationError({'detail': 'No se puede ejecutar esta petición; recházala.'})
+    try:
+        resultado = herramienta.ejecutar(lider, peticion.parametros)
+    except FallaTool as falla:
+        raise drf.ValidationError({'detail': f'No se puede ejecutar: {falla.mensaje} Rechaza la petición.'})
+    if resultado.get('actividad'):
+        peticion.actividad = resultado['actividad']
+    if resultado.get('reunion'):
+        peticion.reunion = resultado['reunion']
+    return resultado['mensaje']
+
+
+# ===================== Texto, fechas y números =====================
+
+def _hoy():
+    return timezone.localdate()
+
+
+def fecha_texto(valor, hoy=None):
+    hoy = hoy or _hoy()
+    if valor == hoy:
+        return 'hoy'
+    if valor == hoy + timedelta(days=1):
+        return 'mañana'
+    return f'el {valor.day} {MESES_CORTOS[valor.month - 1]}'
+
+
+def hora_texto(valor):
+    return valor.strftime('%H:%M')
+
+
+def _cantidad(n, singular, plural, femenino=True):
+    if n == 1:
+        return f'{"una" if femenino else "un"} {singular}'
+    return f'{n} {plural}'
+
+
+def leer_fecha(valor, campo):
+    """Fecha ISO (AAAA-MM-DD) o en español: «hoy», «mañana», «el viernes», «15/11», «15 de noviembre»."""
+    if isinstance(valor, date):
+        return valor
+    texto = str(valor).strip()
+    try:
+        return date.fromisoformat(texto)
+    except ValueError:
+        pass
+    normal = normalizar(texto)
+    resultado = _fecha(normal if re.match(r'(el|este|para el) ', normal) else f'el {normal}', _hoy())
+    if not resultado:
+        raise FallaTool('invalido', f'No entendí la fecha «{texto}». Dime por ejemplo «el viernes» o «15/11».')
+    return resultado
+
+
+def leer_hora(valor):
+    """Hora HH:MM o en español: «a las 4», «4:30 de la tarde», «mediodía»."""
+    if isinstance(valor, time):
+        return valor
+    texto = str(valor).strip()
+    if m := re.fullmatch(r'(\d{1,2}):(\d{2})', texto):
+        if int(m.group(1)) < 24 and int(m.group(2)) < 60:
+            return time(int(m.group(1)), int(m.group(2)))
+    normal = normalizar(texto)
+    resultado, _ = _hora(normal if normal.startswith(('a la', 'medio', 'al medio')) else f'a las {normal}')
+    if not resultado:
+        raise FallaTool('invalido', f'No entendí la hora «{texto}». Dime por ejemplo «a las 4 de la tarde».')
+    return resultado
+
+
+def leer_opcion(valor, permitidos, tool, campo):
+    normal = normalizar(str(valor)).replace(' ', '_')
+    if normal not in permitidos:
+        faltan(tool, campo, mensaje=f'«{valor}» no es válido. {banco.pregunta(tool, campo)}')
+    return normal
+
+
+def _entero(valor):
+    if isinstance(valor, int) and not isinstance(valor, bool):
+        return valor
+    return int(valor) if isinstance(valor, str) and valor.strip().isdigit() else None
+
+
+def _lista_ids(valor):
+    if isinstance(valor, (list, tuple)):
+        return list(valor)
+    return [p.strip() for p in str(valor).replace(' y ', ',').split(',') if p.strip()]
+
+
+def _parrafos(texto):
+    """Texto dictado → HTML del editor de documentos (escapado, un párrafo por línea)."""
+    lineas = [html.escape(linea.strip()) for linea in str(texto).splitlines() if linea.strip()]
+    return ''.join(f'<p>{linea}</p>' for linea in lineas)
+
+
+def _opcion(id_, texto):
+    return {'id': id_, 'texto': texto}
+
+
+def _ambiguo(objetos, texto_de, que='a cuál te refieres'):
+    opciones = [_opcion(o.pk, texto_de(o)) for o in objetos[:MAX_OPCIONES]]
+    raise FallaTool('ambiguo', banco.error('ambiguo', opciones=lista(o['texto'] for o in opciones).replace(' y ', ' o ')),
+                    opciones=opciones, datos={'que': que})
+
+
+# ===================== Resolución de nombres a registros =====================
+
+def _parecido(a, b):
+    return SequenceMatcher(None, a, b).ratio()
+
+
+def _elegir_por_nombre(texto, objetos, nombre_de):
+    """Coincidencia exacta con el nombre completo (el primero de nombre_de); si no, los que contienen todas las
+    palabras (así «Luis» es ambiguo entre «Luis Morales» y «Luis Alberto Vega»); si no, los más parecidos (≥ 0.75)."""
+    buscado = normalizar(texto)
+    exactos = [o for o in objetos if buscado == normalizar(nombre_de(o)[0])]
+    if exactos:
+        return exactos
+    palabras = buscado.split()
+    parciales = [o for o in objetos if any(all(any(t.startswith(p) for t in normalizar(n).split()) for p in palabras)
+                                           for n in nombre_de(o))]
+    if parciales:
+        return parciales
+    puntajes = [(max(_parecido(buscado, normalizar(n)) for n in nombre_de(o)), o) for o in objetos]
+    mejor = max((p for p, _ in puntajes), default=0)
+    return [o for p, o in puntajes if p >= 0.75 and p >= mejor - 0.05]
+
+
+def resolver_proyecto(usuario, valor, tool, obligatorio=True, solo_liderados=False):
+    """Proyecto abierto del usuario por id o nombre; sin indicar, el único que tiene."""
+    candidatos = proyectos_abiertos(usuario)
+    if solo_liderados:
+        candidatos = candidatos.filter(pk__in=proyectos_liderados(usuario).values('pk'))
+    if valor is None:
+        candidatos = list(candidatos.order_by('nombre'))
+        if len(candidatos) == 1:
+            return candidatos[0]
+        if not obligatorio:
+            return None
+        if not candidatos:
+            raise FallaTool('no_encontrado', 'No participas en ningún proyecto abierto.')
+        faltan(tool, 'proyecto', opciones=[_opcion(p.pk, p.nombre) for p in candidatos[:MAX_OPCIONES]],
+               mensaje=banco.error('proyecto_no_indicado'))
+    if (pk := _entero(valor)) is not None:
+        proyecto = proyectos_visibles(usuario).filter(pk=pk).first()
+        if not proyecto:
+            raise FallaTool('no_encontrado', que='ese proyecto entre los tuyos')
+        return proyecto
+    encontrados = _elegir_por_nombre(valor, list(candidatos), lambda p: [p.nombre])
+    if not encontrados:
+        raise FallaTool('no_encontrado', que=f'el proyecto «{valor}» entre los tuyos')
+    if len(encontrados) > 1:
+        _ambiguo(encontrados, lambda p: p.nombre, 'proyecto')
+    return encontrados[0]
+
+
+def miembros_de(proyectos):
+    return list({pm.usuario_id: pm.usuario for pm in ProyectoMiembro.objects.filter(proyecto__in=proyectos)
+                 .select_related('usuario').order_by('usuario__nombre_pila')}.values())
+
+
+def resolver_persona(valor, proyectos, campo='persona'):
+    """Integrante de los proyectos por id o por nombre (sin adivinar entre nombres parecidos)."""
+    personas = miembros_de(proyectos)
+    if (pk := _entero(valor)) is not None:
+        persona = next((p for p in personas if p.pk == pk), None)
+        if not persona:
+            raise FallaTool('no_encontrado', que='a esa persona en el proyecto')
+        return persona
+    encontrados = _elegir_por_nombre(valor, personas, lambda u: [u.nombre_completo, u.nombre_pila])
+    if not encontrados:
+        raise FallaTool('no_encontrado', que=f'a «{valor}» en el proyecto')
+    if len(encontrados) > 1:
+        _ambiguo(encontrados, lambda u: u.nombre_completo, campo)
+    return encontrados[0]
+
+
+def resolver_actividad(valor, proyectos, incluir_terminadas=True):
+    qs = Actividad.objects.filter(proyecto__in=proyectos).select_related('responsable', 'proyecto', 'funcion')
+    if not incluir_terminadas:
+        qs = qs.exclude(estado=Actividad.Estado.TERMINADA)
+    if (pk := _entero(valor)) is not None:
+        actividad = qs.filter(pk=pk).first()
+        if not actividad:
+            raise FallaTool('no_encontrado', que='esa actividad en tus proyectos')
+        return actividad
+    actividades = list(qs)
+    encontradas = _elegir_por_nombre(valor, actividades, lambda a: [a.titulo])
+    if not encontradas:
+        buscado = normalizar(valor)
+        encontradas = [a for a in actividades if buscado in normalizar(a.titulo)]
+    if not encontradas:
+        raise FallaTool('no_encontrado', que=f'una actividad llamada «{valor}»')
+    if len(encontradas) > 1:
+        _ambiguo(encontradas, lambda a: a.titulo, 'actividad')
+    return encontradas[0]
+
+
+def resolver_equipo(usuario, valor, proyecto, tool):
+    equipos = list(Equipo.objects.filter(proyecto=proyecto).order_by('nombre'))
+    if not equipos:
+        raise FallaTool('invalido', f'«{proyecto.nombre}» todavía no tiene equipos; crea uno desde la web.')
+    if valor is not None:
+        if (pk := _entero(valor)) is not None:
+            equipo = next((e for e in equipos if e.pk == pk), None)
+        else:
+            encontrados = _elegir_por_nombre(valor, equipos, lambda e: [e.nombre])
+            if len(encontrados) > 1:
+                _ambiguo(encontrados, lambda e: e.nombre, 'equipo')
+            equipo = encontrados[0] if encontrados else None
+        if not equipo:
+            raise FallaTool('no_encontrado', que=f'el equipo «{valor}» en {proyecto.nombre}')
+        return equipo
+    if len(equipos) == 1:
+        return equipos[0]
+    propios = [e for e in equipos if e.integrantes.filter(usuario=usuario).exists()]
+    if len(propios) == 1:
+        return propios[0]
+    faltan(tool, 'equipo', opciones=[_opcion(e.pk, e.nombre) for e in (propios or equipos)[:MAX_OPCIONES]])
+
+
+def plantillas_de(tipo, proyecto):
+    return (PlantillaDocumento.objects.filter(tipo=tipo).filter(Q(equipo__isnull=True) | Q(equipo__proyecto=proyecto))
+            .order_by('id'))
+
+
+def resolver_plantilla(argumentos, tipo, proyecto, equipo, tool):
+    disponibles = list(plantillas_de(tipo, proyecto))
+    opciones = [_opcion(p.pk, p.nombre) for p in disponibles]
+    valor = argumentos.get('plantilla')
+    if valor is None and argumentos.get('usar_predeterminada'):
+        # Primero la del equipo; si no tiene, la general
+        predeterminada = (next((p for p in disponibles if p.predeterminada and p.equipo_id == equipo.pk), None)
+                          or next((p for p in disponibles if p.predeterminada and p.equipo_id is None), None))
+        if predeterminada:
+            return predeterminada
+        faltan(tool, 'plantilla', opciones=opciones,
+               mensaje=f'No hay una plantilla por defecto de {tipo}. Las disponibles son: '
+                       f'{lista(o["texto"] for o in opciones)}. ¿Cuál usamos?')
+    if valor is None:
+        faltan(tool, 'plantilla', opciones=opciones)
+    if (pk := _entero(valor)) is not None:
+        plantilla = next((p for p in disponibles if p.pk == pk), None)
+    else:
+        encontradas = _elegir_por_nombre(valor, disponibles, lambda p: [p.nombre])
+        if len(encontradas) > 1:
+            _ambiguo(encontradas, lambda p: p.nombre, 'plantilla')
+        plantilla = encontradas[0] if encontradas else None
+    if not plantilla:
+        raise FallaTool('no_encontrado', f'No encontré la plantilla «{valor}». Las disponibles son: '
+                                         f'{lista(o["texto"] for o in opciones)}.', opciones=opciones)
+    if plantilla.archivo:
+        raise FallaTool('invalido', f'«{plantilla.nombre}» es una plantilla de Word; ese documento se llena desde la web.')
+    return plantilla
+
+
+def llenar_campos(plantilla, campos, tool):
+    """Asigna lo dictado a los campos de la plantilla (por clave o por etiqueta) y pregunta por los que falten."""
+    campos = campos if isinstance(campos, dict) else {}
+    por_nombre = {}
+    for campo in plantilla.campos:
+        por_nombre[normalizar(campo['clave'])] = campo
+        por_nombre[normalizar(campo['etiqueta'])] = campo
+    contenido, desconocidos = {}, []
+    for nombre, texto in campos.items():
+        campo = por_nombre.get(normalizar(str(nombre)))
+        if campo is None:
+            desconocidos.append(str(nombre))
+        else:
+            contenido[campo['clave']] = str(texto)
+    if desconocidos:
+        raise FallaTool('invalido', f'«{plantilla.nombre}» no tiene {lista(f"«{d}»" for d in desconocidos)}. Sus campos son: '
+                                    f'{lista(c["etiqueta"] for c in plantilla.campos)}.')
+    pendientes = [c for c in plantilla.campos if c['clave'] not in contenido]
+    if pendientes:
+        faltantes = [{'campo': f'campos.{c["etiqueta"]}', 'pregunta': banco.pregunta(tool, 'campos', campo=c['etiqueta'])}
+                     for c in pendientes]
+        raise FallaTool('datos_faltantes', faltantes[0]['pregunta'], faltantes=faltantes)
+    return contenido
+
+
+def _validar(serializer_clase, datos, **contexto):
+    serializer = serializer_clase(data=datos, context=contexto)
+    if not serializer.is_valid():
+        raise FallaTool('invalido', _primer_error(serializer.errors))
+    return serializer
+
+
+# ===================== Consultas =====================
+
+def _texto_actividad(a, hoy):
+    return f'«{a.titulo}» ({fecha_texto(a.fecha_limite, hoy)})'
+
+
+@tool('resumen_inicio', 'Resumen al abrir el chat: actividades pendientes, las que vencen pronto, reuniones de hoy y '
+      'avisos sin leer. Llámala al iniciar la conversación.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; sin indicar, todos los proyectos abiertos'}})
+def resumen_inicio(usuario, a):
+    hoy = _hoy()
+    ahora = timezone.localtime()
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'resumen_inicio', obligatorio=False) if a.get('proyecto') else None
+    proyectos = [proyecto] if proyecto else proyectos_abiertos(usuario)
+    pendientes = list(Actividad.objects.filter(responsable=usuario, proyecto__in=proyectos)
+                      .exclude(estado=Actividad.Estado.TERMINADA).select_related('proyecto').order_by('fecha_limite'))
+    vencen = [x for x in pendientes if hoy <= x.fecha_limite <= hoy + timedelta(days=x.proyecto.dias_alerta)]
+    retrasadas = [x for x in pendientes if x.fecha_limite < hoy]
+    avisos = avisos_visibles(usuario).filter(leida=False).count()
+    reuniones = list(Reunion.objects.filter(participantes__usuario=usuario, estado=Reunion.Estado.APROBADA, fecha=hoy,
+                                            proyecto__in=proyectos).order_by('hora'))
+    por_aprobar = 0
+    if usuario.es_lider:
+        personas = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(usuario)).values('usuario')
+        por_aprobar = (PeticionAgente.objects.filter(estado=PeticionAgente.Estado.PENDIENTE, usuario__in=personas).count()
+                       + Reunion.objects.filter(estado=Reunion.Estado.PROPUESTA,
+                                                proyecto__in=proyectos_liderados(usuario)).count())
+
+    saludo = 'Buen día' if ahora.hour < 12 else 'Buenas tardes' if ahora.hour < 19 else 'Buenas noches'
+    if not pendientes and not avisos and not reuniones and not por_aprobar:
+        mensaje = f'{saludo}. No tienes actividades pendientes ni avisos nuevos.'
+    else:
+        partes = [f'{saludo}.']
+        partes.append(f'Tienes {_cantidad(len(pendientes), "actividad pendiente", "actividades pendientes")}.'
+                      if pendientes else 'No tienes actividades pendientes.')
+        if retrasadas:
+            partes.append(f'Retrasadas: {lista(_texto_actividad(x, hoy) for x in retrasadas[:3])}.')
+        if vencen:
+            cuantas = 'Una vence' if len(vencen) == 1 else f'{len(vencen)} vencen'
+            partes.append(f'{cuantas} pronto: {lista(_texto_actividad(x, hoy) for x in vencen[:3])}.')
+        if reuniones:
+            partes.append(f'Hoy tienes {lista(f"«{r.titulo}» a las {hora_texto(r.hora)}" for r in reuniones[:3])}.')
+        if por_aprobar:
+            partes.append(f'Hay {_cantidad(por_aprobar, "propuesta", "propuestas")} por aprobar.')
+        if avisos:
+            partes.append(f'También tienes {_cantidad(avisos, "aviso nuevo", "avisos nuevos", False)}. ¿Quieres que te los lea?')
+        mensaje = ' '.join(partes)
+    return ok(mensaje, {'pendientes': len(pendientes), 'retrasadas': len(retrasadas), 'vencen_pronto': len(vencen),
+                        'reuniones_hoy': len(reuniones), 'avisos_sin_leer': avisos, 'por_aprobar': por_aprobar})
+
+
+@tool('consultar_actividades', 'Actividades del usuario o de un integrante (sin terminar, salvo que se pida un estado). '
+      'Con «actividad» responde en qué va esa actividad.',
+      {'proyecto': {'type': ['integer', 'string']},
+       'miembro': {'type': ['integer', 'string'], 'description': 'Id o nombre del integrante; sin indicar, el usuario'},
+       'actividad': {'type': ['integer', 'string'], 'description': 'Id o título aproximado de una actividad'},
+       'estado': {'type': 'string', 'enum': ESTADOS_ACTIVIDAD},
+       'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}})
+def consultar_actividades(usuario, a):
+    hoy = _hoy()
+    proyecto = resolver_proyecto(usuario, a['proyecto'], 'consultar_actividades') if 'proyecto' in a else None
+    proyectos = [proyecto] if proyecto else proyectos_abiertos(usuario)
+    if 'actividad' in a:
+        x = resolver_actividad(a['actividad'], proyectos)
+        entregables = x.entregables.count()
+        mensaje = (f'«{x.titulo}» está {ESTADO_TEXTO[x.estado]}, a cargo de {x.responsable.nombre_completo}, '
+                   f'vence {fecha_texto(x.fecha_limite, hoy)}, prioridad {x.prioridad}'
+                   + (f', con {_cantidad(entregables, "entregable", "entregables", False)}.' if entregables else '.'))
+        return ok(mensaje, {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'responsable': x.responsable.nombre_completo,
+                            'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad, 'proyecto': x.proyecto.nombre,
+                            'entregables': entregables})
+    persona = resolver_persona(a['miembro'], proyectos, 'miembro') if 'miembro' in a else usuario
+    qs = Actividad.objects.filter(responsable=persona, proyecto__in=proyectos).order_by('fecha_limite')
+    if 'estado' in a:
+        qs = qs.filter(estado=leer_opcion(a['estado'], ESTADOS_ACTIVIDAD, 'consultar_actividades', 'estado'))
+    else:
+        qs = qs.exclude(estado=Actividad.Estado.TERMINADA)
+    limite = min(_entero(a.get('limite')) or 5, 10)
+    total, primeras = qs.count(), list(qs[:limite])
+    quien = 'Tienes' if persona == usuario else f'{persona.nombre_completo} tiene'
+    if not total:
+        mensaje = f'{quien} ninguna actividad {ESTADO_TEXTO.get(a.get("estado"), "pendiente")}.'
+    else:
+        estado = ESTADO_TEXTO.get(a.get('estado'), 'sin terminar')
+        mensaje = (f'{quien} {total} {estado}: '
+                   + '; '.join(f'«{x.titulo}» ({ESTADO_TEXTO[x.estado]}, vence {fecha_texto(x.fecha_limite, hoy)})' for x in primeras)
+                   + ('… ¿Quieres que siga con las demás?' if total > limite else '.'))
+    return ok(mensaje, {'total': total, 'actividades': [
+        {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad}
+        for x in primeras]})
+
+
+@tool('consultar_vencimientos', 'Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) '
+      'y las retrasadas. Para «esta semana» usa dias=7; para «¿hay algo retrasado?» usa alcance=proyecto.',
+      {'proyecto': {'type': ['integer', 'string']}, 'dias': {'type': 'integer'},
+       'alcance': {'type': 'string', 'enum': ['mias', 'proyecto'], 'description': 'mias (por defecto) o todo el proyecto'},
+       'miembro': {'type': ['integer', 'string']}})
+def consultar_vencimientos(usuario, a):
+    hoy = _hoy()
+    proyecto = resolver_proyecto(usuario, a['proyecto'], 'consultar_vencimientos') if 'proyecto' in a else None
+    proyectos = [proyecto] if proyecto else proyectos_abiertos(usuario)
+    qs = (Actividad.objects.filter(proyecto__in=proyectos).exclude(estado=Actividad.Estado.TERMINADA)
+          .select_related('responsable', 'proyecto').order_by('fecha_limite'))
+    persona = resolver_persona(a['miembro'], proyectos, 'miembro') if 'miembro' in a else None
+    if persona:
+        qs = qs.filter(responsable=persona)
+    elif a.get('alcance') != 'proyecto':
+        qs = qs.filter(responsable=usuario)
+    dias = _entero(a.get('dias'))
+    actividades = list(qs)
+    retrasadas = [x for x in actividades if x.fecha_limite < hoy]
+    proximas = [x for x in actividades
+                if hoy <= x.fecha_limite <= hoy + timedelta(days=dias if dias is not None else x.proyecto.dias_alerta)]
+    de_quien = persona is not None or a.get('alcance') == 'proyecto'
+
+    def texto(x):
+        return _texto_actividad(x, hoy) + (f' de {x.responsable.nombre_completo}' if de_quien else '')
+    partes = []
+    if retrasadas:
+        partes.append(f'Retrasadas: {lista(texto(x) for x in retrasadas[:5])}.')
+    if proximas:
+        partes.append(f'Por vencer: {lista(texto(x) for x in proximas[:5])}.')
+    if len(retrasadas) > 5 or len(proximas) > 5:
+        partes.append('¿Quieres que siga con las demás?')
+    mensaje = ' '.join(partes) or 'No hay actividades retrasadas ni por vencer.'
+
+    def fila(x):
+        return {'id': x.pk, 'titulo': x.titulo, 'fecha_limite': x.fecha_limite, 'responsable': x.responsable.nombre_completo}
+    return ok(mensaje, {'retrasadas': [fila(x) for x in retrasadas[:10]], 'por_vencer': [fila(x) for x in proximas[:10]]})
+
+
+@tool('consultar_reuniones', 'Reuniones aprobadas del usuario en un rango de fechas (de hoy a 7 días si no se indica).',
+      {'desde': {'type': 'string', 'description': 'AAAA-MM-DD o «hoy», «el jueves»…'},
+       'hasta': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']}})
+def consultar_reuniones(usuario, a):
+    hoy = _hoy()
+    desde = leer_fecha(a['desde'], 'desde') if 'desde' in a else hoy
+    hasta = leer_fecha(a['hasta'], 'hasta') if 'hasta' in a else (desde if 'desde' in a else hoy + timedelta(days=7))
+    qs = (Reunion.objects.filter(participantes__usuario=usuario, estado=Reunion.Estado.APROBADA,
+                                 fecha__range=(desde, hasta)).order_by('fecha', 'hora'))
+    if 'proyecto' in a:
+        qs = qs.filter(proyecto=resolver_proyecto(usuario, a['proyecto'], 'consultar_reuniones'))
+    reuniones = list(qs[:6])
+    periodo = fecha_texto(desde, hoy) if desde == hasta else f'del {desde:%d/%m} al {hasta:%d/%m}'
+    if not reuniones:
+        mensaje = f'No tienes reuniones {periodo}.'
+    else:
+        mensaje = (f'Reuniones {periodo}: '
+                   + '; '.join(f'«{r.titulo}» {fecha_texto(r.fecha, hoy)} a las {hora_texto(r.hora)}, {r.modalidad}'
+                               for r in reuniones[:5]) + ('… ¿Quieres que siga?' if len(reuniones) > 5 else '.'))
+    return ok(mensaje, {'reuniones': [{'id': r.pk, 'titulo': r.titulo, 'fecha': r.fecha, 'hora': hora_texto(r.hora),
+                                       'modalidad': r.modalidad} for r in reuniones[:5]]})
+
+
+@tool('leer_avisos', 'Avisos sin leer del usuario. Después pregunta si los marca como leídos (marcar_avisos_leidos).',
+      {'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}})
+def leer_avisos(usuario, a):
+    qs = avisos_visibles(usuario).filter(leida=False).order_by('-fecha_registro', '-id')
+    limite = min(_entero(a.get('limite')) or 5, 10)
+    total, avisos = qs.count(), list(qs[:limite])
+    if not total:
+        return ok('No tienes avisos nuevos.', {'total': 0})
+    mensaje = (f'Tienes {_cantidad(total, "aviso nuevo", "avisos nuevos", False)}: '
+               + ' '.join(f'{i}) {n.mensaje}' for i, n in enumerate(avisos, 1))
+               + (' ¿Sigo con los demás?' if total > limite else ' ¿Los marco como leídos?'))
+    return ok(mensaje, {'total': total, 'avisos': [{'id': n.pk, 'mensaje': n.mensaje} for n in avisos]})
+
+
+@tool('marcar_avisos_leidos', 'Marca como leídos los avisos indicados (o todos). Úsala solo después de que el usuario '
+      'diga que sí a «¿Los marco como leídos?».', {'ids': {'type': 'array', 'items': {'type': 'integer'}}}, modifica=True)
+def marcar_avisos_leidos(usuario, a):
+    if 'ids' in a:
+        ids = [i for i in (_entero(x) for x in _lista_ids(a['ids'])) if i is not None]
+        marcados = avisos_visibles(usuario).filter(pk__in=ids, leida=False).update(leida=True)
+    else:
+        marcados = avisos_visibles(usuario).filter(leida=False).count()
+        procedimientos.marcar_notificaciones_leidas(usuario)
+    return ok('Listo, los marqué como leídos.' if marcados else 'No había avisos por marcar.', {'marcados': marcados})
+
+
+@tool('listar_plantillas', 'Plantillas de reporte o de minuta disponibles en el proyecto (las generales y las de sus '
+      'equipos), indicando cuál es la de por defecto.',
+      {'tipo': {'type': 'string', 'enum': ['reporte', 'minuta']}, 'proyecto': {'type': ['integer', 'string']}},
+      requeridos=['tipo'])
+def listar_plantillas(usuario, a):
+    tipo = leer_opcion(a['tipo'], ['reporte', 'minuta'], 'listar_plantillas', 'tipo')
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'listar_plantillas')
+    plantillas = list(plantillas_de(tipo, proyecto))
+    if not plantillas:
+        return ok(f'No hay plantillas de {tipo} en «{proyecto.nombre}».', {'plantillas': []})
+
+    def nombre(p):
+        return p.nombre + (' (por defecto)' if p.predeterminada else '') + (' (Word, se llena en la web)' if p.archivo else '')
+    return ok(f'Las plantillas disponibles son: {lista(nombre(p) for p in plantillas)}. ¿Cuál usamos?',
+              {'plantillas': [{'id': p.pk, 'nombre': p.nombre, 'predeterminada': p.predeterminada, 'word': bool(p.archivo),
+                               'campos': [c['etiqueta'] for c in p.campos]} for p in plantillas]})
+
+
+@tool('buscar_miembro', 'Busca a una persona por nombre en los proyectos del usuario y regresa su id.',
+      {'nombre': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']}}, requeridos=['nombre'])
+def buscar_miembro(usuario, a):
+    proyecto = resolver_proyecto(usuario, a['proyecto'], 'buscar_miembro') if 'proyecto' in a else None
+    persona = resolver_persona(a['nombre'], [proyecto] if proyecto else proyectos_abiertos(usuario))
+    return ok(persona.nombre_completo, {'id': persona.pk, 'nombre': persona.nombre_completo})
+
+
+@tool('buscar_actividad', 'Busca una actividad por título aproximado en los proyectos del usuario y regresa su id.',
+      {'texto': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']},
+       'incluir_terminadas': {'type': 'boolean'}}, requeridos=['texto'])
+def buscar_actividad(usuario, a):
+    proyecto = resolver_proyecto(usuario, a['proyecto'], 'buscar_actividad') if 'proyecto' in a else None
+    x = resolver_actividad(a['texto'], [proyecto] if proyecto else proyectos_abiertos(usuario),
+                           bool(a.get('incluir_terminadas', True)))
+    return ok(f'«{x.titulo}»', {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'proyecto': x.proyecto.nombre,
+                                'responsable': x.responsable.nombre_completo})
+
+
+@tool('buscar_proyecto', 'Busca un proyecto abierto del usuario por nombre; sin nombre regresa el único que tiene o '
+      'pregunta cuál.', {'nombre': {'type': 'string'}})
+def buscar_proyecto(usuario, a):
+    proyecto = resolver_proyecto(usuario, a.get('nombre'), 'buscar_proyecto')
+    return ok(proyecto.nombre, {'id': proyecto.pk, 'nombre': proyecto.nombre,
+                                'rol': 'lider' if usuario.es_lider_de(proyecto) else 'miembro'})
+
+
+@tool('consultar_presupuesto', 'Presupuesto total, utilizado y disponible del proyecto y las categorías con más gasto. '
+      'Solo líder.', {'proyecto': {'type': ['integer', 'string']}}, roles='lider')
+def consultar_presupuesto(usuario, a):
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'consultar_presupuesto')
+    if not usuario.es_lider_de(proyecto):
+        raise FallaTool('sin_permiso')
+    p = VistaPresupuestoProyecto.objects.get(proyecto_id=proyecto.pk)
+    categorias = list(VistaGastosPorCategoria.objects.filter(proyecto_id=proyecto.pk).order_by('-total')[:3])
+    mensaje = (f'«{proyecto.nombre}» tiene ${p.presupuesto:,.2f} de presupuesto: se han usado ${p.utilizado:,.2f} '
+               f'({p.porcentaje_utilizado:.0f} %) y quedan ${p.disponible:,.2f}.'
+               + (f' Lo que más se gasta: {lista(f"{c.categoria} (${c.total:,.2f})" for c in categorias)}.' if categorias else ''))
+    return ok(mensaje, {'presupuesto': p.presupuesto, 'utilizado': p.utilizado, 'disponible': p.disponible,
+                        'porcentaje_utilizado': p.porcentaje_utilizado,
+                        'categorias': [{'categoria': c.categoria, 'total': c.total} for c in categorias]})
+
+
+@tool('consultar_dashboard', 'Indicadores del proyecto: porcentaje de avance y actividades por estado; el líder ve '
+      'además quién tiene más carga, lo que vence pronto y las propuestas por aprobar.',
+      {'proyecto': {'type': ['integer', 'string']}}, roles='lider (completo), miembro (avance y estados)')
+def consultar_dashboard(usuario, a):
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'consultar_dashboard')
+    d = VistaDashboardProyecto.objects.get(proyecto_id=proyecto.pk)
+    datos = {'avance': d.avance, 'actividades': d.actividades, 'pendientes': d.pendientes, 'en_proceso': d.en_proceso,
+             'terminadas': d.terminadas}
+    mensaje = (f'«{proyecto.nombre}» va al {d.avance:.0f} %: {d.terminadas} terminadas, {d.en_proceso} en proceso y '
+               f'{d.pendientes} pendientes de {d.actividades}.')
+    if usuario.es_lider_de(proyecto):
+        carga = list(VistaCargaTrabajo.objects.filter(proyecto_id=proyecto.pk).order_by('-activas')[:3])
+        por_vencer = VistaActividadPorVencer.objects.filter(proyecto_id=proyecto.pk).count()
+        propuestas = (PeticionAgente.objects.filter(estado=PeticionAgente.Estado.PENDIENTE,
+                                                    usuario__participaciones__proyecto=proyecto).distinct().count()
+                      + Reunion.objects.filter(proyecto=proyecto, estado=Reunion.Estado.PROPUESTA).count())
+        if carga and carga[0].activas:
+            mensaje += f' Más carga: {lista(f"{c.usuario} ({c.activas})" for c in carga if c.activas)}.'
+        if por_vencer:
+            mensaje += f' Por vencer o vencidas: {por_vencer}.'
+        if propuestas:
+            mensaje += f' Hay {_cantidad(propuestas, "propuesta", "propuestas")} por aprobar.'
+        datos |= {'carga': [{'usuario': c.usuario, 'activas': c.activas} for c in carga], 'por_vencer': por_vencer,
+                  'propuestas_por_aprobar': propuestas}
+    return ok(mensaje, datos)
+
+
+@tool('consultar_banco_memoria', 'Conocimiento fijo del agente, sin IA: campos y preguntas de cada intención, preguntas '
+      'frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección.',
+      {'intencion': {'type': 'string'}, 'palabras': {'type': 'string'},
+       'seccion': {'type': 'string', 'enum': banco.SECCIONES}})
+def consultar_banco_memoria(usuario, a):
+    resultado = banco.consultar(a.get('intencion'), a.get('palabras'), a.get('seccion'),
+                                'lider' if usuario.es_lider else 'miembro')
+    if resultado is None:
+        raise FallaTool('no_encontrado', que='eso en el banco de memoria',
+                        datos={'intenciones': list(banco.banco()['intenciones'])})
+    return ok('Banco de memoria', resultado)
+
+
+# ===================== Asignar actividades =====================
+
+def _funcion_de(persona, proyecto):
+    pm = ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=persona).select_related('funcion').first()
+    return pm.funcion if pm else None
+
+
+def _revisar_funcion(a, persona, proyecto, funcion):
+    """Si el responsable es de otra función, lo menciona y pregunta si continuar (ignorar_funcion=true)."""
+    propia = _funcion_de(persona, proyecto)
+    if funcion and propia and propia.pk != funcion.pk and not a.get('ignorar_funcion'):
+        raise FallaTool('funcion_distinta', persona=persona.nombre_completo, funcion_persona=propia.nombre,
+                        funcion=funcion.nombre, datos={'campo_para_continuar': 'ignorar_funcion'})
+
+
+def _resolver_funcion(valor, proyecto):
+    funciones = list(Funcion.objects.filter(proyecto=proyecto))
+    if (pk := _entero(valor)) is not None:
+        funcion = next((f for f in funciones if f.pk == pk), None)
+    else:
+        encontradas = _elegir_por_nombre(valor, funciones, lambda f: [f.nombre])
+        if len(encontradas) > 1:
+            _ambiguo(encontradas, lambda f: f.nombre, 'funcion')
+        funcion = encontradas[0] if encontradas else None
+    if not funcion:
+        raise FallaTool('no_encontrado', f'No encontré la función «{valor}». Las de «{proyecto.nombre}» son: '
+                                         f'{lista(f.nombre for f in funciones) or "ninguna"}.',
+                        opciones=[_opcion(f.pk, f.nombre) for f in funciones])
+    return funcion
+
+
+@tool('preparar_asignar_actividad',
+      'Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + '
+      'reasignar=true). Si el usuario no es líder queda como propuesta. Requiere confirmar_accion.',
+      {'proyecto': {'type': ['integer', 'string']},
+       'actividad': {'type': ['integer', 'string'], 'description': 'Solo para reasignar una existente'},
+       'titulo': {'type': 'string'}, 'descripcion': {'type': 'string'},
+       'responsable': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
+       'fecha_inicio': {'type': 'string', 'description': 'AAAA-MM-DD o «hoy», «el lunes»… (hoy por defecto)'},
+       'fecha_limite': {'type': 'string'}, 'prioridad': {'type': 'string', 'enum': PRIORIDADES},
+       'funcion': {'type': ['integer', 'string'], 'description': 'Por defecto, la del responsable'},
+       'reasignar': {'type': 'boolean'}, 'ignorar_funcion': {'type': 'boolean'}},
+      modifica=True, roles='lider; miembro solo propone', tipo=PeticionAgente.Tipo.CREAR_ACTIVIDAD)
+def preparar_asignar_actividad(usuario, a):
+    nombre_tool = 'preparar_asignar_actividad'
+    hoy = _hoy()
+    if 'actividad' in a:
+        actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario), incluir_terminadas=False)
+        proyecto = actividad.proyecto
+        if 'responsable' not in a:
+            faltan(nombre_tool, 'responsable')
+        persona = resolver_persona(a['responsable'], [proyecto], 'responsable')
+        if persona.pk == actividad.responsable_id:
+            raise FallaTool('invalido', f'«{actividad.titulo}» ya es de {persona.nombre_completo}.')
+        if not a.get('reasignar'):
+            raise FallaTool('ya_asignada', datos={'responsable_actual': actividad.responsable.nombre_completo,
+                                                  'campo_para_continuar': 'reasignar'})
+        _revisar_funcion(a, persona, proyecto, actividad.funcion)
+        propuesta = not usuario.es_lider_de(proyecto)
+        resumen = (f'Voy a reasignar «{actividad.titulo}» de {actividad.responsable.nombre_completo} a '
+                   f'{persona.nombre_completo}.' + _cierre_propuesta(propuesta, '¿La reasigno?'))
+        return Preparacion(resumen, {'modo': 'reasignar', 'actividad': actividad.pk, 'responsable': persona.pk},
+                           propuesta)
+
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    if vacios := [c for c in ('titulo', 'responsable', 'fecha_limite', 'prioridad') if c not in a]:
+        faltan(nombre_tool, *vacios)
+    persona = resolver_persona(a['responsable'], [proyecto], 'responsable')
+    inicio = leer_fecha(a['fecha_inicio'], 'fecha_inicio') if 'fecha_inicio' in a else hoy
+    limite = leer_fecha(a['fecha_limite'], 'fecha_limite')
+    if limite < hoy:
+        raise FallaTool('fecha_pasada')
+    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad')
+    if 'funcion' in a:
+        funcion = _resolver_funcion(a['funcion'], proyecto)
+        _revisar_funcion(a, persona, proyecto, funcion)
+    else:
+        funcion = _funcion_de(persona, proyecto)
+        if not funcion:
+            faltan(nombre_tool, 'funcion', opciones=[_opcion(f.pk, f.nombre) for f in proyecto.funciones.all()])
+    datos = {'titulo': str(a['titulo']).strip()[:200], 'descripcion': a.get('descripcion'), 'fecha_inicio': inicio,
+             'fecha_limite': limite, 'prioridad': prioridad, 'responsable': persona.pk, 'proyecto': proyecto.pk,
+             'funcion': funcion.pk}
+    _validar(ActividadSerializer, datos)
+    propuesta = not usuario.es_lider_de(proyecto)
+    resumen = (f'Voy a crear la actividad «{datos["titulo"]}» en «{proyecto.nombre}», asignada a {persona.nombre_completo}, '
+               f'del {inicio:%d/%m} al {limite:%d/%m}, prioridad {prioridad}, función {funcion.nombre}.'
+               + _cierre_propuesta(propuesta, '¿La asigno?'))
+    return Preparacion(resumen, {'modo': 'crear', **datos, 'fecha_inicio': inicio.isoformat(),
+                                 'fecha_limite': limite.isoformat()}, propuesta)
+
+
+def _cierre_propuesta(propuesta, pregunta):
+    if propuesta:
+        return ' Como solo el líder puede hacerlo, quedará como propuesta hasta que la apruebe. ¿La propongo?'
+    return f' {pregunta}'
+
+
+@ejecutor('preparar_asignar_actividad')
+def ejecutar_asignar_actividad(lider, p):
+    if p['modo'] == 'reasignar':
+        actividad = Actividad.objects.select_related('proyecto').get(pk=p['actividad'])
+        persona = Usuario.objects.get(pk=p['responsable'])
+        if not lider.es_lider_de(actividad.proyecto):
+            raise FallaTool('sin_permiso')
+        procedimientos.reasignar_actividad(actividad, persona, lider)
+        return {'mensaje': f'Listo. «{actividad.titulo}» ahora es de {persona.nombre_completo} y será notificado.',
+                'actividad': actividad, 'datos': {'actividad': actividad.pk}}
+    datos = {k: v for k, v in p.items() if k != 'modo'}
+    serializer = _validar(ActividadSerializer, datos)
+    if not lider.es_lider_de(serializer.validated_data['proyecto']):
+        raise FallaTool('sin_permiso')
+    with traducir_errores():
+        actividad = serializer.save(creado_por=lider)
+    return {'mensaje': f'Listo. La actividad fue asignada y {actividad.responsable.nombre_completo} será notificado.',
+            'actividad': actividad, 'datos': {'actividad': actividad.pk}}
+
+
+# ===================== Estado de actividades =====================
+
+@tool('preparar_estado_actividad', 'Prepara cambiar el estado de una actividad (las propias; el líder, cualquiera del '
+      'proyecto). Terminarla requiere al menos un entregable. Requiere confirmar_accion.',
+      {'actividad': {'type': ['integer', 'string']}, 'estado': {'type': 'string', 'enum': ESTADOS_ACTIVIDAD}},
+      requeridos=['actividad', 'estado'], modifica=True, tipo=PeticionAgente.Tipo.ESTADO_ACTIVIDAD)
+def preparar_estado_actividad(usuario, a):
+    actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario))
+    estado = leer_opcion(a['estado'], ESTADOS_ACTIVIDAD, 'preparar_estado_actividad', 'estado')
+    if actividad.responsable_id != usuario.pk and not usuario.es_lider_de(actividad.proyecto):
+        raise FallaTool('sin_permiso', 'Solo el responsable o un líder del proyecto pueden cambiar su estado.')
+    if actividad.estado == estado:
+        raise FallaTool('invalido', f'«{actividad.titulo}» ya está {ESTADO_TEXTO[estado]}.')
+    if estado == Actividad.Estado.TERMINADA and not actividad.entregables.exists():
+        raise FallaTool('sin_entregables')
+    return Preparacion(f'Voy a marcar «{actividad.titulo}» como {ESTADO_TEXTO[estado]}. ¿Confirmas?',
+                       {'actividad': actividad.pk, 'estado': estado})
+
+
+@ejecutor('preparar_estado_actividad')
+def ejecutar_estado_actividad(usuario, p):
+    actividad = Actividad.objects.get(pk=p['actividad'])
+    procedimientos.cambiar_estado_actividad(actividad, usuario, p['estado'])
+    return {'mensaje': f'Listo. «{actividad.titulo}» quedó {ESTADO_TEXTO[p["estado"]]}.', 'actividad': actividad}
+
+
+# ===================== Avisos y correos =====================
+
+@tool('preparar_aviso', 'Prepara un aviso en la aplicación, un correo o ambos para un integrante de un proyecto que '
+      'lidera el usuario, con el texto indicado. Solo líder. Requiere confirmar_accion.',
+      {'destinatario': {'type': ['integer', 'string']}, 'mensaje': {'type': 'string'},
+       'canal': {'type': 'string', 'enum': CANALES}, 'proyecto': {'type': ['integer', 'string']}},
+      modifica=True, roles='lider', tipo=PeticionAgente.Tipo.ENVIAR_AVISO)
+def preparar_aviso(usuario, a):
+    nombre_tool = 'preparar_aviso'
+    if not usuario.es_lider:
+        raise FallaTool('sin_permiso')
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool, solo_liderados=True)
+        proyectos = [proyecto]
+    else:
+        proyectos = proyectos_liderados(usuario)
+    if vacios := [c for c in ('destinatario', 'mensaje', 'canal') if c not in a]:
+        faltan(nombre_tool, *vacios)
+    persona = resolver_persona(a['destinatario'], proyectos, 'destinatario')
+    canal = leer_opcion(a['canal'], CANALES, nombre_tool, 'canal')
+    texto = str(a['mensaje']).strip()
+    como = {'aviso': 'El aviso', 'correo': 'El correo', 'ambos': 'El aviso y el correo'}[canal]
+    return Preparacion(f'{como} para {persona.nombre_completo} dirá: «{texto}». ¿Lo envío?',
+                       {'destinatario': persona.pk, 'mensaje': texto, 'canal': canal})
+
+
+@ejecutor('preparar_aviso')
+def ejecutar_aviso(lider, p):
+    persona = Usuario.objects.get(pk=p['destinatario'])
+    if not ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(lider), usuario=persona).exists():
+        raise FallaTool('sin_permiso', 'Solo puedes enviar avisos a personas de los proyectos que lideras.')
+    mensaje = f'{lider.nombre_completo}: {p["mensaje"]}'
+    if p['canal'] in ('aviso', 'ambos'):
+        Notificacion.objects.create(usuario=persona, tipo=Notificacion.Tipo.AVISO, mensaje=mensaje)
+    if p['canal'] in ('correo', 'ambos'):
+        if not correo.enviar(persona.correo, f'Aviso de {lider.nombre_completo}', p['mensaje']):
+            enviado = ' El aviso en la aplicación sí se envió.' if p['canal'] == 'ambos' else ''
+            return {'mensaje': banco.error('correo_fallido') + enviado, 'codigo': 'correo_fallido',
+                    'datos': {'aviso_enviado': p['canal'] == 'ambos'}}
+        Notificacion.objects.create(usuario=persona, tipo=Notificacion.Tipo.AVISO, mensaje=mensaje,
+                                    canal=Notificacion.Canal.CORREO, leida=True)
+    return {'mensaje': {'aviso': 'Aviso enviado.', 'correo': 'Correo enviado.', 'ambos': 'Aviso y correo enviados.'}[p['canal']]}
+
+
+# ===================== Reuniones =====================
+
+def _participantes(valor, proyecto):
+    if isinstance(valor, str) and normalizar(valor) in TODOS:
+        return miembros_de([proyecto])
+    personas = []
+    for parte in _lista_ids(valor):
+        if isinstance(parte, str) and normalizar(parte) in TODOS:
+            return miembros_de([proyecto])
+        personas.append(resolver_persona(parte, [proyecto], 'participantes'))
+    return list({p.pk: p for p in personas}.values())
+
+
+@tool('preparar_reunion', 'Prepara una reunión: el líder la agenda; el miembro la propone y queda pendiente hasta que '
+      'el líder la apruebe. Revisa conflictos de horario. Requiere confirmar_accion.',
+      {'proyecto': {'type': ['integer', 'string']}, 'titulo': {'type': 'string'},
+       'fecha': {'type': 'string', 'description': 'AAAA-MM-DD o «el jueves», «mañana»…'},
+       'hora': {'type': 'string', 'description': 'HH:MM o «a las 4 de la tarde»'},
+       'modalidad': {'type': 'string', 'enum': MODALIDADES},
+       'participantes': {'type': ['array', 'string'], 'items': {'type': ['integer', 'string']},
+                         'description': 'Ids o nombres, o «todos» para todo el equipo'},
+       'notas': {'type': 'string'}},
+      modifica=True, roles='lider agenda; miembro propone', tipo=PeticionAgente.Tipo.AGENDAR_REUNION)
+def preparar_reunion(usuario, a):
+    nombre_tool = 'preparar_reunion'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    if vacios := [c for c in ('fecha', 'hora', 'modalidad', 'participantes') if c not in a]:
+        faltan(nombre_tool, *vacios)
+    fecha = leer_fecha(a['fecha'], 'fecha')
+    hora = leer_hora(a['hora'])
+    if timezone.make_aware(datetime.combine(fecha, hora)) < timezone.now():
+        raise FallaTool('fecha_pasada')
+    modalidad = leer_opcion(a['modalidad'], MODALIDADES, nombre_tool, 'modalidad')
+    personas = _participantes(a['participantes'], proyecto)
+    ids = list(dict.fromkeys([usuario.pk, *(p.pk for p in personas)]))
+    choque = (Reunion.objects.filter(fecha=fecha, hora=hora, estado__in=[Reunion.Estado.APROBADA, Reunion.Estado.PROPUESTA])
+              .filter(Q(proyecto=proyecto) | Q(participantes__usuario__in=ids)).first())
+    if choque:
+        raise FallaTool('conflicto_horario', datos={'reunion': choque.titulo})
+    titulo = str(a.get('titulo') or 'Reunión de equipo').strip()[:200]
+    datos = {'titulo': titulo, 'fecha': fecha.isoformat(), 'hora': hora.strftime('%H:%M'), 'modalidad': modalidad,
+             'notas': a.get('notas'), 'proyecto': proyecto.pk, 'participantes': ids}
+    _validar(ReunionSerializer, datos)
+    lider = usuario.es_lider_de(proyecto)
+    otros = [p for p in personas if p.pk != usuario.pk]
+    if len(otros) > 2:
+        con = f'con los {len(ids)} integrantes'
+    else:
+        con = f'con {lista(p.nombre_completo for p in otros)}' if otros else 'sin más participantes'
+
+    cuando = f'{fecha_texto(fecha)} a las {hora_texto(hora)}, {modalidad}, {con}'
+    resumen = (f'Agendo «{titulo}» {cuando}. ¿Confirmas?' if lider else
+               f'Propongo «{titulo}» {cuando}. Quedará pendiente hasta que el líder la apruebe. ¿La propongo?')
+    # La reunión del miembro se crea al confirmar y nace como propuesta (el líder la aprueba en el calendario)
+    return Preparacion(resumen, datos, aprueba_lider=not lider)
+
+
+@ejecutor('preparar_reunion')
+def ejecutar_reunion(usuario, p):
+    serializer = _validar(ReunionSerializer, p)
+    if serializer.validated_data['proyecto'] not in proyectos_visibles(usuario):
+        raise FallaTool('sin_permiso', 'No tienes acceso a ese proyecto.')
+    with traducir_errores():
+        # Un trigger decide el estado: aprobada si la crea un líder (avisa a los participantes), propuesta si no
+        reunion = serializer.save(creado_por=usuario)
+    if reunion.estado == Reunion.Estado.PROPUESTA:
+        mensaje = 'Listo. Propuse la reunión; el líder la aprueba o la rechaza desde el calendario.'
+    else:
+        mensaje = 'Reunión agendada y participantes notificados.'
+    return {'mensaje': mensaje, 'reunion': reunion, 'datos': {'reunion': reunion.pk, 'estado': reunion.estado}}
+
+
+# ===================== Reportes y minutas =====================
+
+DOCUMENTO = {'campos': {'type': 'object', 'additionalProperties': {'type': 'string'},
+                        'description': 'Contenido por campo de la plantilla: {etiqueta o clave: texto}'},
+             'plantilla': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
+             'usar_predeterminada': {'type': 'boolean', 'description': 'true si el usuario quiere la plantilla por defecto'},
+             'nombre': {'type': 'string'}, 'equipo': {'type': ['integer', 'string']}}
+
+
+def _vista_previa(tipo, nombre, plantilla, contenido):
+    filas = ' '.join(f'{c["etiqueta"]}: {contenido[c["clave"]] or "(vacío)"}.' for c in plantilla.campos)
+    return f'Vista previa {tipo} «{nombre}» con la plantilla {plantilla.nombre}. {filas} ¿Lo guardo?'
+
+
+def _contenido_html(contenido):
+    return {clave: _parrafos(texto) for clave, texto in contenido.items()}
+
+
+@tool('preparar_reporte', 'Prepara un reporte desde una plantilla con el contenido que dicte el usuario y devuelve la '
+      'vista previa. Sin plantilla, pregunta si usa la de por defecto (usar_predeterminada) u otra. Requiere confirmar_accion.',
+      {'proyecto': {'type': ['integer', 'string']}, 'descripcion': {'type': 'string'}, **DOCUMENTO},
+      modifica=True, tipo=PeticionAgente.Tipo.CREAR_REPORTE)
+def preparar_reporte(usuario, a):
+    nombre_tool = 'preparar_reporte'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    equipo = resolver_equipo(usuario, a.get('equipo'), proyecto, nombre_tool)
+    plantilla = resolver_plantilla(a, 'reporte', proyecto, equipo, nombre_tool)
+    contenido = llenar_campos(plantilla, a.get('campos'), nombre_tool)
+    nombre = str(a.get('nombre') or f'{plantilla.nombre} · {_hoy():%d/%m/%Y}').strip()[:200]
+    datos = {'nombre': nombre, 'descripcion': a.get('descripcion'), 'contenido': _contenido_html(contenido),
+             'equipo': equipo.pk, 'plantilla_documento': plantilla.pk}
+    _validar(ReporteSerializer, datos)
+    return Preparacion(_vista_previa('del reporte', nombre, plantilla, contenido), datos,
+                       datos={'plantilla': plantilla.nombre, 'equipo': equipo.nombre})
+
+
+@ejecutor('preparar_reporte')
+def ejecutar_reporte(usuario, p):
+    serializer = _validar(ReporteSerializer, p)
+    if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(usuario):
+        raise FallaTool('sin_permiso', 'No tienes acceso a ese equipo.')
+    with traducir_errores():
+        reporte = serializer.save(creado_por=usuario)
+    return {'mensaje': 'Reporte guardado. Puedes descargarlo en PDF desde la web.', 'datos': {'reporte': reporte.pk}}
+
+
+def resolver_reunion(usuario, a, tool):
+    """Reunión aprobada de los proyectos del usuario por id, título o fecha; sin indicar, pregunta cuál."""
+    qs = (Reunion.objects.filter(proyecto__in=proyectos_abiertos(usuario), estado=Reunion.Estado.APROBADA)
+          .select_related('proyecto').order_by('-fecha', '-hora'))
+    if 'fecha' in a:
+        qs = qs.filter(fecha=leer_fecha(a['fecha'], 'fecha'))
+    valor = a.get('reunion')
+    if valor is not None and (pk := _entero(valor)) is not None:
+        reunion = qs.filter(pk=pk).first()
+        if not reunion:
+            raise FallaTool('no_encontrado', que='esa reunión aprobada en tus proyectos')
+        return reunion
+    candidatas = list(qs[:30])
+    if valor is not None:
+        candidatas = _elegir_por_nombre(valor, candidatas, lambda r: [r.titulo])
+    if len(candidatas) == 1:
+        return candidatas[0]
+
+    def texto(r):
+        return f'{r.titulo} ({fecha_texto(r.fecha)} a las {hora_texto(r.hora)})'
+    if not candidatas:
+        raise FallaTool('no_encontrado', 'No encontré una reunión aprobada con esos datos; la minuta es de una reunión '
+                                         'agendada en el calendario.')
+    if valor is not None or 'fecha' in a:
+        _ambiguo(candidatas, texto, 'reunion')
+    faltan(tool, 'reunion', opciones=[_opcion(r.pk, texto(r)) for r in candidatas[:MAX_OPCIONES]])
+
+
+@tool('preparar_minuta', 'Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y '
+      'devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Requiere confirmar_accion.',
+      {'reunion': {'type': ['integer', 'string'], 'description': 'Id o título de la reunión'},
+       'fecha': {'type': 'string', 'description': 'Fecha de la reunión, p. ej. «hoy»'}, **DOCUMENTO},
+      modifica=True, tipo=PeticionAgente.Tipo.CREAR_MINUTA)
+def preparar_minuta(usuario, a):
+    nombre_tool = 'preparar_minuta'
+    reunion = resolver_reunion(usuario, a, nombre_tool)
+    if Minuta.objects.filter(equipo__proyecto=reunion.proyecto, fecha_inicio=_inicio_reunion(reunion)).exists():
+        raise FallaTool('invalido', f'«{reunion.titulo}» ya tiene minuta.')
+    equipo = resolver_equipo(usuario, a.get('equipo'), reunion.proyecto, nombre_tool)
+    plantilla = resolver_plantilla(a, 'minuta', reunion.proyecto, equipo, nombre_tool)
+    contenido = llenar_campos(plantilla, a.get('campos'), nombre_tool)
+    nombre = str(a.get('nombre') or reunion.titulo).strip()[:200]
+    datos = {'nombre': nombre, 'contenido': _contenido_html(contenido), 'equipo': equipo.pk,
+             'plantilla_documento': plantilla.pk, 'fecha_inicio': _inicio_reunion(reunion).isoformat()}
+    _validar(MinutaSerializer, datos)
+    return Preparacion(_vista_previa('de la minuta', nombre, plantilla, contenido), datos,
+                       datos={'reunion': reunion.titulo, 'plantilla': plantilla.nombre, 'equipo': equipo.nombre})
+
+
+def _inicio_reunion(reunion):
+    return timezone.make_aware(datetime.combine(reunion.fecha, reunion.hora))
+
+
+@ejecutor('preparar_minuta')
+def ejecutar_minuta(usuario, p):
+    serializer = _validar(MinutaSerializer, p)
+    if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(usuario):
+        raise FallaTool('sin_permiso', 'No tienes acceso a ese equipo.')
+    with traducir_errores():
+        minuta = serializer.save(creado_por=usuario)
+    return {'mensaje': 'Minuta guardada. Puedes descargarla en PDF desde la web.', 'datos': {'minuta': minuta.pk}}
+
+
+# ===================== Incidentes =====================
+
+@tool('preparar_incidente', 'Prepara el registro de un incidente asociado a una actividad. Para prioridad alta o '
+      'urgente pregunta si avisa al líder por correo (avisar_lider). La evidencia se sube después en la web. '
+      'Requiere confirmar_accion.',
+      {'actividad': {'type': ['integer', 'string']}, 'descripcion': {'type': 'string', 'description': 'El problema'},
+       'prioridad': {'type': 'string', 'enum': PRIORIDADES},
+       'nombre': {'type': 'string', 'description': 'Título corto; por defecto, el inicio de la descripción'},
+       'detalle': {'type': 'string'}, 'avisar_lider': {'type': 'boolean'}, 'equipo': {'type': ['integer', 'string']}},
+      modifica=True, tipo=PeticionAgente.Tipo.REGISTRAR_INCIDENTE)
+def preparar_incidente(usuario, a):
+    nombre_tool = 'preparar_incidente'
+    if vacios := [c for c in ('actividad', 'descripcion', 'prioridad') if c not in a]:
+        faltan(nombre_tool, *vacios)
+    actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario))
+    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad')
+    if prioridad in ('alta', 'urgente') and 'avisar_lider' not in a:
+        faltan(nombre_tool, 'avisar_lider')
+    equipo = resolver_equipo(usuario, a.get('equipo'), actividad.proyecto, nombre_tool)
+    descripcion = str(a['descripcion']).strip()
+    nombre = str(a.get('nombre') or descripcion).strip()
+    nombre = nombre if len(nombre) <= 80 else nombre[:77].rsplit(' ', 1)[0] + '…'
+    datos = {'nombre': nombre, 'descripcion': descripcion, 'contenido': a.get('detalle'), 'prioridad': prioridad,
+             'equipo': equipo.pk, 'actividad': actividad.pk}
+    _validar(IncidenteSerializer, datos)
+    aviso = ' y avisaré al líder por correo' if a.get('avisar_lider') else ''
+    return Preparacion(f'Registraré el incidente «{nombre}», en la actividad «{actividad.titulo}», prioridad '
+                       f'{prioridad}{aviso}. La evidencia puedes subirla después desde la web. ¿Lo registro?',
+                       {**datos, 'avisar_lider': bool(a.get('avisar_lider'))})
+
+
+@ejecutor('preparar_incidente')
+def ejecutar_incidente(usuario, p):
+    datos = {k: v for k, v in p.items() if k != 'avisar_lider'}
+    serializer = _validar(IncidenteSerializer, datos)
+    if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(usuario):
+        raise FallaTool('sin_permiso', 'No tienes acceso a ese equipo.')
+    with traducir_errores():
+        # El trigger avisa en la aplicación a los líderes del proyecto
+        incidente = serializer.save(reportado_por=usuario)
+    mensaje = 'Incidente registrado; el líder ya fue avisado en la aplicación.'
+    if p.get('avisar_lider'):
+        lideres = Usuario.objects.filter(participaciones__proyecto=incidente.equipo.proyecto,
+                                         participaciones__rol='lider').exclude(pk=usuario.pk)
+        texto = (f'{usuario.nombre_completo} reportó el incidente «{incidente.nombre}» (prioridad {incidente.prioridad}) '
+                 f'en la actividad «{incidente.actividad.titulo}»: {incidente.descripcion}')
+        enviados = [correo.enviar(lider.correo, 'Incidente reportado', texto) for lider in lideres]
+        mensaje = ('Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
+                   'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso en la aplicación.')
+    return {'mensaje': mensaje, 'actividad': incidente.actividad, 'datos': {'incidente': incidente.pk}}
+
+
+def resolver_incidente(usuario, valor):
+    qs = Incidente.objects.filter(equipo__proyecto__in=proyectos_abiertos(usuario)).select_related('equipo__proyecto')
+    if (pk := _entero(valor)) is not None:
+        incidente = qs.filter(pk=pk).first()
+        if not incidente:
+            raise FallaTool('no_encontrado', que='ese incidente en tus proyectos')
+        return incidente
+    encontrados = _elegir_por_nombre(valor, list(qs), lambda i: [i.nombre])
+    if not encontrados:
+        raise FallaTool('no_encontrado', que=f'un incidente llamado «{valor}»')
+    if len(encontrados) > 1:
+        _ambiguo(encontrados, lambda i: i.nombre, 'incidente')
+    return encontrados[0]
+
+
+@tool('preparar_estado_incidente', 'Prepara cambiar el estado de un incidente (abierto, en_atencion, resuelto). Solo '
+      'líder del proyecto. Requiere confirmar_accion.',
+      {'incidente': {'type': ['integer', 'string']}, 'estado': {'type': 'string', 'enum': ESTADOS_INCIDENTE}},
+      requeridos=['incidente', 'estado'], modifica=True, roles='lider', tipo=PeticionAgente.Tipo.ESTADO_INCIDENTE)
+def preparar_estado_incidente(usuario, a):
+    incidente = resolver_incidente(usuario, a['incidente'])
+    estado = leer_opcion(a['estado'], ESTADOS_INCIDENTE, 'preparar_estado_incidente', 'estado')
+    if not usuario.es_lider_de(incidente.equipo.proyecto):
+        raise FallaTool('sin_permiso')
+    if incidente.estado == estado:
+        raise FallaTool('invalido', f'El incidente «{incidente.nombre}» ya está {ESTADO_TEXTO[estado]}.')
+    return Preparacion(f'Voy a cambiar el incidente «{incidente.nombre}» a {ESTADO_TEXTO[estado]}. ¿Confirmas?',
+                       {'incidente': incidente.pk, 'estado': estado})
+
+
+@ejecutor('preparar_estado_incidente')
+def ejecutar_estado_incidente(lider, p):
+    incidente = Incidente.objects.select_related('actividad').get(pk=p['incidente'])
+    procedimientos.cambiar_estado_incidente(incidente, lider, p['estado'])
+    return {'mensaje': f'Listo. El incidente «{incidente.nombre}» quedó {ESTADO_TEXTO[p["estado"]]} y quien lo reportó '
+                       'será notificado.', 'actividad': incidente.actividad}
+
+
+# ===================== Confirmar o cancelar =====================
+
+@tool('confirmar_accion', 'Ejecuta la acción preparada después de que el usuario dijo que sí.',
+      {'accion_id': {'type': 'string'}}, requeridos=['accion_id'], modifica=True)
+def confirmar_accion(usuario, a):
+    return confirmar(usuario, a['accion_id'])
+
+
+@tool('cancelar_accion', 'Descarta la acción preparada cuando el usuario dice «cancela» o que no.',
+      {'accion_id': {'type': 'string'}}, requeridos=['accion_id'])
+def cancelar_accion(usuario, a):
+    _accion(usuario, a['accion_id']).delete()
+    return ok('Listo, cancelé la acción.')

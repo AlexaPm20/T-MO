@@ -44,6 +44,21 @@ export const AGENTE_CLAVE = 'agente/clave/'
  */
 export const AGENTE_PROBAR = 'agente/probar/'
 
+/**
+ * POST · Chat de texto de Tmo-T AI ({ mensaje, contexto } → { respuesta, contexto, tool?, codigo?, opciones?, accion?, tokens }).
+ * Con mensaje vacío regresa el resumen de pendientes y avisos. «contexto» se devuelve tal cual en el siguiente mensaje
+ * (tool a medias, acción por confirmar y última respuesta). Si hay «accion», «sí» la ejecuta y «no» la descarta.
+ * Módulo: Agente · Parte: conversación de la pantalla del agente.
+ */
+export const AGENTE_CHAT = 'agente/chat/'
+
+/**
+ * GET · Catálogo de tools del agente en formato de function calling. POST tools/<nombre>/ ejecuta una tool y
+ * acciones/<id>/confirmar/ o cancelar/ cierran una acción preparada (ver docs/agent-tools.md).
+ * Módulo: Agente · Parte: no se usa desde la pantalla; lo usa el chat del backend y servirá para la voz.
+ */
+export const AGENTE_TOOLS = 'agente/tools/'
+
 // El ESP32 usa además, con «Authorization: Dispositivo <identificador>:<clave>» (no se llaman desde la web):
 // POST dispositivo/conexion/ (señal cada minuto; regresa los avisos por leer) y
 // POST dispositivo/entrada/ ({ texto } → { respuesta, peticion }).

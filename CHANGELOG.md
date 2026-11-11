@@ -4,6 +4,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-11-11
+
+### Nuevas funciones (feat)
+- Tmo-T AI: capa de tools (function calling) con una tool por intención: resumen al abrir el chat, consultar actividades, vencimientos y reuniones, leer y marcar avisos, listar plantillas, buscar personas, actividades y proyectos por nombre, consultar presupuesto y dashboard, y preparar asignaciones, cambios de estado, avisos o correos, reuniones, reportes, minutas, incidentes y su estado. Rutas `api/agente/tools/`, documentadas en Swagger (`agente-tools`) y en `docs/agent-tools.md`.
+- Las acciones que modifican datos se preparan (validan y regresan un resumen) y se ejecutan solo con `confirmar_accion` tras el «sí» del usuario (tabla `ACCION_AGENTE`, 15 minutos). Lo que pide un miembro y solo puede hacer el líder queda como propuesta en «Por aprobar»; la reunión de un miembro nace propuesta.
+- Respuestas compactas con códigos estables (`datos_faltantes`, `ambiguo`, `sin_permiso`, `no_encontrado`, `conflicto_horario`, `fecha_pasada`, `ya_asignada`, `funcion_distinta`, `sin_entregables`, `accion_vencida`, `correo_fallido`, `invalido`). Ante datos faltantes o nombres parecidos la tool no adivina: devuelve la pregunta o las opciones.
+- Banco de memoria versionado (`agente/banco_memoria.yaml`) y tool `consultar_banco_memoria`, sin IA: campos y preguntas por intención, frases de ejemplo, preguntas frecuentes con respuesta fija, permisos por rol y textos de error.
+- Chat de texto (`api/agente/chat/`) con la IA local del servidor (Ollama, variables `IA_URL`, `IA_MODELO`, `IA_CONTEXTO`). Confirmar, cancelar, repetir y «¿qué puedes hacer?» se atienden sin modelo, y al modelo solo se le mandan las tools de la intención reconocida. La pantalla del agente usa el chat: abre con el resumen de pendientes y avisos, y tiene botones «Sí» / «Cancelar» y de opciones.
+- Plantilla por defecto de reportes y minutas (`PLANTILLA_DOCUMENTO.predeterminada`, una por tipo en general y por equipo), tipo de notificación `aviso` y peticiones al agente desde la web sin dispositivo (`PETICION_AGENTE.canal`, `parametros` y tokens de la IA).
+
 ## [0.4.1] - 2026-11-10
 
 ### Correcciones (fix)

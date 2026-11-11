@@ -58,6 +58,7 @@ urlpatterns = [
     path('api/agente/', MiAgenteView.as_view(), name='mi-agente'),
     path('api/agente/clave/', ClaveAgenteView.as_view(), name='agente-clave'),
     path('api/agente/probar/', ProbarAgenteView.as_view(), name='agente-probar'),
+    path('api/agente/', include('agente.urls')),
     path('api/dispositivo/conexion/', DispositivoConexionView.as_view(), name='dispositivo-conexion'),
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),

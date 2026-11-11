@@ -147,6 +147,7 @@ MENSAJES_RESTRICCION = {
     'PROYECTO_MIEMBRO_pkey': 'Esa persona ya es parte del proyecto.',
     'uq_invitacion_pendiente': 'Ya hay una invitación pendiente para ese correo.',
     'ck_invitacion_correo': 'Escribe un correo válido.',
+    'uq_plantilla_predeterminada': 'Ya hay una plantilla por defecto de ese tipo.',
 }
 
 POR_SQLSTATE = {

@@ -13,7 +13,7 @@ class PlantillaSerializer(serializers.ModelSerializer):
     """Serializa y valida las plantillas."""
     class Meta:
         model = PlantillaDocumento
-        fields = ['id', 'nombre', 'campos', 'archivo', 'tipo', 'creado_por', 'equipo']
+        fields = ['id', 'nombre', 'campos', 'archivo', 'tipo', 'creado_por', 'equipo', 'predeterminada']
         extra_kwargs = {'campos': {'required': False}}
         read_only_fields = ['creado_por']
 

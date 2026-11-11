@@ -98,6 +98,15 @@ MEDIA_ROOT = BASE_DIR / 'media'
 BACKEND_URL = os.getenv('BACKEND_URL', 'http://localhost:8000')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
+# Tmo-T AI: IA local del servidor (Ollama del host, compartido). Sin IA_URL el chat responde solo lo que no necesita
+# modelo (resumen, confirmar, cancelar, ayuda) y consultas simples. Mismo modelo y contexto que el otro agente del
+# servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro num_ctx obligarían a Ollama a recargar en cada cambio.
+IA_URL = os.getenv('IA_URL', '')
+IA_MODELO = os.getenv('IA_MODELO', 'qwen2.5:0.5b')
+IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '1024'))
+IA_HILOS = int(os.getenv('IA_HILOS', '3'))
+IA_ESPERA_SEGUNDOS = float(os.getenv('IA_ESPERA_SEGUNDOS', '40'))
+
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = os.getenv('EMAIL_HOST', '')
 EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
@@ -124,7 +133,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Sistema de Gestión de Equipos · API',
     'DESCRIPTION': 'Inicia sesión en POST /api/auth/login/ y usa el botón Authorize con el token access.',
-    'VERSION': '0.4.1',
+    'VERSION': '0.5.0',
     'COMPONENT_SPLIT_REQUEST': True,
     'ENUM_NAME_OVERRIDES': {
         'EstadoActividadEnum': 'actividades.models.EstadoActividad',

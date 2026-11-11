@@ -14,6 +14,7 @@ class TipoNotificacion(models.TextChoices):
     CAMBIO_ESTADO = 'cambio_estado', 'Cambio de estado'
     INCIDENTE = 'incidente', 'Incidente'
     INVITACION = 'invitacion', 'Invitación'
+    AVISO = 'aviso', 'Aviso'
 
 
 class CanalNotificacion(models.TextChoices):

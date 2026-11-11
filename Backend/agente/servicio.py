@@ -13,7 +13,7 @@ from basedatos.excepciones import traducir_errores
 from notificaciones.models import Notificacion
 from reuniones.models import Reunion, UsuarioReunion
 
-from . import interprete
+from . import interprete, tools
 from .models import Agente, PeticionAgente
 
 # Sin señal del dispositivo durante este tiempo, se considera desconectado (el ESP debe avisar cada minuto)
@@ -104,6 +104,11 @@ def resolver(peticion, lider, aprobar, respuesta=''):
 
 
 def _ejecutar(peticion, lider):
+    # Las propuestas del chat traen sus datos ya validados: se ejecutan con la tool que las preparó
+    if peticion.parametros is not None:
+        respuesta = tools.ejecutar_peticion(peticion, lider)
+        peticion.save(update_fields=['actividad', 'reunion'])
+        return respuesta
     # Se vuelve a interpretar con la fecha de la petición: «el viernes» es el viernes siguiente a cuando se pidió
     resultado = interprete.interpretar(peticion.comando, peticion.usuario, peticion.fecha_registro)
     if peticion.tipo == PeticionAgente.Tipo.ASIGNAR_ACTIVIDAD:

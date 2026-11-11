@@ -9,7 +9,7 @@ import { ArrowUp, Cpu, History, ShieldAlert, X } from 'lucide-react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_PROBAR, PETICIONES } from '../api'
+import { AGENTE_CHAT, PETICIONES } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -20,8 +20,8 @@ import Modal, { useCerrarConEscape } from '../../componentes/Modal'
 import { Peticion, PeticionPendiente, refrescarTrasAgente, useEsLider } from './comun'
 import { MiDispositivo } from './Dispositivo'
 
-const SUGERENCIAS = ['¿Qué actividades tengo pendientes?', 'Agenda reunión de seguimiento el viernes a las diez',
-  '¿Qué reuniones tengo esta semana?']
+const SUGERENCIAS = ['¿Qué vence esta semana?', 'Agenda reunión de seguimiento el viernes a las diez',
+  '¿Qué puedes hacer?']
 const RECIENTES = 8
 
 // Agente: un área limpia para pedirle algo y, aparte, el historial (panel izquierdo), los dispositivos y lo que
@@ -72,54 +72,78 @@ export default function AgentePage() {
   )
 }
 
-// Área central: la casilla para pedir algo y las respuestas de esta sesión
+// Área central: la conversación con Tmo-T AI. Al abrirla, el agente da el resumen de pendientes y avisos. El
+// «contexto» que regresa cada respuesta (tool a medias, acción por confirmar) se manda con el siguiente mensaje.
 function Conversacion({ nombre }) {
   const cliente = useQueryClient()
   const [texto, setTexto] = useState('')
   const [mensajes, setMensajes] = useState([])
+  const contexto = useRef({})
   const final = useRef(null)
 
   const enviar = useMutation({
-    mutationFn: (pedido) => api(AGENTE_PROBAR, { metodo: 'POST', datos: { texto: pedido } }),
-    onMutate: (pedido) => { setMensajes((m) => [...m, { de: 'yo', texto: pedido }]); setTexto('') },
+    mutationFn: (pedido) => api(AGENTE_CHAT, { metodo: 'POST', datos: { mensaje: pedido, contexto: contexto.current } }),
+    onMutate: (pedido) => {
+      if (pedido) setMensajes((m) => [...m.map(sinBotones), { de: 'yo', texto: pedido }])
+      setTexto('')
+    },
     onSuccess: (r) => {
-      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, peticion: r.peticion }])
-      if (r.peticion) refrescarTrasAgente(cliente)
+      contexto.current = r.contexto ?? {}
+      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones }])
+      if (r.tool === 'confirmar_accion' || r.tool === 'marcar_avisos_leidos') refrescarTrasAgente(cliente)
     },
     onError: (e) => setMensajes((m) => [...m, { de: 'error', texto: e.message }]),
   })
 
+  // Resumen al abrir el chat (mensaje vacío)
+  const { mutate } = enviar
+  const saludado = useRef(false)
+  useEffect(() => {
+    if (saludado.current) return
+    saludado.current = true
+    mutate('')
+  }, [mutate])
   useEffect(() => { final.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [mensajes.length, enviar.isPending])
 
   const pedir = (valor) => { const t = valor.trim(); if (t && !enviar.isPending) enviar.mutate(t) }
-  const vacia = !mensajes.length
+  const soloResumen = mensajes.length <= 1
 
   return (
-    <section className={`agente-chat${vacia ? ' vacia' : ''}`}>
-      {vacia ? (
-        <div className="agente-bienvenida">
-          <h2>Hola, {nombre}</h2>
-          <p className="sub">Pídele algo al agente como se lo dirías por voz al dispositivo.</p>
-        </div>
-      ) : (
-        <ol className="agente-hilo" aria-live="polite">
-          {mensajes.map((m, i) => (
-            <li key={i} className={`burbuja ${m.de}`}>
-              <p>{m.texto}</p>
-              {m.peticion?.riesgo === 'alto' && <span className="tag bad">Alto riesgo · espera a un líder</span>}
-            </li>
-          ))}
-          {enviar.isPending && <li className="burbuja agente pensando"><span /><span /><span /></li>}
-          <li ref={final} aria-hidden="true" />
-        </ol>
-      )}
+    <section className="agente-chat">
+      <div className="agente-bienvenida">
+        <h2>Hola, {nombre}</h2>
+        <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
+      </div>
+      <ol className="agente-hilo" aria-live="polite">
+        {mensajes.map((m, i) => (
+          <li key={i} className={`burbuja ${m.de}`}>
+            <p>{m.texto}</p>
+            {m.accion?.propuesta && <span className="tag warn">Propuesta · la aprueba un líder</span>}
+            {m.accion && (
+              <div className="row agente-botones">
+                <button className="btn ghost chico" disabled={enviar.isPending} onClick={() => pedir('no')}>Cancelar</button>
+                <button className="btn chico" disabled={enviar.isPending} onClick={() => pedir('sí')}>Sí</button>
+              </div>
+            )}
+            {m.opciones?.length > 0 && (
+              <div className="row envuelve agente-botones">
+                {m.opciones.map((o) => (
+                  <button key={o.id} className="chip chico" disabled={enviar.isPending} onClick={() => pedir(o.texto)}>{o.texto}</button>
+                ))}
+              </div>
+            )}
+          </li>
+        ))}
+        {enviar.isPending && <li className="burbuja agente pensando"><span /><span /><span /></li>}
+        <li ref={final} aria-hidden="true" />
+      </ol>
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
         <input value={texto} maxLength={500} autoFocus placeholder="Escribe tu petición…" aria-label="Petición al agente"
           onChange={(e) => setTexto(e.target.value)} />
         <button className="btn" aria-label="Enviar" disabled={enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
-      {vacia && (
+      {soloResumen && (
         <div className="agente-sugerencias">
           {SUGERENCIAS.map((s) => <button key={s} className="chip chico" onClick={() => pedir(s)}>{s}</button>)}
         </div>
@@ -127,6 +151,9 @@ function Conversacion({ nombre }) {
     </section>
   )
 }
+
+// Los botones de confirmar u opciones solo sirven en la última respuesta
+const sinBotones = (m) => (m.accion || m.opciones ? { ...m, accion: undefined, opciones: undefined } : m)
 
 // Panel izquierdo con las peticiones más recientes y el enlace al historial completo
 function PanelHistorial({ esLider, usuarioId, onCerrar }) {

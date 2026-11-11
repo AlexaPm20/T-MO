@@ -1,0 +1,1495 @@
+# Tools de Tmo-T AI
+
+Tmo-T AI es el agente inteligente del sistema. En esta etapa atiende por **texto**, en el chat de la pantalla del
+agente; la voz llegará después con el mismo catálogo. Las tools no dependen del canal: reciben argumentos simples y
+regresan un `mensaje` listo para leer o mostrar.
+
+El agente **no explora el proyecto ni razona sobre la estructura de datos**. Identifica la intención y llama la tool
+correspondiente, que ya conoce los formatos, las validaciones y los permisos. Siempre actúa con los permisos del
+usuario que inició sesión.
+
+Código: `Backend/agente/` (`tools.py`, `chat.py`, `banco.py`, `banco_memoria.yaml`). Swagger: `/api/docs/`
+(etiqueta `agente-tools`).
+
+## Rutas
+
+Todas usan el JWT de la sesión (`Authorization: Bearer <access>`).
+
+| Ruta | Uso |
+|---|---|
+| `GET /api/agente/tools/` | Catálogo en formato de function calling (`{type: "function", function: {name, description, parameters}}`), listo para Ollama. |
+| `POST /api/agente/tools/<nombre>/` | Ejecuta una tool; el cuerpo son sus argumentos. |
+| `POST /api/agente/acciones/<id>/confirmar/` | Ejecuta una acción preparada (equivale a la tool `confirmar_accion`). |
+| `POST /api/agente/acciones/<id>/cancelar/` | Descarta una acción preparada (equivale a `cancelar_accion`). |
+| `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). |
+
+## Formato de respuesta
+
+```json
+{
+  "ok": true,
+  "codigo": "solo si ok es false",
+  "mensaje": "texto listo para el usuario",
+  "datos": {},
+  "faltantes": [{"campo": "prioridad", "pregunta": "¿Qué prioridad tendrá la actividad: baja, media, alta o urgente?"}],
+  "opciones": [{"id": 2, "texto": "Luis Morales"}],
+  "accion": {"id": "uuid", "propuesta": false, "expira_minutos": 15}
+}
+```
+
+Solo viajan los campos con valor. `faltantes` va en el orden en que hay que preguntar: el agente hace **una pregunta a
+la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
+
+## Códigos de error
+
+| Código | HTTP | Qué hace el agente |
+|---|---|---|
+| `datos_faltantes` | 400 | Hace la pregunta de `faltantes[0]`. «¿De cuál proyecto?» trae `opciones`. |
+| `ambiguo` | 400 | «¿Te refieres a … o …?» con `opciones`; no adivina. |
+| `invalido` | 400 | Lee el `mensaje` (p. ej. fecha no entendida, la reunión ya tiene minuta). |
+| `fecha_pasada` | 400 | «Esa fecha ya pasó. ¿Quieres indicar otra?» |
+| `ya_asignada` | 400 | «Esa actividad ya tiene responsable. ¿Deseas reasignarla?» Con «sí», repite con `reasignar: true`. |
+| `funcion_distinta` | 400 | Menciona la función del responsable y pregunta si continúa; con «sí», `ignorar_funcion: true`. |
+| `sin_entregables` | 400 | Una actividad solo se termina con al menos un entregable. |
+| `sin_permiso` | 403 | «Esa acción solo la puede realizar el líder.» |
+| `no_encontrado` | 404 | No existe o el usuario no tiene acceso. |
+| `accion_vencida` | 404 | La acción ya se confirmó o canceló, venció (15 min) o es de otro usuario. |
+| `conflicto_horario` | 409 | «Ya hay una reunión en ese horario. ¿Elegimos otro?» |
+| `correo_fallido` | 502 | «No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?» |
+| `fuera_de_alcance` | 404 | Tool desconocida; texto fijo del banco. |
+
+`datos.campo_para_continuar` indica qué argumento poner en `true` cuando el usuario acepta continuar.
+
+## Preparar y confirmar
+
+Las tools que modifican datos o envían comunicaciones (`preparar_*`) **no ejecutan nada**. Validan con los mismos
+serializers, procedimientos y triggers que usa la web, guardan una acción pendiente (`ACCION_AGENTE`, 15 minutos) y
+regresan su resumen. El agente lee el resumen y espera el «sí».
+
+1. `preparar_*` → `{mensaje: "Voy a crear la actividad … ¿La asigno?", accion: {id}}`
+2. Usuario: «sí» → `confirmar_accion {accion_id}`. Se valida otra vez con el estado actual, se ejecuta y queda en el
+   historial (`PETICION_AGENTE`, canal `web`, estado `ejecutada`).
+3. Usuario: «no» o «cancela» → `cancelar_accion {accion_id}`.
+
+Propuestas: si quien confirma no puede hacer la acción, `accion.propuesta` es `true`:
+
+- **Asignar o reasignar siendo miembro**: queda `pendiente` (riesgo alto) con sus parámetros. El líder la acepta en
+  «Por aprobar» y se ejecuta con sus permisos.
+- **Reunión de un miembro**: se crea al confirmar y nace `propuesta`; el líder la aprueba en el calendario.
+
+Si confirma el propio líder, su confirmación cuenta como aprobación.
+
+## Nombres en vez de ids
+
+Los argumentos de personas, actividades, proyectos, equipos, plantillas, reuniones e incidentes aceptan **id o nombre**.
+El servidor resuelve el nombre sin entregar listas al modelo:
+
+- Sin proyecto, se usa el único proyecto abierto del usuario. Si tiene varios, `datos_faltantes` con las opciones.
+- Con dos coincidencias («Luis» → Luis Morales y Luis Alberto Vega) responde `ambiguo` con las opciones.
+
+Las fechas aceptan `AAAA-MM-DD` o español («hoy», «mañana», «el viernes», «15/11», «15 de noviembre»). Las horas
+aceptan `HH:MM` o «a las 4», «4:30 de la tarde», «mediodía»; sin indicar, de 1 a 7 se entiende por la tarde.
+
+## Banco de memoria
+
+`Backend/agente/banco_memoria.yaml` (versionado) es conocimiento fijo que se consulta **sin modelo** con la tool
+`consultar_banco_memoria` (por `intencion`, por `palabras` o por `seccion`). Contiene:
+
+- Reglas generales.
+- Valores permitidos.
+- Por intención: tool, campos obligatorios y opcionales con su pregunta exacta y valores, y frases de ejemplo.
+- Preguntas frecuentes con su respuesta (fija cuando aplica, por rol en «¿Qué puedes hacer?»).
+- La matriz de permisos.
+- Los textos de error y de fuera de alcance.
+
+Las tools toman de ahí sus preguntas y mensajes de error, así que cambiar una pregunta en el YAML la cambia en todo el
+agente.
+
+## Chat
+
+`POST /api/agente/chat/` con `{mensaje, contexto}` regresa
+`{respuesta, contexto, tokens, tool?, codigo?, opciones?, accion?, datos?}`. El servidor no guarda la conversación: el
+cliente devuelve el `contexto` que recibió (tool a medias, acción por confirmar y última respuesta).
+
+Para gastar pocos tokens:
+
+1. **Sin modelo**:
+   - Mensaje vacío (al abrir el chat): `resumen_inicio`.
+   - «sí» o «no» con una acción preparada: confirmar o cancelar.
+   - «sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: repite la tool.
+   - «cancela», «repite» y «¿qué puedes hacer?»: respuesta fija del banco.
+2. **Selección de tools sin modelo**: el banco reconoce la intención por palabras clave, y al modelo solo se le mandan
+   esas tools (máximo 2), o la tool que quedó a medias junto con los argumentos que ya tenía.
+3. **Una llamada al modelo por mensaje**: el modelo solo elige la tool y sus argumentos. La respuesta al usuario es el
+   `mensaje` de la tool; no hay una segunda llamada para redactar.
+4. **Sin tool**: solo se acepta texto libre como apoyo cognitivo («estoy atorado con…»). Lo demás recibe el texto fijo
+   de fuera de alcance.
+
+Las consultas quedan en el historial (`tipo: consultar`, `canal: web`) con `tokensEntrada` y `tokensSalida`.
+
+### IA local (Ollama)
+
+El chat usa el Ollama del servidor (`/api/chat` con `tools`). Variables en `Backend/.env`:
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `IA_URL` | vacía | `http://127.0.0.1:11434`. Vacía: chat sin IA (resumen, confirmar, cancelar, ayuda y consultas simples). |
+| `IA_MODELO` | `qwen2.5:0.5b` | Modelo con soporte de tools. |
+| `IA_CONTEXTO` | `1024` | `num_ctx`. Con la instancia compartida conviene el mismo modelo y contexto que el otro agente para que Ollama no recargue. |
+| `IA_HILOS` | `3` | `num_thread`, para que la API siga atendiendo mientras la IA trabaja. |
+| `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta; si se pasa, «No puedo procesar tu petición en este momento…». |
+
+Si Ollama no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme mis avisos») y avisa
+en lo demás.
+
+## Huecos y decisiones
+
+- **Plantilla por defecto**: nueva columna `PLANTILLA_DOCUMENTO.predeterminada` (una por tipo en general y una por tipo
+  por equipo). Falta que el líder la marque desde la web; mientras no haya una, la tool lista las disponibles.
+- **Avisos y correos manuales**: nuevo tipo de notificación `aviso`; el correo usa el SMTP configurado.
+- **Conflicto de horario**: se revisa solo en el agente (misma fecha y hora, reuniones aprobadas o propuestas del
+  proyecto o de los participantes); la web no cambió.
+- **Dashboard**: el miembro ve avance y actividades por estado; la carga de trabajo, lo que vence y las propuestas son
+  del líder.
+- **Puntos por definir del catálogo, tomados así**: los miembros no envían avisos ni correos; el líder sí reporta
+  incidentes; las consultas no piden confirmación.
+- **Pendiente para después**: proponer como actividades los pendientes de una minuta (requiere extraer texto con la
+  IA); voz y vinculación del dispositivo.
+
+## Tools
+
+### `resumen_inicio`
+
+Resumen al abrir el chat: actividades pendientes, las que vencen pronto, reuniones de hoy y avisos sin leer. Llámala al iniciar la conversación.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/resumen_inicio/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre; sin indicar, todos los proyectos abiertos"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Buen día. Tienes 3 actividades pendientes. Una vence pronto: «Pantalla de login» (mañana). También tienes 2 avisos nuevos. ¿Quieres que te los lea?",
+  "datos": {
+    "pendientes": 3,
+    "retrasadas": 0,
+    "vencen_pronto": 1,
+    "reuniones_hoy": 0,
+    "avisos_sin_leer": 2,
+    "por_aprobar": 0
+  }
+}
+```
+
+### `consultar_actividades`
+
+Actividades del usuario o de un integrante (sin terminar, salvo que se pida un estado). Con «actividad» responde en qué va esa actividad.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_actividades/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "miembro": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre del integrante; sin indicar, el usuario"
+    },
+    "actividad": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o título aproximado de una actividad"
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "en_proceso",
+        "terminada"
+      ]
+    },
+    "limite": {
+      "type": "integer",
+      "description": "Máximo 10 (5 por defecto)"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"miembro": "Mauricio"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Mauricio Romero tiene 2 sin terminar: «Tablero de actividades» (en proceso, vence el 29 oct); «Plantillas de minuta» (pendiente, vence el 30 oct).",
+  "datos": {
+    "total": 2,
+    "actividades": [
+      {
+        "id": 4,
+        "titulo": "Tablero de actividades",
+        "estado": "en_proceso",
+        "fecha_limite": "2026-10-29",
+        "prioridad": "media"
+      }
+    ]
+  }
+}
+```
+
+### `consultar_vencimientos`
+
+Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) y las retrasadas. Para «esta semana» usa dias=7; para «¿hay algo retrasado?» usa alcance=proyecto.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_vencimientos/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "dias": {
+      "type": "integer"
+    },
+    "alcance": {
+      "type": "string",
+      "enum": [
+        "mias",
+        "proyecto"
+      ],
+      "description": "mias (por defecto) o todo el proyecto"
+    },
+    "miembro": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"dias": 7}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Retrasadas: «Tablero de actividades» (el 29 oct).",
+  "datos": {
+    "retrasadas": [
+      {
+        "id": 4,
+        "titulo": "Tablero de actividades",
+        "fecha_limite": "2026-10-29",
+        "responsable": "Mauricio Romero"
+      }
+    ]
+  }
+}
+```
+
+### `consultar_reuniones`
+
+Reuniones aprobadas del usuario en un rango de fechas (de hoy a 7 días si no se indica).
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_reuniones/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "desde": {
+      "type": "string",
+      "description": "AAAA-MM-DD o «hoy», «el jueves»…"
+    },
+    "hasta": {
+      "type": "string"
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"desde": "hoy"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Reuniones hoy: «Seguimiento» hoy a las 16:00, virtual.",
+  "datos": {
+    "reuniones": [
+      {
+        "id": 7,
+        "titulo": "Seguimiento",
+        "fecha": "2026-11-11",
+        "hora": "16:00",
+        "modalidad": "virtual"
+      }
+    ]
+  }
+}
+```
+
+### `leer_avisos`
+
+Avisos sin leer del usuario. Después pregunta si los marca como leídos (marcar_avisos_leidos).
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/leer_avisos/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "limite": {
+      "type": "integer",
+      "description": "Máximo 10 (5 por defecto)"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Tienes un aviso nuevo: 1) Elías Gómez: La entrega venció ¿Los marco como leídos?",
+  "datos": {
+    "total": 1,
+    "avisos": [
+      {
+        "id": 31,
+        "mensaje": "Elías Gómez: La entrega venció"
+      }
+    ]
+  }
+}
+```
+
+### `marcar_avisos_leidos`
+
+Marca como leídos los avisos indicados (o todos). Úsala solo después de que el usuario diga que sí a «¿Los marco como leídos?».
+
+- Rol: lider, miembro
+- Modifica datos: sí
+- Ruta: `POST /api/agente/tools/marcar_avisos_leidos/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "ids": {
+      "type": "array",
+      "items": {
+        "type": "integer"
+      }
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"ids": [31]}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Listo, los marqué como leídos.",
+  "datos": {
+    "marcados": 1
+  }
+}
+```
+
+### `listar_plantillas`
+
+Plantillas de reporte o de minuta disponibles en el proyecto (las generales y las de sus equipos), indicando cuál es la de por defecto.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/listar_plantillas/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "tipo": {
+      "type": "string",
+      "enum": [
+        "reporte",
+        "minuta"
+      ]
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "tipo"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"tipo": "reporte"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Las plantillas disponibles son: Avance semanal (por defecto) y Presupuesto. ¿Cuál usamos?",
+  "datos": {
+    "plantillas": [
+      {
+        "id": 3,
+        "nombre": "Avance semanal",
+        "predeterminada": true,
+        "word": false,
+        "campos": [
+          "Resumen",
+          "Logros",
+          "Pendientes"
+        ]
+      }
+    ]
+  }
+}
+```
+
+### `buscar_miembro`
+
+Busca a una persona por nombre en los proyectos del usuario y regresa su id.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/buscar_miembro/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "nombre": {
+      "type": "string"
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "nombre"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"nombre": "Luis"}
+// respuesta
+{
+  "ok": false,
+  "codigo": "ambiguo",
+  "mensaje": "¿Te refieres a Luis Morales o Luis Alberto Vega?",
+  "opciones": [
+    {
+      "id": 2,
+      "texto": "Luis Morales"
+    },
+    {
+      "id": 9,
+      "texto": "Luis Alberto Vega"
+    }
+  ],
+  "datos": {
+    "que": "persona"
+  }
+}
+```
+
+### `buscar_actividad`
+
+Busca una actividad por título aproximado en los proyectos del usuario y regresa su id.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/buscar_actividad/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "texto": {
+      "type": "string"
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "incluir_terminadas": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "texto"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"texto": "tablero"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "«Tablero de actividades»",
+  "datos": {
+    "id": 4,
+    "titulo": "Tablero de actividades",
+    "estado": "en_proceso",
+    "proyecto": "App de inventario",
+    "responsable": "Mauricio Romero"
+  }
+}
+```
+
+### `buscar_proyecto`
+
+Busca un proyecto abierto del usuario por nombre; sin nombre regresa el único que tiene o pregunta cuál.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/buscar_proyecto/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "nombre": {
+      "type": "string"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{}
+// respuesta
+{
+  "ok": false,
+  "codigo": "datos_faltantes",
+  "mensaje": "¿De cuál proyecto?",
+  "faltantes": [
+    {
+      "campo": "proyecto",
+      "pregunta": "¿De cuál proyecto?"
+    }
+  ],
+  "opciones": [
+    {
+      "id": 1,
+      "texto": "App de inventario"
+    },
+    {
+      "id": 3,
+      "texto": "Manual de usuario"
+    }
+  ]
+}
+```
+
+### `consultar_presupuesto`
+
+Presupuesto total, utilizado y disponible del proyecto y las categorías con más gasto. Solo líder.
+
+- Rol: lider
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_presupuesto/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"proyecto": "inventario"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "«App de inventario» tiene $60,000.00 de presupuesto: se han usado $21,600.00 (36 %) y quedan $38,400.00.",
+  "datos": {
+    "presupuesto": "60000.00",
+    "utilizado": "21600.00",
+    "disponible": "38400.00",
+    "porcentaje_utilizado": "36.00"
+  }
+}
+```
+
+### `consultar_dashboard`
+
+Indicadores del proyecto: porcentaje de avance y actividades por estado; el líder ve además quién tiene más carga, lo que vence pronto y las propuestas por aprobar.
+
+- Rol: lider (completo), miembro (avance y estados)
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_dashboard/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"proyecto": 1}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "«App de inventario» va al 25 %: 2 terminadas, 4 en proceso y 2 pendientes de 8. Más carga: Mauricio Romero (2).",
+  "datos": {
+    "avance": "25.00",
+    "actividades": 8,
+    "pendientes": 2,
+    "en_proceso": 4,
+    "terminadas": 2,
+    "carga": [
+      {
+        "usuario": "Mauricio Romero",
+        "activas": 2
+      }
+    ],
+    "por_vencer": 3,
+    "propuestas_por_aprobar": 0
+  }
+}
+```
+
+### `consultar_banco_memoria`
+
+Conocimiento fijo del agente, sin IA: campos y preguntas de cada intención, preguntas frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_banco_memoria/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "intencion": {
+      "type": "string"
+    },
+    "palabras": {
+      "type": "string"
+    },
+    "seccion": {
+      "type": "string",
+      "enum": [
+        "reglas",
+        "valores",
+        "intenciones",
+        "preguntas_frecuentes",
+        "permisos",
+        "errores"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"palabras": "¿qué puedes hacer?"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Banco de memoria",
+  "datos": {
+    "coincidencias": [
+      {
+        "tipo": "faq",
+        "puntaje": 2,
+        "pregunta": "¿Qué puedes hacer?",
+        "intencion": "ayuda",
+        "respuesta_fija": "Puedo darte tu resumen de pendientes, …"
+      }
+    ]
+  }
+}
+```
+
+### `preparar_asignar_actividad`
+
+Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + reasignar=true). Si el usuario no es líder queda como propuesta. Requiere confirmar_accion.
+
+- Rol: lider; miembro solo propone
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_asignar_actividad/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "actividad": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Solo para reasignar una existente"
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "descripcion": {
+      "type": "string"
+    },
+    "responsable": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre"
+    },
+    "fecha_inicio": {
+      "type": "string",
+      "description": "AAAA-MM-DD o «hoy», «el lunes»… (hoy por defecto)"
+    },
+    "fecha_limite": {
+      "type": "string"
+    },
+    "prioridad": {
+      "type": "string",
+      "enum": [
+        "baja",
+        "media",
+        "alta",
+        "urgente"
+      ]
+    },
+    "funcion": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Por defecto, la del responsable"
+    },
+    "reasignar": {
+      "type": "boolean"
+    },
+    "ignorar_funcion": {
+      "type": "boolean"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"proyecto": 1, "titulo": "Login", "responsable": "Mauricio", "fecha_limite": "viernes", "prioridad": "alta"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Voy a crear la actividad «Login» en «App de inventario», asignada a Mauricio Romero, del 11/11 al 13/11, prioridad alta, función Backend. ¿La asigno?",
+  "accion": {
+    "id": "c8fac898-0ef6-462b-b29c-e650c825f81f",
+    "propuesta": false,
+    "expira_minutos": 15
+  }
+}
+```
+
+### `preparar_estado_actividad`
+
+Prepara cambiar el estado de una actividad (las propias; el líder, cualquiera del proyecto). Terminarla requiere al menos un entregable. Requiere confirmar_accion.
+
+- Rol: lider, miembro
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_estado_actividad/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "actividad": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "pendiente",
+        "en_proceso",
+        "terminada"
+      ]
+    }
+  },
+  "required": [
+    "actividad",
+    "estado"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"actividad": "plantillas de minuta", "estado": "terminada"}
+// respuesta
+{
+  "ok": false,
+  "codigo": "sin_entregables",
+  "mensaje": "Sube al menos un entregable antes de marcar la actividad como terminada. Puedes hacerlo desde la web."
+}
+```
+
+### `preparar_aviso`
+
+Prepara un aviso en la aplicación, un correo o ambos para un integrante de un proyecto que lidera el usuario, con el texto indicado. Solo líder. Requiere confirmar_accion.
+
+- Rol: lider
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_aviso/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "destinatario": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "mensaje": {
+      "type": "string"
+    },
+    "canal": {
+      "type": "string",
+      "enum": [
+        "aviso",
+        "correo",
+        "ambos"
+      ]
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"destinatario": "Elias", "mensaje": "La entrega de la actividad venció, por favor actualiza su estado.", "canal": "correo"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "El correo para Elías Gómez dirá: «La entrega de la actividad venció, por favor actualiza su estado.». ¿Lo envío?",
+  "accion": {
+    "id": "…",
+    "propuesta": false,
+    "expira_minutos": 15
+  }
+}
+```
+
+### `preparar_reunion`
+
+Prepara una reunión: el líder la agenda; el miembro la propone y queda pendiente hasta que el líder la apruebe. Revisa conflictos de horario. Requiere confirmar_accion.
+
+- Rol: lider agenda; miembro propone
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_reunion/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "titulo": {
+      "type": "string"
+    },
+    "fecha": {
+      "type": "string",
+      "description": "AAAA-MM-DD o «el jueves», «mañana»…"
+    },
+    "hora": {
+      "type": "string",
+      "description": "HH:MM o «a las 4 de la tarde»"
+    },
+    "modalidad": {
+      "type": "string",
+      "enum": [
+        "presencial",
+        "virtual"
+      ]
+    },
+    "participantes": {
+      "type": [
+        "array",
+        "string"
+      ],
+      "items": {
+        "type": [
+          "integer",
+          "string"
+        ]
+      },
+      "description": "Ids o nombres, o «todos» para todo el equipo"
+    },
+    "notas": {
+      "type": "string"
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"fecha": "jueves", "hora": "a las 4", "modalidad": "virtual", "participantes": "todos"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Agendo «Reunión de equipo» mañana a las 16:00, virtual, con los 4 integrantes. ¿Confirmas?",
+  "accion": {
+    "id": "…",
+    "propuesta": false,
+    "expira_minutos": 15
+  }
+}
+```
+
+### `preparar_reporte`
+
+Prepara un reporte desde una plantilla con el contenido que dicte el usuario y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto (usar_predeterminada) u otra. Requiere confirmar_accion.
+
+- Rol: lider, miembro
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_reporte/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "descripcion": {
+      "type": "string"
+    },
+    "campos": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Contenido por campo de la plantilla: {etiqueta o clave: texto}"
+    },
+    "plantilla": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre"
+    },
+    "usar_predeterminada": {
+      "type": "boolean",
+      "description": "true si el usuario quiere la plantilla por defecto"
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "equipo": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"campos": {"Resumen": "Vamos bien"}}
+// respuesta
+{
+  "ok": false,
+  "codigo": "datos_faltantes",
+  "mensaje": "¿Quieres usar la plantilla por defecto o prefieres otra?",
+  "faltantes": [
+    {
+      "campo": "plantilla",
+      "pregunta": "¿Quieres usar la plantilla por defecto o prefieres otra?"
+    }
+  ],
+  "opciones": [
+    {
+      "id": 3,
+      "texto": "Avance semanal"
+    },
+    {
+      "id": 4,
+      "texto": "Presupuesto"
+    }
+  ]
+}
+```
+
+### `preparar_minuta`
+
+Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Requiere confirmar_accion.
+
+- Rol: lider, miembro
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_minuta/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "reunion": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o título de la reunión"
+    },
+    "fecha": {
+      "type": "string",
+      "description": "Fecha de la reunión, p. ej. «hoy»"
+    },
+    "campos": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Contenido por campo de la plantilla: {etiqueta o clave: texto}"
+    },
+    "plantilla": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre"
+    },
+    "usar_predeterminada": {
+      "type": "boolean",
+      "description": "true si el usuario quiere la plantilla por defecto"
+    },
+    "nombre": {
+      "type": "string"
+    },
+    "equipo": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"fecha": "hoy", "plantilla": "Minuta estándar", "campos": {"Asistentes": "Todos", "Temas tratados": "Avance"}}
+// respuesta
+{
+  "ok": false,
+  "codigo": "datos_faltantes",
+  "mensaje": "¿Qué escribo en «Acuerdos»?",
+  "faltantes": [
+    {
+      "campo": "campos.Acuerdos",
+      "pregunta": "¿Qué escribo en «Acuerdos»?"
+    },
+    {
+      "campo": "campos.Próxima reunión",
+      "pregunta": "¿Qué escribo en «Próxima reunión»?"
+    }
+  ]
+}
+```
+
+### `preparar_incidente`
+
+Prepara el registro de un incidente asociado a una actividad. Para prioridad alta o urgente pregunta si avisa al líder por correo (avisar_lider). La evidencia se sube después en la web. Requiere confirmar_accion.
+
+- Rol: lider, miembro
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_incidente/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "actividad": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "descripcion": {
+      "type": "string",
+      "description": "El problema"
+    },
+    "prioridad": {
+      "type": "string",
+      "enum": [
+        "baja",
+        "media",
+        "alta",
+        "urgente"
+      ]
+    },
+    "nombre": {
+      "type": "string",
+      "description": "Título corto; por defecto, el inicio de la descripción"
+    },
+    "detalle": {
+      "type": "string"
+    },
+    "avisar_lider": {
+      "type": "boolean"
+    },
+    "equipo": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    }
+  },
+  "required": []
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"actividad": "login", "descripcion": "El servidor no responde al iniciar sesión", "prioridad": "alta"}
+// respuesta
+{
+  "ok": false,
+  "codigo": "datos_faltantes",
+  "mensaje": "¿Aviso también al líder por correo?",
+  "faltantes": [
+    {
+      "campo": "avisar_lider",
+      "pregunta": "¿Aviso también al líder por correo?"
+    }
+  ]
+}
+```
+
+### `preparar_estado_incidente`
+
+Prepara cambiar el estado de un incidente (abierto, en_atencion, resuelto). Solo líder del proyecto. Requiere confirmar_accion.
+
+- Rol: lider
+- Modifica datos: sí (preparar → confirmar)
+- Ruta: `POST /api/agente/tools/preparar_estado_incidente/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "incidente": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "estado": {
+      "type": "string",
+      "enum": [
+        "abierto",
+        "en_atencion",
+        "resuelto"
+      ]
+    }
+  },
+  "required": [
+    "incidente",
+    "estado"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"incidente": "servidor", "estado": "resuelto"}
+// respuesta
+{
+  "ok": false,
+  "codigo": "sin_permiso",
+  "mensaje": "Esa acción solo la puede realizar el líder."
+}
+```
+
+### `confirmar_accion`
+
+Ejecuta la acción preparada después de que el usuario dijo que sí.
+
+- Rol: lider, miembro
+- Modifica datos: sí
+- Ruta: `POST /api/agente/tools/confirmar_accion/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accion_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "accion_id"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"accion_id": "c8fac898-0ef6-462b-b29c-e650c825f81f"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Listo. La actividad fue asignada y Mauricio Romero será notificado.",
+  "datos": {
+    "actividad": 41,
+    "peticion": 120
+  }
+}
+```
+
+### `cancelar_accion`
+
+Descarta la acción preparada cuando el usuario dice «cancela» o que no.
+
+- Rol: lider, miembro
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/cancelar_accion/`
+
+Parámetros:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "accion_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "accion_id"
+  ]
+}
+```
+
+Ejemplo:
+
+```json
+// petición
+{"accion_id": "c8fac898-0ef6-462b-b29c-e650c825f81f"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Listo, cancelé la acción."
+}
+```
+

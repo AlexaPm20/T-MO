@@ -24,6 +24,8 @@ class PlantillaDocumento(models.Model):
                                    db_column='creadoPor', related_name='plantillas')
     equipo = models.ForeignKey('proyectos.Equipo', models.DB_CASCADE, null=True, blank=True,
                                db_column='equipoId', related_name='plantillas')
+    # La que usa el agente cuando piden «la plantilla por defecto»: una por tipo en general y una por tipo en cada equipo
+    predeterminada = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'PLANTILLA_DOCUMENTO'
@@ -34,6 +36,8 @@ class PlantillaDocumento(models.Model):
                 & (Q(jsonb_no_vacio('campos'), archivo__isnull=True) | Q(archivo__isnull=False, campos=[])),
                 name='ck_plantilla_documento_campos'),
             models.CheckConstraint(condition=Q(archivo__regex=URL_HTTP), name='ck_plantilla_documento_archivo'),
+            models.UniqueConstraint(fields=['tipo', 'equipo'], condition=Q(predeterminada=True), nulls_distinct=False,
+                                    name='uq_plantilla_predeterminada'),
         ]
         indexes = [models.Index(fields=['tipo', 'equipo'], name='ix_plantilla_documento_tipo')]
 

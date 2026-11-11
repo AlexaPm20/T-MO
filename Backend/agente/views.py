@@ -1,6 +1,6 @@
 from django.db.models import Q
-from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view
-from rest_framework import mixins, viewsets
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view, inline_serializer
+from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 from comun.api import proyectos_liderados
 from proyectos.models import ProyectoMiembro
 
-from . import servicio
+from . import banco, chat, servicio, tools
 from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
@@ -143,3 +143,91 @@ class PeticionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets
         servicio.resolver(self.get_object(), request.user, datos.validated_data['aprobar'],
                           datos.validated_data.get('respuesta', ''))
         return Response(self.get_serializer(self.get_object()).data)
+
+
+# ===================== Tools del agente (function calling) =====================
+
+RespuestaToolSerializer = inline_serializer('RespuestaTool', {
+    'ok': serializers.BooleanField(),
+    'codigo': serializers.CharField(required=False, help_text='Solo si ok es false: datos_faltantes, ambiguo, '
+                                    'sin_permiso, no_encontrado, conflicto_horario, fecha_pasada, ya_asignada, '
+                                    'funcion_distinta, sin_entregables, accion_vencida, correo_fallido, invalido'),
+    'mensaje': serializers.CharField(help_text='Texto listo para responder al usuario'),
+    'datos': serializers.JSONField(required=False),
+    'faltantes': serializers.ListField(child=serializers.DictField(), required=False,
+                                       help_text='[{campo, pregunta}]: el agente hace la primera pregunta'),
+    'opciones': serializers.ListField(child=serializers.DictField(), required=False, help_text='[{id, texto}]'),
+    'accion': serializers.DictField(required=False,
+                                    help_text='{id, propuesta, expira_minutos}: se ejecuta con confirmar_accion'),
+})
+
+
+def _respuesta_tool(nombre, request, argumentos):
+    cuerpo, estado = tools.llamar(nombre, request.user, argumentos)
+    return Response(cuerpo, status=estado)
+
+
+class CatalogoToolsView(APIView):
+    """Catálogo de tools en formato de function calling (Ollama / OpenAI) para dárselo al modelo."""
+
+    @extend_schema(tags=['agente-tools'], responses=inline_serializer('CatalogoTools', {
+        'version': serializers.IntegerField(), 'tools': serializers.ListField(child=serializers.DictField())}))
+    def get(self, request):
+        return Response({'version': banco.banco()['version'], 'tools': tools.catalogo()})
+
+
+def vista_de_tool(herramienta):
+    """Una ruta por tool, documentada en Swagger con su JSON Schema."""
+
+    class VistaTool(APIView):
+        @extend_schema(tags=['agente-tools'], operation_id=f'agente_tool_{herramienta.nombre}',
+                       summary=herramienta.nombre,
+                       description=f'{herramienta.descripcion}\n\nRol: {herramienta.roles}. '
+                                   f'{"Modifica datos." if herramienta.modifica else "Solo lectura."}',
+                       request={'application/json': herramienta.esquema()['function']['parameters']},
+                       responses={200: RespuestaToolSerializer, 400: RespuestaToolSerializer,
+                                  403: RespuestaToolSerializer, 404: RespuestaToolSerializer,
+                                  409: RespuestaToolSerializer})
+        def post(self, request):
+            return _respuesta_tool(herramienta.nombre, request, request.data)
+
+    VistaTool.__name__ = VistaTool.__qualname__ = f'Tool_{herramienta.nombre}'
+    return VistaTool.as_view()
+
+
+class ConfirmarAccionView(APIView):
+    """Ejecuta la acción preparada (el usuario dijo «sí»)."""
+
+    @extend_schema(tags=['agente-tools'], request=None, responses={200: RespuestaToolSerializer,
+                                                                  404: RespuestaToolSerializer})
+    def post(self, request, pk):
+        return _respuesta_tool('confirmar_accion', request, {'accion_id': str(pk)})
+
+
+class CancelarAccionView(APIView):
+    """Descarta la acción preparada (el usuario dijo «cancela» o «no»)."""
+
+    @extend_schema(tags=['agente-tools'], request=None, responses={200: RespuestaToolSerializer,
+                                                                  404: RespuestaToolSerializer})
+    def post(self, request, pk):
+        return _respuesta_tool('cancelar_accion', request, {'accion_id': str(pk)})
+
+
+class ChatView(APIView):
+    """Chat de texto de Tmo-T AI: un mensaje y el contexto que regresó el mensaje anterior. Con mensaje vacío
+    responde el resumen de pendientes y avisos (al abrir el chat)."""
+
+    @extend_schema(tags=['agente-tools'], request=inline_serializer('MensajeChat', {
+        'mensaje': serializers.CharField(max_length=500, allow_blank=True, required=False),
+        'contexto': serializers.JSONField(required=False, help_text='El «contexto» de la respuesta anterior'),
+    }), responses=inline_serializer('RespuestaChat', {
+        'respuesta': serializers.CharField(), 'contexto': serializers.JSONField(),
+        'tokens': serializers.DictField(child=serializers.IntegerField()),
+        'tool': serializers.CharField(required=False), 'codigo': serializers.CharField(required=False),
+        'opciones': serializers.ListField(child=serializers.DictField(), required=False),
+        'accion': serializers.DictField(required=False), 'datos': serializers.JSONField(required=False),
+    }))
+    def post(self, request):
+        mensaje = str(request.data.get('mensaje') or '')[:500]
+        contexto = request.data.get('contexto')
+        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}))

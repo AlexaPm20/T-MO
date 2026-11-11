@@ -1,0 +1,771 @@
+"""Pruebas de las tools de Tmo-T AI: caso exitoso, datos faltantes, ambigüedad, falta de permiso y confirmación.
+
+Datos de prueba: Elías (1) lidera todos los proyectos; Luis (2), Alexa (3) y Mauricio (4) son miembros.
+Proyectos abiertos: 1 App de inventario (todos), 2 Sitio web (solo Elías), 3 Manual (Elías, Luis, Alexa).
+"""
+from datetime import timedelta
+from unittest import mock
+
+from django.utils import timezone
+
+from actividades.models import Actividad, Entregable
+from comun.tests import ApiTestCase
+from documentos.models import Minuta, PlantillaDocumento, Reporte
+from incidentes.models import Incidente
+from notificaciones.models import Notificacion
+from proyectos.models import ProyectoMiembro
+from reuniones.models import Reunion, UsuarioReunion
+from usuarios.models import Usuario
+
+from . import banco
+from .models import AccionAgente, PeticionAgente
+from .tools import TOOLS
+
+ELIAS, LUIS, ALEXA, MAURICIO = 1, 2, 3, 4
+
+
+class ToolsTestCase(ApiTestCase):
+    def tool(self, _tool, **argumentos):
+        r = self.client.post(f'/api/agente/tools/{_tool}/', argumentos, format='json')
+        return r.status_code, r.json()
+
+    def confirmar(self, cuerpo):
+        r = self.client.post(f'/api/agente/acciones/{cuerpo["accion"]["id"]}/confirmar/')
+        return r.status_code, r.json()
+
+    def preparada(self, nombre, **argumentos):
+        estado, cuerpo = self.tool(nombre, **argumentos)
+        self.assertEqual(estado, 200, cuerpo)
+        self.assertIn('accion', cuerpo)
+        return cuerpo
+
+    def falta(self, cuerpo, campo):
+        self.assertEqual(cuerpo['codigo'], 'datos_faltantes', cuerpo)
+        self.assertEqual(cuerpo['faltantes'][0]['campo'], campo)
+        return cuerpo['faltantes'][0]['pregunta']
+
+    def manana(self):
+        return (timezone.localdate() + timedelta(days=1)).isoformat()
+
+    def agregar_luis_alberto(self):
+        """Segundo «Luis» en el proyecto 1 para probar nombres ambiguos."""
+        otro = Usuario.objects.create(nombre_pila='Luis Alberto', pri_ape='Vega', correo='luisalberto@ut-tijuana.edu.mx',
+                                      correo_verificado=True)
+        ProyectoMiembro.objects.create(proyecto_id=1, usuario=otro, rol='miembro', funcion_id=2)
+        return otro
+
+
+class Catalogo(ToolsTestCase):
+    def test_catalogo_en_formato_function_calling(self):
+        self.entrar(MAURICIO)
+        r = self.client.get('/api/agente/tools/')
+        self.assertEqual(r.status_code, 200)
+        nombres = [t['function']['name'] for t in r.json()['tools']]
+        self.assertEqual(set(nombres), set(TOOLS))
+        reunion = next(t for t in r.json()['tools'] if t['function']['name'] == 'preparar_reunion')
+        self.assertEqual(reunion['type'], 'function')
+        self.assertIn('modalidad', reunion['function']['parameters']['properties'])
+
+    def test_requiere_sesion(self):
+        self.assertEqual(self.client.get('/api/agente/tools/').status_code, 401)
+        self.assertEqual(self.client.post('/api/agente/tools/resumen_inicio/').status_code, 401)
+
+    def test_tool_desconocida(self):
+        self.entrar(MAURICIO)
+        self.assertEqual(self.client.post('/api/agente/tools/borrar_todo/').status_code, 404)
+
+    def test_toda_tool_con_intencion_tiene_sus_preguntas_en_el_banco(self):
+        for nombre, intencion in banco.banco()['intenciones'].items():
+            if intencion['tool']:
+                self.assertIn(intencion['tool'], TOOLS, nombre)
+
+
+class BancoMemoria(ToolsTestCase):
+    def test_por_intencion(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_banco_memoria', intencion='agendar_reunion')
+        self.assertEqual(estado, 200)
+        self.assertEqual(c['datos']['obligatorios']['modalidad']['pregunta'], '¿Será presencial o virtual?')
+
+    def test_por_palabras_devuelve_respuesta_fija_segun_rol(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_banco_memoria', palabras='¿qué puedes hacer?')[1]
+        faq = next(x for x in c['datos']['coincidencias'] if x['tipo'] == 'faq')
+        self.assertIn('proponer reuniones', faq['respuesta_fija'])
+        self.entrar(ELIAS)
+        c = self.tool('consultar_banco_memoria', palabras='¿qué puedes hacer?')[1]
+        faq = next(x for x in c['datos']['coincidencias'] if x['tipo'] == 'faq')
+        self.assertIn('enviar avisos', faq['respuesta_fija'])
+
+    def test_por_palabras_encuentra_la_intencion(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_banco_memoria', palabras='qué vence esta semana')[1]
+        self.assertEqual(c['datos']['coincidencias'][0]['intencion'], 'consultar_vencimientos')
+
+    def test_seccion_permisos_y_no_encontrado(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_banco_memoria', seccion='permisos')[1]
+        self.assertEqual(c['datos']['permisos']['consultar_presupuesto']['miembro'], 'no')
+        estado, c = self.tool('consultar_banco_memoria', intencion='volar')
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class Resumen(ToolsTestCase):
+    def test_con_pendientes_y_avisos(self):
+        Notificacion.objects.create(usuario_id=MAURICIO, tipo='aviso', mensaje='Hola')
+        self.entrar(MAURICIO)
+        estado, c = self.tool('resumen_inicio')
+        self.assertEqual(estado, 200)
+        self.assertGreater(c['datos']['pendientes'], 0)
+        self.assertIn('¿Quieres que te los lea?', c['mensaje'])
+
+    def test_sin_pendientes(self):
+        otro = Usuario.objects.create(nombre_pila='Nadia', pri_ape='Ruiz', correo='nadia@ut-tijuana.edu.mx')
+        ProyectoMiembro.objects.create(proyecto_id=1, usuario=otro, rol='miembro')
+        self.client.force_authenticate(otro)
+        c = self.tool('resumen_inicio')[1]
+        self.assertTrue(c['mensaje'].endswith('No tienes actividades pendientes ni avisos nuevos.'))
+
+    def test_lider_ve_propuestas_por_aprobar(self):
+        self.entrar(ELIAS)
+        self.assertIn('por_aprobar', self.tool('resumen_inicio')[1]['datos'])
+
+
+class ConsultarActividades(ToolsTestCase):
+    def test_propias(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_actividades')[1]
+        self.assertTrue(c['ok'])
+        self.assertEqual({a['id'] for a in c['datos']['actividades']}, {4, 6})
+
+    def test_de_otro_integrante_por_nombre(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_actividades', miembro='Alexa')[1]
+        self.assertTrue(c['mensaje'].startswith('Alexa Pérez tiene'))
+
+    def test_en_que_va_una_actividad(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_actividades', actividad='tablero')[1]
+        self.assertEqual(c['datos']['id'], 4)
+        self.assertIn('en proceso', c['mensaje'])
+
+    def test_miembro_ambiguo(self):
+        self.agregar_luis_alberto()
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_actividades', miembro='Luis')
+        self.assertEqual((estado, c['codigo']), (400, 'ambiguo'))
+        self.assertEqual(len(c['opciones']), 2)
+        self.assertIn('¿Te refieres a', c['mensaje'])
+
+    def test_actividad_de_otro_proyecto_no_se_ve(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_actividades', actividad=9)
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+    def test_proyecto_no_indicado_es_ambiguo_para_quien_tiene_varios(self):
+        self.entrar(ELIAS)
+        c = self.tool('listar_plantillas', tipo='reporte')[1]
+        self.assertEqual(self.falta(c, 'proyecto'), '¿De cuál proyecto?')
+        self.assertEqual(c['mensaje'], '¿De cuál proyecto?')
+        self.assertEqual(len(c['opciones']), 3)
+
+
+class Vencimientos(ToolsTestCase):
+    def test_retrasadas_del_proyecto_con_responsable(self):
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_vencimientos', alcance='proyecto')[1]
+        self.assertTrue(c['datos']['retrasadas'])
+        self.assertIn(' de ', c['mensaje'])
+
+    def test_proximas_en_los_dias_indicados(self):
+        Actividad.objects.filter(pk=6).update(fecha_limite=timezone.localdate() + timedelta(days=6))
+        self.entrar(MAURICIO)
+        self.assertEqual([a['id'] for a in self.tool('consultar_vencimientos')[1]['datos'].get('por_vencer', [])], [])
+        c = self.tool('consultar_vencimientos', dias=7)[1]
+        self.assertEqual([a['id'] for a in c['datos']['por_vencer']], [6])
+
+
+class Reuniones(ToolsTestCase):
+    def test_reuniones_de_hoy(self):
+        hoy = timezone.localdate()
+        r = Reunion.objects.create(titulo='Diaria', fecha=hoy, hora='23:59', modalidad='virtual', proyecto_id=1,
+                                   creado_por_id=ELIAS)
+        UsuarioReunion.objects.create(reunion=r, usuario_id=MAURICIO)
+        self.entrar(MAURICIO)
+        c = self.tool('consultar_reuniones', desde='hoy')[1]
+        self.assertEqual([x['titulo'] for x in c['datos']['reuniones']], ['Diaria'])
+        self.assertIn('hoy', c['mensaje'])
+
+    def test_fecha_no_entendida(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_reuniones', desde='cuando llueva')
+        self.assertEqual((estado, c['codigo']), (400, 'invalido'))
+
+
+class Avisos(ToolsTestCase):
+    def test_leer_y_marcar(self):
+        n = Notificacion.objects.create(usuario_id=MAURICIO, tipo='aviso', mensaje='La entrega venció')
+        self.entrar(MAURICIO)
+        c = self.tool('leer_avisos', limite=10)[1]
+        self.assertIn('1) La entrega venció', c['mensaje'])
+        self.assertTrue(c['mensaje'].endswith('¿Los marco como leídos?'))
+        c = self.tool('marcar_avisos_leidos', ids=[n.pk])[1]
+        self.assertEqual(c['datos']['marcados'], 1)
+        n.refresh_from_db()
+        self.assertTrue(n.leida)
+
+    def test_no_marca_avisos_ajenos(self):
+        n = Notificacion.objects.create(usuario_id=ALEXA, tipo='aviso', mensaje='Privado')
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('marcar_avisos_leidos', ids=[n.pk])[1]['datos']['marcados'], 0)
+        n.refresh_from_db()
+        self.assertFalse(n.leida)
+
+
+class Plantillas(ToolsTestCase):
+    def test_lista_las_de_reporte(self):
+        self.entrar(MAURICIO)
+        c = self.tool('listar_plantillas', tipo='reporte')[1]
+        self.assertEqual([p['nombre'] for p in c['datos']['plantillas']], ['Avance semanal', 'Presupuesto'])
+        self.assertTrue(c['mensaje'].endswith('¿Cuál usamos?'))
+
+    def test_falta_el_tipo(self):
+        self.entrar(MAURICIO)
+        c = self.tool('listar_plantillas')[1]
+        self.assertEqual(self.falta(c, 'tipo'), '¿Plantillas de reporte o de minuta?')
+
+
+class Busquedas(ToolsTestCase):
+    def test_miembro_actividad_y_proyecto(self):
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('buscar_miembro', nombre='elias')[1]['datos']['id'], ELIAS)
+        self.assertEqual(self.tool('buscar_actividad', texto='inicio de sesion')[1]['datos']['id'], 3)
+        self.assertEqual(self.tool('buscar_proyecto')[1]['datos'], {'id': 1, 'nombre': 'App de inventario',
+                                                                    'rol': 'miembro'})
+
+    def test_no_encontrado(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('buscar_miembro', nombre='Zacarías')
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class PresupuestoYDashboard(ToolsTestCase):
+    def test_presupuesto_lider(self):
+        self.entrar(ELIAS)
+        c = self.tool('consultar_presupuesto', proyecto='inventario')[1]
+        self.assertTrue(c['ok'])
+        self.assertIn('quedan', c['mensaje'])
+
+    def test_presupuesto_miembro_sin_permiso(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('consultar_presupuesto')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+        self.assertEqual(c['mensaje'], 'Esa acción solo la puede realizar el líder.')
+
+    def test_dashboard_completo_para_lider_y_reducido_para_miembro(self):
+        self.entrar(ELIAS)
+        lider = self.tool('consultar_dashboard', proyecto=1)[1]['datos']
+        self.assertIn('carga', lider)
+        self.entrar(MAURICIO)
+        miembro = self.tool('consultar_dashboard')[1]['datos']
+        self.assertIn('avance', miembro)
+        self.assertNotIn('carga', miembro)
+
+
+class AsignarActividad(ToolsTestCase):
+    def test_lider_crea_y_confirma(self):
+        self.entrar(ELIAS)
+        c = self.preparada('preparar_asignar_actividad', proyecto=1, titulo='Login', responsable='Mauricio',
+                           fecha_limite=self.manana(), prioridad='alta')
+        self.assertIn('Mauricio Romero', c['mensaje'])
+        self.assertIn('función Backend', c['mensaje'])
+        self.assertFalse(c['accion']['propuesta'])
+        self.assertFalse(Actividad.objects.filter(titulo='Login').exists())
+        estado, c = self.confirmar(c)
+        self.assertEqual(estado, 200, c)
+        actividad = Actividad.objects.get(titulo='Login')
+        self.assertEqual((actividad.responsable_id, actividad.creado_por_id, actividad.prioridad), (MAURICIO, ELIAS, 'alta'))
+        peticion = PeticionAgente.objects.get(pk=c['datos']['peticion'])
+        self.assertEqual((peticion.estado, peticion.canal, peticion.agente_id), ('ejecutada', 'web', None))
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_falta_la_prioridad(self):
+        self.entrar(ELIAS)
+        c = self.tool('preparar_asignar_actividad', proyecto=1, titulo='Login', responsable='Mauricio',
+                      fecha_limite=self.manana())[1]
+        self.assertEqual(self.falta(c, 'prioridad'),
+                         '¿Qué prioridad tendrá la actividad: baja, media, alta o urgente?')
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_responsable_ambiguo(self):
+        self.agregar_luis_alberto()
+        self.entrar(ELIAS)
+        c = self.tool('preparar_asignar_actividad', proyecto=1, titulo='Login', responsable='Luis',
+                      fecha_limite=self.manana(), prioridad='alta')[1]
+        self.assertEqual(c['codigo'], 'ambiguo')
+        self.assertEqual({o['texto'] for o in c['opciones']}, {'Luis Morales', 'Luis Alberto Vega'})
+
+    def test_fecha_pasada(self):
+        self.entrar(ELIAS)
+        c = self.tool('preparar_asignar_actividad', proyecto=1, titulo='Login', responsable='Mauricio',
+                      fecha_limite='2020-01-01', prioridad='alta')[1]
+        self.assertEqual(c['codigo'], 'fecha_pasada')
+
+    def test_ya_asignada_pide_reasignar_y_funcion_distinta(self):
+        self.entrar(ELIAS)
+        c = self.tool('preparar_asignar_actividad', actividad='tablero', responsable='Luis')[1]
+        self.assertEqual(c['codigo'], 'ya_asignada')
+        self.assertEqual(c['mensaje'], 'Esa actividad ya tiene responsable. ¿Deseas reasignarla?')
+        c = self.tool('preparar_asignar_actividad', actividad='tablero', responsable='Luis', reasignar=True)[1]
+        self.assertEqual(c['codigo'], 'funcion_distinta')
+        self.assertIn('¿Quieres continuar?', c['mensaje'])
+        c = self.preparada('preparar_asignar_actividad', actividad='tablero', responsable='Luis', reasignar=True,
+                           ignorar_funcion=True)
+        self.assertEqual(self.confirmar(c)[0], 200)
+        self.assertEqual(Actividad.objects.get(pk=4).responsable_id, LUIS)
+
+    def test_miembro_propone_y_el_lider_aprueba(self):
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_asignar_actividad', titulo='Documentar API', responsable='Alexa',
+                           fecha_limite=self.manana(), prioridad='media')
+        self.assertTrue(c['accion']['propuesta'])
+        self.assertIn('propuesta', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual(estado, 200)
+        peticion = PeticionAgente.objects.get(pk=c['datos']['peticion'])
+        self.assertEqual((peticion.estado, peticion.riesgo), ('pendiente', 'alto'))
+        self.assertFalse(Actividad.objects.filter(titulo='Documentar API').exists())
+
+        self.entrar(ELIAS)
+        r = self.client.post(f'/api/peticiones/{peticion.pk}/resolver/', {'aprobar': True}, format='json')
+        self.assertEqual(r.status_code, 200, r.json())
+        actividad = Actividad.objects.get(titulo='Documentar API')
+        self.assertEqual((actividad.responsable_id, actividad.creado_por_id), (ALEXA, ELIAS))
+        peticion.refresh_from_db()
+        self.assertEqual((peticion.estado, peticion.actividad_id), ('aprobada', actividad.pk))
+        # La petición del chat aparece en la vista de pendientes aunque no tenga dispositivo
+        self.assertEqual(r.json()['canal'], 'web')
+
+
+class EstadoActividad(ToolsTestCase):
+    def test_responsable_cambia_y_confirma(self):
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_estado_actividad', actividad='plantillas de minuta', estado='en proceso')
+        self.assertEqual(c['mensaje'], 'Voy a marcar «Plantillas de minuta» como en proceso. ¿Confirmas?')
+        self.assertEqual(self.confirmar(c)[0], 200)
+        self.assertEqual(Actividad.objects.get(pk=6).estado, 'en_proceso')
+
+    def test_falta_el_estado(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_estado_actividad', actividad=6)[1]
+        self.assertEqual(self.falta(c, 'estado'), '¿A qué estado: pendiente, en proceso o terminada?')
+
+    def test_actividad_ambigua(self):
+        Actividad.objects.create(titulo='Plantillas de reporte', fecha_inicio='2026-11-01', fecha_limite='2026-12-01',
+                                 responsable_id=MAURICIO, creado_por_id=ELIAS, proyecto_id=1, funcion_id=2)
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_estado_actividad', actividad='plantillas', estado='en_proceso')[1]
+        self.assertEqual(c['codigo'], 'ambiguo')
+
+    def test_sin_permiso_sobre_actividad_ajena(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_estado_actividad', actividad=3, estado='terminada')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+
+    def test_terminar_sin_entregables(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_estado_actividad', actividad=6, estado='terminada')[1]
+        self.assertEqual(c['codigo'], 'sin_entregables')
+        Entregable.objects.create(nombre='Doc', tipo='enlace', url='https://ejemplo.com', actividad_id=6,
+                                  usuario_id=MAURICIO)
+        c = self.preparada('preparar_estado_actividad', actividad=6, estado='terminada')
+        self.assertEqual(self.confirmar(c)[0], 200)
+        self.assertEqual(Actividad.objects.get(pk=6).estado, 'terminada')
+
+
+class EnviarAviso(ToolsTestCase):
+    def test_lider_envia_aviso(self):
+        self.entrar(ELIAS)
+        c = self.preparada('preparar_aviso', destinatario='Mauricio', mensaje='La entrega venció', canal='aviso')
+        self.assertEqual(c['mensaje'], 'El aviso para Mauricio Romero dirá: «La entrega venció». ¿Lo envío?')
+        estado, c = self.confirmar(c)
+        self.assertEqual((estado, c['mensaje']), (200, 'Aviso enviado.'))
+        self.assertTrue(Notificacion.objects.filter(usuario_id=MAURICIO, tipo='aviso', canal='app').exists())
+
+    def test_correo_enviado_y_correo_fallido(self):
+        self.entrar(ELIAS)
+        with mock.patch('agente.tools.correo.enviar', return_value=True) as enviar:
+            c = self.confirmar(self.preparada('preparar_aviso', destinatario=MAURICIO, mensaje='Hola', canal='correo'))[1]
+        self.assertEqual(c['mensaje'], 'Correo enviado.')
+        enviar.assert_called_once()
+        with mock.patch('agente.tools.correo.enviar', return_value=False):
+            c = self.confirmar(self.preparada('preparar_aviso', destinatario=MAURICIO, mensaje='Hola', canal='correo'))[1]
+        self.assertEqual(c['codigo'], 'correo_fallido')
+        self.assertTrue(c['mensaje'].startswith('No pude enviar el correo.'))
+
+    def test_falta_el_canal(self):
+        self.entrar(ELIAS)
+        c = self.tool('preparar_aviso', destinatario='Mauricio', mensaje='Hola')[1]
+        self.assertEqual(self.falta(c, 'canal'), '¿Lo envío como aviso en la aplicación, por correo, o ambos?')
+
+    def test_destinatario_ambiguo(self):
+        self.agregar_luis_alberto()
+        self.entrar(ELIAS)
+        self.assertEqual(self.tool('preparar_aviso', destinatario='Luis', mensaje='Hola', canal='aviso')[1]['codigo'],
+                         'ambiguo')
+
+    def test_miembro_sin_permiso(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_aviso', destinatario='Alexa', mensaje='Hola', canal='aviso')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+
+
+class AgendarReunion(ToolsTestCase):
+    def test_lider_agenda_con_todo_el_equipo(self):
+        self.entrar(ELIAS)
+        c = self.preparada('preparar_reunion', proyecto=1, fecha=self.manana(), hora='a las 4', modalidad='virtual',
+                           participantes='todo el equipo')
+        self.assertIn('16:00, virtual, con los 4 integrantes', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual((estado, c['datos']['estado']), (200, 'aprobada'))
+        reunion = Reunion.objects.get(pk=c['datos']['reunion'])
+        self.assertEqual((reunion.titulo, reunion.participantes.count()), ('Reunión de equipo', 4))
+
+    def test_miembro_propone(self):
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_reunion', fecha=self.manana(), hora='10:00', modalidad='presencial',
+                           participantes=['Alexa'], titulo='Revisión del tablero')
+        self.assertIn('Quedará pendiente hasta que el líder la apruebe', c['mensaje'])
+        self.assertTrue(c['accion']['propuesta'])
+        self.assertEqual(self.confirmar(c)[1]['datos']['estado'], 'propuesta')
+
+    def test_faltan_hora_y_modalidad(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reunion', fecha=self.manana(), participantes='todos')[1]
+        self.assertEqual(self.falta(c, 'hora'), '¿A qué hora será?')
+        self.assertEqual([f['campo'] for f in c['faltantes']], ['hora', 'modalidad'])
+
+    def test_participante_ambiguo(self):
+        self.agregar_luis_alberto()
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reunion', fecha=self.manana(), hora='10:00', modalidad='virtual', participantes=['Luis'])[1]
+        self.assertEqual(c['codigo'], 'ambiguo')
+
+    def test_conflicto_de_horario(self):
+        Reunion.objects.create(titulo='Otra', fecha=timezone.localdate() + timedelta(days=1), hora='16:00',
+                               modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
+        self.entrar(ELIAS)
+        estado, c = self.tool('preparar_reunion', proyecto=1, fecha=self.manana(), hora='16:00', modalidad='virtual',
+                              participantes='todos')
+        self.assertEqual((estado, c['codigo']), (409, 'conflicto_horario'))
+        self.assertEqual(c['mensaje'], 'Ya hay una reunión en ese horario. ¿Elegimos otro?')
+
+    def test_fecha_pasada(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reunion', fecha='2020-01-01', hora='10:00', modalidad='virtual', participantes='todos')[1]
+        self.assertEqual(c['codigo'], 'fecha_pasada')
+
+    def test_sin_acceso_al_proyecto(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_reunion', proyecto=3, fecha=self.manana(), hora='10:00', modalidad='virtual',
+                              participantes='todos')
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class CrearReporte(ToolsTestCase):
+    CAMPOS = {'Resumen': 'Vamos bien', 'Logros': 'Login listo', 'Pendientes': 'Correo'}
+
+    def test_sin_plantilla_pregunta_por_la_de_por_defecto(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reporte', campos=self.CAMPOS)[1]
+        self.assertEqual(self.falta(c, 'plantilla'), '¿Quieres usar la plantilla por defecto o prefieres otra?')
+        self.assertEqual([o['texto'] for o in c['opciones']], ['Avance semanal', 'Presupuesto'])
+
+    def test_plantilla_por_defecto_vista_previa_y_confirmar(self):
+        PlantillaDocumento.objects.filter(pk=3).update(predeterminada=True)
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_reporte', usar_predeterminada=True, campos=self.CAMPOS)
+        self.assertIn('Vista previa del reporte', c['mensaje'])
+        self.assertIn('Logros: Login listo.', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual(estado, 200)
+        reporte = Reporte.objects.get(pk=c['datos']['reporte'])
+        self.assertEqual((reporte.creado_por_id, reporte.contenido['log']), (MAURICIO, '<p>Login listo</p>'))
+
+    def test_sin_plantilla_por_defecto_lista_las_disponibles(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reporte', usar_predeterminada=True, campos=self.CAMPOS)[1]
+        self.assertIn('No hay una plantilla por defecto', c['mensaje'])
+
+    def test_faltan_campos(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_reporte', plantilla='avance semanal', campos={'Resumen': 'Bien'})[1]
+        self.assertEqual(self.falta(c, 'campos.Logros'), '¿Qué escribo en «Logros»?')
+
+    def test_plantilla_ambigua(self):
+        PlantillaDocumento.objects.create(nombre='Avance mensual', tipo='reporte', campos=[{'clave': 'a', 'etiqueta': 'A'}])
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('preparar_reporte', plantilla='avance', campos={})[1]['codigo'], 'ambiguo')
+
+    def test_sin_acceso_al_proyecto(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_reporte', proyecto='Manual de usuario', plantilla=3, campos=self.CAMPOS)
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class CrearMinuta(ToolsTestCase):
+    CAMPOS = {'Asistentes': 'Todos', 'Temas tratados': 'Avance', 'Acuerdos': 'Seguir', 'Próxima reunión': 'Lunes'}
+
+    def setUp(self):
+        self.reunion = Reunion.objects.create(titulo='Seguimiento', fecha=timezone.localdate(), hora='08:00',
+                                              modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
+
+    def test_minuta_de_hoy_y_confirmar(self):
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_minuta', fecha='hoy', plantilla='Minuta estándar', campos=self.CAMPOS)
+        self.assertIn('«Seguimiento»', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual(estado, 200, c)
+        self.assertEqual(Minuta.objects.get(pk=c['datos']['minuta']).nombre, 'Seguimiento')
+        # La reunión ya tiene minuta
+        c = self.tool('preparar_minuta', reunion=self.reunion.pk, plantilla=1, campos=self.CAMPOS)[1]
+        self.assertEqual(c['codigo'], 'invalido')
+
+    def test_sin_reunion_pregunta_cual(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_minuta', plantilla=1, campos=self.CAMPOS)[1]
+        self.assertEqual(self.falta(c, 'reunion'), '¿De cuál reunión es la minuta?')
+        self.assertTrue(c['opciones'])
+
+    def test_reunion_ambigua(self):
+        Reunion.objects.create(titulo='Seguimiento técnico', fecha=timezone.localdate(), hora='09:00',
+                               modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('preparar_minuta', fecha='hoy', plantilla=1, campos=self.CAMPOS)[1]['codigo'],
+                         'ambiguo')
+
+    def test_sin_acceso_a_reuniones_de_otro_proyecto(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_minuta', reunion=999999, plantilla=1, campos=self.CAMPOS)
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class RegistrarIncidente(ToolsTestCase):
+    def test_miembro_registra_y_confirma(self):
+        self.entrar(MAURICIO)
+        c = self.preparada('preparar_incidente', actividad='tablero', descripcion='El servidor no responde',
+                           prioridad='media')
+        self.assertIn('en la actividad «Tablero de actividades», prioridad media', c['mensaje'])
+        estado, c = self.confirmar(c)
+        self.assertEqual(estado, 200)
+        incidente = Incidente.objects.get(pk=c['datos']['incidente'])
+        self.assertEqual((incidente.reportado_por_id, incidente.nombre), (MAURICIO, 'El servidor no responde'))
+
+    def test_alta_pregunta_si_avisa_al_lider(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_incidente', actividad='tablero', descripcion='Caído', prioridad='alta')[1]
+        self.assertEqual(self.falta(c, 'avisar_lider'), '¿Aviso también al líder por correo?')
+        with mock.patch('agente.tools.correo.enviar', return_value=True) as enviar:
+            c = self.confirmar(self.preparada('preparar_incidente', actividad='tablero', descripcion='Caído',
+                                              prioridad='alta', avisar_lider=True))[1]
+        self.assertIn('avisado por correo', c['mensaje'])
+        self.assertEqual(enviar.call_args[0][0], 'elias@ut-tijuana.edu.mx')
+
+    def test_falta_la_descripcion(self):
+        self.entrar(MAURICIO)
+        c = self.tool('preparar_incidente', actividad='tablero')[1]
+        self.assertEqual(self.falta(c, 'descripcion'), '¿Cuál es el problema?')
+
+    def test_actividad_ambigua(self):
+        self.entrar(MAURICIO)
+        self.assertEqual(self.tool('preparar_incidente', actividad='de', descripcion='x', prioridad='baja')[1]['codigo'],
+                         'ambiguo')
+
+    def test_actividad_de_otro_proyecto(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_incidente', actividad=9, descripcion='x', prioridad='baja')
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+
+class EstadoIncidente(ToolsTestCase):
+    def test_lider_cambia_y_confirma(self):
+        incidente = Incidente.objects.filter(estado='abierto').first()
+        self.entrar(ELIAS)
+        c = self.preparada('preparar_estado_incidente', incidente=incidente.nombre, estado='resuelto')
+        self.assertEqual(self.confirmar(c)[0], 200)
+        incidente.refresh_from_db()
+        self.assertEqual(incidente.estado, 'resuelto')
+
+    def test_miembro_sin_permiso(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_estado_incidente', incidente=Incidente.objects.first().pk, estado='resuelto')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+
+    def test_falta_el_estado(self):
+        self.entrar(ELIAS)
+        c = self.tool('preparar_estado_incidente', incidente=1)[1]
+        self.assertEqual(self.falta(c, 'estado'), '¿A qué estado: abierto, en atención o resuelto?')
+
+    def test_incidente_ambiguo(self):
+        base = Incidente.objects.first()
+        for nombre in ('Error de red A', 'Error de red B'):
+            Incidente.objects.create(nombre=nombre, descripcion='x', equipo=base.equipo, actividad=base.actividad,
+                                     reportado_por_id=MAURICIO)
+        self.entrar(ELIAS)
+        self.assertEqual(self.tool('preparar_estado_incidente', incidente='error de red', estado='resuelto')[1]['codigo'],
+                         'ambiguo')
+
+
+class Confirmacion(ToolsTestCase):
+    def preparar(self):
+        return self.preparada('preparar_estado_actividad', actividad=6, estado='en_proceso')
+
+    def test_cancelar_descarta(self):
+        self.entrar(MAURICIO)
+        c = self.preparar()
+        r = self.client.post(f'/api/agente/acciones/{c["accion"]["id"]}/cancelar/')
+        self.assertEqual(r.json()['mensaje'], 'Listo, cancelé la acción.')
+        self.assertEqual(self.confirmar(c)[1]['codigo'], 'accion_vencida')
+        self.assertEqual(Actividad.objects.get(pk=6).estado, 'pendiente')
+
+    def test_otro_usuario_no_puede_confirmar(self):
+        self.entrar(MAURICIO)
+        c = self.preparar()
+        self.entrar(ELIAS)
+        estado, cuerpo = self.confirmar(c)
+        self.assertEqual((estado, cuerpo['codigo']), (404, 'accion_vencida'))
+
+    def test_vence(self):
+        self.entrar(MAURICIO)
+        c = self.preparar()
+        AccionAgente.objects.update(fecha_registro=timezone.now() - timedelta(minutes=AccionAgente.VIGENCIA_MINUTOS + 1))
+        self.assertEqual(self.confirmar(c)[1]['codigo'], 'accion_vencida')
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_confirmar_como_tool_y_no_dos_veces(self):
+        self.entrar(MAURICIO)
+        c = self.preparar()
+        self.assertTrue(self.tool('confirmar_accion', accion_id=c['accion']['id'])[1]['ok'])
+        self.assertEqual(self.tool('confirmar_accion', accion_id=c['accion']['id'])[1]['codigo'], 'accion_vencida')
+        self.assertEqual(self.tool('confirmar_accion', accion_id='no-es-uuid')[1]['codigo'], 'accion_vencida')
+
+    def test_si_algo_cambio_al_confirmar_no_se_ejecuta(self):
+        self.entrar(ELIAS)
+        c = self.preparada('preparar_estado_incidente', incidente=1, estado='resuelto')
+        ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=MAURICIO).update(rol='lider')
+        ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=ELIAS).update(rol='miembro')
+        estado, cuerpo = self.confirmar(c)
+        self.assertEqual((estado, cuerpo['codigo']), (403, 'sin_permiso'))
+        self.assertFalse(PeticionAgente.objects.filter(accion='preparar_estado_incidente').exists())
+
+
+def llamada(nombre, **argumentos):
+    """Respuesta de Ollama que llama una tool."""
+    return {'role': 'assistant', 'content': '', 'tool_calls': [{'function': {'name': nombre, 'arguments': argumentos}}]}, 300, 20
+
+
+class Chat(ToolsTestCase):
+    def chat(self, mensaje='', contexto=None):
+        r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')
+        self.assertEqual(r.status_code, 200)
+        return r.json()
+
+    def test_al_abrir_responde_el_resumen_sin_ia(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat()
+        ia.assert_not_called()
+        self.assertEqual(c['tool'], 'resumen_inicio')
+
+    def test_consulta_con_ia_manda_solo_la_tool_de_la_intencion_y_registra_tokens(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_vencimientos', dias=7)) as ia:
+            c = self.chat('¿Qué vence esta semana?')
+        herramientas = ia.call_args[0][1]
+        self.assertEqual([t['function']['name'] for t in herramientas], ['consultar_vencimientos'])
+        self.assertEqual((c['tool'], c['tokens']), ('consultar_vencimientos', {'entrada': 300, 'salida': 20}))
+        peticion = PeticionAgente.objects.get(canal='web')
+        self.assertEqual((peticion.tipo, peticion.estado, peticion.tokens_entrada), ('consultar', 'respondida', 300))
+
+    def test_flujo_completo_faltante_y_confirmacion_por_si(self):
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama', return_value=llamada(
+                'preparar_reunion', proyecto=1, fecha=self.manana(), participantes='todos', modalidad='virtual')):
+            c = self.chat('Agenda reunión mañana con todo el equipo, virtual')
+        self.assertEqual(c['respuesta'], '¿A qué hora será?')
+        self.assertEqual(c['contexto']['pendiente']['tool'], 'preparar_reunion')
+        # El modelo solo recibe la tool a medias y regresa la hora; los demás datos se conservan
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_reunion', hora='a las 4')) as ia:
+            c = self.chat('a las 4', c['contexto'])
+        self.assertEqual([t['function']['name'] for t in ia.call_args[0][1]], ['preparar_reunion'])
+        self.assertIn('accion', c)
+        self.assertTrue(c['respuesta'].endswith('¿Confirmas?'))
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('Sí', c['contexto'])
+        ia.assert_not_called()
+        self.assertEqual(c['respuesta'], 'Reunión agendada y participantes notificados.')
+        self.assertNotIn('accion', c['contexto'])
+        self.assertTrue(Reunion.objects.filter(titulo='Reunión de equipo', estado='aprobada').exists())
+
+    def test_no_cancela_la_accion(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
+                                                                   estado='en_proceso')):
+            c = self.chat('Pon en proceso las plantillas de minuta')
+        c = self.chat('no', c['contexto'])
+        self.assertEqual(c['respuesta'], 'Listo, cancelé la acción.')
+        self.assertEqual(Actividad.objects.get(pk=6).estado, 'pendiente')
+
+    def test_si_a_reasignar_repite_la_tool_sin_ia(self):
+        self.entrar(ELIAS)
+        Actividad.objects.filter(pk=4).update(responsable_id=ALEXA)
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_asignar_actividad', actividad='tablero',
+                                                                   responsable='Mauricio')):
+            c = self.chat('Asigna el tablero a Mauricio')
+        self.assertEqual(c['codigo'], 'ya_asignada')
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('sí', c['contexto'])
+            self.assertEqual(c['codigo'], 'funcion_distinta')
+            c = self.chat('sí', c['contexto'])
+        ia.assert_not_called()
+        self.assertIn('Voy a reasignar «Tablero de actividades» de Alexa Pérez a Mauricio Romero', c['respuesta'])
+
+    def test_respuestas_fijas_sin_ia(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            ayuda = self.chat('¿Qué puedes hacer?')
+            repite = self.chat('repite', {'ultima': 'Hola de nuevo'})
+            cancela = self.chat('cancela')
+        ia.assert_not_called()
+        self.assertIn('proponer reuniones', ayuda['respuesta'])
+        self.assertEqual(repite['respuesta'], 'Hola de nuevo')
+        self.assertEqual(cancela['respuesta'], 'Listo, cancelé la acción.')
+
+    def test_apoyo_cognitivo_usa_el_texto_de_la_ia(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': '¿Qué parte te cuesta?'}, 80, 8)):
+            c = self.chat('Estoy atorado con el diseño de la base de datos')
+        self.assertEqual(c['respuesta'], '¿Qué parte te cuesta?')
+
+    def test_fuera_de_alcance(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': 'La capital es París.'}, 50, 5)):
+            c = self.chat('¿Cuál es la capital de Francia?')
+        self.assertEqual(c['respuesta'], banco.error('fuera_de_alcance'))
+
+    def test_sin_ia_responde_consultas_simples_y_avisa_lo_demas(self):
+        from .chat import IANoDisponible
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', side_effect=IANoDisponible('apagado')):
+            consulta = self.chat('Léeme mis avisos')
+            accion = self.chat('Agenda una reunión el jueves')
+        self.assertEqual(consulta['tool'], 'leer_avisos')
+        self.assertEqual(accion['respuesta'], banco.error('ia_no_disponible'))
+
+    def test_la_ia_no_puede_llamar_tools_que_no_se_le_dieron(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_aviso', destinatario='Alexa', mensaje='x',
+                                                                   canal='aviso')):
+            c = self.chat('¿Qué vence esta semana?')
+        self.assertNotIn('tool', c)
+        self.assertFalse(Notificacion.objects.filter(tipo='aviso').exists())

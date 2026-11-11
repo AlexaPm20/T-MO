@@ -17,7 +17,12 @@ import { aviso } from '../../componentes/aviso'
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
 
-export const TIPOS = { asignar_actividad: 'Asignar actividad', agendar_reunion: 'Agendar reunión', consultar: 'Consulta' }
+export const TIPOS = {
+  asignar_actividad: 'Asignar actividad', crear_actividad: 'Crear actividad', estado_actividad: 'Estado de actividad',
+  agendar_reunion: 'Agendar reunión', enviar_aviso: 'Aviso o correo', crear_reporte: 'Crear reporte',
+  crear_minuta: 'Crear minuta', registrar_incidente: 'Registrar incidente', estado_incidente: 'Estado de incidente',
+  consultar: 'Consulta',
+}
 export const ESTADOS = {
   pendiente: ['Por aprobar', 'warn'], ejecutada: ['Ejecutada', 'ok'], aprobada: ['Aceptada', 'ok'],
   rechazada: ['Denegada', 'bad'], respondida: ['Respondida', 'p'],
@@ -45,6 +50,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, children }
         <span className={`tag ${clase}`}>{etiqueta}</span>
         <span className="tag">{TIPOS[p.tipo] ?? p.tipo}</span>
         {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
+        {p.canal === 'web' && <span className="tag">Chat</span>}
       </div>
       <p className="comando">«{p.comando}»</p>
       {p.respuesta && !compacta && <p className="respuesta">{p.respuesta}</p>}

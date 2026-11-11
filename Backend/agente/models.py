@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import secrets
+import uuid
 
 from django.conf import settings
 from django.db import models
@@ -72,6 +73,19 @@ class TipoPeticionAgente(models.TextChoices):
     ASIGNAR_ACTIVIDAD = 'asignar_actividad', 'Asignar actividad'
     AGENDAR_REUNION = 'agendar_reunion', 'Agendar reunión'
     CONSULTAR = 'consultar', 'Consultar información'
+    CREAR_ACTIVIDAD = 'crear_actividad', 'Crear actividad'
+    ESTADO_ACTIVIDAD = 'estado_actividad', 'Cambiar estado de actividad'
+    ENVIAR_AVISO = 'enviar_aviso', 'Enviar aviso o correo'
+    CREAR_REPORTE = 'crear_reporte', 'Crear reporte'
+    CREAR_MINUTA = 'crear_minuta', 'Crear minuta'
+    REGISTRAR_INCIDENTE = 'registrar_incidente', 'Registrar incidente'
+    ESTADO_INCIDENTE = 'estado_incidente', 'Cambiar estado de incidente'
+
+
+class CanalPeticionAgente(models.TextChoices):
+    """Por dónde llegó la petición: el dispositivo (voz) o el chat de la web (texto)."""
+    DISPOSITIVO = 'dispositivo', 'Dispositivo'
+    WEB = 'web', 'Chat web'
 
 
 class PeticionAgente(models.Model):
@@ -81,6 +95,7 @@ class PeticionAgente(models.Model):
     Estado = EstadoPeticionAgente
     Tipo = TipoPeticionAgente
     Riesgo = RiesgoPeticionAgente
+    Canal = CanalPeticionAgente
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     comando = models.TextField()
     accion = models.CharField(max_length=100, null=True, blank=True)
@@ -92,7 +107,15 @@ class PeticionAgente(models.Model):
                                 related_name='peticiones_agente')
     actividad = models.ForeignKey('actividades.Actividad', models.DB_SET_NULL, null=True, blank=True,
                                   db_column='actividadId', related_name='peticiones_agente')
-    agente = models.ForeignKey(Agente, models.DB_CASCADE, db_column='agenteId', related_name='peticiones')
+    # Sin dispositivo cuando la petición llega por el chat de la web
+    agente = models.ForeignKey(Agente, models.DB_CASCADE, null=True, blank=True, db_column='agenteId',
+                               related_name='peticiones')
+    canal = models.CharField(max_length=15, choices=Canal, default=Canal.DISPOSITIVO, db_default=Canal.DISPOSITIVO)
+    # Datos ya validados por la tool; al aprobarla se ejecuta con ellos (sin volver a interpretar el comando)
+    parametros = models.JSONField(null=True, blank=True)
+    # Tokens de la IA que usó la respuesta (entrada y salida); vacíos si no intervino la IA
+    tokens_entrada = models.IntegerField(null=True, blank=True, db_column='tokensEntrada')
+    tokens_salida = models.IntegerField(null=True, blank=True, db_column='tokensSalida')
     reunion = models.ForeignKey('reuniones.Reunion', models.DB_SET_NULL, null=True, blank=True,
                                 db_column='reunionId', related_name='peticiones_agente')
 
@@ -102,9 +125,27 @@ class PeticionAgente(models.Model):
             check_choices('estado', EstadoPeticionAgente, 'ck_peticion_agente_estado'),
             check_choices('tipo', TipoPeticionAgente, 'ck_peticion_agente_tipo'),
             check_choices('riesgo', RiesgoPeticionAgente, 'ck_peticion_agente_riesgo'),
+            check_choices('canal', CanalPeticionAgente, 'ck_peticion_agente_canal'),
         ]
         indexes = [
             models.Index(fields=['fecha_registro'], name='ix_peticion_agente_pendiente',
                          condition=Q(estado='pendiente')),
             models.Index(fields=['usuario', '-fecha_registro'], name='ix_peticion_agente_usuario'),
         ]
+
+
+class AccionAgente(models.Model):
+    """Acción que una tool dejó preparada y espera el «sí» del usuario. Se borra al confirmarla o cancelarla y
+    vence a los VIGENCIA minutos; al confirmarla se vuelve a validar y queda registrada como PeticionAgente."""
+
+    VIGENCIA_MINUTOS = 15
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tool = models.CharField(max_length=60)
+    parametros = models.JSONField()
+    resumen = models.TextField()
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
+                                related_name='acciones_agente')
+
+    class Meta:
+        db_table = 'ACCION_AGENTE'

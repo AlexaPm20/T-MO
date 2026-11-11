@@ -120,11 +120,13 @@ Cada usuario vincula su M5Stack S3 en «Agente» → «Vincular dispositivo». A
 | `POST /api/dispositivo/conexion/` | Señal cada minuto. Marca el dispositivo como conectado y regresa `avisos` para leer en voz alta. |
 | `POST /api/dispositivo/entrada/` | `{ "texto": "..." }` con lo que dijo el usuario, ya transcrito. Regresa `{ respuesta, peticion }`. |
 
-Por ahora la interpretación es por reglas en español, sin IA externa. Las consultas se responden al momento; asignar actividades y agendar reuniones quedan pendientes hasta que un líder las aprueba, y al aprobarlas se ejecutan. Mientras el ESP no está configurado, «Probar el agente» en la web hace lo mismo escribiendo el texto. El detalle de cada ruta está en `/api/docs/`.
+Por ahora el dispositivo usa la interpretación por reglas en español. Las consultas se responden al momento; asignar actividades y agendar reuniones quedan pendientes hasta que un líder las aprueba, y al aprobarlas se ejecutan. El detalle de cada ruta está en `/api/docs/`.
+
+En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Lo que modifica datos se prepara y espera un «sí». Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
 
 ## Versionamiento
 
-Versión actual: **v0.3.0** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Versión actual: **v0.5.0** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 - **Versiones:** `MAJOR.MINOR.PATCH`. Un módulo nuevo sube MINOR y una corrección sube PATCH. Durante el desarrollo se usa `0.x.x`; `1.0.0` será la primera versión estable.
 - **Ramas:** cada integrante trabaja en su rama, la actualiza desde `dev` y entra a `dev` por Pull Request. `dev` se mezcla a `main` y ahí se etiqueta la versión (`git tag -a vX.Y.Z`).

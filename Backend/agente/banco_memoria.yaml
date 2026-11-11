@@ -1,0 +1,299 @@
+# Banco de memoria de Tmo-T AI: conocimiento fijo que el agente consulta sin usar el modelo.
+# Las tools toman de aquí las preguntas por dato faltante y los textos de error; las respuestas fijas se devuelven
+# tal cual. Si cambias una pregunta o una respuesta, súbele la versión.
+version: 1
+agente: Tmo-T AI
+
+reglas:
+  - El agente actúa siempre con los permisos del usuario que inició sesión; si no tiene permiso, lo indica y no ejecuta.
+  - Ante datos faltantes, ambiguos o dudosos pregunta; no asume ni inventa información.
+  - Una pregunta a la vez, corta y clara, con opciones cuando existan.
+  - Antes de modificar datos o enviar comunicaciones resume lo entendido y espera un «sí» (preparar → confirmar).
+  - Las consultas de solo lectura se responden directamente.
+  - Con «cancela» descarta la acción en curso (cancelar_accion).
+
+valores:
+  prioridad: [baja, media, alta, urgente]
+  estado_actividad: [pendiente, en_proceso, terminada]
+  estado_incidente: [abierto, en_atencion, resuelto]
+  modalidad: [presencial, virtual]
+  canal_aviso: [aviso, correo, ambos]
+  tipo_plantilla: [reporte, minuta]
+
+intenciones:
+  resumen_inicio:
+    tool: resumen_inicio
+    descripcion: Pendientes, actividades que vencen pronto, reuniones de hoy y avisos sin leer al abrir el chat.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases: ['Hola', 'Buen día', '¿Qué tengo?', 'Dame mi resumen']
+
+  consultar_actividades:
+    tool: consultar_actividades
+    descripcion: Actividades propias o de un integrante del proyecto y en qué estado van.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      miembro: {pregunta: '¿De quién quieres ver las actividades?'}
+      actividad: {pregunta: '¿Cuál actividad?'}
+      estado: {pregunta: '¿En qué estado: pendiente, en proceso o terminada?', valores: estado_actividad}
+    frases:
+      - ¿Qué actividades tengo pendientes?
+      - ¿En qué va la actividad del login?
+      - ¿Qué tiene asignado Mauricio?
+      - ¿Qué tengo pendiente hoy?
+
+  consultar_vencimientos:
+    tool: consultar_vencimientos
+    descripcion: Actividades por vencer (días de aviso del proyecto, 5 por defecto) y retrasadas.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      dias: {pregunta: '¿Para cuántos días?'}
+      alcance: {pregunta: '¿Solo las tuyas o las de todo el proyecto?', valores: [mias, proyecto]}
+    frases: ['¿Qué vence esta semana?', '¿Hay actividades retrasadas?', '¿Hay algo retrasado?']
+
+  consultar_reuniones:
+    tool: consultar_reuniones
+    descripcion: Reuniones aprobadas en un rango de fechas, con hora y modalidad.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      desde: {pregunta: '¿Desde qué día?'}
+      hasta: {pregunta: '¿Hasta qué día?'}
+    frases: ['¿Tengo reuniones hoy?', '¿Cuándo es la próxima reunión?']
+
+  leer_avisos:
+    tool: leer_avisos
+    descripcion: Avisos sin leer; después pregunta si los marca como leídos (marcar_avisos_leidos).
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales: {}
+    frases: ['Léeme mis avisos', '¿Tengo avisos nuevos?']
+
+  asignar_actividad:
+    tool: preparar_asignar_actividad
+    descripcion: Crea una actividad con un solo responsable o reasigna una existente. El miembro solo puede proponerla.
+    modifica: true
+    roles: [lider, miembro_propone]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      titulo: {pregunta: '¿Cómo se llama la actividad?'}
+      responsable: {pregunta: '¿A quién se la asigno?'}
+      fecha_limite: {pregunta: '¿Para cuándo debe estar lista?'}
+      prioridad: {pregunta: '¿Qué prioridad tendrá la actividad: baja, media, alta o urgente?', valores: prioridad}
+    opcionales:
+      fecha_inicio: {pregunta: '¿Cuándo empieza?', por_defecto: 'hoy'}
+      funcion: {pregunta: '¿De qué función es? Por ejemplo, backend.', por_defecto: 'la función del responsable'}
+      descripcion: {pregunta: '¿Quieres agregar una descripción?'}
+    frases:
+      - Asigna a Mauricio la tarea del login para el viernes.
+      - Asigna X a Y.
+      - Reasigna el tablero a Luis.
+
+  estado_actividad:
+    tool: preparar_estado_actividad
+    descripcion: Cambia el estado de una actividad propia (o de cualquiera del proyecto si es líder).
+    modifica: true
+    roles: [lider, miembro]
+    obligatorios:
+      actividad: {pregunta: '¿Cuál actividad?'}
+      estado: {pregunta: '¿A qué estado: pendiente, en proceso o terminada?', valores: estado_actividad}
+    opcionales: {}
+    frases: ['Marca como terminada la tarea X.', 'Pon en proceso el tablero.']
+
+  enviar_aviso:
+    tool: preparar_aviso
+    descripcion: Envía un aviso en la aplicación, un correo o ambos a un integrante, con el texto que indique el líder.
+    modifica: true
+    roles: [lider]
+    obligatorios:
+      destinatario: {pregunta: '¿A quién se lo envío?'}
+      mensaje: {pregunta: '¿Qué le digo?'}
+      canal: {pregunta: '¿Lo envío como aviso en la aplicación, por correo, o ambos?', valores: canal_aviso}
+    opcionales: {}
+    frases: ['Avísale a Elias que la entrega venció.', 'Mándale un correo a Luis.']
+
+  agendar_reunion:
+    tool: preparar_reunion
+    descripcion: Agenda una reunión (líder) o la propone para aprobación del líder (miembro) y notifica a los participantes.
+    modifica: true
+    roles: [lider, miembro_propone]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      fecha: {pregunta: '¿Qué día será la reunión?'}
+      hora: {pregunta: '¿A qué hora será?'}
+      modalidad: {pregunta: '¿Será presencial o virtual?', valores: modalidad}
+      participantes: {pregunta: '¿Quiénes participan? Puedes decir «todo el equipo».'}
+    opcionales:
+      titulo: {pregunta: '¿Cómo se llama la reunión?', por_defecto: 'Reunión de equipo'}
+      notas: {pregunta: '¿Quieres agregar notas?'}
+    frases: ['Agenda una reunión el jueves a las 4.', 'Agenda reunión el jueves con todo el equipo.']
+
+  listar_plantillas:
+    tool: listar_plantillas
+    descripcion: Plantillas de reportes o minutas disponibles en el proyecto.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      tipo: {pregunta: '¿Plantillas de reporte o de minuta?', valores: tipo_plantilla}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases: ['¿Qué plantillas hay?', 'No sé cuáles hay.']
+
+  crear_reporte:
+    tool: preparar_reporte
+    descripcion: Llena una plantilla de reporte con lo que dicte el usuario y muestra la vista previa antes de guardarlo.
+    modifica: true
+    roles: [lider, miembro]
+    obligatorios:
+      plantilla: {pregunta: '¿Quieres usar la plantilla por defecto o prefieres otra?'}
+      equipo: {pregunta: '¿De cuál equipo es el reporte?'}
+      campos: {pregunta: '¿Qué escribo en «{campo}»?'}
+    opcionales:
+      nombre: {pregunta: '¿Qué nombre le pongo al reporte?', por_defecto: 'nombre de la plantilla y fecha de hoy'}
+      descripcion: {pregunta: '¿Quieres agregar una descripción corta?'}
+    frases: ['Haz un reporte de avance.', 'Quiero crear un reporte.']
+
+  crear_minuta:
+    tool: preparar_minuta
+    descripcion: Llena una plantilla de minuta de una reunión aprobada (una minuta por reunión) y la guarda tras confirmar.
+    modifica: true
+    roles: [lider, miembro]
+    obligatorios:
+      reunion: {pregunta: '¿De cuál reunión es la minuta?'}
+      plantilla: {pregunta: '¿Quieres usar la plantilla por defecto o prefieres otra?'}
+      campos: {pregunta: '¿Qué escribo en «{campo}»?'}
+    opcionales:
+      nombre: {pregunta: '¿Qué nombre le pongo a la minuta?', por_defecto: 'título de la reunión'}
+      equipo: {pregunta: '¿De cuál equipo es la minuta?'}
+    frases: ['Haz la minuta de hoy.', 'Crea la minuta de la reunión de seguimiento.']
+
+  registrar_incidente:
+    tool: preparar_incidente
+    descripcion: Registra un incidente asociado a una actividad; la evidencia se sube después desde la web.
+    modifica: true
+    roles: [lider, miembro]
+    obligatorios:
+      actividad: {pregunta: '¿A cuál actividad está asociado?'}
+      descripcion: {pregunta: '¿Cuál es el problema?'}
+      prioridad: {pregunta: '¿Qué prioridad le damos: baja, media, alta o urgente?', valores: prioridad}
+      avisar_lider: {pregunta: '¿Aviso también al líder por correo?', cuando: 'prioridad alta o urgente'}
+    opcionales:
+      nombre: {pregunta: '¿Qué título le pongo al incidente?', por_defecto: 'inicio de la descripción'}
+      detalle: {pregunta: '¿Quieres agregar más detalle?'}
+    frases: ['Quiero reportar un incidente.', 'Quiero reportar un problema.']
+
+  estado_incidente:
+    tool: preparar_estado_incidente
+    descripcion: Cambia el estado de un incidente (abierto, en atención, resuelto).
+    modifica: true
+    roles: [lider]
+    obligatorios:
+      incidente: {pregunta: '¿Cuál incidente?'}
+      estado: {pregunta: '¿A qué estado: abierto, en atención o resuelto?', valores: estado_incidente}
+    opcionales: {}
+    frases: ['Marca como resuelto el incidente del servidor.', 'Pon en atención el incidente.']
+
+  consultar_presupuesto:
+    tool: consultar_presupuesto
+    descripcion: Presupuesto utilizado y disponible del proyecto, y gasto por categoría.
+    modifica: false
+    roles: [lider]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    opcionales: {}
+    frases: ['¿Cuánto presupuesto queda?', '¿Cuánto llevamos gastado?']
+
+  consultar_dashboard:
+    tool: consultar_dashboard
+    descripcion: Avance del proyecto y actividades por estado; el líder ve además carga de trabajo y lo que vence.
+    modifica: false
+    roles: [lider, miembro_reducido]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    opcionales: {}
+    frases: ['¿Cuál es el porcentaje de avance del proyecto?', '¿En qué va el proyecto?', '¿Quién tiene más carga de trabajo?']
+
+  apoyo_cognitivo:
+    tool: null
+    descripcion: Sugerencias y alternativas ante un bloqueo técnico o creativo; lo responde la IA con el contexto del proyecto.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales: {}
+    frases: ['Estoy atorado con el diseño de la base de datos.']
+
+preguntas_frecuentes:
+  - {pregunta: '¿Qué tengo pendiente hoy?', intencion: 'consultar_actividades', respuesta: 'Lista breve de actividades que vencen hoy o están en proceso.'}
+  - {pregunta: '¿Qué vence esta semana?', intencion: 'consultar_vencimientos', respuesta: 'Actividades con fecha límite en los próximos 7 días, ordenadas por fecha (dias: 7).'}
+  - {pregunta: '¿Hay algo retrasado?', intencion: 'consultar_vencimientos', respuesta: 'Actividades vencidas y su responsable (alcance proyecto).'}
+  - {pregunta: '¿En qué va el proyecto?', intencion: 'consultar_dashboard', respuesta: 'Porcentaje de avance y cantidad de actividades por estado.'}
+  - {pregunta: '¿Qué actividades tiene Luis?', intencion: 'consultar_actividades', respuesta: 'Actividades de ese integrante, si el usuario tiene acceso a ellas.'}
+  - {pregunta: 'Marca como terminada la tarea X.', intencion: 'estado_actividad', respuesta: 'Pide confirmar la actividad y, si es del usuario, actualiza el estado.'}
+  - {pregunta: 'Asigna X a Y.', intencion: 'asignar_actividad', respuesta: 'Flujo de asignar actividades.'}
+  - {pregunta: 'Avísale a Y que…', intencion: 'enviar_aviso', respuesta: 'Flujo de enviar avisos y correos urgentes.'}
+  - {pregunta: 'Agenda una reunión.', intencion: 'agendar_reunion', respuesta: 'Flujo de agendar reuniones.'}
+  - {pregunta: '¿Tengo reuniones hoy?', intencion: 'consultar_reuniones', respuesta: 'Reuniones aprobadas del día con hora y modalidad.'}
+  - {pregunta: '¿Qué plantillas hay?', intencion: 'listar_plantillas', respuesta: 'Lista de plantillas de reportes o minutas según lo que se esté creando.'}
+  - {pregunta: 'Haz un reporte / una minuta.', intencion: 'crear_reporte', respuesta: 'Pregunta por la plantilla y sigue el flujo de reportes o minutas.'}
+  - {pregunta: 'Quiero reportar un problema.', intencion: 'registrar_incidente', respuesta: 'Flujo de reportar incidentes.'}
+  - {pregunta: '¿Cuánto presupuesto queda?', intencion: 'consultar_presupuesto', respuesta: 'Presupuesto utilizado y disponible del proyecto (solo líder).'}
+  - {pregunta: 'Léeme mis avisos.', intencion: 'leer_avisos', respuesta: 'Lee los avisos no leídos y pregunta si los marca como leídos.'}
+  - {pregunta: 'Cancela.', intencion: 'cancelar', respuesta_fija: 'Listo, cancelé la acción.'}
+  - {pregunta: 'Repite.', intencion: 'repetir', respuesta: 'El chat repite la última respuesta del agente.'}
+  - pregunta: '¿Qué puedes hacer?'
+    intencion: ayuda
+    respuesta_fija:
+      lider: >-
+        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones, presupuesto y el avance
+        del proyecto; asignar actividades, cambiar su estado, enviar avisos o correos, agendar reuniones, crear reportes
+        y minutas, registrar incidentes y cambiar su estado.
+      miembro: >-
+        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones y el avance del proyecto;
+        cambiar el estado de tus actividades, crear reportes y minutas, registrar incidentes, y proponer reuniones o
+        asignaciones para que el líder las apruebe.
+
+permisos:
+  resumen_inicio: {lider: si, miembro: si}
+  consultar_actividades_y_vencimientos: {lider: si, miembro: si}
+  asignar_actividades: {lider: si, miembro: puede proponer}
+  actualizar_estado_de_sus_actividades: {lider: si, miembro: si}
+  enviar_avisos_y_correos_urgentes: {lider: si, miembro: 'no'}
+  agendar_reuniones: {lider: si, miembro: solo proponer}
+  aprobar_propuestas: {lider: si, miembro: 'no'}
+  crear_reportes_y_minutas: {lider: si, miembro: si}
+  reportar_incidentes: {lider: si, miembro: si}
+  cambiar_estado_de_incidentes: {lider: si, miembro: 'no'}
+  consultar_presupuesto: {lider: si, miembro: 'no'}
+  consultar_dashboard: {lider: completo, miembro: avance y actividades por estado}
+  apoyo_cognitivo: {lider: si, miembro: si}
+
+errores:
+  datos_faltantes: Pregunta solo por lo que falta, una cosa a la vez.
+  ambiguo: '¿Te refieres a {opciones}?'
+  sin_permiso: Esa acción solo la puede realizar el líder.
+  sin_permiso_propuesta: Esa acción solo la puede realizar el líder. ¿Quieres que la proponga para su aprobación?
+  proyecto_no_indicado: ¿De cuál proyecto?
+  ya_asignada: Esa actividad ya tiene responsable. ¿Deseas reasignarla?
+  funcion_distinta: '{persona} es de {funcion_persona} y la actividad es de {funcion}. ¿Quieres continuar?'
+  fecha_pasada: Esa fecha ya pasó. ¿Quieres indicar otra?
+  conflicto_horario: Ya hay una reunión en ese horario. ¿Elegimos otro?
+  correo_fallido: No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?
+  sin_entregables: Sube al menos un entregable antes de marcar la actividad como terminada. Puedes hacerlo desde la web.
+  no_encontrado: No encontré {que}.
+  accion_vencida: Esa acción ya no está vigente. ¿La preparo de nuevo?
+  invalido: '{detalle}'
+  ia_no_disponible: No puedo procesar tu petición en este momento. Intenta de nuevo en unos minutos.
+  sin_conexion: No tengo conexión en este momento; no ejecuté ninguna acción.
+  sin_respuesta: Repite la pregunta una vez; si sigue sin respuesta, cancela la acción.
+  fuera_de_alcance: Eso no lo puedo hacer, pero puedo ayudarte con actividades, reuniones, reportes, minutas e incidentes.
