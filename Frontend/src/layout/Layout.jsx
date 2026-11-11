@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
+import { useLatido } from '../utilidades/latido'
 import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
 import Cabecera from './Cabecera'
@@ -14,6 +15,7 @@ export default function Layout() {
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
+  useLatido(Boolean(usuario))
   if (cargando) return <div className="cargando">Cargando…</div>
   if (!usuario) return <Navigate to="/login" replace />
   return (

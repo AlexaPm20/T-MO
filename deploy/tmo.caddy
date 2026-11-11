@@ -10,6 +10,12 @@ http://:8080 {
 		format json
 	}
 
+	# Latido de las páginas con sesión abierta (cada minuto): solo queda en la bitácora para contar conectados
+	handle /latido {
+		header Cache-Control no-store
+		respond 204
+	}
+
 	# API de Django (gunicorn)
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8000 {
