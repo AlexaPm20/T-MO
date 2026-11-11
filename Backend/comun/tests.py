@@ -105,7 +105,7 @@ class Registro(ApiTestCase):
     def test_registro_pide_verificar_el_correo_antes_de_entrar(self):
         r = self.client.post('/api/auth/registro/', self.NUEVA)
         self.assertEqual(r.status_code, 201, r.json())
-        self.assertEqual(r.json(), {'correo': 'ana@ut.mx', 'verificado': False})
+        self.assertEqual(r.json(), {'correo': 'ana@ut.mx', 'verificado': False, 'proyecto': None})
         r = self.entrar_con('ana@ut.mx', self.NUEVA['password'])
         self.assertEqual((r.status_code, r.json()['codigo']), (403, 'correo_no_verificado'))
 
@@ -147,11 +147,10 @@ class Registro(ApiTestCase):
         token = token_de(mail.outbox[-1], '/registro')
         self.client = self.client_class()
         r = self.client.post('/api/auth/registro/', {**self.NUEVA, 'invitacion': token})
-        self.assertEqual(r.json()['verificado'], True)
+        # Crear la cuenta desde el enlace acepta la invitación: entra directo al proyecto
+        self.assertEqual((r.json()['verificado'], r.json()['proyecto']), (True, 2))
         self.entrar(Usuario.objects.get(correo='ana@ut.mx').pk)
-        pendientes = self.client.get('/api/invitaciones/').json()
-        self.assertEqual([i['proyecto_nombre'] for i in pendientes], ['Sitio web del cliente'])
-        self.assertEqual(self.client.post(f'/api/invitaciones/{pendientes[0]["id"]}/aceptar/').status_code, 204)
+        self.assertEqual(self.client.get('/api/invitaciones/').json(), [])
         self.assertEqual([(p['id'], p['mi_rol']) for p in self.client.get('/api/proyectos/').json()], [(2, 'miembro')])
         self.assertEqual(ProyectoMiembro.objects.get(proyecto_id=2, usuario__correo='ana@ut.mx').funcion_id, area)
         self.assertTrue(Notificacion.objects.filter(usuario_id=1, mensaje__contains='aceptó').exists())

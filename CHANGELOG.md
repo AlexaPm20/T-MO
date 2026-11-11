@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.4.1] - 2026-11-10
+
+### Correcciones (fix)
+- Crear la cuenta desde el enlace de una invitación ya la acepta: la persona entra directo al proyecto como miembro en vez de quedar «sin proyectos» con la invitación pendiente.
+
 ## [0.4.0] - 2026-11-10
 
 ### Nuevas funciones (feat)

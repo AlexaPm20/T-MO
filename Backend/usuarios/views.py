@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.db import transaction
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
@@ -15,6 +16,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from basedatos import procedimientos
 from comun.api import proyectos_visibles
 from comun.correo import DIAS_INVITACION, DIAS_VERIFICACION, enlace, enviar, firmar, leer_token
+from proyectos.models import Invitacion
 
 from .models import Usuario
 from .serializers import (CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer, PerfilSerializer,
@@ -39,26 +41,40 @@ class LoginView(TokenObtainPairView):
 
 
 class RegistroView(APIView):
-    """Crea una cuenta. Si viene de una invitación a ese mismo correo, queda verificada; si no, se envía el enlace."""
+    """Crea una cuenta. Si viene de una invitación a ese mismo correo, queda verificada y la invitación aceptada (crear la
+    cuenta desde el enlace es aceptarla): entra directo al proyecto. Si no, se envía el enlace de verificación."""
     permission_classes = [AllowAny]
     authentication_classes = []
 
     @extend_schema(request=RegistroSerializer, responses={201: inline_serializer('Registro', {
-        'correo': serializers.EmailField(), 'verificado': serializers.BooleanField()})})
+        'correo': serializers.EmailField(), 'verificado': serializers.BooleanField(),
+        'proyecto': serializers.IntegerField(allow_null=True)})})
     def post(self, request):
         datos = RegistroSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
         invitacion = leer_token(datos.validated_data.pop('invitacion', ''), 'invitacion', DIAS_INVITACION)
         password = datos.validated_data.pop('password')
         verificado = bool(invitacion and invitacion.get('c') == datos.validated_data['correo'])
-        usuario = Usuario.objects.create_user(password=password, debe_cambiar_password=False,
-                                              correo_verificado=verificado, **datos.validated_data)
-        respuesta = {'correo': usuario.correo, 'verificado': verificado}
+        with transaction.atomic():
+            usuario = Usuario.objects.create_user(password=password, debe_cambiar_password=False,
+                                                  correo_verificado=verificado, **datos.validated_data)
+            proyecto = verificado and self._aceptar_invitacion(invitacion['i'], usuario)
+        respuesta = {'correo': usuario.correo, 'verificado': verificado, 'proyecto': proyecto or None}
         if not verificado:
             destino = enviar_verificacion(usuario)
             if settings.DEBUG:
                 respuesta['enlace'] = destino
         return Response(respuesta, status=201)
+
+    @staticmethod
+    def _aceptar_invitacion(invitacion_id, usuario):
+        """Acepta la invitación del enlace si sigue pendiente; regresa el id de su proyecto."""
+        invitacion = Invitacion.objects.filter(pk=invitacion_id, correo=usuario.correo,
+                                               estado=Invitacion.Estado.PENDIENTE).first()
+        if not invitacion:
+            return None  # cancelada o ya respondida: la cuenta se crea igual, sin proyecto
+        procedimientos.responder_invitacion(invitacion, usuario, True)
+        return invitacion.proyecto_id
 
 
 class VerificarCorreoView(APIView):

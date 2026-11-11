@@ -50,10 +50,13 @@ export default function Registro() {
     try {
       const { confirmar: _, ...datos } = v
       const respuesta = await api(AUTH_REGISTRO, { metodo: 'POST', reintento: false, datos: { ...datos, correo, invitacion } })
-      // Desde una invitación el correo ya está comprobado: entra directo a responderla
+      // Desde una invitación el correo ya está comprobado y la invitación queda aceptada: entra directo al proyecto
       if (respuesta.verificado) {
+        if (respuesta.proyecto) {
+          try { localStorage.setItem('gestion-equipos.proyecto', String(respuesta.proyecto)) } catch { /* sin almacenamiento */ }
+        }
         await entrar(correo, v.password)
-        return navigate('/invitaciones', { replace: true })
+        return navigate(respuesta.proyecto ? '/' : '/invitaciones', { replace: true })
       }
       setCreada(respuesta)
     } catch (err) {
