@@ -5,15 +5,16 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from basedatos import procedimientos
-from comun.api import FiltroProyectoMixin, proyectos_visibles
+from comun.api import FiltroProyectoMixin, exigir_lider, proyectos_visibles
 
 from .models import Incidente
 from .serializers import EstadoIncidenteSerializer, IncidenteSerializer
 
 
-class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin,
-                       mixins.CreateModelMixin, viewsets.GenericViewSet):
-    """API de incidentes y cambio de estado."""
+class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
+                       mixins.UpdateModelMixin, mixins.DestroyModelMixin, viewsets.GenericViewSet):
+    """API de incidentes: cualquiera del proyecto los reporta; solo un líder del proyecto los edita, los elimina o
+    cambia su estado."""
     serializer_class = IncidenteSerializer
     campo_proyecto = 'equipo__proyecto'
     queryset = Incidente.objects.order_by('-fecha_registro')
@@ -27,6 +28,17 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(self.request.user):
             raise ValidationError({'equipo': 'No tienes acceso a ese equipo.'})
         serializer.save(reportado_por=self.request.user)
+
+    def perform_update(self, serializer):
+        exigir_lider(self.request.user, serializer.instance.equipo.proyecto)
+        equipo = serializer.validated_data.get('equipo')
+        if equipo and equipo.proyecto_id != serializer.instance.equipo.proyecto_id:
+            raise ValidationError({'equipo': 'Elige un equipo de este proyecto.'})
+        serializer.save()
+
+    def perform_destroy(self, instance):
+        exigir_lider(self.request.user, instance.equipo.proyecto)
+        instance.delete()
 
     @extend_schema(request=EstadoIncidenteSerializer, responses=IncidenteSerializer)
     @action(detail=True, methods=['post'])

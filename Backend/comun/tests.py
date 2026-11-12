@@ -3,7 +3,7 @@ import re
 import shutil
 import tempfile
 import zipfile
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from unittest import mock
 from urllib.parse import unquote
 
@@ -13,8 +13,9 @@ from django.test import override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient, APITestCase
 
-from actividades.models import Actividad
+from actividades.models import Actividad, Entregable
 from documentos.models import Minuta, Reporte
+from incidentes.models import Incidente
 from agente.models import Agente, PeticionAgente
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
@@ -24,6 +25,11 @@ from usuarios.models import Usuario
 
 PASSWORD = datos_prueba.PASSWORD_DEMO
 
+
+
+def dia(n):
+    """Fecha ISO a n días de hoy (las actividades nuevas no aceptan fechas pasadas)."""
+    return (timezone.localdate() + timedelta(days=n)).isoformat()
 
 class ApiTestCase(APITestCase):
     """Base de pruebas de la API con datos de prueba y login."""
@@ -249,7 +255,7 @@ class Proyectos(ApiTestCase):
         self.assertEqual(self.client.get(f'/api/proyectos/{nuevo["id"]}/dashboard/').status_code, 200)
         self.assertEqual(self.client.get('/api/proyectos/1/dashboard/').status_code, 403)
         area = self.client.post('/api/funciones/', {'nombre': 'General', 'color': '#2a8a68', 'proyecto': nuevo['id']}).json()
-        actividad = {'titulo': 'X', 'fecha_inicio': '2026-11-01', 'fecha_limite': '2026-11-05', 'prioridad': 'media',
+        actividad = {'titulo': 'X', 'fecha_inicio': dia(0), 'fecha_limite': dia(4), 'prioridad': 'media',
                      'responsable': 2, 'funcion': area['id']}
         self.assertEqual(self.client.post('/api/actividades/', {**actividad, 'proyecto': nuevo['id']}).status_code, 201)
         self.assertEqual(self.client.post('/api/actividades/', {**actividad, 'proyecto': nuevo['id'], 'funcion': 1}).status_code, 400)
@@ -346,6 +352,66 @@ class Proyectos(ApiTestCase):
 
 
 class Actividades(ApiTestCase):
+    ARCHIVO = {'nombre': 'Avance.pdf', 'tipo': 'archivo', 'url': 'https://ejemplo.com/avance.pdf'}
+
+    def test_entregar_guarda_los_archivos_y_termina_la_actividad(self):
+        self.entrar(3)  # Alexa es responsable de la actividad 3, sin entregables
+        r = self.client.post('/api/actividades/3/entregar/', {'entregables': [
+            self.ARCHIVO, {'nombre': 'Prototipo', 'tipo': 'enlace', 'url': 'https://figma.com/x'}]}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['estado'], 'terminada')
+        self.assertEqual([e['nombre'] for e in r.json()['entregables']], ['Avance.pdf', 'Prototipo'])
+        # Ya terminada no se vuelve a entregar
+        self.assertEqual(self.client.post('/api/actividades/3/entregar/', {'entregables': [self.ARCHIVO]},
+                                          format='json').status_code, 400)
+
+    def test_entregar_sin_archivos_ni_entregables_previos(self):
+        self.entrar(3)
+        r = self.client.post('/api/actividades/3/entregar/', {'entregables': []}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('al menos un entregable', self.detalle(r))
+        # Con un entregable previo, la lista puede ir vacía
+        self.entrar(4)
+        r = self.client.post('/api/actividades/4/entregar/', {}, format='json')
+        self.assertEqual((r.status_code, r.json()['estado']), (200, 'terminada'))
+
+    def test_entregar_es_todo_o_nada(self):
+        self.entrar(4)  # Mauricio no es responsable de la actividad 3
+        r = self.client.post('/api/actividades/3/entregar/', {'entregables': [self.ARCHIVO]}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Entregable.objects.filter(actividad_id=3).exists())
+        self.assertEqual(Actividad.objects.get(pk=3).estado, 'en_proceso')
+        self.entrar(3)
+        r = self.client.post('/api/actividades/3/entregar/', {'entregables': [{**self.ARCHIVO, 'url': 'no-es-url'}]}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(Entregable.objects.filter(actividad_id=3).exists())
+
+    def test_quitar_entregable(self):
+        entregable = Entregable.objects.filter(actividad_id=4).first()  # lo subió Mauricio
+        self.entrar(2)
+        self.assertEqual(self.client.delete(f'/api/actividades/4/entregables/{entregable.pk}/').status_code, 403)
+        self.entrar(4)
+        self.assertEqual(self.client.delete(f'/api/actividades/4/entregables/{entregable.pk}/').status_code, 204)
+        self.assertEqual(self.client.delete(f'/api/actividades/4/entregables/{entregable.pk}/').status_code, 404)
+        # En una actividad terminada no se quita: hay que regresarla a «en proceso»
+        terminado = Entregable.objects.filter(actividad_id=8).first()
+        self.entrar(1)
+        r = self.client.delete(f'/api/actividades/8/entregables/{terminado.pk}/')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('en proceso', self.detalle(r))
+
+    def test_no_se_asignan_actividades_en_fechas_pasadas(self):
+        self.entrar(1)
+        datos = {'titulo': 'Atrasada', 'fecha_inicio': dia(-1), 'fecha_limite': dia(-1), 'responsable': 4, 'proyecto': 1,
+                 'funcion': 1, 'prioridad': 'media'}
+        r = self.client.post('/api/actividades/', datos)
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(set(r.json()), {'fecha_inicio', 'fecha_limite'})
+        # Al editar, la fecha de inicio pasada que no cambia se respeta; cambiarla a otra pasada no
+        self.assertEqual(self.client.patch('/api/actividades/4/', {'titulo': 'Tablero', 'fecha_inicio': '2026-10-17'},
+                                           format='json').status_code, 200)
+        self.assertEqual(self.client.patch('/api/actividades/4/', {'fecha_inicio': '2026-10-10'}, format='json').status_code, 400)
+
     """Pruebas de la API de actividades."""
     def test_tablero_requiere_proyecto(self):
         self.entrar(3)
@@ -354,14 +420,18 @@ class Actividades(ApiTestCase):
         self.assertEqual(self.client.get('/api/actividades/?proyecto=2').status_code, 404)
 
     def test_solo_el_lider_crea_actividades(self):
-        datos = {'titulo': 'Pruebas', 'fecha_inicio': '2026-10-28', 'fecha_limite': '2026-11-02',
+        datos = {'titulo': 'Pruebas', 'fecha_inicio': dia(0), 'fecha_limite': dia(5),
                  'responsable': 4, 'proyecto': 1, 'funcion': 1, 'prioridad': 'alta'}
         self.entrar(3)
         self.assertEqual(self.client.post('/api/actividades/', datos).status_code, 403)
         self.entrar(1)
         r = self.client.post('/api/actividades/', datos)
         self.assertEqual(r.status_code, 201)
-        self.assertTrue(Notificacion.objects.filter(usuario_id=4, mensaje__contains='Pruebas').exists())
+        aviso = Notificacion.objects.get(usuario_id=4, mensaje__contains='Pruebas')
+        # Al abrirla lleva a esa actividad
+        self.assertEqual(aviso.enlace, f'/actividades?actividad={r.json()["id"]}')
+        self.entrar(4)
+        self.assertIn(aviso.enlace, [n['enlace'] for n in self.client.get('/api/notificaciones/').json()])
 
     def test_responsable_fuera_del_proyecto(self):
         self.entrar(1)
@@ -515,6 +585,16 @@ class IncidentesYReuniones(ApiTestCase):
         self.assertEqual(self.client.post('/api/incidentes/1/estado/', {'estado': 'resuelto'}).json()['estado'],
                          'resuelto')
 
+    def test_solo_el_lider_edita_y_elimina_incidentes(self):
+        self.entrar(3)  # lo reportó, pero es miembro
+        self.assertEqual(self.client.patch('/api/incidentes/1/', {'nombre': 'Otro'}).status_code, 403)
+        self.assertEqual(self.client.delete('/api/incidentes/1/').status_code, 403)
+        self.entrar(1)
+        r = self.client.patch('/api/incidentes/1/', {'nombre': 'Error al subir archivos', 'prioridad': 'alta'})
+        self.assertEqual((r.status_code, r.json()['prioridad']), (200, 'alta'))
+        self.assertEqual(self.client.delete('/api/incidentes/1/').status_code, 204)
+        self.assertFalse(Incidente.objects.filter(pk=1).exists())
+
     def test_reunion_propuesta_y_aprobada(self):
         self.entrar(2)
         r = self.client.post('/api/reuniones/', {'titulo': 'Dudas', 'fecha': '2026-11-03', 'hora': '10:00',
@@ -550,6 +630,14 @@ class AgenteYNotificaciones(ApiTestCase):
         self.entrar(1)
         r = self.client.post('/api/peticiones/2/resolver/', {'aprobar': False})
         self.assertEqual((r.json()['estado'], r.json()['respuesta']), ('rechazada', 'El líder rechazó la petición.'))
+
+    def test_editar_mi_perfil(self):
+        self.entrar(3)
+        r = self.client.patch('/api/auth/yo/', {'nombre_pila': ' Alexa ', 'seg_ape': '', 'correo': 'otro@x.com'})
+        self.assertEqual(r.status_code, 200, r.json())
+        self.assertEqual((r.json()['nombre_pila'], r.json()['seg_ape']), ('Alexa', None))
+        self.assertNotEqual(r.json()['correo'], 'otro@x.com')
+        self.assertEqual(self.client.patch('/api/auth/yo/', {'pri_ape': '  '}).status_code, 400)
 
     def test_notificaciones(self):
         self.entrar(3)

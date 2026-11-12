@@ -11,12 +11,14 @@ import { ACTIVIDAD, ACTIVIDADES } from '../api'
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import SelectorFecha from '../../componentes/SelectorFecha'
 import Modal from '../../componentes/Modal'
 import { refrescarActividades } from './comun'
 
 // Utilidades
 import { hoyIso, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Selector from '../../componentes/Selector'
 
 // Crea o edita una actividad (solo líder). El área toma por defecto la del responsable.
 export default function FormActividad({ actividad, proyectoId, miembros, funciones, onCerrar, onGuardada }) {
@@ -29,6 +31,16 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
   const [areaManual, setAreaManual] = useState(!!actividad)
   const { errores, validar, limpiar, deApi } = useErrores()
   const cambiar = (campo) => (e) => { setV((previo) => ({ ...previo, [campo]: e.target.value })); limpiar(campo) }
+  const hoy = hoyIso()
+  // No se asigna en fechas pasadas; al editar, la fecha pasada que ya tenía se puede conservar
+  const minimo = (campo) => (actividad && actividad[campo] < hoy ? actividad[campo] : hoy)
+  const pasada = (campo) => v[campo] < hoy && (!actividad || v[campo] !== actividad[campo])
+  const asignarFecha = (campo) => (fecha) => {
+    setV((previo) => ({ ...previo, [campo]: fecha,
+      // Si el inicio queda después del límite, el límite se recorre al inicio
+      ...(campo === 'fecha_inicio' && previo.fecha_limite < fecha ? { fecha_limite: fecha } : {}) }))
+    limpiar(campo)
+  }
 
   const elegirResponsable = (e) => {
     const id = e.target.value
@@ -60,8 +72,8 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
     e.preventDefault()
     if (!validar({
       titulo: !v.titulo.trim() ? 'Escribe el título de la actividad.' : '',
-      fecha_inicio: !v.fecha_inicio ? 'Elige la fecha de inicio.' : '',
-      fecha_limite: !v.fecha_limite ? 'Elige la fecha límite.'
+      fecha_inicio: !v.fecha_inicio ? 'Elige la fecha de inicio.' : pasada('fecha_inicio') ? 'La fecha no puede ser anterior a hoy.' : '',
+      fecha_limite: !v.fecha_limite ? 'Elige la fecha límite.' : pasada('fecha_limite') ? 'La fecha no puede ser anterior a hoy.'
         : v.fecha_inicio && v.fecha_limite < v.fecha_inicio ? 'La fecha límite no puede ser anterior a la de inicio.' : '',
       responsable: !v.responsable ? 'Elige al responsable.' : '',
       funcion: !v.funcion ? 'Elige el área de trabajo.' : '',
@@ -88,27 +100,28 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
           <label className="w">Descripción<textarea rows={3} value={v.descripcion} placeholder="Qué se espera entregar (opcional)"
             onChange={cambiar('descripcion')} {...invalido(errores, 'descripcion')} />
             <ErrorCampo campo="descripcion" errores={errores} /></label>
-          <label>Fecha de inicio *<input type="date" value={v.fecha_inicio} onChange={cambiar('fecha_inicio')} {...invalido(errores, 'fecha_inicio')} />
+          <label>Fecha de inicio *<SelectorFecha valor={v.fecha_inicio} min={minimo('fecha_inicio')} onCambio={asignarFecha('fecha_inicio')}
+            etiqueta="Elegir fecha de inicio" {...invalido(errores, 'fecha_inicio')} />
             <ErrorCampo campo="fecha_inicio" errores={errores} /></label>
-          <label>Fecha límite *<input type="date" value={v.fecha_limite} min={v.fecha_inicio || undefined} onChange={cambiar('fecha_limite')}
-            {...invalido(errores, 'fecha_limite')} />
+          <label>Fecha límite *<SelectorFecha valor={v.fecha_limite} min={[minimo('fecha_limite'), v.fecha_inicio].sort().at(-1)}
+            onCambio={asignarFecha('fecha_limite')} etiqueta="Elegir fecha límite" {...invalido(errores, 'fecha_limite')} />
             <ErrorCampo campo="fecha_limite" errores={errores} /></label>
           <label>Responsable *
-            <select value={v.responsable} onChange={elegirResponsable} {...invalido(errores, 'responsable')}>
+            <Selector value={v.responsable} onChange={elegirResponsable} {...invalido(errores, 'responsable')}>
               <option value="" disabled>Elige a una persona…</option>
-              {miembros.map((m) => <option key={m.id} value={m.id}>{m.nombre}{m.funcion ? ` · ${m.funcion}` : ''}</option>)}
-            </select>
+              {miembros.map((m) => <option key={m.id} value={m.id} data-detalle={m.funcion || 'Sin área'}>{m.nombre}</option>)}
+            </Selector>
             <ErrorCampo campo="responsable" errores={errores} /></label>
           <label>Área de trabajo *
-            <select value={v.funcion} onChange={(e) => { setAreaManual(true); cambiar('funcion')(e) }} {...invalido(errores, 'funcion')}>
+            <Selector value={v.funcion} onChange={(e) => { setAreaManual(true); cambiar('funcion')(e) }} {...invalido(errores, 'funcion')}>
               <option value="" disabled>Elige un área…</option>
-              {funciones.map((f) => <option key={f.id} value={f.id}>{f.nombre}</option>)}
-            </select>
+              {funciones.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
+            </Selector>
             <ErrorCampo campo="funcion" errores={errores} /></label>
           <label>Prioridad
-            <select value={v.prioridad} onChange={cambiar('prioridad')}>
-              {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave}>{p.etiqueta}</option>)}
-            </select>
+            <Selector value={v.prioridad} onChange={cambiar('prioridad')}>
+              {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave} data-color={p.color}>{p.etiqueta}</option>)}
+            </Selector>
           </label>
         </div>
         <p className="error" role="alert">{errores.general}</p>

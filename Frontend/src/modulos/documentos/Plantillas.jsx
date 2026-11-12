@@ -25,6 +25,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
+import Selector from '../../componentes/Selector'
 
 let consecutivo = 0
 // Campo vacío de plantilla
@@ -173,10 +174,10 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
               {...invalido(errores, 'nombre')} />
               <ErrorCampo campo="nombre" errores={errores} /></label>
             <label>Disponible para
-              <select value={v.equipo} onChange={(e) => setV({ ...v, equipo: e.target.value })}>
+              <Selector value={v.equipo} onChange={(e) => setV({ ...v, equipo: e.target.value })}>
                 <option value="">Todos los equipos</option>
                 {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-              </select>
+              </Selector>
             </label>
             <div className="w">
               <span className="lbl">Tipo de plantilla</span>

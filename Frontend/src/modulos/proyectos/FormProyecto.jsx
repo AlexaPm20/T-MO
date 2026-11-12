@@ -24,6 +24,7 @@ import { textoDe } from '../../utilidades/html'
 // Archivos del módulo
 import ArchivosProyecto from './ArchivosProyecto'
 import { htmlProyecto } from './texto'
+import Selector from '../../componentes/Selector'
 
 // Crea un proyecto (quien lo crea queda como su líder) o edita uno que lidero, con sus archivos y enlaces
 export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
@@ -151,9 +152,9 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
             <div className="w"><EditorTiny id="proyecto-descripcion" etiqueta="Descripción" valor={v.descripcion} onChange={(valor) => setV((prev) => ({ ...prev, descripcion: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, descripcion: listo }))} disabled={guardar.isPending} /></div>
             <label>Fin estimado<SelectorFecha id="proyecto-fin" opcional min={proyecto.fecha_inicio || hoyIso()} valor={v.fecha_fin ?? ''} etiqueta="Elegir fin estimado"
               onCambio={(valor) => setV((prev) => ({ ...prev, fecha_fin: valor }))} /></label>
-            <label>Prioridad<select value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, p]) => <option key={id} value={id}>{p.etiqueta}</option>)}</select></label>
+            <label>Prioridad<Selector value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, p]) => <option key={id} value={id}>{p.etiqueta}</option>)}</Selector></label>
             <label htmlFor="proyecto-presupuesto">Presupuesto (MXN)<CampoMoneda id="proyecto-presupuesto" valor={v.presupuesto} onChange={(valor) => setV((prev) => ({ ...prev, presupuesto: valor }))} /></label>
-            {proyecto.id && <label>Estado<select value={v.estado} onChange={cambiar('estado')}>{Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>}
+            {proyecto.id && <label>Estado<Selector value={v.estado} onChange={cambiar('estado')}>{Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</Selector></label>}
             {proyecto.id && <label className="w control-check"><input type="checkbox" checked={v.archivado} onChange={(e) => setV((prev) => ({ ...prev, archivado: e.target.checked }))} /> Archivar proyecto (conservar su historial)</label>}
           </div></fieldset>
           {!proyecto.id && <p className="proyecto-form-nota">La fecha de creación se registra automáticamente. El proyecto iniciará en estado Pendiente.</p>}

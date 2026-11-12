@@ -25,6 +25,7 @@ import { subirDocx } from '../../utilidades/word'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
+import Selector from '../../componentes/Selector'
 
 // Valores iniciales del formulario
 const inicialDe = (plantilla) =>
@@ -107,11 +108,11 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
         <div className="card columna editor-form">
           <div className="frm c1" style={{ marginTop: 0 }}>
             <label>Plantilla
-              <select value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>
+              <Selector value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>
                 {plantillas.map((p) => (
                   <option key={p.id} value={p.id}>{p.nombre} · {p.archivo ? 'Documento Word' : `${p.campos.length} campos`}</option>
                 ))}
-              </select>
+              </Selector>
             </label>
             <label>Título *
               <input value={v.nombre} maxLength={150} placeholder={t.ejemplo}
@@ -122,9 +123,9 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
               <input value={v.descripcion} onChange={(e) => cambiar('descripcion', e.target.value)} />
             </label>
             <label>Equipo *
-              <select value={v.equipo ?? ''} onChange={(e) => cambiar('equipo', Number(e.target.value))}>
+              <Selector value={v.equipo ?? ''} onChange={(e) => cambiar('equipo', Number(e.target.value))}>
                 {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-              </select>
+              </Selector>
               <ErrorCampo campo="equipo" errores={errores} />
             </label>
             {tipo === 'minuta' && (

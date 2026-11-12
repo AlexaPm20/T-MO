@@ -31,3 +31,16 @@ export const ACTIVIDAD_ESTADO = (id) => `actividades/${id}/estado/`
  * Módulo: Actividades · Parte: sección «Entregables» del panel de detalle.
  */
 export const ACTIVIDAD_ENTREGABLES = (id) => `actividades/${id}/entregables/`
+
+/**
+ * DELETE · Quita un entregable subido por error (quien lo subió o un líder), solo si la actividad no está terminada.
+ * Módulo: Actividades · Parte: la ✕ de cada entregable en «Tu trabajo» del panel de detalle.
+ */
+export const ACTIVIDAD_ENTREGABLE = (id, entregable) => `actividades/${id}/entregables/${entregable}/`
+
+/**
+ * POST · «Marcar como terminada»: { entregables: [{ nombre, tipo, url }] }. Guarda los archivos y enlaces que se
+ * juntaron (los archivos ya subidos con ARCHIVOS) y termina la actividad, todo o nada. Regresa la actividad.
+ * Módulo: Actividades · Parte: botón «Marcar como terminada» de «Tu trabajo» en el panel de detalle.
+ */
+export const ACTIVIDAD_ENTREGAR = (id) => `actividades/${id}/entregar/`

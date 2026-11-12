@@ -15,11 +15,13 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
+import CampoEvidencia from '../../componentes/CampoEvidencia'
 import CampoMoneda from '../../componentes/CampoMoneda'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import SelectorFecha from '../../componentes/SelectorFecha'
+import VistaPrevia, { tieneVistaPrevia } from '../../componentes/VistaPrevia'
 
 // Utilidades
 import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
@@ -126,6 +128,10 @@ export default function PresupuestoPage() {
 
 // Detalle de un gasto
 function DetalleGasto({ gasto, nombre, onCerrar }) {
+  const [viendo, setViendo] = useState(false)
+  const evidencia = { nombre: `Evidencia · ${gasto.concepto}`, url: gasto.evidencia }
+  // Un archivo subido (foto, PDF, Word) se ve aquí mismo; un enlace se abre en otra pestaña
+  const archivo = tieneVistaPrevia({ url: gasto.evidencia })
   return (
     <Modal titulo={gasto.concepto} ancho={520} onCerrar={onCerrar}>
       <dl className="detalle-datos">
@@ -136,9 +142,11 @@ function DetalleGasto({ gasto, nombre, onCerrar }) {
         {gasto.detalles && <div className="w"><dt>Descripción</dt><dd>{gasto.detalles}</dd></div>}
       </dl>
       <div className="acciones">
-        <a className="btn sec" href={gasto.evidencia} target="_blank" rel="noreferrer">Ver evidencia</a>
+        {archivo ? <button className="btn sec" onClick={() => setViendo(true)}>Ver evidencia</button>
+          : <a className="btn sec" href={gasto.evidencia} target="_blank" rel="noreferrer">Ver evidencia</a>}
         <button className="btn ghost" onClick={onCerrar}>Cerrar</button>
       </div>
+      {viendo && <VistaPrevia archivo={evidencia} onCerrar={() => setViendo(false)} />}
     </Modal>
   )
 }
@@ -150,6 +158,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
   const { errores, validar, limpiar, deApi } = useErrores()
   const asignar = (campo) => (valor) => { setV({ ...v, [campo]: valor }); limpiar(campo) }
   const cambiar = (campo) => (e) => asignar(campo)(e.target.value)
+  const [subiendo, setSubiendo] = useState(false)
 
   const guardar = useMutation({
     mutationFn: () => api(GASTOS, { metodo: 'POST', datos: {
@@ -171,7 +180,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
       monto: !(Number(v.monto) > 0) ? 'Escribe un monto mayor a cero.' : '',
       categoria: !v.categoria.trim() ? 'Escribe la categoría.' : '',
       fecha_gasto: !v.fecha_gasto ? 'Elige la fecha del gasto.' : v.fecha_gasto > hoyIso() ? 'La fecha no puede ser futura.' : '',
-      evidencia: !v.evidencia.trim() ? 'Agrega el enlace del ticket o factura.' : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+      evidencia: !v.evidencia.trim() ? 'Sube el ticket o la factura, o agrega su enlace.' : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
     })) return
     guardar.mutate()
   }
@@ -192,14 +201,16 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
           <label>Fecha del gasto *<SelectorFecha valor={v.fecha_gasto} max={hoyIso()} onCambio={asignar('fecha_gasto')} etiqueta="Elegir fecha del gasto"
             {...invalido(errores, 'fecha_gasto')} />
             <ErrorCampo campo="fecha_gasto" errores={errores} /></label>
-          <label>Evidencia (enlace) *<input type="url" value={v.evidencia} placeholder="https://…" onChange={cambiar('evidencia')} {...invalido(errores, 'evidencia')} />
-            <ErrorCampo campo="evidencia" errores={errores} /></label>
+          {/* div y no label: dentro hay botones (archivo / enlace) */}
+          <div className="w lbl">Evidencia *
+            <CampoEvidencia valor={v.evidencia} onCambio={asignar('evidencia')} onSubiendo={setSubiendo} invalido={invalido(errores, 'evidencia')} />
+            <ErrorCampo campo="evidencia" errores={errores} /></div>
           <label className="w">Descripción<textarea rows={3} value={v.detalles} placeholder="Detalles del gasto (opcional)" onChange={cambiar('detalles')} /></label>
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Registrar gasto'}</button>
+          <button className="btn" disabled={guardar.isPending || subiendo}>{guardar.isPending ? 'Guardando…' : subiendo ? 'Subiendo evidencia…' : 'Registrar gasto'}</button>
         </div>
       </form>
     </Modal>

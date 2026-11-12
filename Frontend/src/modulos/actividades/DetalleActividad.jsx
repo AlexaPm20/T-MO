@@ -1,16 +1,18 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Eye, FileText, Link2, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, Paperclip, Pencil, Plus, Trash2,
+  Undo2, UserCheck, UserPen, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDAD, ACTIVIDAD_ENTREGABLES, ACTIVIDAD_ESTADO, ARCHIVOS } from '../api'
+import { ACTIVIDAD, ACTIVIDAD_ENTREGABLE, ACTIVIDAD_ENTREGAR, ACTIVIDAD_ESTADO, ARCHIVOS } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
+import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Comentarios from '../../componentes/Comentarios'
@@ -18,6 +20,7 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import { Panel } from '../../componentes/Modal'
+import VistaPrevia, { IconoArchivo } from '../../componentes/VistaPrevia'
 import { CLASE_PRIORIDAD, refrescarActividades, vencida } from './comun'
 
 // Utilidades
@@ -27,12 +30,17 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 const TAMANO_MAXIMO = 10 * 1024 * 1024
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
-// Detalle de una actividad: estado, entregables y comentarios. Abrirla cuenta como vista.
+// Detalle de una actividad: datos, estado, entrega («Tu trabajo») y comentarios. Abrirla cuenta como vista.
 export default function DetalleActividad({ id, proyectoId, esLider, nombre, area, onCerrar, onEditar }) {
   const { usuario } = useSesion()
+  const { setProyectoId } = useProyectoActivo()
   const cliente = useQueryClient()
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
   const refrescar = () => refrescarActividades(cliente, proyectoId)
+
+  // Si se abrió desde una notificación de otro proyecto, ese proyecto pasa a ser el activo
+  const deOtroProyecto = a && a.proyecto !== proyectoId
+  useEffect(() => { if (deOtroProyecto) setProyectoId(a.proyecto) }, [deOtroProyecto, a, setProyectoId])
 
   const cambiarEstado = useMutation({
     mutationFn: (estado) => api(ACTIVIDAD_ESTADO(id), { metodo: 'POST', datos: { estado } }),
@@ -47,7 +55,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
 
   if (isLoading || error || !a) {
     return (
-      <Panel titulo="Actividad" onCerrar={onCerrar}>
+      <Panel titulo="Actividad" onCerrar={onCerrar} className="panel-actividad">
         {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <p className="sub">Cargando…</p>}
       </Panel>
     )
@@ -61,41 +69,50 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
     }
   }
 
-  const sinEntregables = !a.entregables.length
+  const datos = [
+    [UserCheck, 'Responsable', nombre(a.responsable)],
+    [UserPen, 'Creada por', nombre(a.creado_por)],
+    [Eye, 'Vistas', a.vistas ?? 0],
+    [CalendarPlus, 'Inicio', fechaLarga(a.fecha_inicio)],
+    [CalendarClock, 'Fecha límite', fechaLarga(a.fecha_limite), vencida(a) ? 'pill-bad' : ''],
+    [CalendarCheck, 'Terminada', a.fecha_terminada ? fechaLarga(a.fecha_terminada) : 'Sin terminar'],
+  ]
+
   return (
-    // Dos columnas: la actividad (datos, estado y entregables) y los comentarios, cada una con su propio desplazamiento
+    // Ocupa todo el contenido: la actividad (datos, estado y entrega) y los comentarios, cada una con su desplazamiento
     <Panel titulo={a.titulo} onCerrar={onCerrar} className="panel-actividad">
       <div className="actividad-cuerpo">
         <div className="actividad-principal">
           <div className="row envuelve detalle-actividad-tags">
             <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
+            <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
             {vencida(a) && <span className="tag bad">Vencida</span>}
             {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
           </div>
           {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
 
-          <dl className="detalle-datos datos-actividad">
-            <div><dt>Responsable</dt><dd>{nombre(a.responsable)}</dd></div>
-            <div><dt>Creada por</dt><dd>{nombre(a.creado_por)}</dd></div>
-            <div><dt>Vistas</dt><dd className="row" style={{ gap: 6 }}><Eye size={14} aria-hidden="true" />{a.vistas ?? 0}</dd></div>
-            <div><dt>Inicio</dt><dd>{fechaLarga(a.fecha_inicio)}</dd></div>
-            <div><dt>Fecha límite</dt><dd className={vencida(a) ? 'pill-bad' : ''}>{fechaLarga(a.fecha_limite)}</dd></div>
-            <div><dt>Terminada</dt><dd>{a.fecha_terminada ? fechaLarga(a.fecha_terminada) : '—'}</dd></div>
+          {/* Cada dato es una tarjeta: la etiqueta arriba con su ícono, el valor abajo y resaltado */}
+          <dl className="datos-actividad">
+            {datos.map(([Icono, etiqueta, valor, clase]) => (
+              <div key={etiqueta}>
+                <dt><Icono size={14} aria-hidden="true" />{etiqueta}</dt>
+                <dd className={clase || undefined}>{valor}</dd>
+              </div>
+            ))}
           </dl>
 
           <div className="row entre envuelve estado-actividad">
-            <div className="chips" role="group" aria-label="Estado de la actividad">
-              {Object.entries(ESTADOS_ACTIVIDAD).map(([clave, etiqueta]) => {
-                // Para terminarla hace falta al menos un entregable (la base de datos también lo exige)
-                const bloqueada = clave === 'terminada' && a.estado !== 'terminada' && sinEntregables
-                return (
-                  <button key={clave} className="chip chico" aria-pressed={a.estado === clave}
-                    disabled={!puedeAvanzar || bloqueada || cambiarEstado.isPending}
-                    title={bloqueada ? 'Sube al menos un entregable para poder terminarla' : undefined}
-                    onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{etiqueta}</button>
-                )
-              })}
-            </div>
+            {puedeAvanzar && a.estado !== 'terminada' ? (
+              <div className="row" style={{ gap: 8 }}>
+                <span className="etiqueta-estado">Estado</span>
+                <div className="chips" role="group" aria-label="Estado de la actividad">
+                  {['pendiente', 'en_proceso'].map((clave) => (
+                    <button key={clave} className="chip chico" aria-pressed={a.estado === clave} disabled={cambiarEstado.isPending}
+                      onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{ESTADOS_ACTIVIDAD[clave]}</button>
+                  ))}
+                </div>
+              </div>
+            ) : <span />}
             {esLider && (
               <div className="row" style={{ gap: 6 }}>
                 <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
@@ -103,26 +120,10 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
               </div>
             )}
           </div>
-          {!puedeAvanzar ? <p className="sub nota-estado">Solo el responsable o un líder del proyecto cambian el estado.</p>
-            : a.estado !== 'terminada' && sinEntregables && (
-              <p className="sub nota-estado">Para marcarla como terminada, primero sube al menos un entregable (archivo o enlace).</p>
-            )}
+          {!puedeAvanzar && <p className="sub nota-estado">Solo el responsable o un líder del proyecto cambian el estado y entregan.</p>}
 
-          <h3 className="detalle-actividad-sub">Entregables · {a.entregables.length}</h3>
-          {a.entregables.length ? (
-            <div className="list">
-              {a.entregables.map((e) => (
-                <div className="row" key={e.id}>
-                  {e.tipo === 'archivo' ? <FileText size={16} aria-hidden="true" /> : <Link2 size={16} aria-hidden="true" />}
-                  <span className="flex1">
-                    <a href={e.url} target="_blank" rel="noreferrer">{e.nombre}</a>
-                    <small className="sub" style={{ display: 'block' }}>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
-                  </span>
-                </div>
-              ))}
-            </div>
-          ) : <p className="sub" style={{ margin: 0 }}>Aún sin entregables.</p>}
-          {puedeAvanzar && <NuevoEntregable actividadId={a.id} onAgregado={refrescar} />}
+          <Entrega actividad={a} usuario={usuario} esLider={esLider} puedeAvanzar={puedeAvanzar} nombre={nombre}
+            onCambio={refrescar} />
         </div>
 
         <section className="actividad-comentarios" aria-label="Comentarios">
@@ -134,73 +135,184 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   )
 }
 
-// Agrega un entregable: un enlace o un archivo (se sube primero y se guarda su URL)
-function NuevoEntregable({ actividadId, onAgregado }) {
-  const [tipo, setTipo] = useState('enlace')
-  const [nombreEntregable, setNombre] = useState('')
-  const [url, setUrl] = useState('')
-  const [archivo, setArchivo] = useState(null)
-  const [entrada, setEntrada] = useState(0) // reinicia el campo de archivo
-  const { errores, validar, limpiar, deApi } = useErrores()
+// Borradores de la entrega en este navegador: si se cierra el panel, los archivos ya subidos no se pierden
+const claveBorradores = (actividad, usuario) => `tmo-entrega-${actividad}-${usuario}`
+function leerBorradores(clave) {
+  try {
+    return (JSON.parse(localStorage.getItem(clave)) ?? []).filter((b) => b.estado === 'listo')
+  } catch { return [] }
+}
 
-  const agregar = useMutation({
-    mutationFn: async () => {
-      let destino = url.trim()
-      if (tipo === 'archivo') {
-        const datos = new FormData()
-        datos.append('archivo', archivo); datos.append('carpeta', 'entregables')
-        destino = (await api(ARCHIVOS, { metodo: 'POST', datos })).url
-      }
-      return api(ACTIVIDAD_ENTREGABLES(actividadId), { metodo: 'POST',
-        datos: { nombre: nombreEntregable.trim() || archivo?.name || 'Entregable', tipo, url: destino } })
-    },
-    onSuccess: () => {
-      setNombre(''); setUrl(''); setArchivo(null); setEntrada((n) => n + 1)
-      aviso(tipo === 'archivo' ? 'Archivo adjuntado' : 'Enlace agregado')
-      onAgregado()
-    },
-    onError: (e) => deApi(e, { nombre: 'nombre', url: tipo === 'archivo' ? 'archivo' : 'url', archivo: 'archivo' }),
-  })
+// «Tu trabajo», como en un aula virtual: se juntan archivos (se suben al momento) y enlaces, cada uno con su ✕, y al
+// «Marcar como terminada» se guardan todos y la actividad termina. «Anular entrega» la regresa a «en proceso».
+function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambio }) {
+  const cliente = useQueryClient()
+  const clave = claveBorradores(a.id, usuario.id)
+  const [borradores, setBorradores] = useState(() => leerBorradores(clave))
+  const [enlace, setEnlace] = useState(null) // {nombre, url} mientras se escribe un enlace
+  const [viendo, setViendo] = useState(null)
+  const [arrastrando, setArrastrando] = useState(false)
+  const selector = useRef(null)
+  const { errores, validar, limpiar } = useErrores()
+  const terminada = a.estado === 'terminada'
+  const puedeEntregar = puedeAvanzar && !terminada
 
-  const enviar = (e) => {
+  useEffect(() => {
+    try { localStorage.setItem(clave, JSON.stringify(borradores.filter((b) => b.estado === 'listo'))) } catch { /* sin almacenamiento */ }
+  }, [clave, borradores])
+
+  const actualizar = (id, cambios) => setBorradores((lista) => lista.map((b) => (b.id === id ? { ...b, ...cambios } : b)))
+  const quitarBorrador = (id) => setBorradores((lista) => lista.filter((b) => b.id !== id))
+
+  // Cada archivo se sube en cuanto se elige; queda como borrador hasta marcar la actividad como terminada
+  const agregarArchivos = (archivos) => {
+    for (const archivo of archivos) {
+      const id = crypto.randomUUID()
+      const grande = archivo.size > TAMANO_MAXIMO
+      setBorradores((lista) => [...lista, { id, tipo: 'archivo', nombre: archivo.name, tamano: archivo.size,
+        estado: grande ? 'error' : 'subiendo', error: grande ? 'Pesa más de 10 MB' : '' }])
+      if (grande) continue
+      const datos = new FormData()
+      datos.append('archivo', archivo); datos.append('carpeta', 'entregables')
+      api(ARCHIVOS, { metodo: 'POST', datos })
+        .then((r) => actualizar(id, { estado: 'listo', url: r.url }))
+        .catch((e) => actualizar(id, { estado: 'error', error: e.message }))
+    }
+  }
+
+  const agregarEnlace = (e) => {
     e.preventDefault()
     if (!validar({
-      nombre: tipo === 'enlace' && !nombreEntregable.trim() ? 'Escribe un nombre para el enlace.' : '',
-      url: tipo === 'enlace' && !URL_VALIDA.test(url.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
-      archivo: tipo === 'archivo' && !archivo ? 'Elige un archivo.'
-        : tipo === 'archivo' && archivo.size > TAMANO_MAXIMO ? 'El archivo no puede pesar más de 10 MB.' : '',
+      enlace_nombre: !enlace.nombre.trim() ? 'Escribe un nombre para el enlace.' : '',
+      enlace_url: !URL_VALIDA.test(enlace.url.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
     })) return
-    agregar.mutate()
+    setBorradores((lista) => [...lista, { id: crypto.randomUUID(), tipo: 'enlace', nombre: enlace.nombre.trim(), url: enlace.url.trim(), estado: 'listo' }])
+    setEnlace(null)
+  }
+
+  const listos = borradores.filter((b) => b.estado === 'listo')
+  const subiendo = borradores.some((b) => b.estado === 'subiendo')
+  const total = a.entregables.length + listos.length
+
+  const entregar = useMutation({
+    mutationFn: () => api(ACTIVIDAD_ENTREGAR(a.id), { metodo: 'POST',
+      datos: { entregables: listos.map(({ nombre: n, tipo, url }) => ({ nombre: n, tipo, url })) } }),
+    onSuccess: (actualizada) => {
+      setBorradores([])
+      cliente.setQueryData(['actividad', a.id], (previa) => ({ ...previa, ...actualizada }))
+      onCambio()
+      aviso('Entregada: la actividad quedó como terminada')
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const anular = useMutation({
+    mutationFn: () => api(ACTIVIDAD_ESTADO(a.id), { metodo: 'POST', datos: { estado: 'en_proceso' } }),
+    onSuccess: () => { onCambio(); aviso('Entrega anulada: la actividad volvió a «en proceso»') },
+    onError: (e) => aviso(e.message),
+  })
+  const quitar = useMutation({
+    mutationFn: (entregable) => api(ACTIVIDAD_ENTREGABLE(a.id, entregable.id), { metodo: 'DELETE' }),
+    onSuccess: () => { onCambio(); aviso('Entregable quitado') },
+    onError: (e) => aviso(e.message),
+  })
+  const confirmarQuitar = async (e) => {
+    if (await confirmar({ titulo: 'Quitar entregable', mensaje: `¿Quitar «${e.nombre}» de la actividad?`, aceptar: 'Quitar', peligro: true })) {
+      quitar.mutate(e)
+    }
+  }
+  const confirmarAnular = async () => {
+    if (await confirmar({ titulo: 'Anular entrega', mensaje: 'La actividad volverá a «en proceso» para que cambies lo que entregaste.', aceptar: 'Anular entrega' })) {
+      anular.mutate()
+    }
+  }
+
+  const soltar = (e) => {
+    e.preventDefault(); setArrastrando(false)
+    if (puedeEntregar && e.dataTransfer.files?.length) agregarArchivos([...e.dataTransfer.files])
   }
 
   return (
-    <form className="nuevo-entregable" onSubmit={enviar} noValidate>
-      <div className="row entre envuelve" style={{ gap: 8 }}>
-        <div className="chips" role="group" aria-label="Tipo de entregable">
-          <button type="button" className="chip chico" aria-pressed={tipo === 'enlace'} onClick={() => setTipo('enlace')}>Enlace</button>
-          <button type="button" className="chip chico" aria-pressed={tipo === 'archivo'} onClick={() => setTipo('archivo')}>Archivo</button>
-        </div>
-        <button className="btn chico" disabled={agregar.isPending}>
-          {agregar.isPending ? (tipo === 'archivo' ? 'Subiendo…' : 'Guardando…') : tipo === 'archivo' ? 'Adjuntar archivo' : 'Agregar enlace'}
-        </button>
+    <section className={`entrega${arrastrando ? ' arrastrando' : ''}`} aria-label={puedeAvanzar ? 'Tu trabajo' : 'Entregables'}
+      onDragOver={(e) => { if (puedeEntregar) { e.preventDefault(); setArrastrando(true) } }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setArrastrando(false)} onDrop={soltar}>
+      <div className="row entre entrega-cab">
+        <h3>{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · {total}</h3>
+        {terminada ? <span className="tag ok"><CheckCircle2 size={13} /> Entregada</span>
+          : vencida(a) ? <span className="tag bad">Sin entregar · vencida</span> : <span className="tag">Asignada</span>}
       </div>
-      <div className="frm">
-        <label>Nombre{tipo === 'enlace' ? ' *' : ' (opcional)'}
-          <input value={nombreEntregable} maxLength={200} placeholder={tipo === 'enlace' ? 'Ej. Prototipo en Figma' : 'Se usa el nombre del archivo'}
-            onChange={(e) => { setNombre(e.target.value); limpiar('nombre') }} {...invalido(errores, 'nombre')} />
-          <ErrorCampo campo="nombre" errores={errores} /></label>
-        {tipo === 'enlace' ? (
-          <label>Enlace *<input type="url" value={url} placeholder="https://…" onChange={(e) => { setUrl(e.target.value); limpiar('url') }}
-            {...invalido(errores, 'url')} />
-            <ErrorCampo campo="url" errores={errores} /></label>
-        ) : (
-          <label>Archivo * <span className="ayuda-campo">Máximo 10 MB</span>
-            <input key={entrada} type="file" onChange={(e) => { setArchivo(e.target.files?.[0] ?? null); limpiar('archivo') }}
-              {...invalido(errores, 'archivo')} />
-            <ErrorCampo campo="archivo" errores={errores} /></label>
-        )}
-      </div>
-      {errores.general && <p className="error" role="alert">{errores.general}</p>}
-    </form>
+
+      {total > 0 || borradores.length ? (
+        <ul className="archivos-entrega">
+          {a.entregables.map((e) => (
+            <li key={e.id}>
+              <IconoArchivo archivo={e} />
+              <span className="flex1 archivo-texto">
+                <BotonArchivo archivo={e} onVer={setViendo} />
+                <small>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
+              </span>
+              {puedeEntregar && (esLider || e.usuario === usuario.id) && (
+                <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending}
+                  onClick={() => confirmarQuitar(e)}><X size={16} /></button>
+              )}
+            </li>
+          ))}
+          {borradores.map((b) => (
+            <li key={b.id} className={`borrador ${b.estado}`}>
+              {b.estado === 'subiendo' ? <span className="icono-archivo"><LoaderCircle className="gira" size={18} /></span> : <IconoArchivo archivo={b} />}
+              <span className="flex1 archivo-texto">
+                {b.estado === 'listo' ? <BotonArchivo archivo={b} onVer={setViendo} /> : <span className="archivo-nombre">{b.nombre}</span>}
+                <small>{b.estado === 'subiendo' ? 'Subiendo…' : b.estado === 'error' ? b.error : 'Sin entregar · se guarda al marcarla como terminada'}</small>
+              </span>
+              <button className="btn-icono" aria-label={`Quitar ${b.nombre}`} title="Quitar" onClick={() => quitarBorrador(b.id)}><X size={16} /></button>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="sub entrega-vacia">{puedeEntregar ? 'Agrega tus archivos o enlaces; también puedes arrastrarlos aquí.' : 'Aún sin entregables.'}</p>}
+
+      {puedeEntregar && (
+        <>
+          {enlace ? (
+            <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate>
+              <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
+                onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
+                <ErrorCampo campo="enlace_nombre" errores={errores} /></label>
+              <label>Enlace *<input type="url" value={enlace.url} placeholder="https://…"
+                onChange={(e) => { setEnlace({ ...enlace, url: e.target.value }); limpiar('enlace_url') }} {...invalido(errores, 'enlace_url')} />
+                <ErrorCampo campo="enlace_url" errores={errores} /></label>
+              <div className="w row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+                <button type="button" className="btn ghost chico" onClick={() => setEnlace(null)}>Cancelar</button>
+                <button className="btn chico">Agregar enlace</button>
+              </div>
+            </form>
+          ) : (
+            <div className="row envuelve entrega-agregar">
+              <button type="button" className="btn ghost chico" onClick={() => selector.current?.click()}><Paperclip size={15} /> Agregar archivo</button>
+              <button type="button" className="btn ghost chico" onClick={() => setEnlace({ nombre: '', url: '' })}><Plus size={15} /> Agregar enlace</button>
+              <span className="sub">Máximo 10 MB por archivo</span>
+              <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />
+            </div>
+          )}
+          <button className="btn entrega-boton" disabled={!total || subiendo || entregar.isPending} onClick={() => entregar.mutate()}>
+            <CheckCircle2 size={17} /> {entregar.isPending ? 'Entregando…' : subiendo ? 'Esperando a que suban los archivos…' : 'Marcar como terminada'}
+          </button>
+          <p className="sub entrega-nota">
+            {total ? 'Al marcarla como terminada se guardan tus archivos y enlaces y se avisa a quien la asignó.'
+              : 'Para marcarla como terminada agrega al menos un archivo o enlace.'}
+          </p>
+        </>
+      )}
+      {terminada && puedeAvanzar && (
+        <button className="btn ghost entrega-boton" disabled={anular.isPending} onClick={confirmarAnular}><Undo2 size={16} /> Anular entrega</button>
+      )}
+      {viendo && <VistaPrevia archivo={viendo} onCerrar={() => setViendo(null)} />}
+    </section>
   )
+}
+
+// Nombre del archivo: los que tienen vista previa se abren en la página; los enlaces, en otra pestaña
+function BotonArchivo({ archivo, onVer }) {
+  if (archivo.tipo === 'enlace') {
+    return <a className="archivo-nombre" href={archivo.url} target="_blank" rel="noreferrer">{archivo.nombre}</a>
+  }
+  return <button type="button" className="archivo-nombre enlace-boton" onClick={() => onVer(archivo)}>{archivo.nombre}</button>
 }

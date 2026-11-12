@@ -1,0 +1,75 @@
+// Librerías
+import { Download, ExternalLink, FileText, Image as IconoImagen, Link2, Sheet } from 'lucide-react'
+import { lazy, Suspense } from 'react'
+
+// Componentes
+import Modal from './Modal'
+
+// Utilidades
+import { rutaDe } from '../utilidades/word'
+
+// SuperDoc pesa: solo se carga cuando se previsualiza un Word
+const EditorWord = lazy(() => import('./EditorWord'))
+
+const EXTENSIONES = {
+  imagen: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif'],
+  pdf: ['pdf'],
+  word: ['docx'],
+  hoja: ['xlsx', 'xls', 'csv', 'ods'],
+}
+
+const extensionDe = (texto = '') => {
+  const limpio = String(texto).split(/[?#]/)[0]
+  const punto = limpio.lastIndexOf('.')
+  return punto > -1 ? limpio.slice(punto + 1).toLowerCase() : ''
+}
+
+// Tipo de vista previa por la extensión del nombre o de la URL: imagen, pdf, word, hoja, enlace u otro
+export function tipoArchivo({ nombre, url, tipo }) {
+  if (tipo === 'enlace') return 'enlace'
+  for (const ext of [extensionDe(nombre), extensionDe(url)]) {
+    const encontrado = Object.entries(EXTENSIONES).find(([, lista]) => lista.includes(ext))
+    if (encontrado) return encontrado[0]
+  }
+  return 'otro'
+}
+
+// Ícono del archivo según su tipo
+export function IconoArchivo({ archivo, size = 18 }) {
+  const t = tipoArchivo(archivo)
+  const Icono = t === 'imagen' ? IconoImagen : t === 'enlace' ? Link2 : t === 'hoja' ? Sheet : FileText
+  return <span className={`icono-archivo ${t}`} aria-hidden="true"><Icono size={size} /></span>
+}
+
+// Se puede ver dentro de la página (las demás se abren o descargan)
+export const tieneVistaPrevia = (archivo) => ['imagen', 'pdf', 'word'].includes(tipoArchivo(archivo))
+
+// Vista previa de un archivo ({nombre, url}) en una ventana: imágenes, PDF y Word se ven sin salir de la página
+export default function VistaPrevia({ archivo, onCerrar }) {
+  const t = tipoArchivo(archivo)
+  const url = rutaDe(archivo.url)
+  const abrir = (
+    <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noreferrer">
+      {t === 'imagen' || t === 'pdf' ? <><ExternalLink size={14} /> Abrir</> : <><Download size={14} /> Descargar</>}
+    </a>
+  )
+  return (
+    <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1000} onCerrar={onCerrar} extra={abrir}
+      documento={t === 'word' || t === 'pdf'} className="dlg-vista-previa">
+      {t === 'imagen' && <img className="vista-previa-imagen" src={url} alt={archivo.nombre} />}
+      {t === 'pdf' && <iframe className="vista-previa-pdf" src={url} title={archivo.nombre} />}
+      {t === 'word' && (
+        <Suspense fallback={<p className="sub">Cargando documento…</p>}>
+          <EditorWord documento={archivo.url} soloLectura />
+        </Suspense>
+      )}
+      {!['imagen', 'pdf', 'word'].includes(t) && (
+        <div className="vacio vista-previa-sin">
+          <FileText size={32} />
+          <p>Este tipo de archivo no se puede ver aquí.</p>
+          {abrir}
+        </div>
+      )}
+    </Modal>
+  )
+}

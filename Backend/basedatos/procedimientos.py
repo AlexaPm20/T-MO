@@ -1,4 +1,5 @@
 from django.db import connection, transaction
+from psycopg.types.json import Jsonb
 
 from .excepciones import traducir_errores
 
@@ -24,6 +25,15 @@ def resolver_peticion(peticion, lider, aprobar, respuesta=None):
 
 def cambiar_estado_actividad(actividad, usuario, estado):
     _call('sp_cambiar_estado_actividad', _id(actividad), _id(usuario), estado)
+
+
+def entregar_actividad(actividad, usuario, entregables):
+    """Guarda los entregables ({nombre, tipo, url}) y marca la actividad como terminada, todo o nada."""
+    _call('sp_entregar_actividad', _id(actividad), _id(usuario), Jsonb(list(entregables)))
+
+
+def quitar_entregable(entregable, usuario):
+    _call('sp_quitar_entregable', _id(entregable), _id(usuario))
 
 
 def reasignar_actividad(actividad, responsable, lider):

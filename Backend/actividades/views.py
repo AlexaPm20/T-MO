@@ -2,14 +2,15 @@ from django.db.models import Count
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from basedatos import procedimientos
 from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider
 
-from .models import Actividad
-from .serializers import ActividadSerializer, EntregableSerializer, EstadoSerializer
+from .models import Actividad, Entregable
+from .serializers import ActividadSerializer, EntregaSerializer, EntregableSerializer, EstadoSerializer
 
 
 class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.ModelViewSet):
@@ -21,7 +22,7 @@ class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Mo
                 .order_by('fecha_limite', 'id'))
 
     def get_permissions(self):
-        if self.action in ('estado', 'entregables'):
+        if self.action in ('estado', 'entregables', 'entregar', 'quitar_entregable'):
             return [IsAuthenticated()]
         return super().get_permissions()
 
@@ -49,3 +50,24 @@ class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Mo
         datos.is_valid(raise_exception=True)
         datos.save(actividad=self.get_object(), usuario=request.user)
         return Response(datos.data, status=201)
+
+    @extend_schema(request=EntregaSerializer, responses=ActividadSerializer,
+                   description='«Marcar como terminada»: guarda los archivos y enlaces que juntó el responsable y termina la '
+                               'actividad en una sola transacción. La lista puede ir vacía si ya tenía entregables.')
+    @action(detail=True, methods=['post'])
+    def entregar(self, request, pk=None):
+        datos = EntregaSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        procedimientos.entregar_actividad(self.get_object(), request.user, datos.validated_data['entregables'])
+        return Response(self.get_serializer(self.get_object()).data)
+
+    @extend_schema(request=None, responses={204: None},
+                   description='Quita un entregable subido por error (quien lo subió o un líder) mientras la actividad no esté terminada.')
+    @action(detail=True, methods=['delete'], url_path=r'entregables/(?P<entregable>\d+)')
+    def quitar_entregable(self, request, pk=None, entregable=None):
+        actividad = self.get_object()
+        objeto = Entregable.objects.filter(pk=entregable, actividad=actividad).first()
+        if objeto is None:
+            raise NotFound('El entregable no existe.')
+        procedimientos.quitar_entregable(objeto, request.user)
+        return Response(status=204)

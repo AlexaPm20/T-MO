@@ -33,10 +33,21 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
 
 class PerfilSerializer(UsuarioSerializer):
-    """Serializa el perfil del usuario actual."""
+    """Serializa el perfil del usuario actual: edita su nombre, apellidos y foto (el correo no cambia)."""
 
     class Meta(UsuarioSerializer.Meta):
-        read_only_fields = [f for f in UsuarioSerializer.Meta.fields if f != 'foto']
+        read_only_fields = [f for f in UsuarioSerializer.Meta.fields
+                            if f not in ('nombre_pila', 'pri_ape', 'seg_ape', 'foto')]
+
+    def validate(self, attrs):
+        for campo in ('nombre_pila', 'pri_ape'):
+            if campo in attrs:
+                attrs[campo] = attrs[campo].strip()
+                if not attrs[campo]:
+                    raise serializers.ValidationError({campo: 'Este campo es obligatorio.'})
+        if 'seg_ape' in attrs:
+            attrs['seg_ape'] = (attrs['seg_ape'] or '').strip() or None
+        return attrs
 
 
 class CorreoNoVerificado(APIException):

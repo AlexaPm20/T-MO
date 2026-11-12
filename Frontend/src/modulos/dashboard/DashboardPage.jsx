@@ -53,7 +53,7 @@ export default function DashboardPage() {
         <div className="card kpi"><span>En proceso</span><b>{r.en_proceso}</b><span>actividades activas</span></div>
         <div className="card kpi">
           <span>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
-          <span>aviso a {r.dias_alerta} días (configurable)</span>
+          <span>aviso a {r.dias_alerta} días</span>
         </div>
         <div className="card kpi">
           <span>Presupuesto disponible</span>

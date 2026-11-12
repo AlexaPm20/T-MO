@@ -16,6 +16,7 @@ import { useSesion } from '../../auth/contexto'
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
+import Selector from '../../componentes/Selector'
 
 const VACIOS = { estado: '', tipo: '', riesgo: '', usuario: '', desde: '', hasta: '', q: '' }
 
@@ -45,24 +46,24 @@ export default function HistorialAgentePage() {
         <div className="filtros-historial">
           <input className="campo" type="search" value={filtros.q} placeholder="Buscar en el comando o la respuesta…"
             aria-label="Buscar" onChange={cambiar('q')} />
-          <select className="campo" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
+          <Selector className="campo" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
             <option value="">Todos los estados</option>
             {Object.entries(ESTADOS).map(([k, [etiqueta]]) => <option key={k} value={k}>{etiqueta}</option>)}
-          </select>
-          <select className="campo" value={filtros.tipo} aria-label="Tipo" onChange={cambiar('tipo')}>
+          </Selector>
+          <Selector className="campo" value={filtros.tipo} aria-label="Tipo" onChange={cambiar('tipo')}>
             <option value="">Todos los tipos</option>
             {Object.entries(TIPOS).map(([k, etiqueta]) => <option key={k} value={k}>{etiqueta}</option>)}
-          </select>
-          <select className="campo" value={filtros.riesgo} aria-label="Riesgo" onChange={cambiar('riesgo')}>
+          </Selector>
+          <Selector className="campo" value={filtros.riesgo} aria-label="Riesgo" onChange={cambiar('riesgo')}>
             <option value="">Cualquier riesgo</option>
             <option value="bajo">Riesgo bajo</option>
             <option value="alto">Alto riesgo</option>
-          </select>
+          </Selector>
           {esLider && (
-            <select className="campo" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
+            <Selector className="campo" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
               <option value="">Todas las personas</option>
               {personas.map(([id, nombre]) => <option key={id} value={id}>{id === usuario.id ? `${nombre} (tú)` : nombre}</option>)}
-            </select>
+            </Selector>
           )}
           <label className="filtro-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
           <label className="filtro-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>

@@ -1,13 +1,14 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Pencil, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 import { useEquipos, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -16,6 +17,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
@@ -23,18 +25,19 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { fechaHora, fechaLarga, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Selector from '../../componentes/Selector'
 
 const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Resuelto' }
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
-// Incidentes del proyecto activo: cualquiera los reporta; el líder cambia su estado
+// Incidentes del proyecto activo: cualquiera los reporta; solo el líder los edita, los elimina y cambia su estado
 export default function IncidentesPage() {
   const { proyecto, rol } = useProyectoActivo()
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
   const [filtro, setFiltro] = useState('')
-  const [reportando, setReportando] = useState(false)
+  const [reportando, setReportando] = useState(false) // true = nuevo · incidente = editar
   const [viendo, setViendo] = useState(null) // id del incidente
 
   const { data: actividades = [] } = useQuery({
@@ -98,10 +101,14 @@ export default function IncidentesPage() {
         )}
       </div>
 
-      {reportando && <FormIncidente proyectoId={proyecto.id} equipos={equipos} actividades={actividades} onCerrar={() => setReportando(false)} />}
-      {seleccionado && (
+      {reportando && (
+        <FormIncidente incidente={reportando === true ? null : reportando} proyectoId={proyecto.id} equipos={equipos} actividades={actividades}
+          onCerrar={() => setReportando(false)} />
+      )}
+      {seleccionado && !reportando && (
         <DetalleIncidente incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} actividad={tituloActividad(seleccionado.actividad)}
-          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)} />
+          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)}
+          onEditar={() => setReportando(seleccionado)} />
       )}
     </>
   )
@@ -113,9 +120,23 @@ function EtiquetaPrioridad({ prioridad }) {
   return <span className="tag" style={{ color: p?.color }}>Prioridad {p?.etiqueta.toLowerCase()}</span>
 }
 
-// Detalle de un incidente; el líder cambia su estado
-function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, reporto, onCerrar }) {
+// Detalle de un incidente; el líder cambia su estado, lo edita o lo elimina
+function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, reporto, onCerrar, onEditar }) {
   const cliente = useQueryClient()
+  const eliminar = useMutation({
+    mutationFn: () => api(INCIDENTE(incidente.id), { metodo: 'DELETE' }),
+    onSuccess: () => {
+      for (const clave of ['incidentes', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
+      aviso('Incidente eliminado')
+      onCerrar()
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const borrar = async () => {
+    if (await confirmar({ titulo: 'Eliminar incidente', mensaje: `¿Eliminar «${incidente.nombre}»? Esta acción no se puede deshacer.`, aceptar: 'Eliminar', peligro: true })) {
+      eliminar.mutate()
+    }
+  }
   const cambiar = useMutation({
     mutationFn: (estado) => api(INCIDENTE_ESTADO(incidente.id), { metodo: 'POST', datos: { estado } }),
     onSuccess: (i) => {
@@ -140,12 +161,19 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
         {incidente.contenido && <div className="w"><dt>Información adicional</dt><dd style={{ whiteSpace: 'pre-wrap' }}>{incidente.contenido}</dd></div>}
       </dl>
       <div className="acciones">
+        {esLider && (
+          <>
+            <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
+            <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+            <span className="flex1" />
+          </>
+        )}
         {incidente.evidencia && <a className="btn sec" href={incidente.evidencia} target="_blank" rel="noreferrer">Ver evidencia</a>}
         {esLider ? (
           <label className="row" style={{ gap: 8, fontWeight: 600 }}>Estado
-            <select className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}>
+            <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}>
               {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-            </select>
+            </Selector>
           </label>
         ) : <span className="sub">El líder del proyecto actualiza el estado.</span>}
       </div>
@@ -153,23 +181,39 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
   )
 }
 
-// Reporta un incidente ligado a una actividad; el equipo por defecto es el de quien reporta
-function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
+// Equipo al que pertenece un usuario (el primero, si está en varios)
+const equipoDe = (equipos, usuario) => equipos.find((e) => e.integrantes.some((i) => i.usuario === usuario))?.id
+
+// Reporta (o, el líder, edita) un incidente ligado a una actividad. Al reportar solo se eligen mis actividades sin
+// terminar, y al elegirla el equipo se toma del responsable de la actividad.
+function FormIncidente({ incidente, proyectoId, equipos, actividades, onCerrar }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
-  const miEquipo = equipos.find((e) => e.integrantes.some((i) => i.usuario === usuario.id))?.id ?? equipos[0]?.id ?? ''
-  const [v, setV] = useState({ nombre: '', descripcion: '', contenido: '', equipo: miEquipo, actividad: '', prioridad: 'media', evidencia: '' })
+  const miEquipo = equipoDe(equipos, usuario.id) ?? equipos[0]?.id ?? ''
+  const [v, setV] = useState(() => incidente
+    ? { nombre: incidente.nombre, descripcion: incidente.descripcion, contenido: incidente.contenido ?? '', equipo: incidente.equipo,
+        actividad: incidente.actividad, prioridad: incidente.prioridad, evidencia: incidente.evidencia ?? '' }
+    : { nombre: '', descripcion: '', contenido: '', equipo: miEquipo, actividad: '', prioridad: 'media', evidencia: '' })
   const { errores, validar, limpiar, deApi } = useErrores()
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.value }); limpiar(campo) }
+  // Al reportar: solo las actividades asignadas a mí que no están terminadas; al editar, también la que ya tenía
+  const elegibles = actividades.filter((a) => (incidente ? a.id === incidente.actividad || a.estado !== 'terminada'
+    : a.responsable === usuario.id && a.estado !== 'terminada'))
+  const elegirActividad = (e) => {
+    const actividad = actividades.find((a) => a.id === Number(e.target.value))
+    const equipo = actividad && equipoDe(equipos, actividad.responsable)
+    setV({ ...v, actividad: e.target.value, ...(equipo ? { equipo } : {}) })
+    limpiar('actividad'); if (equipo) limpiar('equipo')
+  }
 
   const guardar = useMutation({
-    mutationFn: () => api(INCIDENTES, { metodo: 'POST', datos: {
+    mutationFn: () => api(incidente ? INCIDENTE(incidente.id) : INCIDENTES, { metodo: incidente ? 'PATCH' : 'POST', datos: {
       nombre: v.nombre.trim(), descripcion: v.descripcion.trim(), contenido: v.contenido.trim() || null, prioridad: v.prioridad,
       equipo: Number(v.equipo), actividad: Number(v.actividad), evidencia: v.evidencia.trim() || null,
     } }),
     onSuccess: () => {
       for (const clave of ['incidentes', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso('Incidente reportado; el líder recibirá una notificación')
+      aviso(incidente ? 'Incidente actualizado' : 'Incidente reportado; el líder recibirá una notificación')
       onCerrar()
     },
     onError: (e) => deApi(e, { nombre: 'nombre', descripcion: 'descripcion', equipo: 'equipo', actividad: 'actividad', evidencia: 'evidencia' }),
@@ -187,17 +231,18 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
     guardar.mutate()
   }
 
-  if (!equipos.length || !actividades.length) {
+  if (!equipos.length || !elegibles.length) {
     return (
       <Modal titulo="Reportar incidente" ancho={480} onCerrar={onCerrar}>
-        <p className="nota">Para reportar un incidente el proyecto necesita al menos {!equipos.length ? 'un equipo' : 'una actividad'}. Pide al líder que lo cree.</p>
+        <p className="nota">{!equipos.length ? 'Para reportar un incidente el proyecto necesita al menos un equipo. Pide al líder que lo cree.'
+          : 'Solo se reportan incidentes de actividades asignadas a ti que aún no están terminadas, y no tienes ninguna.'}</p>
         <div className="acciones"><button className="btn ghost" onClick={onCerrar}>Cerrar</button></div>
       </Modal>
     )
   }
 
   return (
-    <Modal titulo="Reportar incidente" onCerrar={onCerrar}>
+    <Modal titulo={incidente ? 'Editar incidente' : 'Reportar incidente'} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
         <div className="frm">
           <label className="w">Nombre del incidente *<input value={v.nombre} maxLength={200} placeholder="Ej. Error al subir archivos" autoFocus
@@ -207,21 +252,21 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
             {...invalido(errores, 'descripcion')} />
             <ErrorCampo campo="descripcion" errores={errores} /></label>
           <label>Actividad afectada *
-            <select value={v.actividad} onChange={cambiar('actividad')} {...invalido(errores, 'actividad')}>
-              <option value="" disabled>Elige una actividad…</option>
-              {actividades.map((a) => <option key={a.id} value={a.id}>{a.titulo}</option>)}
-            </select>
+            <Selector value={v.actividad} onChange={elegirActividad} {...invalido(errores, 'actividad')}>
+              <option value="" disabled>{incidente ? 'Elige una actividad…' : 'Elige una de tus actividades…'}</option>
+              {elegibles.map((a) => <option key={a.id} value={a.id}>{a.titulo}</option>)}
+            </Selector>
             <ErrorCampo campo="actividad" errores={errores} /></label>
-          <label>Equipo *
-            <select value={v.equipo} onChange={cambiar('equipo')} {...invalido(errores, 'equipo')}>
+          <label>Equipo * <span className="sub-campo">se toma de la actividad</span>
+            <Selector value={v.equipo} onChange={cambiar('equipo')} {...invalido(errores, 'equipo')}>
               <option value="" disabled>Elige un equipo…</option>
               {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-            </select>
+            </Selector>
             <ErrorCampo campo="equipo" errores={errores} /></label>
           <label>Prioridad
-            <select value={v.prioridad} onChange={cambiar('prioridad')}>
-              {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave}>{p.etiqueta}</option>)}
-            </select>
+            <Selector value={v.prioridad} onChange={cambiar('prioridad')}>
+              {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave} data-color={p.color}>{p.etiqueta}</option>)}
+            </Selector>
           </label>
           <label>Evidencia (enlace)<input type="url" value={v.evidencia} placeholder="https://…" onChange={cambiar('evidencia')} {...invalido(errores, 'evidencia')} />
             <ErrorCampo campo="evidencia" errores={errores} /></label>
@@ -231,7 +276,7 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Enviando…' : 'Reportar incidente'}</button>
+          <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : incidente ? 'Guardar cambios' : 'Reportar incidente'}</button>
         </div>
       </form>
     </Modal>

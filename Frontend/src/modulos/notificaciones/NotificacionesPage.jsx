@@ -15,6 +15,7 @@ import Encabezado from '../../componentes/Encabezado'
 // Archivos del módulo
 import { TIPOS_NOTIFICACION, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
+import Selector from '../../componentes/Selector'
 
 // Pantalla de notificaciones: todas, con filtros y orden
 export default function NotificacionesPage() {
@@ -48,16 +49,16 @@ export default function NotificacionesPage() {
         <button className="chip" aria-pressed={noLeidas} onClick={() => setNoLeidas(true)}>No leídas</button>
         <span className="flex1" />
         <label className="filtro">Tipo
-          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <Selector value={tipo} onChange={(e) => setTipo(e.target.value)}>
             <option value="">Todos</option>
             {Object.entries(TIPOS_NOTIFICACION).map(([clave, t]) => <option key={clave} value={clave}>{t.etiqueta}</option>)}
-          </select>
+          </Selector>
         </label>
         <label className="filtro">Orden
-          <select value={orden} onChange={(e) => setOrden(e.target.value)}>
+          <Selector value={orden} onChange={(e) => setOrden(e.target.value)}>
             <option value="recientes">Más recientes primero</option>
             <option value="antiguas">Más antiguas primero</option>
-          </select>
+          </Selector>
         </label>
       </div>
 

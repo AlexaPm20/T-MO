@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from .models import Actividad, Entregable
@@ -9,6 +10,16 @@ class EntregableSerializer(serializers.ModelSerializer):
         model = Entregable
         fields = ['id', 'nombre', 'tipo', 'url', 'fecha_registro', 'actividad', 'usuario']
         read_only_fields = ['fecha_registro', 'actividad', 'usuario']
+
+
+class EntregaSerializer(serializers.Serializer):
+    """Archivos y enlaces que se entregan al marcar la actividad como terminada."""
+    entregables = EntregableSerializer(many=True, required=False, default=list)
+
+    def validate_entregables(self, valor):
+        if len(valor) > 20:
+            raise serializers.ValidationError('Entrega máximo 20 archivos o enlaces a la vez.')
+        return [{'nombre': e['nombre'], 'tipo': e['tipo'], 'url': e['url']} for e in valor]
 
 
 class ActividadSerializer(serializers.ModelSerializer):
@@ -24,6 +35,13 @@ class ActividadSerializer(serializers.ModelSerializer):
         read_only_fields = ['fecha_registro', 'fecha_terminada', 'estado', 'creado_por']
 
     def validate(self, attrs):
+        # No se asignan actividades en fechas pasadas; al editar, una fecha pasada que no cambió se respeta
+        hoy = timezone.localdate()
+        pasadas = {campo: 'La fecha no puede ser anterior a hoy.' for campo in ('fecha_inicio', 'fecha_limite')
+                   if campo in attrs and attrs[campo] < hoy
+                   and (self.instance is None or attrs[campo] != getattr(self.instance, campo))}
+        if pasadas:
+            raise serializers.ValidationError(pasadas)
         inicio = attrs.get('fecha_inicio', getattr(self.instance, 'fecha_inicio', None))
         limite = attrs.get('fecha_limite', getattr(self.instance, 'fecha_limite', None))
         if inicio and limite and limite < inicio:

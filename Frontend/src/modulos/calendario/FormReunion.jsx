@@ -20,6 +20,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Selector from '../../componentes/Selector'
 
 // Agenda o propone una reunión
 export default function FormReunion({ fechaInicial, proyectoId, miembros, esLider, onCerrar, onGuardada }) {
@@ -73,10 +74,10 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
           <label>Hora *<input type="time" value={v.hora} onChange={cambiar('hora')} {...invalido(errores, 'hora')} />
             <ErrorCampo campo="hora" errores={errores} /></label>
           <label>Modalidad *
-            <select value={v.modalidad} onChange={cambiar('modalidad')}>
+            <Selector value={v.modalidad} onChange={cambiar('modalidad')}>
               <option value="presencial">Presencial</option>
               <option value="virtual">Virtual</option>
-            </select>
+            </Selector>
           </label>
           <fieldset className="w" style={{ border: 0, padding: 0 }}>
             <legend className="lbl">Participantes *</legend>

@@ -9,7 +9,7 @@ export default function ItemNotificacion({ n, onAbrir }) {
   const tipo = TIPOS_NOTIFICACION[n.tipo] ?? { etiqueta: n.tipo, icono: Clock, ruta: '/' }
   const Icono = tipo.icono
   return (
-    <button type="button" className={`notif${n.leida ? '' : ' nueva'}`} onClick={() => onAbrir(n, tipo.ruta)}>
+    <button type="button" className={`notif${n.leida ? '' : ' nueva'}`} onClick={() => onAbrir(n, n.enlace || tipo.ruta)}>
       <span className={`notif-icono tipo-${n.tipo}`}><Icono size={18} /></span>
       <span className="notif-texto">
         <span className="notif-mensaje">{n.mensaje}</span>

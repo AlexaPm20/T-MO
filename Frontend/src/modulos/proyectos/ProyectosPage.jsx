@@ -26,6 +26,7 @@ import { ESTADOS_PROYECTO, fechaLarga, moneda, PRIORIDADES, ROLES_PROYECTO } fro
 // Archivos del módulo
 import DetalleProyecto from './DetalleProyecto'
 import FormProyecto from './FormProyecto'
+import Selector from '../../componentes/Selector'
 
 const FILTROS = [['', 'Todos'], ['lider', 'Lidero'], ['miembro', 'Soy miembro']]
 
@@ -85,10 +86,10 @@ export default function ProyectosPage() {
         <input type="search" aria-label="Buscar proyectos" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre…" />
       </label>
       <label className="filtro">Estado
-        <select className="campo chico" value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <Selector className="campo chico" value={estado} onChange={(e) => setEstado(e.target.value)}>
           <option value="">Todos</option>
           {Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-        </select>
+        </Selector>
       </label>
       <label className="filtro"><input type="checkbox" checked={verArchivados} onChange={(e) => setVerArchivados(e.target.checked)} /> Incluir archivados</label>
     </div>

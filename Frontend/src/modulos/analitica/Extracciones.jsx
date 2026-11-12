@@ -20,6 +20,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { fechaCorta, fechaHora, hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Selector from '../../componentes/Selector'
 
 const TIPOS_CONJUNTO = { objetivo: 'Objetivo', entrenamiento: 'Entrenamiento', prueba: 'Prueba' }
 
@@ -77,10 +78,10 @@ export default function Extracciones({ onEntrenar }) {
           <label>Fin del periodo *<SelectorFecha valor={v.periodo_fin} min={v.periodo_inicio || undefined} onCambio={asignar('periodo_fin')} etiqueta="Elegir fin del periodo" {...invalido(errores, 'periodo_fin')} />
             <ErrorCampo campo="periodo_fin" errores={errores} /></label>
           <label>Proyecto
-            <select value={v.proyecto} onChange={cambiar('proyecto')}>
+            <Selector value={v.proyecto} onChange={cambiar('proyecto')}>
               <option value="">Todos los proyectos</option>
               {proyectos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-            </select>
+            </Selector>
           </label>
           <label>% para prueba *<input type="number" min={10} max={50} value={v.porcentaje_prueba} onChange={cambiar('porcentaje_prueba')}
             {...invalido(errores, 'porcentaje_prueba')} />

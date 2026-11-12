@@ -4,6 +4,23 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-11-12
+
+### Nuevas funciones (feat)
+- Entrega de actividades como en un aula virtual («Tu trabajo»): los archivos se suben al elegirlos o arrastrarlos y quedan en la lista como borradores (también enlaces), cada uno con su ✕ para quitarlo; «Marcar como terminada» guarda todo y termina la actividad en una sola operación (`POST api/actividades/<id>/entregar/`, procedimiento `sp_entregar_actividad`). «Anular entrega» la regresa a «en proceso», y quien subió un entregable (o un líder) lo quita con `DELETE api/actividades/<id>/entregables/<entregable>/` mientras la actividad no esté terminada.
+- Vista previa de archivos sin salir de la página: imágenes, PDF y Word (solo lectura); los demás se abren o se descargan.
+- El detalle de una actividad ocupa todo el área de contenido, con los datos en tarjetas (etiqueta resaltada con ícono y valor en negritas).
+- Las notificaciones de asignación, cambio de estado y vencimiento llevan a su actividad (`NOTIFICACION.enlace`); si es de otro proyecto, ese proyecto pasa a ser el activo.
+- Evidencia de gastos como archivo o foto (o enlace), con vista previa en el detalle del gasto.
+- Incidentes: solo el líder del proyecto los edita o elimina. Al reportar se eligen solo mis actividades sin terminar, y el equipo se toma del responsable de la actividad.
+- Módulo «Mi perfil»: foto, nombre y apellidos, contraseña y mis proyectos con mi rol y su avance.
+- Listas desplegables propias de la app (con buscador, colores y teclado) en lugar de las del navegador, y calendario de la app para las fechas de las actividades.
+
+### Correcciones (fix)
+- Las actividades no se pueden asignar en fechas anteriores a hoy (en la web y en la API); al editar se conserva la fecha pasada que ya tenía.
+- El nombre largo del proyecto activo se acomoda dentro del menú lateral.
+- Dashboard: «aviso a N días» sin «(configurable)».
+
 ## [0.5.0] - 2026-11-11
 
 ### Nuevas funciones (feat)

@@ -28,6 +28,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Selector from '../../componentes/Selector'
 
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#21306D', '#B3413A']
@@ -120,15 +121,15 @@ export default function UsuariosEquiposPage() {
       <div className="card-cab">
         <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {visibles.length}{visibles.length !== personas.length && ` de ${personas.length}`}</span></h2>
         <div className="card-cab-acciones">
-          <select className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
+          <Selector className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
             <option value="">Todos los equipos</option>
             {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </select>
-          <select className="campo chico" aria-label="Filtrar por área" value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}>
+          </Selector>
+          <Selector className="campo chico" aria-label="Filtrar por área" value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}>
             <option value="">Todas las áreas</option>
             {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
             <option value="sin">Sin área</option>
-          </select>
+          </Selector>
           {esLider && <button className="btn ghost chico" aria-label="Nuevo equipo" title="Nuevo equipo" onClick={() => setGestionEquipos(true)}><Plus size={16} /></button>}
           {esLider && (
             <button className={`btn chico boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
@@ -164,23 +165,20 @@ export default function UsuariosEquiposPage() {
                   </td>
                   <td>
                     {esLider && areas.length ? (
-                      <span className="area-select">
-                        <i style={{ background: areas.find((a) => a.id === p.funcion)?.color ?? 'transparent' }} aria-hidden="true" />
-                        <select className="campo chico" aria-label={`Área de trabajo de ${p.nombre}`} value={p.funcion ?? ''}
+                      <Selector className="campo chico" aria-label={`Área de trabajo de ${p.nombre}`} value={p.funcion ?? ''}
                           disabled={cambiarArea.isPending} onChange={(e) => cambiarArea.mutate({ persona: p, funcion: Number(e.target.value) })}>
                           {p.funcion == null && <option value="" disabled>Sin área</option>}
-                          {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-                        </select>
-                      </span>
+                          {areas.map((a) => <option key={a.id} value={a.id} data-color={a.color}>{a.nombre}</option>)}
+                        </Selector>
                     ) : <EtiquetaArea area={areas.find((a) => a.id === p.funcion)} />}
                   </td>
                   <td>
                     {esLider && equipos.length ? (
-                      <select className="campo chico" aria-label={`Equipo de ${p.nombre}`} value={equipoDe(p.usuario)}
+                      <Selector className="campo chico" aria-label={`Equipo de ${p.nombre}`} value={equipoDe(p.usuario)}
                         disabled={cambiarEquipo.isPending} onChange={(e) => cambiarEquipo.mutate({ persona: p, equipo: Number(e.target.value) || null })}>
                         <option value="">Sin equipo</option>
                         {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-                      </select>
+                      </Selector>
                     ) : p.equipos.length ? p.equipos.map((e) => <span key={e} className="tag" style={{ margin: 2 }}>{e}</span>) : <span className="sub">Sin equipo</span>}
                   </td>
                   <td><span className={`tag${p.rol === 'lider' ? ' p' : ''}`}>{ROLES_PROYECTO[p.rol]}</span></td>
@@ -402,10 +400,10 @@ function Invitar({ proyectoId, areas, onInvitado }) {
         onChange={(e) => { setV({ ...v, correo: e.target.value }); limpiar('correo') }} />
         <ErrorCampo campo="correo" errores={errores} /></label>
       <label>Área de trabajo *
-        <select className="campo" value={v.funcion} {...invalido(errores, 'funcion')} onChange={(e) => { setV({ ...v, funcion: e.target.value }); limpiar('funcion') }}>
+        <Selector className="campo" value={v.funcion} {...invalido(errores, 'funcion')} onChange={(e) => { setV({ ...v, funcion: e.target.value }); limpiar('funcion') }}>
           <option value="" disabled>Elige un área…</option>
           {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
-        </select>
+        </Selector>
         <ErrorCampo campo="funcion" errores={errores} /></label>
       <button className="btn" disabled={invitar.isPending}>{invitar.isPending ? 'Enviando…' : 'Enviar invitación'}</button>
       {errores.general && <p className="error" role="alert">{errores.general}</p>}

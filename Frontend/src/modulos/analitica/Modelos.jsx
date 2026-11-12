@@ -20,6 +20,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 // Archivos del módulo
 import { BarraMetrica, Importancia, MatrizConfusion } from './graficas'
 import { NOMBRES_ALGORITMO, PARAMETROS, TIPOS_MODELO, textoParametros } from './textos'
+import Selector from '../../componentes/Selector'
 
 const DESCRIPCIONES = {
   arbol_decision: 'Supervisado. Aprende reglas del tipo «si la carga es alta y la prioridad urgente → riesgo». Fácil de explicar.',
@@ -81,7 +82,7 @@ export default function Modelos({ inicial, onReentrenar }) {
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
           <label>Extracción *
-            <select value={extraccion} onChange={(e) => { setV({ ...v, extraccion: e.target.value }); limpiar('extraccion') }}
+            <Selector value={extraccion} onChange={(e) => { setV({ ...v, extraccion: e.target.value }); limpiar('extraccion') }}
               {...invalido(errores, 'extraccion')}>
               {!extracciones.length && <option value="">Sin extracciones</option>}
               {extracciones.map((x) => (
@@ -89,16 +90,16 @@ export default function Modelos({ inicial, onReentrenar }) {
                   #{x.id} · {fechaCorta(x.periodo_inicio)} – {fechaCorta(x.periodo_fin)} · {x.estructura?.registros_utiles ?? x.cantidad_registros} actividades
                 </option>
               ))}
-            </select>
+            </Selector>
           </label>
           <label>Algoritmo *
-            <select value={v.algoritmo} onChange={(e) => setV({ ...v, algoritmo: e.target.value, parametros: {}, nombre: '' })}>
+            <Selector value={v.algoritmo} onChange={(e) => setV({ ...v, algoritmo: e.target.value, parametros: {}, nombre: '' })}>
               {Object.entries(TIPOS_MODELO).map(([tipo, etiqueta]) => (
                 <optgroup key={tipo} label={etiqueta}>
                   {algoritmos.filter((a) => a.tipo === tipo).map((a) => <option key={a.clave} value={a.clave}>{a.nombre}</option>)}
                 </optgroup>
               ))}
-            </select>
+            </Selector>
           </label>
           <label>Nombre (opcional)
             <input value={v.nombre} maxLength={150} placeholder="Se genera según el algoritmo"

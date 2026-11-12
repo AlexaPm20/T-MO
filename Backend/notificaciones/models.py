@@ -34,6 +34,8 @@ class Notificacion(models.Model):
     canal = models.CharField(max_length=15, choices=Canal, default=Canal.APP, db_default=Canal.APP)
     leida = models.BooleanField(default=False, db_default=False)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    # Ruta de la web a la que lleva al abrirla (p. ej. /actividades?actividad=15); sin enlace, la del tipo
+    enlace = models.CharField(max_length=200, null=True, blank=True)
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
                                 related_name='notificaciones')
 
