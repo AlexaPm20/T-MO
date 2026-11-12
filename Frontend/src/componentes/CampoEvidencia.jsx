@@ -13,7 +13,8 @@ const TAMANO_MAXIMO = 10 * 1024 * 1024
 
 // Evidencia como archivo (foto, PDF…; se sube al elegirlo y se guarda su URL) o como enlace. Llama onCambio(url) y
 // onSubiendo(bool) para que el formulario espere a que termine la subida.
-export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 'evidencias', invalido: marcas = {} }) {
+export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 'evidencias', texto = 'Elige el ticket o la factura',
+  invalido: marcas = {} }) {
   const [modo, setModo] = useState(valor && !valor.includes('/evidencias/') ? 'enlace' : 'archivo')
   const [archivo, setArchivo] = useState(null) // { nombre, estado: subiendo | listo | error, error }
   const [arrastrando, setArrastrando] = useState(false)
@@ -55,7 +56,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
         <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} onClick={() => selector.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setArrastrando(true) }} onDragLeave={() => setArrastrando(false)}
           onDrop={(e) => { e.preventDefault(); setArrastrando(false); subir(e.dataTransfer.files?.[0]) }} aria-invalid={marcas['aria-invalid']}>
-          <Paperclip size={18} /><span><b>Elige el ticket o la factura</b><small>Foto, PDF o documento · máximo 10 MB · o arrástralo aquí</small></span>
+          <Paperclip size={18} /><span><b>{texto}</b><small>Foto, PDF o documento · máximo 10 MB · o arrástralo aquí</small></span>
         </button>
       )}
       <input ref={selector} type="file" hidden accept="image/*,.pdf,.doc,.docx,.xlsx,.xls" onChange={(e) => { subir(e.target.files[0]); e.target.value = '' }} />

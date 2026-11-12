@@ -4,6 +4,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.7.0] - 2026-11-12
+
+### Nuevas funciones (feat)
+- El detalle de un incidente se muestra como ticket: folio `INC-0000`, estado y prioridad en el encabezado, corte perforado, renglones con línea punteada (actividad, equipo, quién lo reportó y fecha) y pie con las acciones del líder.
+- La evidencia del incidente se ve en el ticket: las imágenes en miniatura (se amplían al tocarlas), PDF y Word con vista previa y descarga, y los enlaces con su sitio y botón para abrirlos.
+- Al reportar o editar un incidente la evidencia puede ser un archivo (captura, foto o documento) o un enlace.
+
+### Cambios
+- La tabla de incidentes ya no muestra la columna «Equipo» (se ve en el detalle).
+
 ## [0.6.0] - 2026-11-12
 
 ### Nuevas funciones (feat)

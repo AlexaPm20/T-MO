@@ -1125,3 +1125,66 @@ p.invitar-linea { display: block }
   .perfil-identidad .row { justify-content: center }
   .perfil-avance, .perfil-porcentaje { display: none }
 }
+/* Incidente como ticket: partes blancas separadas por un corte perforado (muescas a los lados y línea punteada) */
+.ticket { --muesca: 13px; width: min(520px, 100%); max-height: 92vh; overflow: auto; scrollbar-width: none;
+  filter: drop-shadow(0 24px 40px rgba(22, 26, 75, .28)); animation: entrar-ticket .22s ease-out }
+@keyframes entrar-ticket { from { opacity: 0; transform: translateY(18px) scale(.98) } }
+@media (prefers-reduced-motion: reduce) { .ticket { animation: none } }
+.ticket-parte { position: relative; background: #fff; padding: 20px 26px;
+  -webkit-mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 51% no-repeat,
+                radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 51% no-repeat,
+                radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 51% no-repeat,
+                radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 51% no-repeat;
+  mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 51% no-repeat,
+        radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 51% no-repeat,
+        radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 51% no-repeat,
+        radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 51% no-repeat }
+/* Línea punteada del corte entre partes */
+.ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: calc(var(--muesca) + 8px); right: calc(var(--muesca) + 8px);
+  border-top: 2px dashed #d3d6e6 }
+/* Encabezado: sin muescas arriba (esquinas redondeadas) */
+.ticket-cab { border-radius: 22px 22px 0 0; padding-top: 18px; background: var(--grad); color: #fff;
+  -webkit-mask: radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 100% no-repeat,
+                radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 100% no-repeat,
+        radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 100% no-repeat }
+.ticket-cab h2 { margin: 2px 0 12px; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere }
+.ticket-cab .tag { background: rgba(255, 255, 255, .92) }
+.ticket-marca { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85 }
+.ticket-cerrar { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14);
+  color: #fff; cursor: pointer } .ticket-cerrar:hover { background: rgba(255, 255, 255, .26) }
+.ticket-folio { display: block; margin-top: 10px; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; opacity: .8 }
+.ticket-sub { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
+.ticket-texto { margin: 0 0 14px; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere }
+/* Renglones del ticket: etiqueta ····· valor */
+.ticket-renglones { margin: 4px 0 14px; display: flex; flex-direction: column; gap: 9px }
+.ticket-renglones > div { display: flex; align-items: baseline; gap: 8px }
+.ticket-renglones dt { flex: none; color: var(--mu); font-size: 13px }
+.ticket-renglones i { flex: 1; min-width: 16px; border-bottom: 2px dotted #cfd2e3; transform: translateY(-3px) }
+.ticket-renglones dd { margin: 0; max-width: 62%; font-weight: 600; text-align: right; overflow-wrap: anywhere }
+.ticket-medio:last-of-type .ticket-renglones { margin-bottom: 0 }
+/* Pie: acciones, código de barras decorativo y folio; sin muescas abajo */
+.ticket-pie { border-radius: 0 0 22px 22px; padding-bottom: 18px;
+  -webkit-mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
+                radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
+        radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat }
+.ticket-codigo { height: 38px; margin: 16px auto 6px; width: 78%; opacity: .75;
+  background: repeating-linear-gradient(90deg, var(--side) 0 2px, transparent 2px 4px, var(--side) 4px 5px, transparent 5px 8px,
+    var(--side) 8px 11px, transparent 11px 13px, var(--side) 13px 14px, transparent 14px 17px) }
+.ticket-folio-pie { display: block; text-align: center; color: var(--mu); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em }
+/* Evidencia dentro del ticket */
+.evidencia-miniatura { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden;
+  background: var(--bg); cursor: zoom-in }
+.evidencia-miniatura img { display: block; width: 100%; max-height: 240px; object-fit: cover }
+.evidencia-miniatura span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 99px; background: rgba(22, 26, 75, .78); color: #fff; font-size: 12.5px; font-weight: 600 }
+.evidencia-tarjeta { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--ln); border-radius: 14px; background: #fafbfe }
+.evidencia-tarjeta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.evidencia-tarjeta .btn { flex: none; display: inline-flex; align-items: center; gap: 6px }
+@media (max-width: 560px) {
+  .ticket-parte { padding: 18px 18px }
+  .evidencia-tarjeta { flex-wrap: wrap }
+  .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
+  .ticket-renglones dd { max-width: 58% }
+}
