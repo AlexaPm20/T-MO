@@ -1,10 +1,14 @@
 // Librerías
 import { Archive, ArchiveRestore, Download, ExternalLink, Eye, Link2, X } from 'lucide-react'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 // Componentes
 import { useCerrarConEscape } from './Modal'
 import VistaPrevia, { IconoArchivo, tipoArchivo } from './VistaPrevia'
+import { rutaDe } from '../utilidades/word'
+
+// El visor de Word pesa: solo se carga cuando la evidencia es un .docx
+const EditorWord = lazy(() => import('./EditorWord'))
 
 // Detalle en forma de ticket que se abre a la derecha de la tabla, dentro del contenido (la tabla se hace a un lado):
 // encabezado con el título y partes separadas por líneas punteadas. En teléfono ocupa la pantalla.
@@ -89,6 +93,27 @@ export function Evidencia({ url, grande = false }) {
     )
   }
   const esArchivo = tipo === 'pdf' || tipo === 'word'
+  // PDF y Word: vista previa dentro del ticket, como las imágenes, con su botón «Ver completo»
+  if (esArchivo && grande) {
+    return (
+      <>
+        <div className="evidencia-documento">
+          <div className="evidencia-hoja" aria-hidden="true">
+            {tipo === 'pdf' ? <iframe src={`${rutaDe(url)}#toolbar=0&navpanes=0&view=FitH`} title="Vista previa de la evidencia" tabIndex={-1} />
+              : <Suspense fallback={<p className="sub" style={{ padding: 16 }}>Cargando vista previa…</p>}><EditorWord documento={url} soloLectura /></Suspense>}
+          </div>
+          <button type="button" className="evidencia-documento-capa" onClick={() => setViendo(true)} aria-label="Ver la evidencia completa">
+            <span><Eye size={15} /> Ver completo</span>
+          </button>
+        </div>
+        <div className="evidencia-documento-pie">
+          <IconoArchivo archivo={{ url }} size={16} /><b className="flex1">{archivo.nombre}</b>
+          <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer"><Download size={14} /> Descargar</a>
+        </div>
+        {vista}
+      </>
+    )
+  }
   const subido = /\/(media|evidencias)\//.test(url) || dominio.endsWith('cloudinary.com')
   return (
     <div className="evidencia-tarjeta">

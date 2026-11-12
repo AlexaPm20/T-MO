@@ -11,7 +11,10 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      refetchOnWindowFocus: false,
+      // Se actualiza sola cada minuto (y al volver a la pestaña) sin recargar la página: los datos cambian en su lugar
+      refetchInterval: 60_000,
+      refetchIntervalInBackground: false,
+      refetchOnWindowFocus: true,
       // No reintentar errores de permisos o datos (4xx); sí fallas de red
       retry: (intentos, error) => !(error?.status >= 400 && error?.status < 500) && intentos < 2,
     },

@@ -1253,3 +1253,14 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .frm.frm-incidente > .w2 { grid-column: span 3 }
 .frm.frm-incidente input:disabled { opacity: 1; color: var(--tx); cursor: not-allowed }
 @media (max-width: 700px) { .frm.frm-incidente > label:not(.w), .frm.frm-incidente > .w2 { grid-column: 1 / -1 } }
+/* Evidencia PDF o Word: vista previa dentro del ticket */
+.evidencia-documento { position: relative; height: 300px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #f3f4f9 }
+.evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
+.evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
+
+.evidencia-hoja .word { zoom: .55; min-height: 0 }
+.evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: linear-gradient(transparent 60%, rgba(22, 26, 75, .12)); cursor: zoom-in; padding: 0 }
+.evidencia-documento-capa span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+  border-radius: 99px; background: rgba(22, 26, 75, .78); color: #fff; font-size: 12.5px; font-weight: 600 }
+.evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }
+.evidencia-documento-pie b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px }

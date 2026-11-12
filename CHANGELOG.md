@@ -4,6 +4,15 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.1] - 2026-11-12
+
+### Correcciones (fix)
+- El agente crea actividades cuando se le pide «crear nueva actividad», «quiero hacer una nueva actividad» o «crea una tarea…» (antes respondía que no podía).
+
+### Cambios
+- Los datos de la web se actualizan solos cada minuto y al volver a la pestaña, sin recargar la página.
+- La evidencia PDF o Word del ticket se ve en vista previa dentro del ticket, con «Ver completo», igual que las imágenes.
+
 ## [0.9.0] - 2026-11-12
 
 ### Nuevas funciones (feat)

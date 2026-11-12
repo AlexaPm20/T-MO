@@ -799,6 +799,12 @@ class Chat(ToolsTestCase):
             c = self.chat('Estoy atorado con el diseño de la base de datos')
         self.assertEqual(c['respuesta'], '¿Qué parte te cuesta?')
 
+    def test_crear_actividad_va_a_su_tool(self):
+        from agente.chat import _tools_para
+        for texto in ('crear nueva actividad', 'Quiero hacer una nueva actividad', 'crea una tarea para Luis'):
+            self.assertEqual(_tools_para(texto), ['preparar_asignar_actividad'], texto)
+        self.assertNotIn('preparar_asignar_actividad', _tools_para('¿Qué actividades tengo?'))
+
     def test_fuera_de_alcance(self):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': 'La capital es París.'}, 50, 5)):

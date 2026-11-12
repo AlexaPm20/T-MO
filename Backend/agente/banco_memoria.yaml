@@ -100,6 +100,10 @@ intenciones:
       - Asigna a Mauricio la tarea del login para el viernes.
       - Asigna X a Y.
       - Reasigna el tablero a Luis.
+      - Crear nueva actividad.
+      - Quiero hacer una nueva actividad.
+      - Crea una actividad para Luis.
+      - Agrega una nueva tarea al proyecto.
 
   estado_actividad:
     tool: preparar_estado_actividad

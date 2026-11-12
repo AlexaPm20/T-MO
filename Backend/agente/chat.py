@@ -38,6 +38,8 @@ AYUDA = re.compile(r'\b(que puedes hacer|que sabes hacer|en que me ayudas|ayuda|
 A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fecha_pasada', 'conflicto_horario',
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
+CREAR_ACTIVIDAD = re.compile(r'\b(crea|crear|creame|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|genera|generar)\b'
+                             r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b')
 SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}). '
            'Responde siempre en español de México. Para cualquier petición sobre actividades, reuniones, avisos, '
            'plantillas, reportes, minutas, incidentes, presupuesto o avance, llama una de las tools con los datos que '
@@ -59,6 +61,9 @@ def _esquemas(nombres):
 
 def _tools_para(texto):
     """Tools de las intenciones que mejor reconoce el banco en el mensaje (sin modelo; empates incluidos)."""
+    # «Crea / nueva / agrega … actividad o tarea» siempre es crear una actividad
+    if CREAR_ACTIVIDAD.search(normalizar(texto)):
+        return ['preparar_asignar_actividad']
     coincidencias = [c for c in banco.consultar(palabras=texto)['coincidencias'] if c['tipo'] == 'intencion']
     mejor = max((c['puntaje'] for c in coincidencias), default=0)
     nombres = []
