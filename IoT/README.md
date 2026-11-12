@@ -32,3 +32,21 @@ Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
 
 En el servidor, `IA_PUENTE_DISPOSITIVOS` puede limitar qué dispositivos sirven de puente (identificadores separados
 por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.sh` para que Caddy tome la clave nueva.
+
+## Red y energía
+
+- El ESP solo necesita Wi-Fi con internet: el servidor es público, así que da igual a qué computadora o cargador esté
+  conectado (el USB solo le da energía). Busca primero las redes conocidas de `secrets.py` (`REDES` y `WIFI_SSID`) que
+  estén a su alcance, de mayor a menor señal; luego las conocidas ocultas y, al final, una red abierta. Si pierde la
+  red, se vuelve a conectar solo.
+- En Linux, ModemManager puede abrir el puerto del ESP y dejarlo en modo de descarga (sin salida ni Wi-Fi). Para
+  evitarlo, instala esta regla en la computadora donde lo conectes:
+
+  ```
+  # /etc/udev/rules.d/99-espressif.rules
+  SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", MODE="0666", GROUP="dialout", ENV{ID_MM_DEVICE_IGNORE}="1"
+  SUBSYSTEM=="usb", ATTRS{idVendor}=="303a", ENV{ID_MM_DEVICE_IGNORE}="1"
+  ```
+
+  y recarga con `sudo udevadm control --reload-rules && sudo udevadm trigger`. Si ya quedó en modo de descarga:
+  `esptool --chip esp32s3 --port /dev/ttyACM0 --before no-reset --after watchdog-reset read-mac`.

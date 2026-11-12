@@ -54,24 +54,47 @@ class Puente:
 
     # ── Red ──────────────────────────────────────────────────────────────────────────
     def conectar(self):
+        """Se conecta a la mejor red disponible: primero las conocidas que se ven (de mayor a menor señal), luego
+        las conocidas ocultas y al final una red abierta. Así funciona en cualquier lugar con Wi-Fi, sin
+        importar a qué computadora o cargador esté conectado el ESP (solo le da energía)."""
         if self.wlan.isconnected():
             return True
-        disponibles = set()
+        self._cerrar()  # la conexión TLS de la red anterior ya no sirve
+        visibles = {}  # ssid -> (señal, abierta)
         try:
-            disponibles = {r[0].decode() for r in self.wlan.scan()}
+            for r in self.wlan.scan():
+                ssid = r[0].decode("utf-8", "ignore")
+                if ssid and (ssid not in visibles or r[3] > visibles[ssid][0]):
+                    visibles[ssid] = (r[3], r[4] == 0)
         except OSError:
             pass
-        for ssid, clave in _redes():
-            if disponibles and ssid not in disponibles:
-                continue
-            print("Wi-Fi: conectando a", ssid)
-            self.wlan.connect(ssid, clave)
-            for _ in range(80):
-                if self.wlan.isconnected():
-                    print("Wi-Fi: conectado", self.wlan.ifconfig()[0])
-                    return True
-                time.sleep_ms(250)
-            self.wlan.disconnect()
+        conocidas = _redes()
+        claves = dict(conocidas)
+        cerca = sorted((s for s in claves if s in visibles), key=lambda s: -visibles[s][0])
+        ocultas = [s for s, _ in conocidas if s not in visibles]
+        abiertas = sorted((s for s, (_, abierta) in visibles.items() if abierta and s not in claves),
+                          key=lambda s: -visibles[s][0])
+        for ssid in cerca + ocultas + abiertas[:2]:
+            if self._intentar(ssid, claves.get(ssid)):
+                return True
+        return False
+
+    def _intentar(self, ssid, clave):
+        print("Wi-Fi: conectando a", ssid)
+        try:
+            if clave:
+                self.wlan.connect(ssid, clave)
+            else:
+                self.wlan.connect(ssid)
+        except OSError as e:
+            print("Wi-Fi:", e)
+            return False
+        for _ in range(40):  # hasta 10 s por red (todo el recorrido cabe en el watchdog de 120 s)
+            if self.wlan.isconnected():
+                print("Wi-Fi: conectado a", ssid, self.wlan.ifconfig()[0])
+                return True
+            time.sleep_ms(250)
+        self.wlan.disconnect()
         return False
 
     def hora(self):
