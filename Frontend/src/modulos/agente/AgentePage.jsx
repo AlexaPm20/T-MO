@@ -44,31 +44,21 @@ export default function AgentePage() {
           <History size={16} /> Historial</button>
         <button className="btn ghost" onClick={() => setAbierto('dispositivos')}><Cpu size={16} /> Mis dispositivos</button>
         {esLider && (
-          <button className={`btn ${porAprobar.length ? '' : 'ghost'}`} onClick={() => setAbierto('pendientes')}>
+          <button className={`btn ${porAprobar.length ? '' : 'ghost'}`} aria-pressed={abierto === 'pendientes'}
+            onClick={() => setAbierto(abierto === 'pendientes' ? null : 'pendientes')}>
             <ShieldAlert size={16} /> Por aprobar{porAprobar.length > 0 && <span className="contador-boton">{porAprobar.length}</span>}
           </button>
         )}
       </Encabezado>
 
-      {/* El historial se abre a la izquierda dentro del contenido y la conversación se hace a un lado */}
-      <div className={`agente-area${abierto === 'historial' ? ' con-historial' : ''}`}>
+      {/* El historial y las peticiones por aprobar se turnan el mismo panel a la izquierda, dentro del contenido */}
+      <div className={`agente-area${abierto === 'historial' || abierto === 'pendientes' ? ' con-historial' : ''}`}>
         {abierto === 'historial' && <PanelHistorial esLider={esLider} usuarioId={usuario.id} onCerrar={cerrar} />}
+        {abierto === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} onCerrar={cerrar} />}
         <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre} />
       </div>
       {abierto === 'dispositivos' && (
         <Modal titulo="Mis dispositivos" ancho={560} onCerrar={cerrar}><MiDispositivo esLider={esLider} /></Modal>
-      )}
-      {abierto === 'pendientes' && (
-        <Modal titulo="Peticiones por aprobar" ancho={640} onCerrar={cerrar}>
-          <p className="sub" style={{ marginTop: 0 }}>
-            Acciones de alto riesgo que pidió alguien de tu equipo. Al aceptarlas se ejecutan con tus permisos.
-          </p>
-          {porAprobar.length ? (
-            <ul className="peticiones" style={{ marginTop: 14 }}>
-              {porAprobar.map((p) => <PeticionPendiente key={p.id} peticion={p} />)}
-            </ul>
-          ) : <p className="vacio" style={{ padding: '28px 0' }}>No hay peticiones esperando tu aprobación.</p>}
-        </Modal>
       )}
     </>
   )
@@ -257,6 +247,26 @@ function PanelHistorial({ esLider, usuarioId, onCerrar }) {
         ) : <p className="vacio" style={{ padding: '28px 0' }}>Aún no hay peticiones.</p>}
       </div>
       <Link className="cajon-pie" to="/agente/historial">Ver historial completo</Link>
+    </section>
+  )
+}
+
+// Panel izquierdo (el mismo lugar que el historial) con las acciones de alto riesgo que esperan a un líder
+function PanelPorAprobar({ peticiones, onCerrar }) {
+  useCerrarConEscape(onCerrar)
+  return (
+    <section className="cajon" aria-label="Peticiones por aprobar">
+      <div className="row entre cajon-cab">
+        <div><h2 className="titulo">Por aprobar</h2><p className="sub">Acciones de alto riesgo de tu equipo; al aceptarlas se ejecutan con tus permisos</p></div>
+        <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+      </div>
+      <div className="cajon-cuerpo">
+        {peticiones.length ? (
+          <ul className="peticiones">
+            {peticiones.map((p) => <PeticionPendiente key={p.id} peticion={p} />)}
+          </ul>
+        ) : <p className="vacio" style={{ padding: '28px 0' }}>No hay peticiones esperando tu aprobación.</p>}
+      </div>
     </section>
   )
 }

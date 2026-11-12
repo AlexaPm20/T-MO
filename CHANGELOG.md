@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.4] - 2026-11-12
+
+### Cambios
+- Agente: «Por aprobar» se abre en el mismo panel que el historial (se turnan el espacio) en lugar de una ventana.
+
 ## [0.9.3] - 2026-11-12
 
 ### Cambios
