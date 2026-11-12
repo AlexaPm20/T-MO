@@ -191,6 +191,8 @@ class Gasto(models.Model):
     proyecto = models.ForeignKey(Proyecto, DB_RESTRICT, db_column='proyectoId', related_name='gastos')
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='usuarioId',
                                 related_name='gastos')
+    # Archivado por el líder: deja de verse en la lista, pero sigue contando en el presupuesto
+    archivado = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'GASTO'

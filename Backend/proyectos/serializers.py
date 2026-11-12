@@ -173,8 +173,8 @@ class GastoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Gasto
         fields = ['id', 'monto', 'concepto', 'detalles', 'fecha_registro', 'evidencia', 'categoria', 'fecha_gasto',
-                  'proyecto', 'usuario']
-        read_only_fields = ['fecha_registro', 'usuario']
+                  'proyecto', 'usuario', 'archivado']
+        read_only_fields = ['fecha_registro', 'usuario', 'archivado']
 
 
 class ArchivoProyectoSerializer(serializers.ModelSerializer):

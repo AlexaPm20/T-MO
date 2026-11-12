@@ -8,7 +8,7 @@ from basedatos import procedimientos
 from comun.api import FiltroProyectoMixin, exigir_lider, proyectos_visibles
 
 from .models import Incidente
-from .serializers import EstadoIncidenteSerializer, IncidenteSerializer
+from .serializers import ArchivarSerializer, EstadoIncidenteSerializer, IncidenteSerializer
 
 
 class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
@@ -22,7 +22,12 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
     def get_queryset(self):
         qs = super().get_queryset()
         estado = self.request.query_params.get('estado')
-        return qs.filter(estado=estado) if estado else qs
+        if estado:
+            qs = qs.filter(estado=estado)
+        # Por defecto sin los archivados; ?archivados=1 lista solo los archivados
+        if self.action == 'list':
+            qs = qs.filter(archivado=self.request.query_params.get('archivados') == '1')
+        return qs
 
     def perform_create(self, serializer):
         if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(self.request.user):
@@ -47,3 +52,15 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         datos.is_valid(raise_exception=True)
         procedimientos.cambiar_estado_incidente(self.get_object(), request.user, datos.validated_data['estado'])
         return Response(self.get_serializer(self.get_object()).data)
+
+    @extend_schema(request=ArchivarSerializer, responses=IncidenteSerializer)
+    @action(detail=True, methods=['post'])
+    def archivar(self, request, pk=None):
+        """Archiva o desarchiva el incidente (solo un líder del proyecto)."""
+        incidente = self.get_object()
+        exigir_lider(request.user, incidente.equipo.proyecto)
+        datos = ArchivarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        incidente.archivado = datos.validated_data['archivado']
+        incidente.save(update_fields=['archivado'])
+        return Response(self.get_serializer(incidente).data)

@@ -21,6 +21,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { BarraMetrica, Importancia, MatrizConfusion } from './graficas'
 import { NOMBRES_ALGORITMO, PARAMETROS, TIPOS_MODELO, textoParametros } from './textos'
 import Selector from '../../componentes/Selector'
+import Resaltado from '../../componentes/Resaltado'
 
 const DESCRIPCIONES = {
   arbol_decision: 'Supervisado. Aprende reglas del tipo «si la carga es alta y la prioridad urgente → riesgo». Fácil de explicar.',
@@ -114,7 +115,7 @@ export default function Modelos({ inicial, onReentrenar }) {
                 : <span className="sub" style={{ fontWeight: 400, fontSize: 12 }}>Entre {def.minimo} y {def.maximo}</span>}
             </label>
           ))}
-          <p className="w nota">{DESCRIPCIONES[v.algoritmo]}</p>
+          <p className="w nota"><Resaltado texto={DESCRIPCIONES[v.algoritmo]} /></p>
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">

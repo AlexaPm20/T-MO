@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Resaltado from './Resaltado'
 
 // Muestra los mensajes de aviso()
 export default function Toast() {
@@ -18,5 +19,5 @@ export default function Toast() {
     }
   }, [])
 
-  return texto ? <div className="toast" role="status">{texto}</div> : null
+  return texto ? <div className="toast" role="status"><Resaltado texto={texto} /></div> : null
 }

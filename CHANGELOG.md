@@ -4,6 +4,17 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.8.0] - 2026-11-12
+
+### Nuevas funciones (feat)
+- Archivar incidentes y gastos (solo el líder): botón de ícono en el detalle, en lugar de editar y eliminar. Los archivados salen de la lista y se ven con el filtro «Archivados», desde donde se desarchivan. Un gasto archivado sigue contando en el presupuesto. Rutas `POST api/incidentes/<id>/archivar/` y `POST api/gastos/<id>/archivar/` (`{archivado}`), y `?archivados=1` en sus listas; columna `archivado` en `INCIDENTE` y `GASTO`.
+
+### Cambios
+- El detalle (ticket) de incidentes y gastos mide lo mismo que la tabla de al lado; con muchos registros la tabla se desplaza por dentro con su encabezado fijo.
+- Incidentes: la prioridad tiene su columna junto al estado (ya no va debajo del nombre).
+- Sin los botones redundantes de los estados vacíos («Crear el primero», «Registrar el primero», «Reportar el primero», «Crear mi primer proyecto»); la acción ya está arriba. Extracción de conocimientos conserva el suyo.
+- Los nombres entre comillas angulares («…») de notificaciones, mensajes del agente, avisos, confirmaciones y textos de ayuda se muestran en negritas y en el color de la marca, sin las comillas.
+
 ## [0.7.2] - 2026-11-12
 
 ### Correcciones (fix)

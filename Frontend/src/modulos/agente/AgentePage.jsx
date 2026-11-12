@@ -20,6 +20,7 @@ import Modal, { useCerrarConEscape } from '../../componentes/Modal'
 import { Peticion, PeticionPendiente, refrescarTrasAgente, useEsLider } from './comun'
 import { MiDispositivo } from './Dispositivo'
 import { filtrar, inicio } from './sugerencias'
+import Resaltado from '../../componentes/Resaltado'
 
 const RECIENTES = 8
 
@@ -158,7 +159,7 @@ function Conversacion({ nombre }) {
       <ol className="agente-hilo" aria-live="polite">
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}`}>
-            <p>{m.texto}</p>
+            <p><Resaltado texto={m.texto} /></p>
             {m.accion?.propuesta && <span className="tag warn">Propuesta · la aprueba un líder</span>}
             {m.accion && (
               <div className="row agente-botones">
@@ -169,14 +170,14 @@ function Conversacion({ nombre }) {
             {m.opciones?.length > 0 && (
               <div className="row envuelve agente-botones">
                 {m.opciones.map((o) => (
-                  <button key={o.id} className="chip chico" disabled={enviar.isPending} onClick={() => pedir(o.texto)}>{o.texto}</button>
+                  <button key={o.id} className="chip chico" disabled={enviar.isPending} onClick={() => pedir(o.texto)}><Resaltado texto={o.texto} /></button>
                 ))}
               </div>
             )}
             {i === ultima && m.sugerencias?.length > 0 && (
               <div className="row envuelve agente-botones" aria-label="Siguientes pasos">
                 {m.sugerencias.map((s) => (
-                  <button key={s.id} className="chip chico sugerida" disabled={enviar.isPending} onClick={() => elegir(s)}>{s.texto}</button>
+                  <button key={s.id} className="chip chico sugerida" disabled={enviar.isPending} onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>
                 ))}
               </div>
             )}
@@ -192,7 +193,7 @@ function Conversacion({ nombre }) {
             {coinciden.map((s, i) => (
               <li key={s.id} id={`sugerencia-${i}`} role="option" aria-selected={i === marcada}
                 className={i === marcada ? 'marcada' : ''} onMouseDown={(e) => { e.preventDefault(); elegir(s) }}>
-                <span>{s.texto}</span>
+                <span><Resaltado texto={s.texto} /></span>
                 <small>{TIPO_SUGERENCIA[s.tipo]}</small>
               </li>
             ))}
@@ -207,7 +208,7 @@ function Conversacion({ nombre }) {
       </form>
       {soloResumen && activo && !texto && (
         <div className="agente-sugerencias">
-          {inicio(todas).map((s) => <button key={s.id} className="chip chico" onClick={() => elegir(s)}>{s.texto}</button>)}
+          {inicio(todas).map((s) => <button key={s.id} className="chip chico" onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>)}
         </div>
       )}
     </section>

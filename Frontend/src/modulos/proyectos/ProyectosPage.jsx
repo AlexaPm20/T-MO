@@ -72,7 +72,7 @@ export default function ProyectosPage() {
     {invitaciones.length > 0 && (
       <div className="card aviso-invitaciones">
         <span>Tienes {invitaciones.length === 1 ? 'una invitación pendiente' : `${invitaciones.length} invitaciones pendientes`}
-          {' '}a {invitaciones.map((i) => `«${i.proyecto_nombre}»`).join(', ')}.</span>
+          {' '}a {invitaciones.map((i, n) => <span key={i.id ?? n}>{n ? ', ' : ''}<b className="resalte">{i.proyecto_nombre}</b></span>)}.</span>
         <Link className="btn sec" to="/invitaciones">Ver invitaciones</Link>
       </div>
     )}
@@ -96,9 +96,7 @@ export default function ProyectosPage() {
 
     {cargando ? <EstadoContenido cargando titulo="Cargando proyectos" /> : <>
       {!visibles.length && <EstadoContenido titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}
-        descripcion={proyectos.length ? 'Prueba otro nombre, cambia el rol o el estado, o incluye los proyectos archivados.' : 'Crea uno como líder o acepta una invitación de tu equipo.'}>
-        {!proyectos.length && <button className="btn" onClick={() => setFormulario({})}>Crear mi primer proyecto</button>}
-      </EstadoContenido>}
+        descripcion={proyectos.length ? 'Prueba otro nombre, cambia el rol o el estado, o incluye los proyectos archivados.' : 'Crea uno con el botón Nuevo proyecto o acepta una invitación de tu equipo.'} />}
       <div className="proyectos-cards">
         {visibles.map((p) => <article className={`proyecto-card${p.id === activo?.id ? ' activo' : ''}`} key={p.id}>
           <div className="proyecto-card-cab"><div className="proyecto-etiquetas">

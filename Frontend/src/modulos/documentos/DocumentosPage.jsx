@@ -216,7 +216,6 @@ export default function DocumentosPage({ tipo }) {
           ) : (
             <div className="card vacio">
               {mios ? t.vacioMios : t.vacio}
-              <br /><br /><button className="btn" onClick={nuevo}>Crear el primero</button>
             </div>
           )}
 

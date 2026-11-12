@@ -1,14 +1,14 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Receipt } from 'lucide-react'
+import { Archive, Receipt } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 import { useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { GASTOS, GASTOS_DEL_PROYECTO, PROYECTO_PRESUPUESTO } from '../api'
+import { GASTO_ARCHIVAR, GASTOS, GASTOS_DEL_PROYECTO, PROYECTO_PRESUPUESTO } from '../api'
 
 // Proyecto activo
 import { useProyectoActivo } from '../../layout/proyectoActivo'
@@ -23,7 +23,7 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import Selector from '../../componentes/Selector'
 import SelectorFecha from '../../componentes/SelectorFecha'
-import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
+import Ticket, { BotonArchivar, Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
 import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
@@ -38,6 +38,7 @@ export default function PresupuestoPage() {
   const [registrando, setRegistrando] = useState(false)
   const [viendo, setViendo] = useState(null)
   const [categoria, setCategoria] = useState('')
+  const [archivados, setArchivados] = useState(false)
 
   const { data: presupuesto, error: errorResumen } = useQuery({
     queryKey: ['presupuesto', proyecto?.id],
@@ -45,8 +46,8 @@ export default function PresupuestoPage() {
     enabled: !!proyecto,
   })
   const { data: gastos = [], isLoading, error } = useQuery({
-    queryKey: ['gastos', proyecto?.id],
-    queryFn: () => api(GASTOS_DEL_PROYECTO(proyecto.id)),
+    queryKey: ['gastos', proyecto?.id, archivados],
+    queryFn: () => api(GASTOS_DEL_PROYECTO(proyecto.id, archivados)),
     enabled: !!proyecto,
   })
 
@@ -85,7 +86,11 @@ export default function PresupuestoPage() {
       <div className={`con-detalle mt${elegido ? ' abierto' : ''}`}>
         <div className="card columna">
           <div className="row entre envuelve" style={{ gap: 10 }}>
-            <h2 style={{ margin: 0 }}>Gastos{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
+            <h2 style={{ margin: 0 }}>{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
+            <span className="flex1" />
+            <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setArchivados(!archivados); setViendo(null) }}>
+              <Archive size={14} /> Archivados
+            </button>
             <Selector className="chico filtro-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoría">
               <option value="">Todas las categorías</option>
               {categorias.map((c) => <option key={c.categoria} value={c.categoria} data-detalle={`${c.gastos} · ${moneda(c.total)}`}>{c.categoria}</option>)}
@@ -110,14 +115,14 @@ export default function PresupuestoPage() {
                 </tbody>
               </table>
             </div>
-          ) : gastos.length ? <p className="vacio" style={{ margin: 'auto' }}>No hay gastos en la categoría «{categoria}».</p> : (
-            <div className="vacio" style={{ margin: 'auto' }}>
-              Aún no hay gastos registrados en este proyecto.
-              <br /><br /><button className="btn" onClick={() => setRegistrando(true)}>Registrar el primero</button>
-            </div>
+          ) : (
+            <p className="vacio" style={{ margin: 'auto' }}>
+              {gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
+                : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}
+            </p>
           )}
         </div>
-        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} nombre={miembros.nombre(elegido.usuario)} onCerrar={() => setViendo(null)} />}
+        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} nombre={miembros.nombre(elegido.usuario)} onCerrar={() => setViendo(null)} />}
       </div>
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
@@ -126,9 +131,22 @@ export default function PresupuestoPage() {
 }
 
 // Detalle de un gasto: ticket a la derecha de la tabla, con el mismo diseño que el de los incidentes
-function DetalleGasto({ gasto, nombre, onCerrar }) {
+function DetalleGasto({ gasto, proyectoId, nombre, onCerrar }) {
+  const cliente = useQueryClient()
+  const archivar = useMutation({
+    mutationFn: () => api(GASTO_ARCHIVAR(gasto.id), { metodo: 'POST', datos: { archivado: !gasto.archivado } }),
+    onSuccess: (g) => {
+      cliente.invalidateQueries({ queryKey: ['gastos', proyectoId] })
+      aviso(g.archivado ? 'Gasto archivado (sigue contando en el presupuesto)' : 'Gasto desarchivado')
+      onCerrar()
+    },
+    onError: (e) => aviso(e.message),
+  })
   return (
     <Ticket marca="Gasto" icono={Receipt} titulo={gasto.concepto} onCerrar={onCerrar}
+      pie={<div className="ticket-estado"><span className="sub" style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>
+        {gasto.archivado ? 'Archivado · sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
+        <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} /></div>}
       destacado={moneda(gasto.monto, 2)} etiquetas={<span className="tag">{gasto.categoria}</span>}>
       <TicketParte>
         {gasto.detalles && (

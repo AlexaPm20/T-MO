@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import Modal from './Modal'
+import Resaltado from './Resaltado'
 
 // Muestra las preguntas de confirmar(), en lugar de la ventana del navegador
 export default function Confirmacion() {
@@ -21,7 +22,7 @@ export default function Confirmacion() {
     <Modal titulo={pregunta.titulo} ancho={440} onCerrar={() => responder(false)}>
       <div className="confirmacion">
         {pregunta.peligro && <span className="confirmacion-icono"><TriangleAlert size={22} /></span>}
-        <p>{pregunta.mensaje}</p>
+        <p><Resaltado texto={pregunta.mensaje} /></p>
       </div>
       <div className="acciones">
         <button className="btn ghost" onClick={() => responder(false)}>Cancelar</button>

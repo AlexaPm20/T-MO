@@ -217,7 +217,7 @@ export default function UsuariosEquiposPage() {
             </div>
           ))}
         </div>
-      ) : <p className="sub">No hay invitaciones pendientes. Usa «Invitar» en Personas del proyecto.</p>}
+      ) : <p className="sub">No hay invitaciones pendientes. Usa <b className="resalte">Invitar</b> en Personas del proyecto.</p>}
     </div>
   )
 

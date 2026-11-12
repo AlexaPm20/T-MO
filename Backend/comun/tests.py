@@ -595,6 +595,19 @@ class IncidentesYReuniones(ApiTestCase):
         self.assertEqual(self.client.delete('/api/incidentes/1/').status_code, 204)
         self.assertFalse(Incidente.objects.filter(pk=1).exists())
 
+    def test_archivar_incidentes_y_gastos(self):
+        self.entrar(3)
+        self.assertEqual(self.client.post('/api/incidentes/1/archivar/').status_code, 403)
+        self.entrar(1)
+        self.assertTrue(self.client.post('/api/incidentes/1/archivar/').json()['archivado'])
+        self.assertNotIn(1, [i['id'] for i in self.client.get('/api/incidentes/?proyecto=1').json()])
+        self.assertIn(1, [i['id'] for i in self.client.get('/api/incidentes/?proyecto=1&archivados=1').json()])
+        self.assertFalse(self.client.post('/api/incidentes/1/archivar/', {'archivado': False}).json()['archivado'])
+        gasto = self.client.get('/api/gastos/?proyecto=1').json()[0]['id']
+        self.assertTrue(self.client.post(f'/api/gastos/{gasto}/archivar/').json()['archivado'])
+        self.assertNotIn(gasto, [g['id'] for g in self.client.get('/api/gastos/?proyecto=1').json()])
+        self.assertIn(gasto, [g['id'] for g in self.client.get('/api/gastos/?proyecto=1&archivados=1').json()])
+
     def test_reunion_propuesta_y_aprobada(self):
         self.entrar(2)
         r = self.client.post('/api/reuniones/', {'titulo': 'Dudas', 'fecha': '2026-11-03', 'hora': '10:00',

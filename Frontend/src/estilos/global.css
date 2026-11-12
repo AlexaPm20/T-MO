@@ -1126,11 +1126,14 @@ p.invitar-linea { display: block }
   .perfil-avance, .perfil-porcentaje { display: none }
 }
 /* Tabla con detalle en ticket a la derecha: al abrir uno, la tabla se hace a un lado */
-.con-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; flex: 1 1 0; min-height: 0 }
+.con-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: stretch; flex: 1 1 0; min-height: 360px }
 .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) }
-.con-detalle > .card { height: 100%; min-height: 320px }
+.con-detalle > .card { min-height: 0; overflow: hidden }
+/* La tabla se desplaza por dentro (con su encabezado fijo); el ticket mide lo mismo que la tabla */
+.con-detalle > .card > .tabla { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
+.con-detalle > .card > .tabla thead th { position: sticky; top: 0; z-index: 1; background: #fff }
 tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) }
-.ticket { position: sticky; top: 12px; max-height: calc(100vh - 140px); display: flex; flex-direction: column; overflow: hidden;
+.ticket { min-height: 0; display: flex; flex-direction: column; overflow: hidden;
   border-radius: 20px; background: #fff; box-shadow: var(--sombra); border: 1px solid rgba(217, 219, 232, .7); animation: entrar-ticket .2s ease-out }
 @keyframes entrar-ticket { from { opacity: 0; transform: translateX(24px) } }
 @media (prefers-reduced-motion: reduce) { .ticket { animation: none } }
@@ -1183,3 +1186,12 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .ticket .evidencia-tarjeta { flex-wrap: wrap }
 .ticket .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
 .ticket .evidencia-tarjeta .btn:first-of-type { margin-left: 50px }
+.btn-icono-ticket { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ln);
+  border-radius: 50%; background: #fff; color: var(--mu); cursor: pointer; transition: color .15s, border-color .15s, background .15s }
+.btn-icono-ticket:hover:not(:disabled) { color: var(--p); border-color: var(--p); background: var(--p-soft) }
+.chip-archivados { display: inline-flex; align-items: center; gap: 6px }
+.chips .chip-archivados { margin-left: auto }
+/* Nombres resaltados en los mensajes (en lugar de «comillas»): negritas en el color de la marca */
+.resalte { font-weight: 700; color: var(--p) }
+.toast .resalte, .ticket-cab .resalte, .burbuja.yo .resalte { color: inherit }
+.notif-mensaje { line-height: 1.45 }

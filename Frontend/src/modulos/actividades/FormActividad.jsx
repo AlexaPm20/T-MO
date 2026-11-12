@@ -84,7 +84,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
   if (!funciones.length) {
     return (
       <Modal titulo="Nueva actividad" ancho={480} onCerrar={onCerrar}>
-        <p className="nota">Para crear actividades el proyecto necesita al menos un área de trabajo. Créala en «Usuarios y equipos».</p>
+        <p className="nota">Para crear actividades el proyecto necesita al menos un área de trabajo. Créala en <b className="resalte">Usuarios y equipos</b>.</p>
         <div className="acciones"><button className="btn ghost" onClick={onCerrar}>Cerrar</button></div>
       </Modal>
     )

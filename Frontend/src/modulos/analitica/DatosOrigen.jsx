@@ -39,7 +39,7 @@ export default function DatosOrigen() {
       <h2>Datos de origen</h2>
       <p className="sub" style={{ marginTop: -8, marginBottom: 12 }}>
         {filas.length} actividades de todos los proyectos. La extracción filtra por periodo y prepara estas columnas;
-        «Vencida» es el dato que el modelo supervisado aprende a predecir.
+        <b className="resalte">Vencida</b> es el dato que el modelo supervisado aprende a predecir.
       </p>
       {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : (
         <div className="tabla desplaza">

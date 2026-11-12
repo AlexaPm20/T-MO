@@ -29,6 +29,8 @@ class Incidente(models.Model):
     equipo = models.ForeignKey('proyectos.Equipo', DB_RESTRICT, db_column='equipoId', related_name='incidentes')
     actividad = models.ForeignKey('actividades.Actividad', DB_RESTRICT, db_column='actividadId',
                                   related_name='incidentes')
+    # Archivado por el líder: deja de verse en la lista (sigue en la base y se puede desarchivar)
+    archivado = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         db_table = 'INCIDENTE'

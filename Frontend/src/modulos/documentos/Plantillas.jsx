@@ -142,7 +142,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   if (vista !== 'lista' && vista !== 'nueva') {
     return (
       <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} documento onCerrar={onCerrar}>
-        <p className="sub">Los cambios se guardan como una plantilla nueva; «{vista.nombre}» se conserva tal como la subiste.</p>
+        <p className="sub">Los cambios se guardan como una plantilla nueva; <b className="resalte">{vista.nombre}</b> se conserva tal como la subiste.</p>
         <div className="frm c1">
           <label>Nombre de la nueva plantilla *
             <input value={v.nombre} maxLength={120} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }}
@@ -168,7 +168,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       documento={vista === 'nueva' && v.tipo === 'word' && !!v.word} onCerrar={onCerrar}>
       {vista === 'nueva' ? (
         <form onSubmit={enviar} noValidate>
-          {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; «{v.copiaDe}» se conserva sin cambios.</p>}
+          {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; <b className="resalte">{v.copiaDe}</b> se conserva sin cambios.</p>}
           <div className="frm">
             <label>Nombre *<input value={v.nombre} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }} autoFocus
               {...invalido(errores, 'nombre')} />

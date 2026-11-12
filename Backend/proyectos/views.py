@@ -21,6 +21,7 @@ from basedatos import procedimientos
 from comun.api import (BorradoRestringidoMixin, EsLiderDelProyecto, FiltroProyectoMixin, LiderEscribe, exigir_lider,
                         proyectos_visibles)
 from comun.correo import DIAS_INVITACION, enlace, enviar, firmar
+from incidentes.serializers import ArchivarSerializer
 from usuarios.models import Usuario
 
 from .descargas import descargar_archivo
@@ -301,6 +302,25 @@ class GastoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.CreateMode
         if serializer.validated_data['proyecto'] not in proyectos_visibles(self.request.user):
             raise ValidationError({'proyecto': 'No tienes acceso a ese proyecto.'})
         serializer.save(usuario=self.request.user)
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        # Por defecto sin los archivados; ?archivados=1 lista solo los archivados
+        if self.action == 'list':
+            qs = qs.filter(archivado=self.request.query_params.get('archivados') == '1')
+        return qs
+
+    @extend_schema(request=ArchivarSerializer, responses=GastoSerializer)
+    @action(detail=True, methods=['post'])
+    def archivar(self, request, pk=None):
+        """Archiva o desarchiva el gasto (solo un líder del proyecto); archivado sigue contando en el presupuesto."""
+        gasto = self.get_object()
+        exigir_lider(request.user, gasto.proyecto)
+        datos = ArchivarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        gasto.archivado = datos.validated_data['archivado']
+        gasto.save(update_fields=['archivado'])
+        return Response(self.get_serializer(gasto).data)
 
 
 class ArchivoProyectoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.CreateModelMixin,

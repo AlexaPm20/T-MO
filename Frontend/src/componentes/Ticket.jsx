@@ -1,5 +1,5 @@
 // Librerías
-import { Download, ExternalLink, Eye, Link2, X } from 'lucide-react'
+import { Archive, ArchiveRestore, Download, ExternalLink, Eye, Link2, X } from 'lucide-react'
 import { useState } from 'react'
 
 // Componentes
@@ -26,6 +26,16 @@ export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destaca
         {pie && <footer className="ticket-parte ticket-pie">{pie}</footer>}
       </div>
     </section>
+  )
+}
+
+// Botón de solo ícono para archivar (o desarchivar) lo que muestra el ticket
+export function BotonArchivar({ archivado, cargando, onClick }) {
+  const texto = archivado ? 'Desarchivar' : 'Archivar'
+  return (
+    <button type="button" className="btn-icono-ticket" onClick={onClick} disabled={cargando} aria-label={texto} title={texto}>
+      {archivado ? <ArchiveRestore size={18} /> : <Archive size={18} />}
+    </button>
   )
 }
 

@@ -16,6 +16,7 @@ import { aviso } from '../../componentes/aviso'
 
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
+import Resaltado from '../../componentes/Resaltado'
 
 export const TIPOS = {
   asignar_actividad: 'Asignar actividad', crear_actividad: 'Crear actividad', estado_actividad: 'Estado de actividad',
@@ -52,8 +53,8 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, children }
         {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
         {p.canal === 'web' && <span className="tag">Chat</span>}
       </div>
-      <p className="comando">«{p.comando}»</p>
-      {p.respuesta && !compacta && <p className="respuesta">{p.respuesta}</p>}
+      <p className="comando"><b className="resalte">{p.comando}</b></p>
+      {p.respuesta && !compacta && <p className="respuesta"><Resaltado texto={p.respuesta} /></p>}
       <p className="sub row envuelve" style={{ gap: 8 }}>
         {conUsuario && <><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre} ·</>}
         {fechaHora(p.fecha_registro)}

@@ -1,14 +1,14 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { AlertTriangle, Pencil, Trash2 } from 'lucide-react'
+import { AlertTriangle, Archive } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 import { useEquipos, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE, INCIDENTE_ARCHIVAR, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -17,12 +17,11 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
-import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import CampoEvidencia from '../../componentes/CampoEvidencia'
 import Modal from '../../componentes/Modal'
-import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
+import Ticket, { BotonArchivar, Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
 import { fechaNumerica, hora, PRIORIDADES } from '../../utilidades/formato'
@@ -33,12 +32,12 @@ const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Re
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
-// Incidentes del proyecto activo: cualquiera los reporta; solo el líder los edita, los elimina y cambia su estado
+// Incidentes del proyecto activo: cualquiera los reporta; solo el líder cambia su estado y los archiva
 export default function IncidentesPage() {
   const { proyecto, rol } = useProyectoActivo()
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
-  const [filtro, setFiltro] = useState('')
+  const [filtro, setFiltro] = useState('') // estado, o 'archivados'
   const [reportando, setReportando] = useState(false) // true = nuevo · incidente = editar
   const [viendo, setViendo] = useState(null) // id del incidente
 
@@ -48,8 +47,8 @@ export default function IncidentesPage() {
     enabled: !!proyecto,
   })
   const { data: incidentes = [], isLoading, error } = useQuery({
-    queryKey: ['incidentes', proyecto?.id],
-    queryFn: () => api(INCIDENTES_DEL_PROYECTO(proyecto.id)),
+    queryKey: ['incidentes', proyecto?.id, filtro === 'archivados'],
+    queryFn: () => api(INCIDENTES_DEL_PROYECTO(proyecto.id, null, filtro === 'archivados')),
     enabled: !!proyecto,
   })
 
@@ -59,7 +58,8 @@ export default function IncidentesPage() {
 
   const tituloActividad = (id) => actividades.find((a) => a.id === id)?.titulo ?? `Actividad #${id}`
   const nombreEquipo = (id) => equipos.find((e) => e.id === id)?.nombre ?? ''
-  const visibles = incidentes.filter((i) => !filtro || i.estado === filtro)
+  const archivados = filtro === 'archivados'
+  const visibles = incidentes.filter((i) => !filtro || archivados || i.estado === filtro)
   const seleccionado = incidentes.find((i) => i.id === viendo)
 
   return (
@@ -71,9 +71,12 @@ export default function IncidentesPage() {
       <div className="chips">
         {[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => (
           <button key={clave || 'todos'} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>
-            {etiqueta}{clave && ` · ${incidentes.filter((i) => i.estado === clave).length}`}
+            {etiqueta}{clave && !archivados && ` · ${incidentes.filter((i) => i.estado === clave).length}`}
           </button>
         ))}
+        <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setFiltro(archivados ? '' : 'archivados'); setViendo(null) }}>
+          <Archive size={14} /> Archivados
+        </button>
       </div>
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
@@ -81,14 +84,15 @@ export default function IncidentesPage() {
         {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
-              <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Estado</th></tr></thead>
+              <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Prioridad</th><th>Estado</th></tr></thead>
               <tbody>
                 {visibles.map((i) => (
                   <tr key={i.id} className={`clic${i.id === viendo ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
-                    <td><b>{i.nombre}</b><br /><EtiquetaPrioridad prioridad={i.prioridad} /></td>
+                    <td><b>{i.nombre}</b></td>
                     <td>{tituloActividad(i.actividad)}</td>
                     <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(i.reportado_por)} />{miembros.nombre(i.reportado_por)}</div></td>
                     <td className="fecha-num">{fechaNumerica(i.fecha_registro)}</td>
+                    <td><EtiquetaPrioridad prioridad={i.prioridad} corta /></td>
                     <td><span className={`tag ${CLASE_ESTADO[i.estado]}`}>{ESTADOS[i.estado]}</span></td>
                   </tr>
                 ))}
@@ -97,16 +101,15 @@ export default function IncidentesPage() {
           </div>
         ) : (
           <div className="vacio" style={{ margin: 'auto' }}>
-            {filtro ? `No hay incidentes con estado «${ESTADOS[filtro].toLowerCase()}».` : 'No hay incidentes reportados en este proyecto.'}
-            {!filtro && <><br /><br /><button className="btn" onClick={() => setReportando(true)}>Reportar el primero</button></>}
+            {archivados ? 'No hay incidentes archivados.' : filtro
+              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}
           </div>
         )}
       </div>
 
       {seleccionado && !reportando && (
         <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} actividad={tituloActividad(seleccionado.actividad)}
-          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)}
-          onEditar={() => setReportando(seleccionado)} />
+          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)} />
       )}
       </div>
 
@@ -119,28 +122,23 @@ export default function IncidentesPage() {
 }
 
 // Prioridad con su color
-function EtiquetaPrioridad({ prioridad }) {
+function EtiquetaPrioridad({ prioridad, corta = false }) {
   const p = PRIORIDADES[prioridad]
-  return <span className="tag" style={{ color: p?.color }}>Prioridad {p?.etiqueta.toLowerCase()}</span>
+  return <span className="tag" style={{ color: p?.color }}>{corta ? p?.etiqueta : `Prioridad ${p?.etiqueta.toLowerCase()}`}</span>
 }
 
-// Detalle de un incidente; el líder cambia su estado, lo edita o lo elimina
-function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, reporto, onCerrar, onEditar }) {
+// Detalle de un incidente; el líder cambia su estado y lo archiva (o lo desarchiva)
+function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, reporto, onCerrar }) {
   const cliente = useQueryClient()
-  const eliminar = useMutation({
-    mutationFn: () => api(INCIDENTE(incidente.id), { metodo: 'DELETE' }),
-    onSuccess: () => {
+  const archivar = useMutation({
+    mutationFn: () => api(INCIDENTE_ARCHIVAR(incidente.id), { metodo: 'POST', datos: { archivado: !incidente.archivado } }),
+    onSuccess: (i) => {
       for (const clave of ['incidentes', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso('Incidente eliminado')
+      aviso(i.archivado ? 'Incidente archivado' : 'Incidente desarchivado')
       onCerrar()
     },
     onError: (e) => aviso(e.message),
   })
-  const borrar = async () => {
-    if (await confirmar({ titulo: 'Eliminar incidente', mensaje: `¿Eliminar «${incidente.nombre}»? Esta acción no se puede deshacer.`, aceptar: 'Eliminar', peligro: true })) {
-      eliminar.mutate()
-    }
-  }
   const cambiar = useMutation({
     mutationFn: (estado) => api(INCIDENTE_ESTADO(incidente.id), { metodo: 'POST', datos: { estado } }),
     onSuccess: (i) => {
@@ -166,13 +164,9 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
             </Selector>
           ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
           <EtiquetaPrioridad prioridad={incidente.prioridad} />
+          {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} />}
         </div>
-        {esLider ? (
-          <div className="ticket-acciones">
-            <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
-            <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
-          </div>
-        ) : <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
+        {!esLider && <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
       </>}>
       <TicketParte>
         <h3 className="ticket-sub">Descripción</h3>

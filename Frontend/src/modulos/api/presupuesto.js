@@ -13,10 +13,16 @@ export const PROYECTO_PRESUPUESTO = (proyectoId) => `proyectos/${proyectoId}/pre
 export const GASTOS = 'gastos/'
 
 /**
- * GET · Gastos del proyecto.
- * Módulo: Presupuesto · Parte: tabla «Gastos» de la página principal.
+ * GET · Gastos del proyecto, sin los archivados; con archivados = true, solo esos.
+ * Módulo: Presupuesto · Parte: tabla «Gastos» de la página principal y su filtro «Archivados».
  */
-export const GASTOS_DEL_PROYECTO = (proyectoId) => `gastos/?proyecto=${proyectoId}`
+export const GASTOS_DEL_PROYECTO = (proyectoId, archivados) => `gastos/?proyecto=${proyectoId}${archivados ? '&archivados=1' : ''}`
+
+/**
+ * POST · Archiva ({ archivado: true }) o desarchiva ({ archivado: false }) un gasto; solo el líder. Sigue contando en el presupuesto.
+ * Módulo: Presupuesto · Parte: botón de archivar (ícono) del detalle del gasto.
+ */
+export const GASTO_ARCHIVAR = (id) => `gastos/${id}/archivar/`
 
 /**
  * GET · Detalle de un gasto.
