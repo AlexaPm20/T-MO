@@ -23,7 +23,7 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import Selector from '../../componentes/Selector'
 import SelectorFecha from '../../componentes/SelectorFecha'
-import Ticket, { BotonArchivar, Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
+import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
 import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
@@ -68,7 +68,7 @@ export default function PresupuestoPage() {
       </Encabezado>
 
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
-        <div className="grid g3">
+        <div className="grid g3 kpis-compactas">
           <div className="card kpi"><span>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b><span>asignado al proyecto</span></div>
           <div className="card kpi">
             <span>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
@@ -99,7 +99,7 @@ export default function PresupuestoPage() {
           {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
-                <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th>Evidencia</th><th className="num">Monto</th></tr></thead>
+                <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>
                 <tbody>
                   {visibles.map((g) => (
                     <tr key={g.id} className={`clic${g.id === elegido?.id ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(g)}
@@ -108,7 +108,6 @@ export default function PresupuestoPage() {
                       <td><span className="tag">{g.categoria}</span></td>
                       <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
                       <td className="fecha-num">{fechaNumerica(g.fecha_gasto)}</td>
-                      <td><button type="button" className="enlace-boton enlace-tabla" onClick={(e) => { e.stopPropagation(); setViendo(g) }}>Ver ticket</button></td>
                       <td className="num"><b>{moneda(g.monto, 2)}</b></td>
                     </tr>
                   ))}
@@ -122,7 +121,7 @@ export default function PresupuestoPage() {
             </p>
           )}
         </div>
-        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} nombre={miembros.nombre(elegido.usuario)} onCerrar={() => setViendo(null)} />}
+        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} onCerrar={() => setViendo(null)} />}
       </div>
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
@@ -130,8 +129,8 @@ export default function PresupuestoPage() {
   )
 }
 
-// Detalle de un gasto: ticket a la derecha de la tabla, con el mismo diseño que el de los incidentes
-function DetalleGasto({ gasto, proyectoId, nombre, onCerrar }) {
+// Detalle de un gasto: ticket a la derecha de la tabla donde resalta la evidencia (lo demás ya está en la tabla)
+function DetalleGasto({ gasto, proyectoId, onCerrar }) {
   const cliente = useQueryClient()
   const archivar = useMutation({
     mutationFn: () => api(GASTO_ARCHIVAR(gasto.id), { metodo: 'POST', datos: { archivado: !gasto.archivado } }),
@@ -147,20 +146,15 @@ function DetalleGasto({ gasto, proyectoId, nombre, onCerrar }) {
       pie={<div className="ticket-estado"><span className="sub" style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>
         {gasto.archivado ? 'Archivado · sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
         <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} /></div>}
-      destacado={moneda(gasto.monto, 2)} etiquetas={<span className="tag">{gasto.categoria}</span>}>
-      <TicketParte>
-        {gasto.detalles && (
-          <>
-            <h3 className="ticket-sub">Descripción</h3>
-            <p className="ticket-texto">{gasto.detalles}</p>
-          </>
-        )}
-        <Renglones filas={[['Categoría', gasto.categoria], ['Fecha del gasto', fechaNumerica(gasto.fecha_gasto)], ['Registró', nombre],
-          ['Monto', moneda(gasto.monto, 2)]]} />
-      </TicketParte>
+      destacado={moneda(gasto.monto, 2)}>
       <TicketParte titulo="Evidencia">
-        <Evidencia url={gasto.evidencia} />
+        <Evidencia url={gasto.evidencia} grande />
       </TicketParte>
+      {gasto.detalles && (
+        <TicketParte titulo="Descripción">
+          <p className="ticket-texto">{gasto.detalles}</p>
+        </TicketParte>
+      )}
     </Ticket>
   )
 }

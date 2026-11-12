@@ -4,6 +4,22 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-11-12
+
+### Nuevas funciones (feat)
+- Salir de un proyecto requiere la aprobación del líder: el miembro pide su salida (`DELETE` sobre sí mismo responde 202 y avisa a los líderes) y el líder la aprueba o la rechaza en Usuarios y equipos (`POST api/proyectos/<id>/colaboradores/<usuario>/salida/` con `{aprobar}`); columna `salidaSolicitada` en `PROYECTO_MIEMBRO` y `salida_pendiente` en los proyectos.
+- El resumen y las consultas de actividades del agente indican el proyecto de cada actividad y ofrecen botones para abrirla (`datos.enlaces`).
+- La evidencia es obligatoria al reportar un incidente desde la web.
+
+### Cambios
+- Incidentes: el formulario pone el equipo según la actividad (sin poder cambiarlo) y cabe sin desplazarse; el ticket muestra la prioridad en el encabezado y destaca la evidencia (sin repetir lo de la tabla); quien reportó se muestra con su nombre (`reportado_por_nombre`).
+- Presupuesto: indicadores más compactos, sin columna de evidencia; el ticket destaca la evidencia, sin categoría ni renglones repetidos.
+- Mi perfil ocupa todo el ancho y ya no tiene «Cerrar sesión» arriba.
+- Agente: la conversación se desplaza por dentro con la caja de texto siempre abajo; el historial se abre dentro del contenido (sin desenfoque) y el historial completo es una lista.
+- Actividades: el tablero llena el alto de la pantalla y cada estado se desplaza por dentro.
+- Entrega de actividades: «Agregar archivo» y «Agregar enlace» siempre visibles.
+- Proyectos: objetivos y descripción se escriben en campos de texto sencillos (sin editor de documento) y el formulario es más compacto.
+
 ## [0.8.0] - 2026-11-12
 
 ### Nuevas funciones (feat)

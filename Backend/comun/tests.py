@@ -271,6 +271,13 @@ class Proyectos(ApiTestCase):
         self.entrar(2)
         self.assertEqual(self.client.patch('/api/proyectos/1/colaboradores/3/', {'funcion': 1}).status_code, 403)
 
+    def test_archivos_del_proyecto_se_listan_y_cuentan(self):
+        self.entrar(1)
+        antes = len(self.client.get('/api/archivos-proyecto/?proyecto=1').json())
+        r = self.client.post('/api/archivos-proyecto/', {'nombre': 'Carpeta', 'tipo': 'enlace', 'url': 'https://ejemplo.com', 'proyecto': 1})
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(len(self.client.get('/api/archivos-proyecto/?proyecto=1').json()), antes + 1)
+
     def test_quitar_y_salir_del_proyecto(self):
         self.entrar(1)
         self.assertIn('Reasigna', self.detalle(self.client.delete('/api/proyectos/1/colaboradores/4/')))
@@ -278,8 +285,17 @@ class Proyectos(ApiTestCase):
         self.assertFalse(Equipo.objects.get(pk=2).integrantes.filter(usuario_id=2).exists())
         self.entrar(3)
         self.assertEqual(self.client.delete('/api/proyectos/1/colaboradores/2/').status_code, 403)
+        # Un miembro no sale directo: pide su salida y el líder la aprueba o la rechaza
         self.entrar(2)
-        self.assertEqual(self.client.delete('/api/proyectos/1/colaboradores/2/').status_code, 400)
+        self.assertEqual(self.client.delete('/api/proyectos/1/colaboradores/2/').status_code, 202)
+        self.assertTrue(ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=2, salida_solicitada__isnull=False).exists())
+        self.assertTrue(next(p for p in self.client.get('/api/proyectos/').json() if p['id'] == 1)['salida_pendiente'])
+        self.assertTrue(Notificacion.objects.filter(usuario_id=1, mensaje__contains='pidió salir').exists())
+        self.assertEqual(self.client.post('/api/proyectos/1/colaboradores/2/salida/', {'aprobar': True}).status_code, 403)
+        self.entrar(1)
+        self.assertIn('Reasigna', self.detalle(self.client.post('/api/proyectos/1/colaboradores/2/salida/', {'aprobar': True})))
+        self.assertEqual(self.client.post('/api/proyectos/1/colaboradores/2/salida/', {'aprobar': False}).status_code, 204)
+        self.assertTrue(ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=2, salida_solicitada__isnull=True).exists())
 
     def test_fechas_invalidas(self):
         self.entrar(1)
@@ -578,7 +594,10 @@ class IncidentesYReuniones(ApiTestCase):
     """Pruebas de la API de incidentes y reuniones."""
     def test_solo_el_lider_cambia_el_estado_del_incidente(self):
         self.entrar(4)
-        r = self.client.post('/api/incidentes/', {'nombre': 'Falla', 'descripcion': 'x', 'equipo': 1, 'actividad': 4})
+        self.assertEqual(self.client.post('/api/incidentes/', {'nombre': 'Falla', 'descripcion': 'x', 'equipo': 1,
+                                                                'actividad': 4}).status_code, 400)
+        r = self.client.post('/api/incidentes/', {'nombre': 'Falla', 'descripcion': 'x', 'equipo': 1, 'actividad': 4,
+                                                  'evidencia': 'https://ejemplo.com/captura.png'})
         self.assertEqual(r.status_code, 201)
         self.assertEqual(self.client.post('/api/incidentes/1/estado/', {'estado': 'resuelto'}).status_code, 403)
         self.entrar(1)

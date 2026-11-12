@@ -9,7 +9,7 @@ import { useEquipos, useFunciones } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
 import {
-  EQUIPO, EQUIPO_INTEGRANTE, EQUIPO_INTEGRANTES, EQUIPOS, FUNCION, FUNCIONES, PROYECTO_COLABORADOR, PROYECTO_COLABORADORES,
+  EQUIPO, EQUIPO_INTEGRANTE, EQUIPO_INTEGRANTES, EQUIPOS, FUNCION, FUNCIONES, PROYECTO_COLABORADOR, PROYECTO_COLABORADOR_SALIDA, PROYECTO_COLABORADORES,
   PROYECTO_INVITACION, PROYECTO_INVITACION_REENVIAR, PROYECTO_INVITACIONES,
 } from '../api'
 
@@ -82,6 +82,14 @@ export default function UsuariosEquiposPage() {
   const quitar = useMutation({
     mutationFn: (persona) => api(PROYECTO_COLABORADOR(id, persona.usuario), { metodo: 'DELETE' }),
     onSuccess: (_, persona) => { refrescar(); aviso(`${persona.nombre} ya no es parte del proyecto`) },
+    onError: (e) => aviso(e.message),
+  })
+  const decidirSalida = useMutation({
+    mutationFn: ({ persona, aprobar }) => api(PROYECTO_COLABORADOR_SALIDA(id, persona.usuario), { metodo: 'POST', datos: { aprobar } }),
+    onSuccess: (_, { persona, aprobar }) => {
+      refrescar()
+      aviso(aprobar ? `Salida aprobada: ${persona.nombre} ya no es parte del proyecto` : `Salida rechazada: ${persona.nombre} sigue en el proyecto`)
+    },
     onError: (e) => aviso(e.message),
   })
   const cancelar = useMutation({
@@ -160,7 +168,8 @@ export default function UsuariosEquiposPage() {
                   <td>
                     <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
                       <Avatar nombre={p.nombre} foto={p.foto} />
-                      <div><b>{p.nombre}{p.usuario === usuario.id && ' (tú)'}</b><br /><span className="sub">{p.correo}</span></div>
+                      <div><b>{p.nombre}{p.usuario === usuario.id && ' (tú)'}</b><br /><span className="sub">{p.correo}</span>
+                        {p.salida_solicitada && <><br /><span className="tag warn">Pidió salir del proyecto</span></>}</div>
                     </div>
                   </td>
                   <td>
@@ -184,9 +193,12 @@ export default function UsuariosEquiposPage() {
                   <td><span className={`tag${p.rol === 'lider' ? ' p' : ''}`}>{ROLES_PROYECTO[p.rol]}</span></td>
                   {esLider && (
                     <td className="num">
-                      {p.usuario !== usuario.id && (
-                        <button className="btn ghost chico" disabled={quitar.isPending} onClick={() => confirmarQuitar(p)}>Quitar</button>
-                      )}
+                      {p.usuario !== usuario.id && (p.salida_solicitada ? (
+                        <div className="row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                          <button className="btn ghost chico" disabled={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: false })}>Rechazar</button>
+                          <button className="btn chico" disabled={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: true })}>Aprobar salida</button>
+                        </div>
+                      ) : <button className="btn ghost chico" disabled={quitar.isPending} onClick={() => confirmarQuitar(p)}>Quitar</button>)}
                     </td>
                   )}
                 </tr>

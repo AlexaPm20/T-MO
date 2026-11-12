@@ -72,7 +72,7 @@ export default function ActividadesPage() {
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
       </Encabezado>
 
-      <div className="grid g4">
+      <div className="grid g4 kpis-compactas">
         <div className="card kpi"><span>Pendientes</span><b>{cuenta('pendiente')}</b><span>por iniciar</span></div>
         <div className="card kpi"><span>En proceso</span><b>{cuenta('en_proceso')}</b><span>en marcha</span></div>
         <div className="card kpi"><span>Terminadas</span><b className="pill-ok">{cuenta('terminada')}</b><span>de {actividades.length}</span></div>
@@ -100,11 +100,14 @@ export default function ActividadesPage() {
                 <div className="row entre columna-cab">
                   <h2>{etiqueta}</h2><span className="tag p">{columna.length}</span>
                 </div>
-                {columna.map((a) => (
-                  <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
-                    onAbrir={() => abrir(a.id)} />
-                ))}
-                {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
+                {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
+                <div className="columna-lista">
+                  {columna.map((a) => (
+                    <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
+                      onAbrir={() => abrir(a.id)} />
+                  ))}
+                  {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
+                </div>
               </section>
             )
           })}

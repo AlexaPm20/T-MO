@@ -4,11 +4,13 @@ from .models import Incidente
 
 
 class IncidenteSerializer(serializers.ModelSerializer):
-    """Serializa los incidentes."""
+    """Serializa los incidentes; reportado_por_nombre sirve aunque esa persona ya no esté en el proyecto."""
+    reportado_por_nombre = serializers.CharField(source='reportado_por.nombre_completo', read_only=True)
+
     class Meta:
         model = Incidente
         fields = ['id', 'nombre', 'descripcion', 'contenido', 'estado', 'fecha_registro', 'evidencia', 'prioridad',
-                  'reportado_por', 'equipo', 'actividad', 'archivado']
+                  'reportado_por', 'reportado_por_nombre', 'equipo', 'actividad', 'archivado']
         read_only_fields = ['estado', 'fecha_registro', 'reportado_por', 'archivado']
 
 

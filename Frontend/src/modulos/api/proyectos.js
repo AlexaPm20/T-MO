@@ -27,10 +27,16 @@ export const PROYECTO_MIEMBROS = (proyectoId) => `proyectos/${proyectoId}/miembr
 export const PROYECTO_COLABORADORES = (proyectoId) => `proyectos/${proyectoId}/colaboradores/`
 
 /**
- * PATCH · Cambia el rol de una persona en el proyecto. DELETE · La quita del proyecto (o sale, si es uno mismo).
+ * PATCH · Cambia el área de una persona. DELETE · El líder la quita del proyecto; un miembro sobre sí mismo solo pide su salida.
  * Módulo: Usuarios y equipos y Proyectos · Parte: selector de rol y botón «Quitar»; botón «Salir del proyecto».
  */
 export const PROYECTO_COLABORADOR = (proyectoId, usuarioId) => `proyectos/${proyectoId}/colaboradores/${usuarioId}/`
+
+/**
+ * POST {aprobar} · El líder aprueba (quita a la persona) o rechaza la solicitud de salida de un miembro.
+ * Módulo: Usuarios y equipos · Parte: botones «Aprobar salida» / «Rechazar» en la tabla de personas.
+ */
+export const PROYECTO_COLABORADOR_SALIDA = (proyectoId, usuarioId) => `proyectos/${proyectoId}/colaboradores/${usuarioId}/salida/`
 
 /**
  * GET · Invitaciones pendientes del proyecto. POST · Invita a un correo con un área; responde correo_enviado y, si el

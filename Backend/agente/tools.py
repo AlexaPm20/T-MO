@@ -533,7 +533,17 @@ def _validar(serializer_clase, datos, **contexto):
 # ===================== Consultas =====================
 
 def _texto_actividad(a, hoy):
-    return f'«{a.titulo}» ({fecha_texto(a.fecha_limite, hoy)})'
+    return f'«{a.titulo}» de «{a.proyecto.nombre}» ({fecha_texto(a.fecha_limite, hoy)})'
+
+
+def _enlaces(actividades):
+    """Botones para abrir cada actividad en la web (la web cambia al proyecto de la actividad si hace falta)."""
+    vistos, enlaces = set(), []
+    for a in actividades:
+        if a.pk not in vistos:
+            vistos.add(a.pk)
+            enlaces.append({'texto': a.titulo, 'proyecto': a.proyecto.nombre, 'ruta': f'/actividades?actividad={a.pk}'})
+    return enlaces[:4]
 
 
 @tool('resumen_inicio', 'Resumen al abrir el chat: actividades pendientes, las que vencen pronto, reuniones de hoy y '
@@ -578,7 +588,8 @@ def resumen_inicio(usuario, a):
             partes.append(f'También tienes {_cantidad(avisos, "aviso nuevo", "avisos nuevos", False)}. ¿Quieres que te los lea?')
         mensaje = ' '.join(partes)
     return ok(mensaje, {'pendientes': len(pendientes), 'retrasadas': len(retrasadas), 'vencen_pronto': len(vencen),
-                        'reuniones_hoy': len(reuniones), 'avisos_sin_leer': avisos, 'por_aprobar': por_aprobar})
+                        'reuniones_hoy': len(reuniones), 'avisos_sin_leer': avisos, 'por_aprobar': por_aprobar,
+                        'enlaces': _enlaces(retrasadas[:3] + vencen[:3])})
 
 
 @tool('consultar_actividades', 'Actividades del usuario o de un integrante (sin terminar, salvo que se pida un estado). '
@@ -600,9 +611,9 @@ def consultar_actividades(usuario, a):
                    + (f', con {_cantidad(entregables, "entregable", "entregables", False)}.' if entregables else '.'))
         return ok(mensaje, {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'responsable': x.responsable.nombre_completo,
                             'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad, 'proyecto': x.proyecto.nombre,
-                            'entregables': entregables})
+                            'entregables': entregables, 'enlaces': _enlaces([x])})
     persona = resolver_persona(a['miembro'], proyectos, 'miembro') if 'miembro' in a else usuario
-    qs = Actividad.objects.filter(responsable=persona, proyecto__in=proyectos).order_by('fecha_limite')
+    qs = Actividad.objects.filter(responsable=persona, proyecto__in=proyectos).select_related('proyecto').order_by('fecha_limite')
     if 'estado' in a:
         qs = qs.filter(estado=leer_opcion(a['estado'], ESTADOS_ACTIVIDAD, 'consultar_actividades', 'estado'))
     else:
@@ -619,7 +630,7 @@ def consultar_actividades(usuario, a):
                    + ('… ¿Quieres que siga con las demás?' if total > limite else '.'))
     return ok(mensaje, {'total': total, 'actividades': [
         {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad}
-        for x in primeras]})
+        for x in primeras], 'enlaces': _enlaces(primeras)})
 
 
 @tool('consultar_vencimientos', 'Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) '
@@ -658,7 +669,8 @@ def consultar_vencimientos(usuario, a):
 
     def fila(x):
         return {'id': x.pk, 'titulo': x.titulo, 'fecha_limite': x.fecha_limite, 'responsable': x.responsable.nombre_completo}
-    return ok(mensaje, {'retrasadas': [fila(x) for x in retrasadas[:10]], 'por_vencer': [fila(x) for x in proximas[:10]]})
+    return ok(mensaje, {'retrasadas': [fila(x) for x in retrasadas[:10]], 'por_vencer': [fila(x) for x in proximas[:10]],
+                        'enlaces': _enlaces(retrasadas[:5] + proximas[:5])})
 
 
 @tool('consultar_reuniones', 'Reuniones aprobadas del usuario en un rango de fechas (de hoy a 7 días si no se indica).',

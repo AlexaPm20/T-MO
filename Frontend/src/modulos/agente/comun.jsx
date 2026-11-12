@@ -42,9 +42,29 @@ export function refrescarTrasAgente(cliente) {
   }
 }
 
-// Una petición con su estado, riesgo y la respuesta del agente
-export function Peticion({ peticion: p, conUsuario, compacta = false, children }) {
+// Una petición con su estado, riesgo y la respuesta del agente. «fila» la muestra como renglón de una lista
+export function Peticion({ peticion: p, conUsuario, compacta = false, fila = false, children }) {
   const [etiqueta, clase] = ESTADOS[p.estado] ?? [p.estado, '']
+  if (fila) {
+    return (
+      <li className="peticion-fila">
+        <div className="peticion-fila-texto">
+          <p className="comando"><Resaltado texto={p.comando} /></p>
+          {p.respuesta && <p className="respuesta"><Resaltado texto={p.respuesta} /></p>}
+        </div>
+        <div className="peticion-fila-tags">
+          <span className={`tag ${clase}`}>{etiqueta}</span>
+          <span className="tag">{TIPOS[p.tipo] ?? p.tipo}</span>
+          {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
+        </div>
+        <div className="peticion-fila-quien">
+          {conUsuario ? <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre}</span>
+            : <span className="sub">Tú</span>}
+          <small>{fechaHora(p.fecha_registro)}</small>
+        </div>
+      </li>
+    )
+  }
   return (
     <li className={`peticion${compacta ? ' compacta' : ''}`}>
       <div className="row envuelve" style={{ gap: 6 }}>
@@ -53,7 +73,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, children }
         {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
         {p.canal === 'web' && <span className="tag">Chat</span>}
       </div>
-      <p className="comando"><b className="resalte">{p.comando}</b></p>
+      <p className="comando"><Resaltado texto={p.comando} /></p>
       {p.respuesta && !compacta && <p className="respuesta"><Resaltado texto={p.respuesta} /></p>}
       <p className="sub row envuelve" style={{ gap: 8 }}>
         {conUsuario && <><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre} ·</>}

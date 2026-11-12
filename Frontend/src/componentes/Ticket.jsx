@@ -70,7 +70,7 @@ function nombreDeUrl(url) {
 }
 
 // Evidencia: una imagen se ve en miniatura; PDF y Word con vista previa; un enlace, con su sitio
-export function Evidencia({ url }) {
+export function Evidencia({ url, grande = false }) {
   const [viendo, setViendo] = useState(false)
   const tipo = tipoArchivo({ url })
   const { dominio, nombre } = nombreDeUrl(url)
@@ -80,8 +80,8 @@ export function Evidencia({ url }) {
   if (tipo === 'imagen') {
     return (
       <>
-        <button type="button" className="evidencia-miniatura" onClick={() => setViendo(true)} aria-label="Ver la imagen de evidencia">
-          <img src={url} alt="Evidencia" loading="lazy" />
+        <button type="button" className={`evidencia-miniatura${grande ? ' grande' : ''}`} onClick={() => setViendo(true)} aria-label="Ver la imagen de evidencia">
+          <img src={url} alt="Evidencia" loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.add('rota') }} />
           <span><Eye size={15} /> Ver completa</span>
         </button>
         {vista}

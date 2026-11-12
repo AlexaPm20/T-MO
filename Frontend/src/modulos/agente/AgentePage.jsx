@@ -1,9 +1,8 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
-import { ArrowUp, Cpu, History, ShieldAlert, X } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowUp, ArrowUpRight, Cpu, History, ShieldAlert, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -41,7 +40,8 @@ export default function AgentePage() {
   return (
     <>
       <Encabezado titulo={esLider ? 'Agente inteligente' : 'Mi agente'}>
-        <button className="btn ghost" onClick={() => setAbierto('historial')}><History size={16} /> Historial</button>
+        <button className="btn ghost" aria-pressed={abierto === 'historial'} onClick={() => setAbierto(abierto === 'historial' ? null : 'historial')}>
+          <History size={16} /> Historial</button>
         <button className="btn ghost" onClick={() => setAbierto('dispositivos')}><Cpu size={16} /> Mis dispositivos</button>
         {esLider && (
           <button className={`btn ${porAprobar.length ? '' : 'ghost'}`} onClick={() => setAbierto('pendientes')}>
@@ -50,9 +50,11 @@ export default function AgentePage() {
         )}
       </Encabezado>
 
-      <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre} />
-
-      {abierto === 'historial' && <PanelHistorial esLider={esLider} usuarioId={usuario.id} onCerrar={cerrar} />}
+      {/* El historial se abre a la izquierda dentro del contenido y la conversación se hace a un lado */}
+      <div className={`agente-area${abierto === 'historial' ? ' con-historial' : ''}`}>
+        {abierto === 'historial' && <PanelHistorial esLider={esLider} usuarioId={usuario.id} onCerrar={cerrar} />}
+        <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre} />
+      </div>
       {abierto === 'dispositivos' && (
         <Modal titulo="Mis dispositivos" ancho={560} onCerrar={cerrar}><MiDispositivo esLider={esLider} /></Modal>
       )}
@@ -76,6 +78,7 @@ export default function AgentePage() {
 // «contexto» que regresa cada respuesta (tool a medias, acción por confirmar) se manda con el siguiente mensaje.
 function Conversacion({ nombre }) {
   const cliente = useQueryClient()
+  const navegar = useNavigate()
   const [texto, setTexto] = useState('')
   const [mensajes, setMensajes] = useState([])
   const contexto = useRef({})
@@ -105,7 +108,8 @@ function Conversacion({ nombre }) {
     onSuccess: (r) => {
       if (r.codigo === 'agente_inactivo') { cliente.invalidateQueries({ queryKey: ['agente-activo'] }); return }
       contexto.current = r.contexto ?? {}
-      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias }])
+      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias,
+        enlaces: r.datos?.enlaces }])
       if (r.tool === 'confirmar_accion' || r.tool === 'marcar_avisos_leidos') refrescarTrasAgente(cliente)
       if (r.tool === 'confirmar_accion') cliente.invalidateQueries({ queryKey: ['agente-sugerencias'] })
     },
@@ -120,7 +124,11 @@ function Conversacion({ nombre }) {
     saludado.current = true
     mutate('')
   }, [mutate, activo])
-  useEffect(() => { final.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }) }, [mensajes.length, enviar.isPending])
+  // Solo se desplaza la conversación (no la página): la caja de texto queda siempre abajo
+  useEffect(() => {
+    const hilo = final.current?.parentElement
+    if (hilo) hilo.scrollTo({ top: hilo.scrollHeight, behavior: 'smooth' })
+  }, [mensajes.length, enviar.isPending])
 
   const pedir = (valor) => { const t = valor.trim(); if (t && activo && !enviar.isPending) enviar.mutate(t) }
   // «enviar» se manda tal cual (sin IA); «completar» llena la caja para que el usuario termine la frase
@@ -160,6 +168,15 @@ function Conversacion({ nombre }) {
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}`}>
             <p><Resaltado texto={m.texto} /></p>
+            {m.enlaces?.length > 0 && (
+              <div className="row envuelve agente-botones" aria-label="Ir a la actividad">
+                {m.enlaces.map((e) => (
+                  <button key={e.ruta} className="chip chico agente-enlace" onClick={() => navegar(e.ruta)} title={`Abrir en ${e.proyecto}`}>
+                    <ArrowUpRight size={14} /> {e.texto}<small>{e.proyecto}</small>
+                  </button>
+                ))}
+              </div>
+            )}
             {m.accion?.propuesta && <span className="tag warn">Propuesta · la aprueba un líder</span>}
             {m.accion && (
               <div className="row agente-botones">
@@ -220,30 +237,26 @@ const sinBotones = (m) => (m.accion || m.opciones ? { ...m, accion: undefined, o
 
 const TIPO_SUGERENCIA = { consulta: 'Consulta', accion: 'Pide confirmar', respuesta: 'Respuesta', completar: 'Completa la frase' }
 
-// Panel izquierdo con las peticiones más recientes y el enlace al historial completo
+// Panel izquierdo (dentro del contenido) con las peticiones más recientes y el enlace al historial completo
 function PanelHistorial({ esLider, usuarioId, onCerrar }) {
   useCerrarConEscape(onCerrar)
   const { data: recientes = [], isLoading, error } = useQuery({
     queryKey: ['peticiones', { limite: RECIENTES }], queryFn: () => api(PETICIONES({ limite: RECIENTES })),
   })
-  // Va en el body (como los modales) para quedar sobre la barra superior
-  return createPortal(
-    <div className="cajon-fondo" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <section className="cajon" role="dialog" aria-modal="true" aria-label="Historial reciente">
-        <div className="row entre cajon-cab">
-          <div><h2 className="titulo">Historial</h2><p className="sub">Tus peticiones más recientes{esLider ? ' y las de tu equipo' : ''}</p></div>
-          <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
-        </div>
-        <div className="cajon-cuerpo">
-          {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : recientes.length ? (
-            <ul className="peticiones">
-              {recientes.map((p) => <Peticion key={p.id} peticion={p} compacta conUsuario={p.usuario !== usuarioId} />)}
-            </ul>
-          ) : <p className="vacio" style={{ padding: '28px 0' }}>Aún no hay peticiones.</p>}
-        </div>
-        <Link className="cajon-pie" to="/agente/historial">Ver historial completo</Link>
-      </section>
-    </div>,
-    document.body,
+  return (
+    <section className="cajon" aria-label="Historial reciente">
+      <div className="row entre cajon-cab">
+        <div><h2 className="titulo">Historial</h2><p className="sub">Tus peticiones más recientes{esLider ? ' y las de tu equipo' : ''}</p></div>
+        <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+      </div>
+      <div className="cajon-cuerpo">
+        {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : recientes.length ? (
+          <ul className="peticiones">
+            {recientes.map((p) => <Peticion key={p.id} peticion={p} compacta conUsuario={p.usuario !== usuarioId} />)}
+          </ul>
+        ) : <p className="vacio" style={{ padding: '28px 0' }}>Aún no hay peticiones.</p>}
+      </div>
+      <Link className="cajon-pie" to="/agente/historial">Ver historial completo</Link>
+    </section>
   )
 }

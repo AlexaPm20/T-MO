@@ -39,13 +39,15 @@ class ProyectoSerializer(serializers.ModelSerializer):
     """Serializa y valida los proyectos; mi_rol es el rol de quien consulta en ese proyecto."""
     avance = serializers.DecimalField(max_digits=5, decimal_places=2, read_only=True)
     mi_rol = serializers.SerializerMethodField()
+    # Pedí salir de este proyecto y espero la aprobación del líder
+    salida_pendiente = serializers.SerializerMethodField()
     presupuesto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
     dias_alerta = serializers.IntegerField(min_value=1, max_value=365, required=False)
 
     class Meta:
         model = Proyecto
         fields = ['id', 'nombre', 'archivado', 'prioridad', 'objetivos', 'estado', 'presupuesto', 'fecha_inicio', 'fecha_fin',
-                  'descripcion', 'dias_alerta', 'creado_por', 'avance', 'mi_rol']
+                  'descripcion', 'dias_alerta', 'creado_por', 'avance', 'mi_rol', 'salida_pendiente']
         read_only_fields = ['creado_por', 'fecha_inicio']
 
     def validate_objetivos(self, valor):
@@ -67,6 +69,12 @@ class ProyectoSerializer(serializers.ModelSerializer):
         if hasattr(proyecto, 'mi_rol'):
             return proyecto.mi_rol
         return self.context['request'].user.rol_en(proyecto)
+
+    def get_salida_pendiente(self, proyecto) -> bool:
+        if hasattr(proyecto, 'salida_pendiente'):
+            return bool(proyecto.salida_pendiente)
+        return ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=self.context['request'].user,
+                                              salida_solicitada__isnull=False).exists()
 
     def validate(self, attrs):
         if self.instance is None:
@@ -122,11 +130,17 @@ class ColaboradorSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = ProyectoMiembro
-        fields = ['usuario', 'nombre', 'correo', 'foto', 'estado', 'rol', 'funcion', 'fecha_registro', 'equipos']
+        fields = ['usuario', 'nombre', 'correo', 'foto', 'estado', 'rol', 'funcion', 'fecha_registro', 'equipos',
+                  'salida_solicitada']
         read_only_fields = fields
 
     def get_equipos(self, miembro) -> list[str]:
         return [m.equipo.nombre for m in miembro.usuario.membresias.all() if m.equipo.proyecto_id == miembro.proyecto_id]
+
+
+class DecisionSalidaSerializer(serializers.Serializer):
+    """Respuesta del líder a una solicitud de salida: true la aprueba (quita a la persona), false la rechaza."""
+    aprobar = serializers.BooleanField()
 
 
 class AreaColaboradorSerializer(serializers.Serializer):

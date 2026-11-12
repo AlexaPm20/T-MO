@@ -8,7 +8,7 @@ import { api } from '../../conexion/cliente'
 import { useEquipos, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE, INCIDENTE_ARCHIVAR, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE_ARCHIVAR, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -21,10 +21,10 @@ import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import CampoEvidencia from '../../componentes/CampoEvidencia'
 import Modal from '../../componentes/Modal'
-import Ticket, { BotonArchivar, Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
+import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
-import { fechaNumerica, hora, PRIORIDADES } from '../../utilidades/formato'
+import { fechaNumerica, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
@@ -38,7 +38,7 @@ export default function IncidentesPage() {
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
   const [filtro, setFiltro] = useState('') // estado, o 'archivados'
-  const [reportando, setReportando] = useState(false) // true = nuevo · incidente = editar
+  const [reportando, setReportando] = useState(false)
   const [viendo, setViendo] = useState(null) // id del incidente
 
   const { data: actividades = [] } = useQuery({
@@ -57,7 +57,7 @@ export default function IncidentesPage() {
   }
 
   const tituloActividad = (id) => actividades.find((a) => a.id === id)?.titulo ?? `Actividad #${id}`
-  const nombreEquipo = (id) => equipos.find((e) => e.id === id)?.nombre ?? ''
+  const reporto = (i) => i.reportado_por_nombre ?? miembros.nombre(i.reportado_por)
   const archivados = filtro === 'archivados'
   const visibles = incidentes.filter((i) => !filtro || archivados || i.estado === filtro)
   const seleccionado = incidentes.find((i) => i.id === viendo)
@@ -90,7 +90,7 @@ export default function IncidentesPage() {
                   <tr key={i.id} className={`clic${i.id === viendo ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
                     <td><b>{i.nombre}</b></td>
                     <td>{tituloActividad(i.actividad)}</td>
-                    <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(i.reportado_por)} />{miembros.nombre(i.reportado_por)}</div></td>
+                    <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={reporto(i)} />{reporto(i)}</div></td>
                     <td className="fecha-num">{fechaNumerica(i.fecha_registro)}</td>
                     <td><EtiquetaPrioridad prioridad={i.prioridad} corta /></td>
                     <td><span className={`tag ${CLASE_ESTADO[i.estado]}`}>{ESTADOS[i.estado]}</span></td>
@@ -108,13 +108,12 @@ export default function IncidentesPage() {
       </div>
 
       {seleccionado && !reportando && (
-        <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} actividad={tituloActividad(seleccionado.actividad)}
-          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)} />
+        <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} onCerrar={() => setViendo(null)} />
       )}
       </div>
 
       {reportando && (
-        <FormIncidente incidente={reportando === true ? null : reportando} proyectoId={proyecto.id} equipos={equipos} actividades={actividades}
+        <FormIncidente proyectoId={proyecto.id} equipos={equipos} actividades={actividades}
           onCerrar={() => setReportando(false)} />
       )}
     </>
@@ -127,8 +126,9 @@ function EtiquetaPrioridad({ prioridad, corta = false }) {
   return <span className="tag" style={{ color: p?.color }}>{corta ? p?.etiqueta : `Prioridad ${p?.etiqueta.toLowerCase()}`}</span>
 }
 
-// Detalle de un incidente; el líder cambia su estado y lo archiva (o lo desarchiva)
-function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, reporto, onCerrar }) {
+// Detalle de un incidente: lo que resalta es la evidencia (lo demás ya está en la tabla); el líder cambia su
+// estado y lo archiva (o lo desarchiva)
+function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
   const cliente = useQueryClient()
   const archivar = useMutation({
     mutationFn: () => api(INCIDENTE_ARCHIVAR(incidente.id), { metodo: 'POST', datos: { archivado: !incidente.archivado } }),
@@ -148,13 +148,10 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
     onError: (e) => aviso(e.message),
   })
 
-  const renglones = [['Actividad', actividad], ['Equipo', equipo || '—'], ['Reportó', reporto],
-    ['Fecha', `${fechaNumerica(incidente.fecha_registro)} ${hora(new Date(incidente.fecha_registro).toTimeString())}`]]
-
   return (
     <Ticket marca="Incidente" icono={AlertTriangle} titulo={incidente.nombre} onCerrar={onCerrar}
+      etiquetas={<EtiquetaPrioridad prioridad={incidente.prioridad} />}
       pie={<>
-        {/* Estado (el líder lo cambia) y prioridad, lado a lado */}
         <div className="ticket-estado">
           Estado
           {esLider ? (
@@ -163,24 +160,21 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
               {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
             </Selector>
           ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
-          <EtiquetaPrioridad prioridad={incidente.prioridad} />
           {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} />}
         </div>
         {!esLider && <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
       </>}>
-      <TicketParte>
-        <h3 className="ticket-sub">Descripción</h3>
+      <TicketParte titulo="Evidencia">
+        {incidente.evidencia ? <Evidencia url={incidente.evidencia} grande /> : <p className="sub" style={{ margin: 0 }}>No se adjuntó evidencia.</p>}
+      </TicketParte>
+      <TicketParte titulo="Descripción">
         <p className="ticket-texto">{incidente.descripcion}</p>
-        <Renglones filas={renglones} />
         {incidente.contenido && (
           <>
             <h3 className="ticket-sub">Información adicional</h3>
             <p className="ticket-texto">{incidente.contenido}</p>
           </>
         )}
-      </TicketParte>
-      <TicketParte titulo="Evidencia">
-        {incidente.evidencia ? <Evidencia url={incidente.evidencia} /> : <p className="sub" style={{ margin: 0 }}>No se adjuntó evidencia.</p>}
       </TicketParte>
     </Ticket>
   )
@@ -190,40 +184,35 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
 // Equipo al que pertenece un usuario (el primero, si está en varios)
 const equipoDe = (equipos, usuario) => equipos.find((e) => e.integrantes.some((i) => i.usuario === usuario))?.id
 
-// Reporta (o, el líder, edita) un incidente ligado a una actividad. Al reportar solo se eligen mis actividades sin
-// terminar, y al elegirla el equipo se toma del responsable de la actividad.
-function FormIncidente({ incidente, proyectoId, equipos, actividades, onCerrar }) {
+// Reporta un incidente ligado a una de mis actividades sin terminar. El equipo se pone solo (el del responsable
+// de la actividad) y no se cambia. La evidencia es obligatoria: captura, foto, documento o enlace.
+function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
-  const miEquipo = equipoDe(equipos, usuario.id) ?? equipos[0]?.id ?? ''
-  const [v, setV] = useState(() => incidente
-    ? { nombre: incidente.nombre, descripcion: incidente.descripcion, contenido: incidente.contenido ?? '', equipo: incidente.equipo,
-        actividad: incidente.actividad, prioridad: incidente.prioridad, evidencia: incidente.evidencia ?? '' }
-    : { nombre: '', descripcion: '', contenido: '', equipo: miEquipo, actividad: '', prioridad: 'media', evidencia: '' })
+  const [v, setV] = useState({ nombre: '', descripcion: '', contenido: '', equipo: '', actividad: '', prioridad: 'media', evidencia: '' })
   const { errores, validar, limpiar, deApi } = useErrores()
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.value }); limpiar(campo) }
   const [subiendo, setSubiendo] = useState(false)
-  // Al reportar: solo las actividades asignadas a mí que no están terminadas; al editar, también la que ya tenía
-  const elegibles = actividades.filter((a) => (incidente ? a.id === incidente.actividad || a.estado !== 'terminada'
-    : a.responsable === usuario.id && a.estado !== 'terminada'))
+  const elegibles = actividades.filter((a) => a.responsable === usuario.id && a.estado !== 'terminada')
   const elegirActividad = (e) => {
     const actividad = actividades.find((a) => a.id === Number(e.target.value))
-    const equipo = actividad && equipoDe(equipos, actividad.responsable)
-    setV({ ...v, actividad: e.target.value, ...(equipo ? { equipo } : {}) })
-    limpiar('actividad'); if (equipo) limpiar('equipo')
+    const equipo = (actividad && equipoDe(equipos, actividad.responsable)) ?? equipoDe(equipos, usuario.id) ?? ''
+    setV({ ...v, actividad: e.target.value, equipo })
+    limpiar('actividad'); limpiar('equipo')
   }
+  const nombreEquipo = equipos.find((e) => e.id === v.equipo)?.nombre ?? ''
 
   const guardar = useMutation({
-    mutationFn: () => api(incidente ? INCIDENTE(incidente.id) : INCIDENTES, { metodo: incidente ? 'PATCH' : 'POST', datos: {
+    mutationFn: () => api(INCIDENTES, { metodo: 'POST', datos: {
       nombre: v.nombre.trim(), descripcion: v.descripcion.trim(), contenido: v.contenido.trim() || null, prioridad: v.prioridad,
-      equipo: Number(v.equipo), actividad: Number(v.actividad), evidencia: v.evidencia.trim() || null,
+      equipo: Number(v.equipo), actividad: Number(v.actividad), evidencia: v.evidencia.trim(),
     } }),
     onSuccess: () => {
       for (const clave of ['incidentes', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso(incidente ? 'Incidente actualizado' : 'Incidente reportado; el líder recibirá una notificación')
+      aviso('Incidente reportado; el líder recibirá una notificación')
       onCerrar()
     },
-    onError: (e) => deApi(e, { nombre: 'nombre', descripcion: 'descripcion', equipo: 'equipo', actividad: 'actividad', evidencia: 'evidencia' }),
+    onError: (e) => deApi(e, { nombre: 'nombre', descripcion: 'descripcion', equipo: 'actividad', actividad: 'actividad', evidencia: 'evidencia' }),
   })
 
   const enviar = (e) => {
@@ -231,9 +220,9 @@ function FormIncidente({ incidente, proyectoId, equipos, actividades, onCerrar }
     if (!validar({
       nombre: !v.nombre.trim() ? 'Escribe el nombre del incidente.' : '',
       descripcion: !v.descripcion.trim() ? 'Describe qué está pasando.' : '',
-      equipo: !v.equipo ? 'Elige el equipo.' : '',
-      actividad: !v.actividad ? 'Elige la actividad afectada.' : '',
-      evidencia: v.evidencia.trim() && !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+      actividad: !v.actividad ? 'Elige la actividad afectada.' : !v.equipo ? 'El responsable de esa actividad no está en ningún equipo.' : '',
+      evidencia: !v.evidencia.trim() ? 'Adjunta una evidencia: captura, foto, documento o enlace.'
+        : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
     })) return
     guardar.mutate()
   }
@@ -249,43 +238,39 @@ function FormIncidente({ incidente, proyectoId, equipos, actividades, onCerrar }
   }
 
   return (
-    <Modal titulo={incidente ? 'Editar incidente' : 'Reportar incidente'} onCerrar={onCerrar}>
+    <Modal titulo="Reportar incidente" ancho={780} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
-        <div className="frm">
+        <div className="frm frm-incidente">
           <label className="w">Nombre del incidente *<input value={v.nombre} maxLength={200} placeholder="Ej. Error al subir archivos" autoFocus
             onChange={cambiar('nombre')} {...invalido(errores, 'nombre')} />
             <ErrorCampo campo="nombre" errores={errores} /></label>
-          <label className="w">Descripción *<textarea rows={3} value={v.descripcion} placeholder="¿Qué está pasando?" onChange={cambiar('descripcion')}
-            {...invalido(errores, 'descripcion')} />
-            <ErrorCampo campo="descripcion" errores={errores} /></label>
           <label>Actividad afectada *
             <Selector value={v.actividad} onChange={elegirActividad} {...invalido(errores, 'actividad')}>
-              <option value="" disabled>{incidente ? 'Elige una actividad…' : 'Elige una de tus actividades…'}</option>
+              <option value="" disabled>Elige una de tus actividades…</option>
               {elegibles.map((a) => <option key={a.id} value={a.id}>{a.titulo}</option>)}
             </Selector>
             <ErrorCampo campo="actividad" errores={errores} /></label>
-          <label>Equipo * <span className="sub-campo">se toma de la actividad</span>
-            <Selector value={v.equipo} onChange={cambiar('equipo')} {...invalido(errores, 'equipo')}>
-              <option value="" disabled>Elige un equipo…</option>
-              {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-            </Selector>
-            <ErrorCampo campo="equipo" errores={errores} /></label>
+          <label>Equipo
+            <input value={nombreEquipo} readOnly disabled placeholder="Elige la actividad" aria-label="Equipo (según la actividad)" /></label>
           <label>Prioridad
             <Selector value={v.prioridad} onChange={cambiar('prioridad')}>
               {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave} data-color={p.color}>{p.etiqueta}</option>)}
             </Selector>
           </label>
-          <div className="w lbl">Evidencia (opcional)
+          <label className="w2">Descripción *<textarea rows={2} value={v.descripcion} placeholder="¿Qué está pasando?" onChange={cambiar('descripcion')}
+            {...invalido(errores, 'descripcion')} />
+            <ErrorCampo campo="descripcion" errores={errores} /></label>
+          <label className="w2">Información adicional<textarea rows={2} value={v.contenido} placeholder="Pasos para reproducirlo, mensajes de error… (opcional)"
+            onChange={cambiar('contenido')} /></label>
+          <div className="w lbl">Evidencia *
             <CampoEvidencia valor={v.evidencia} onCambio={(url) => { setV((previo) => ({ ...previo, evidencia: url })); limpiar('evidencia') }}
               onSubiendo={setSubiendo} texto="Elige una captura, foto o documento" invalido={invalido(errores, 'evidencia')} />
             <ErrorCampo campo="evidencia" errores={errores} /></div>
-          <label className="w">Información adicional<textarea rows={2} value={v.contenido} placeholder="Pasos para reproducirlo, mensajes de error… (opcional)"
-            onChange={cambiar('contenido')} /></label>
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending || subiendo}>{subiendo ? 'Subiendo evidencia…' : guardar.isPending ? 'Guardando…' : incidente ? 'Guardar cambios' : 'Reportar incidente'}</button>
+          <button className="btn" disabled={guardar.isPending || subiendo}>{subiendo ? 'Subiendo evidencia…' : guardar.isPending ? 'Guardando…' : 'Reportar incidente'}</button>
         </div>
       </form>
     </Modal>

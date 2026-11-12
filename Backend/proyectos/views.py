@@ -6,6 +6,7 @@ from django.db.models import CharField, Count, IntegerField, OuterRef, Subquery,
 from django.db.models.functions import Coalesce
 from django.db.models.expressions import RawSQL
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
@@ -22,12 +23,14 @@ from comun.api import (BorradoRestringidoMixin, EsLiderDelProyecto, FiltroProyec
                         proyectos_visibles)
 from comun.correo import DIAS_INVITACION, enlace, enviar, firmar
 from incidentes.serializers import ArchivarSerializer
+from notificaciones.models import Notificacion
 from usuarios.models import Usuario
 
 from .descargas import descargar_archivo
 from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro, UsuarioEquipo
 from .serializers import (AgregarIntegranteSerializer, AreaColaboradorSerializer, ArchivoProyectoSerializer,
                           CalendarioSerializer, CargaTrabajoSerializer, ColaboradorSerializer, DashboardSerializer,
+                          DecisionSalidaSerializer,
                           EquipoSerializer, FuncionSerializer, GastosCategoriaSerializer, GastoSerializer,
                           InvitacionSerializer, MiembroProyectoSerializer, PorVencerSerializer, PresupuestoSerializer,
                           ProyectoSerializer)
@@ -86,9 +89,10 @@ class ProyectoViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         mi_rol = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('rol')[:1]
+        salida = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('salida_solicitada')[:1]
         qs = proyectos_visibles(self.request.user).annotate(
             avance=RawSQL('fn_avance_proyecto("PROYECTO"."id")', []),
-            mi_rol=Subquery(mi_rol, output_field=CharField())).order_by('id')
+            mi_rol=Subquery(mi_rol, output_field=CharField()), salida_pendiente=Subquery(salida)).order_by('id')
         estado = self.request.query_params.get('estado')
         return qs.filter(estado=estado) if estado else qs
 
@@ -171,7 +175,15 @@ class ProyectoViewSet(viewsets.ModelViewSet):
     def colaborador(self, request, pk=None, usuario=None):
         proyecto = self.get_object()
         miembro = get_object_or_404(ProyectoMiembro.objects.select_related('usuario'), proyecto=proyecto, usuario_id=usuario)
-        # Cada quien puede salir del proyecto; cambiar el área o quitar a otros es del líder
+        # Un miembro no sale directo: pide su salida y un líder la aprueba. Cambiar el área o quitar a otros es del líder
+        if request.method == 'DELETE' and miembro.usuario_id == request.user.pk and miembro.rol != ProyectoMiembro.Rol.LIDER:
+            if miembro.salida_solicitada is None:
+                ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=usuario).update(salida_solicitada=timezone.now())
+                for lider in proyecto.miembros.filter(rol=ProyectoMiembro.Rol.LIDER).exclude(usuario_id=usuario):
+                    Notificacion.objects.create(
+                        usuario_id=lider.usuario_id, tipo=Notificacion.Tipo.AVISO, enlace='/usuarios-equipos',
+                        mensaje=f'{miembro.usuario.nombre_completo} pidió salir del proyecto «{proyecto.nombre}». Apruébalo o recházalo en Usuarios y equipos.')
+            return Response({'salida_pendiente': True}, status=202)
         if not (request.method == 'DELETE' and miembro.usuario_id == request.user.pk):
             exigir_lider(request.user, proyecto)
         if request.method == 'PATCH':
@@ -188,6 +200,28 @@ class ProyectoViewSet(viewsets.ModelViewSet):
             raise ValidationError({'detail': 'Reasigna primero sus actividades activas.'})
         with transaction.atomic():
             ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=usuario).delete()
+        return Response(status=204)
+
+    @extend_schema(request=DecisionSalidaSerializer, responses={204: None})
+    @action(detail=True, methods=['post'], url_path=r'colaboradores/(?P<usuario>\d+)/salida', permission_classes=[IsAuthenticated])
+    def salida(self, request, pk=None, usuario=None):
+        """El líder aprueba (quita a la persona) o rechaza la solicitud de salida de un miembro."""
+        proyecto = self.get_object()
+        exigir_lider(request.user, proyecto)
+        miembro = get_object_or_404(ProyectoMiembro.objects.select_related('usuario'), proyecto=proyecto, usuario_id=usuario,
+                                    salida_solicitada__isnull=False)
+        datos = DecisionSalidaSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        if datos.validated_data['aprobar']:
+            if proyecto.actividades.filter(responsable_id=usuario).exclude(estado='terminada').exists():
+                raise ValidationError({'detail': 'Reasigna primero sus actividades activas.'})
+            with transaction.atomic():
+                ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=usuario).delete()
+            texto = f'Tu salida del proyecto «{proyecto.nombre}» fue aprobada.'
+        else:
+            ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=usuario).update(salida_solicitada=None)
+            texto = f'El líder rechazó tu salida del proyecto «{proyecto.nombre}»; sigues en el proyecto.'
+        Notificacion.objects.create(usuario_id=usuario, tipo=Notificacion.Tipo.AVISO, mensaje=texto, enlace='/proyectos')
         return Response(status=204)
 
     @extend_schema(request=InvitacionSerializer, responses=InvitacionSerializer(many=True), methods=['GET'])

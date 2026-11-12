@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, LogOut, Trash2, UserRound } from 'lucide-react'
+import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, Trash2, UserRound } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -28,16 +28,11 @@ const TAMANO_FOTO = 5 * 1024 * 1024
 
 // Mi perfil: foto, datos personales, mis proyectos con mi rol y cambio de contraseña
 export default function PerfilPage() {
-  const { usuario, salir } = useSesion()
-  const salirDeLaCuenta = async () => {
-    if (await confirmar({ titulo: 'Cerrar sesión', mensaje: '¿Quieres cerrar tu sesión en este navegador?', aceptar: 'Cerrar sesión' })) salir()
-  }
+  const { usuario } = useSesion()
 
   return (
     <>
-      <Encabezado titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta">
-        <button className="btn ghost" onClick={salirDeLaCuenta}><LogOut size={16} /> Cerrar sesión</button>
-      </Encabezado>
+      <Encabezado titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta" />
       <div className="perfil-pagina">
         <TarjetaPerfil usuario={usuario} />
         <div className="perfil-columnas">

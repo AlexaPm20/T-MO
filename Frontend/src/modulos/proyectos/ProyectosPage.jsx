@@ -50,7 +50,7 @@ export default function ProyectosPage() {
     mutationFn: (p) => api(PROYECTO_COLABORADOR(p.id, usuario.id), { metodo: 'DELETE' }),
     onSuccess: (_, p) => {
       cliente.invalidateQueries({ queryKey: ['proyectos'] })
-      aviso(`Saliste de «${p.nombre}»`)
+      aviso(`Le pedimos al líder de «${p.nombre}» que apruebe tu salida; te avisaremos cuando responda`)
     },
     onError: (e) => aviso(e.message),
   })
@@ -60,8 +60,8 @@ export default function ProyectosPage() {
     aviso(`Proyecto seleccionado: «${p.nombre}»`)
   }
   const confirmarSalida = async (p) => {
-    if (await confirmar({ titulo: 'Salir del proyecto', mensaje: `¿Salir de «${p.nombre}»? Necesitarás otra invitación para volver.`,
-      aceptar: 'Salir', peligro: true })) salir.mutate(p)
+    if (await confirmar({ titulo: 'Salir del proyecto', mensaje: `¿Pedir tu salida de «${p.nombre}»? El líder debe aprobarla; mientras tanto sigues en el proyecto. Para volver necesitarás otra invitación.`,
+      aceptar: 'Pedir salida', peligro: true })) salir.mutate(p)
   }
 
   return <>
@@ -120,7 +120,8 @@ export default function ProyectosPage() {
               <button className="proyecto-editar" aria-label={`Ver ${p.nombre}`} title="Ver proyecto" onClick={() => setDetalle(p.id)}><Eye size={17} /></button>
               {p.mi_rol === 'lider'
                 ? <button className="proyecto-editar" aria-label={`Editar ${p.nombre}`} title="Editar proyecto" onClick={() => setFormulario(p)}><Pencil size={17} /></button>
-                : <button className="proyecto-editar" aria-label={`Salir de ${p.nombre}`} title="Salir del proyecto" disabled={salir.isPending} onClick={() => confirmarSalida(p)}><LogOut size={17} /></button>}
+                : p.salida_pendiente ? <span className="tag warn" title="El líder aún no aprueba tu salida">Salida pendiente</span>
+                  : <button className="proyecto-editar" aria-label={`Salir de ${p.nombre}`} title="Pedir salir del proyecto" disabled={salir.isPending} onClick={() => confirmarSalida(p)}><LogOut size={17} /></button>}
             </div>
           </div>
         </article>)}

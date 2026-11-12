@@ -72,8 +72,8 @@ export default function HistorialAgentePage() {
 
         <p className="sub" style={{ margin: '14px 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
         {error ? <p className="error">{error.message}</p> : peticiones.length ? (
-          <ul className="peticiones historial-agente">
-            {peticiones.map((p) => <Peticion key={p.id} peticion={p} conUsuario={p.usuario !== usuario.id} />)}
+          <ul className="historial-agente">
+            {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}
           </ul>
         ) : !isLoading && <p className="vacio" style={{ padding: '32px 0' }}>{hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'}</p>}
       </section>

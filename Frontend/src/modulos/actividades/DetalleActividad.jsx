@@ -271,7 +271,15 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
 
       {puedeEntregar && (
         <>
-          {enlace ? (
+          {/* Los botones de agregar siempre se ven; el formulario del enlace aparece debajo cuando se usa */}
+          <div className="row envuelve entrega-agregar">
+            <button type="button" className="btn ghost chico" onClick={() => selector.current?.click()}><Paperclip size={15} /> Agregar archivo</button>
+            <button type="button" className="btn ghost chico" aria-pressed={!!enlace} onClick={() => setEnlace(enlace ? null : { nombre: '', url: '' })}>
+              <Plus size={15} /> Agregar enlace</button>
+            <span className="sub">Máximo 10 MB por archivo</span>
+            <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />
+          </div>
+          {enlace && (
             <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate>
               <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
                 onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
@@ -284,13 +292,6 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 <button className="btn chico">Agregar enlace</button>
               </div>
             </form>
-          ) : (
-            <div className="row envuelve entrega-agregar">
-              <button type="button" className="btn ghost chico" onClick={() => selector.current?.click()}><Paperclip size={15} /> Agregar archivo</button>
-              <button type="button" className="btn ghost chico" onClick={() => setEnlace({ nombre: '', url: '' })}><Plus size={15} /> Agregar enlace</button>
-              <span className="sub">Máximo 10 MB por archivo</span>
-              <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />
-            </div>
           )}
           <button className="btn entrega-boton" disabled={!total || subiendo || entregar.isPending} onClick={() => entregar.mutate()}>
             <CheckCircle2 size={17} /> {entregar.isPending ? 'Entregando…' : subiendo ? 'Esperando a que suban los archivos…' : 'Marcar como terminada'}

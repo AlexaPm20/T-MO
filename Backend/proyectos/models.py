@@ -85,6 +85,8 @@ class ProyectoMiembro(models.Model):
     rol = models.CharField(max_length=20, choices=Rol, default=Rol.MIEMBRO, db_default=Rol.MIEMBRO)
     funcion = models.ForeignKey(Funcion, DB_RESTRICT, null=True, blank=True, db_column='funcionId', related_name='miembros')
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    # Un miembro pide salir del proyecto y un líder lo aprueba (lo quita) o lo rechaza (se borra la solicitud)
+    salida_solicitada = models.DateTimeField(null=True, blank=True, db_column='salidaSolicitada')
 
     class Meta:
         db_table = 'PROYECTO_MIEMBRO'

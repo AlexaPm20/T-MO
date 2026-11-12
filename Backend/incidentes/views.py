@@ -32,6 +32,9 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
     def perform_create(self, serializer):
         if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(self.request.user):
             raise ValidationError({'equipo': 'No tienes acceso a ese equipo.'})
+        # Desde la web siempre se adjunta evidencia (captura, foto, documento o enlace); el agente la deja para después
+        if not serializer.validated_data.get('evidencia'):
+            raise ValidationError({'evidencia': 'Adjunta una evidencia: captura, foto, documento o enlace.'})
         serializer.save(reportado_por=self.request.user)
 
     def perform_update(self, serializer):
