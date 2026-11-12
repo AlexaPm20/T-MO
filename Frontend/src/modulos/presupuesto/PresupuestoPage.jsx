@@ -21,6 +21,7 @@ import CampoMoneda from '../../componentes/CampoMoneda'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
+import Selector from '../../componentes/Selector'
 import SelectorFecha from '../../componentes/SelectorFecha'
 import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
@@ -36,6 +37,7 @@ export default function PresupuestoPage() {
   const miembros = useMiembros(proyecto?.id)
   const [registrando, setRegistrando] = useState(false)
   const [viendo, setViendo] = useState(null)
+  const [categoria, setCategoria] = useState('')
 
   const { data: presupuesto, error: errorResumen } = useQuery({
     queryKey: ['presupuesto', proyecto?.id],
@@ -55,6 +57,8 @@ export default function PresupuestoPage() {
   const r = presupuesto?.resumen
   const usado = Math.min(100, Math.max(0, Number(r?.porcentaje_utilizado ?? 0)))
   const categorias = presupuesto?.categorias ?? []
+  const visibles = categoria ? gastos.filter((g) => g.categoria === categoria) : gastos
+  const elegido = viendo && gastos.find((g) => g.id === viendo.id)
 
   return (
     <>
@@ -77,16 +81,24 @@ export default function PresupuestoPage() {
         </div>
       )}
 
-      <div className="grid g2 llena mt">
+      {/* Tabla de gastos; al elegir uno, su ticket se abre a la derecha */}
+      <div className={`con-detalle mt${elegido ? ' abierto' : ''}`}>
         <div className="card columna">
-          <h2>Gastos</h2>
-          {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : gastos.length ? (
-            <div className="tabla desplaza">
+          <div className="row entre envuelve" style={{ gap: 10 }}>
+            <h2 style={{ margin: 0 }}>Gastos{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
+            <Selector className="chico filtro-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoría">
+              <option value="">Todas las categorías</option>
+              {categorias.map((c) => <option key={c.categoria} value={c.categoria} data-detalle={`${c.gastos} · ${moneda(c.total)}`}>{c.categoria}</option>)}
+            </Selector>
+          </div>
+          {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
+            <div className="tabla desplaza mt">
               <table className="tabla-media">
                 <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th>Evidencia</th><th className="num">Monto</th></tr></thead>
                 <tbody>
-                  {gastos.map((g) => (
-                    <tr key={g.id} className="clic" tabIndex={0} onClick={() => setViendo(g)} onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
+                  {visibles.map((g) => (
+                    <tr key={g.id} className={`clic${g.id === elegido?.id ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(g)}
+                      onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
                       <td><b>{g.concepto}</b></td>
                       <td><span className="tag">{g.categoria}</span></td>
                       <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
@@ -98,53 +110,35 @@ export default function PresupuestoPage() {
                 </tbody>
               </table>
             </div>
-          ) : (
+          ) : gastos.length ? <p className="vacio" style={{ margin: 'auto' }}>No hay gastos en la categoría «{categoria}».</p> : (
             <div className="vacio" style={{ margin: 'auto' }}>
               Aún no hay gastos registrados en este proyecto.
               <br /><br /><button className="btn" onClick={() => setRegistrando(true)}>Registrar el primero</button>
             </div>
           )}
         </div>
-
-        <div className="card columna">
-          <h2>Por categoría</h2>
-          {categorias.length ? (
-            <div className="desplaza">
-              {categorias.map((c) => (
-                <div key={c.categoria} className="metrica">
-                  <span>{c.categoria} <span className="sub">· {c.gastos}</span></span>
-                  <div className="bar" aria-hidden="true"><i style={{ width: `${Number(r?.utilizado) ? (Number(c.total) / Number(r.utilizado)) * 100 : 0}%` }} /></div>
-                  <span>{moneda(c.total)}</span>
-                </div>
-              ))}
-            </div>
-          ) : <p className="sub">Las categorías aparecen al registrar gastos.</p>}
-        </div>
+        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} nombre={miembros.nombre(elegido.usuario)} onCerrar={() => setViendo(null)} />}
       </div>
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
-      {viendo && <DetalleGasto gasto={viendo} nombre={miembros.nombre(viendo.usuario)} onCerrar={() => setViendo(null)} />}
     </>
   )
 }
 
-// Detalle de un gasto: ticket de compra que se despliega a la derecha
+// Detalle de un gasto: ticket a la derecha de la tabla, con el mismo diseño que el de los incidentes
 function DetalleGasto({ gasto, nombre, onCerrar }) {
-  const folio = `GAS-${String(gasto.id).padStart(4, '0')}`
   return (
-    <Ticket lado="derecha" marca="Gasto" icono={Receipt} folio={folio} titulo={gasto.concepto} onCerrar={onCerrar}
-      destacado={moneda(gasto.monto, 2)} etiquetas={<span className="tag">{gasto.categoria}</span>}
-      pie={<div className="ticket-total"><span>Total</span><b>{moneda(gasto.monto, 2)}</b></div>}
-      leyenda={`${folio} · ${fechaNumerica(gasto.fecha_gasto)}`}>
+    <Ticket marca="Gasto" icono={Receipt} titulo={gasto.concepto} onCerrar={onCerrar}
+      destacado={moneda(gasto.monto, 2)} etiquetas={<span className="tag">{gasto.categoria}</span>}>
       <TicketParte>
-        <Renglones filas={[['Categoría', gasto.categoria], ['Fecha del gasto', fechaNumerica(gasto.fecha_gasto)], ['Registró', nombre],
-          ['Monto', moneda(gasto.monto, 2)]]} />
         {gasto.detalles && (
           <>
             <h3 className="ticket-sub">Descripción</h3>
-            <p className="ticket-texto" style={{ marginBottom: 0 }}>{gasto.detalles}</p>
+            <p className="ticket-texto">{gasto.detalles}</p>
           </>
         )}
+        <Renglones filas={[['Categoría', gasto.categoria], ['Fecha del gasto', fechaNumerica(gasto.fecha_gasto)], ['Registró', nombre],
+          ['Monto', moneda(gasto.monto, 2)]]} />
       </TicketParte>
       <TicketParte titulo="Evidencia">
         <Evidencia url={gasto.evidencia} />

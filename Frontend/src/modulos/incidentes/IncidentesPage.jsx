@@ -25,7 +25,7 @@ import Modal from '../../componentes/Modal'
 import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
-import { fechaLarga, fechaNumerica, hora, PRIORIDADES } from '../../utilidades/formato'
+import { fechaNumerica, hora, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
@@ -76,18 +76,19 @@ export default function IncidentesPage() {
         ))}
       </div>
 
-      <div className="card columna llena">
+      <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
+      <div className="card columna">
         {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
               <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Estado</th></tr></thead>
               <tbody>
                 {visibles.map((i) => (
-                  <tr key={i.id} className="clic" tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
+                  <tr key={i.id} className={`clic${i.id === viendo ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
                     <td><b>{i.nombre}</b><br /><EtiquetaPrioridad prioridad={i.prioridad} /></td>
                     <td>{tituloActividad(i.actividad)}</td>
                     <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(i.reportado_por)} />{miembros.nombre(i.reportado_por)}</div></td>
-                    <td>{fechaLarga(i.fecha_registro)}</td>
+                    <td className="fecha-num">{fechaNumerica(i.fecha_registro)}</td>
                     <td><span className={`tag ${CLASE_ESTADO[i.estado]}`}>{ESTADOS[i.estado]}</span></td>
                   </tr>
                 ))}
@@ -102,14 +103,16 @@ export default function IncidentesPage() {
         )}
       </div>
 
+      {seleccionado && !reportando && (
+        <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} actividad={tituloActividad(seleccionado.actividad)}
+          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)}
+          onEditar={() => setReportando(seleccionado)} />
+      )}
+      </div>
+
       {reportando && (
         <FormIncidente incidente={reportando === true ? null : reportando} proyectoId={proyecto.id} equipos={equipos} actividades={actividades}
           onCerrar={() => setReportando(false)} />
-      )}
-      {seleccionado && !reportando && (
-        <DetalleIncidente incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} actividad={tituloActividad(seleccionado.actividad)}
-          equipo={nombreEquipo(seleccionado.equipo)} reporto={miembros.nombre(seleccionado.reportado_por)} onCerrar={() => setViendo(null)}
-          onEditar={() => setReportando(seleccionado)} />
       )}
     </>
   )
@@ -147,28 +150,30 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
     onError: (e) => aviso(e.message),
   })
 
-  const folio = `INC-${String(incidente.id).padStart(4, '0')}`
-  const renglones = [['Actividad', actividad], ['Equipo', equipo || '—'], ['Reportó', reporto], ['Fecha', `${fechaNumerica(incidente.fecha_registro)} ${hora(new Date(incidente.fecha_registro).toTimeString())}`]]
+  const renglones = [['Actividad', actividad], ['Equipo', equipo || '—'], ['Reportó', reporto],
+    ['Fecha', `${fechaNumerica(incidente.fecha_registro)} ${hora(new Date(incidente.fecha_registro).toTimeString())}`]]
 
   return (
-    <Ticket marca="Incidente" icono={AlertTriangle} folio={folio} titulo={incidente.nombre} onCerrar={onCerrar}
-      etiquetas={<><span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span><EtiquetaPrioridad prioridad={incidente.prioridad} /></>}
+    <Ticket marca="Incidente" icono={AlertTriangle} titulo={incidente.nombre} onCerrar={onCerrar}
       pie={<>
+        {/* Estado (el líder lo cambia) y prioridad, lado a lado */}
+        <div className="ticket-estado">
+          Estado
+          {esLider ? (
+            <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}
+              aria-label="Estado del incidente">
+              {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+            </Selector>
+          ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
+          <EtiquetaPrioridad prioridad={incidente.prioridad} />
+        </div>
         {esLider ? (
-          <div className="row entre envuelve" style={{ gap: 10 }}>
-            <label className="row" style={{ gap: 8, fontWeight: 600 }}>Estado
-              <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}>
-                {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-              </Selector>
-            </label>
-            <div className="row" style={{ gap: 6 }}>
-              <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
-              <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
-            </div>
+          <div className="ticket-acciones">
+            <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
+            <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
           </div>
-        ) : <p className="sub" style={{ margin: 0 }}>El líder del proyecto actualiza el estado.</p>}
-      </>}
-      leyenda={`${folio} · ${fechaNumerica(incidente.fecha_registro)}`}>
+        ) : <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
+      </>}>
       <TicketParte>
         <h3 className="ticket-sub">Descripción</h3>
         <p className="ticket-texto">{incidente.descripcion}</p>

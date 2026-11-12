@@ -1,6 +1,7 @@
 // Librerías
 import { Check, ChevronDown, Search } from 'lucide-react'
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 const CON_BUSCADOR = 8 // con más opciones aparece un buscador arriba de la lista
 const sinAcentos = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -101,7 +102,8 @@ export default function Selector({ value, onChange, children, disabled, classNam
         <span className={actual && actual !== ayuda ? 'selector-valor' : 'selector-vacio'}>{actual?.texto ?? ayuda?.texto ?? 'Elige…'}</span>
         <ChevronDown size={16} className="selector-flecha" />
       </button>
-      {abierto && (
+      {/* La lista va sobre el body: así no la recorta ni la desplaza un contenedor con overflow, filter o transform */}
+      {abierto && createPortal(
         /* preventDefault: dentro de un <label>, el clic en una opción no debe volver a abrir la lista */
         <div className="selector-panel" ref={panel} style={posicion ?? { visibility: 'hidden' }} onClick={(e) => e.preventDefault()}>
           {elegibles.length > CON_BUSCADOR && (
@@ -122,7 +124,8 @@ export default function Selector({ value, onChange, children, disabled, classNam
             ))}
             {!visibles.length && <li className="selector-nada">Sin coincidencias</li>}
           </ul>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )

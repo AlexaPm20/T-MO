@@ -1125,54 +1125,42 @@ p.invitar-linea { display: block }
   .perfil-identidad .row { justify-content: center }
   .perfil-avance, .perfil-porcentaje { display: none }
 }
-/* Incidente como ticket: partes blancas separadas por un corte perforado (muescas a los lados y línea punteada) */
-.ticket { --muesca: 13px; width: min(520px, 100%); max-height: 92vh; overflow: auto; scrollbar-width: none;
-  filter: drop-shadow(0 24px 40px rgba(22, 26, 75, .28)); animation: entrar-ticket .22s ease-out }
-@keyframes entrar-ticket { from { opacity: 0; transform: translateY(18px) scale(.98) } }
+/* Tabla con detalle en ticket a la derecha: al abrir uno, la tabla se hace a un lado */
+.con-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; flex: 1 1 0; min-height: 0 }
+.con-detalle.abierto { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) }
+.con-detalle > .card { height: 100%; min-height: 320px }
+tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) }
+.ticket { position: sticky; top: 12px; max-height: calc(100vh - 140px); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 20px; background: #fff; box-shadow: var(--sombra); border: 1px solid rgba(217, 219, 232, .7); animation: entrar-ticket .2s ease-out }
+@keyframes entrar-ticket { from { opacity: 0; transform: translateX(24px) } }
 @media (prefers-reduced-motion: reduce) { .ticket { animation: none } }
-.ticket-parte { position: relative; background: #fff; padding: 20px 26px;
-  -webkit-mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 51% no-repeat,
-                radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 51% no-repeat,
-                radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 51% no-repeat,
-                radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 51% no-repeat;
-  mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 51% no-repeat,
-        radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 51% no-repeat,
-        radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 51% no-repeat,
-        radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 51% no-repeat }
-/* Línea punteada del corte entre partes */
-.ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: calc(var(--muesca) + 8px); right: calc(var(--muesca) + 8px);
-  border-top: 2px dashed #d3d6e6 }
-/* Encabezado: sin muescas arriba (esquinas redondeadas) */
-.ticket-cab { border-radius: 22px 22px 0 0; padding-top: 18px; background: var(--grad); color: #fff;
-  -webkit-mask: radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 100% no-repeat,
-                radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 100% no-repeat;
-  mask: radial-gradient(circle var(--muesca) at 0 100%, #0000 98%, #000) bottom left / 51% 100% no-repeat,
-        radial-gradient(circle var(--muesca) at 100% 100%, #0000 98%, #000) bottom right / 51% 100% no-repeat }
-.ticket-cab h2 { margin: 2px 0 12px; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere }
+.ticket-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
+.ticket-parte { position: relative; padding: 18px 22px }
+/* Línea punteada entre partes */
+.ticket-cuerpo > .ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; border-top: 2px dashed #d3d6e6 }
+.ticket-cab { flex: none; background: var(--grad); color: #fff; padding-top: 16px }
+.ticket-cab h2 { margin: 8px 0 10px; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere }
 .ticket-cab .tag { background: rgba(255, 255, 255, .92) }
 .ticket-marca { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85 }
-.ticket-cerrar { width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14);
+.ticket-cerrar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14);
   color: #fff; cursor: pointer } .ticket-cerrar:hover { background: rgba(255, 255, 255, .26) }
-.ticket-folio { display: block; margin-top: 10px; font: 600 13px/1 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; opacity: .8 }
+.ticket-destacado { display: block; margin: -2px 0 10px; font-size: 28px; font-weight: 800; letter-spacing: -.01em }
 .ticket-sub { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
 .ticket-texto { margin: 0 0 14px; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere }
-/* Renglones del ticket: etiqueta ····· valor */
-.ticket-renglones { margin: 4px 0 14px; display: flex; flex-direction: column; gap: 9px }
+/* Renglones: etiqueta ····· valor */
+.ticket-renglones { margin: 4px 0 0; display: flex; flex-direction: column; gap: 9px }
 .ticket-renglones > div { display: flex; align-items: baseline; gap: 8px }
 .ticket-renglones dt { flex: none; color: var(--mu); font-size: 13px }
 .ticket-renglones i { flex: 1; min-width: 16px; border-bottom: 2px dotted #cfd2e3; transform: translateY(-3px) }
 .ticket-renglones dd { margin: 0; max-width: 62%; font-weight: 600; text-align: right; overflow-wrap: anywhere }
-.ticket-medio:last-of-type .ticket-renglones { margin-bottom: 0 }
-/* Pie: acciones, código de barras decorativo y folio; sin muescas abajo */
-.ticket-pie { border-radius: 0 0 22px 22px; padding-bottom: 18px;
-  -webkit-mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
-                radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat;
-  mask: radial-gradient(circle var(--muesca) at 0 0, #0000 98%, #000) top left / 51% 100% no-repeat,
-        radial-gradient(circle var(--muesca) at 100% 0, #0000 98%, #000) top right / 51% 100% no-repeat }
-.ticket-codigo { height: 38px; margin: 16px auto 6px; width: 78%; opacity: .75;
-  background: repeating-linear-gradient(90deg, var(--side) 0 2px, transparent 2px 4px, var(--side) 4px 5px, transparent 5px 8px,
-    var(--side) 8px 11px, transparent 11px 13px, var(--side) 13px 14px, transparent 14px 17px) }
-.ticket-folio-pie { display: block; text-align: center; color: var(--mu); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em }
+.ticket-texto + .ticket-renglones, .ticket-renglones + .ticket-sub { margin-top: 14px }
+.ticket-pie { background: #fafbfe }
+.ticket-estado { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600 }
+.ticket-acciones { display: flex; gap: 6px; margin-top: 12px }
+@media (max-width: 900px) {
+  .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
+  .ticket { position: fixed; inset: 0; z-index: 25; max-height: none; border-radius: 0; border: 0 }
+}
 /* Evidencia dentro del ticket */
 .evidencia-miniatura { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden;
   background: var(--bg); cursor: zoom-in }
@@ -1183,21 +1171,15 @@ p.invitar-linea { display: block }
 .evidencia-tarjeta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .evidencia-tarjeta .btn { flex: none; display: inline-flex; align-items: center; gap: 6px }
 @media (max-width: 560px) {
-  .ticket-parte { padding: 18px 18px }
+  .ticket-parte { padding: 16px 16px }
   .evidencia-tarjeta { flex-wrap: wrap }
   .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
   .ticket-renglones dd { max-width: 58% }
 }
-/* Ticket desplegado a la derecha (gastos) */
-.modal.ticket-derecha { place-items: center end; padding: 16px 24px }
-.ticket-derecha .ticket { width: min(440px, 100%); animation-name: entrar-ticket-derecha }
-@keyframes entrar-ticket-derecha { from { opacity: 0; transform: translateX(40px) } }
-.ticket-destacado { display: block; margin: -4px 0 12px; font-size: 30px; font-weight: 800; letter-spacing: -.01em }
-.ticket-total { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0 0;
-  font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em }
-.ticket-total b { font-size: 20px; color: var(--p) }
 .fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
 .enlace-tabla { color: var(--p); text-decoration: underline; font-weight: 500 }
-@media (max-width: 560px) {
-  .modal.ticket-derecha { place-items: center; padding: 16px }
-}
+.filtro-categoria { min-width: 210px }
+@media (max-width: 900px) { .con-detalle { flex: none } }
+.ticket .evidencia-tarjeta { flex-wrap: wrap }
+.ticket .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
+.ticket .evidencia-tarjeta .btn:first-of-type { margin-left: 50px }

@@ -1,42 +1,35 @@
 // Librerías
 import { Download, ExternalLink, Eye, Link2, X } from 'lucide-react'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
 
 // Componentes
 import { useCerrarConEscape } from './Modal'
 import VistaPrevia, { IconoArchivo, tipoArchivo } from './VistaPrevia'
 
-// Detalle con forma de ticket: encabezado con folio, partes separadas por un corte perforado y pie con código de
-// barras. lado="derecha" lo despliega pegado a la derecha de la pantalla (en teléfono, centrado).
-export default function Ticket({ marca, icono: Icono, folio, titulo, etiquetas, destacado, pie, leyenda, lado = 'centro', onCerrar, children }) {
+// Detalle en forma de ticket que se abre a la derecha de la tabla, dentro del contenido (la tabla se hace a un lado):
+// encabezado con el título y partes separadas por líneas punteadas. En teléfono ocupa la pantalla.
+export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destacado, pie, onCerrar, children }) {
   useCerrarConEscape(onCerrar)
-  return createPortal(
-    <div className={`modal${lado === 'derecha' ? ' ticket-derecha' : ''}`} onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <article className="ticket" role="dialog" aria-modal="true" aria-label={`${marca} ${folio}: ${titulo}`}>
-        <header className="ticket-parte ticket-cab">
-          <div className="row entre">
-            <span className="ticket-marca">{Icono && <Icono size={16} />} {marca}</span>
-            <button className="ticket-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
-          </div>
-          <span className="ticket-folio">#{folio}</span>
-          <h2>{titulo}</h2>
-          {destacado && <b className="ticket-destacado">{destacado}</b>}
-          {etiquetas && <div className="row envuelve" style={{ gap: 6 }}>{etiquetas}</div>}
-        </header>
+  return (
+    <section className="ticket" aria-label={`${marca}: ${titulo}`}>
+      <header className="ticket-parte ticket-cab">
+        <div className="row entre">
+          <span className="ticket-marca">{Icono && <Icono size={16} />} {marca}</span>
+          <button className="ticket-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+        </div>
+        <h2>{titulo}</h2>
+        {destacado && <b className="ticket-destacado">{destacado}</b>}
+        {etiquetas && <div className="row envuelve" style={{ gap: 6 }}>{etiquetas}</div>}
+      </header>
+      <div className="ticket-cuerpo">
         {children}
-        <footer className="ticket-parte ticket-pie">
-          {pie}
-          <div className="ticket-codigo" aria-hidden="true" />
-          <span className="ticket-folio-pie">{leyenda ?? folio}</span>
-        </footer>
-      </article>
-    </div>,
-    document.body,
+        {pie && <footer className="ticket-parte ticket-pie">{pie}</footer>}
+      </div>
+    </section>
   )
 }
 
-// Una parte del ticket (entre dos cortes), con título opcional
+// Una parte del ticket (separada por una línea punteada), con título opcional
 export function TicketParte({ titulo, children }) {
   return (
     <section className="ticket-parte ticket-medio">

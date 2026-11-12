@@ -4,6 +4,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.7.2] - 2026-11-12
+
+### Correcciones (fix)
+- El líder ya puede cambiar el estado del incidente desde su detalle: la lista de opciones del selector se dibuja sobre la página y ya no la recorta el contenedor.
+
+### Cambios
+- El detalle de incidentes y gastos ya no es una ventana: se abre a la derecha de la tabla, dentro del contenido, y la tabla se hace a un lado (en teléfono ocupa la pantalla). Diseño de tarjeta con divisiones punteadas, sin folio, sin código de barras y sin muescas.
+- Incidentes: la prioridad va junto al estado y la fecha de la tabla en números.
+- Presupuesto: en lugar de la gráfica «Por categoría», un filtro de categoría junto a la tabla de gastos.
+
 ## [0.7.1] - 2026-11-12
 
 ### Cambios
