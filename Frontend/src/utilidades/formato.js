@@ -34,6 +34,11 @@ export const fechaCorta = (valor) => aFecha(valor).toLocaleDateString('es-MX', {
 // Fecha larga
 export const fechaLarga = (valor) =>
   aFecha(valor).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' })
+// Fecha en números: 12-06-2026
+export const fechaNumerica = (valor) => {
+  const f = aFecha(valor)
+  return `${String(f.getDate()).padStart(2, '0')}-${String(f.getMonth() + 1).padStart(2, '0')}-${f.getFullYear()}`
+}
 // Fecha con hora
 export const fechaHora = (valor) =>
   new Date(valor).toLocaleString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })

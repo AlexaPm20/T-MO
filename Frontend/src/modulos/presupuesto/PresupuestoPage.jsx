@@ -1,6 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Receipt } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -21,10 +22,10 @@ import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import SelectorFecha from '../../componentes/SelectorFecha'
-import VistaPrevia, { tieneVistaPrevia } from '../../componentes/VistaPrevia'
+import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
-import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
+import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
@@ -82,14 +83,15 @@ export default function PresupuestoPage() {
           {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : gastos.length ? (
             <div className="tabla desplaza">
               <table className="tabla-media">
-                <thead><tr><th>Concepto</th><th>Registró</th><th>Fecha</th><th>Evidencia</th><th className="num">Monto</th></tr></thead>
+                <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th>Evidencia</th><th className="num">Monto</th></tr></thead>
                 <tbody>
                   {gastos.map((g) => (
                     <tr key={g.id} className="clic" tabIndex={0} onClick={() => setViendo(g)} onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
-                      <td><b>{g.concepto}</b><br /><span className="tag">{g.categoria}</span></td>
+                      <td><b>{g.concepto}</b></td>
+                      <td><span className="tag">{g.categoria}</span></td>
                       <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
-                      <td>{fechaLarga(g.fecha_gasto)}</td>
-                      <td><a href={g.evidencia} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>Ver ticket</a></td>
+                      <td className="fecha-num">{fechaNumerica(g.fecha_gasto)}</td>
+                      <td><button type="button" className="enlace-boton enlace-tabla" onClick={(e) => { e.stopPropagation(); setViendo(g) }}>Ver ticket</button></td>
                       <td className="num"><b>{moneda(g.monto, 2)}</b></td>
                     </tr>
                   ))}
@@ -126,28 +128,28 @@ export default function PresupuestoPage() {
   )
 }
 
-// Detalle de un gasto
+// Detalle de un gasto: ticket de compra que se despliega a la derecha
 function DetalleGasto({ gasto, nombre, onCerrar }) {
-  const [viendo, setViendo] = useState(false)
-  const evidencia = { nombre: `Evidencia · ${gasto.concepto}`, url: gasto.evidencia }
-  // Un archivo subido (foto, PDF, Word) se ve aquí mismo; un enlace se abre en otra pestaña
-  const archivo = tieneVistaPrevia({ url: gasto.evidencia })
+  const folio = `GAS-${String(gasto.id).padStart(4, '0')}`
   return (
-    <Modal titulo={gasto.concepto} ancho={520} onCerrar={onCerrar}>
-      <dl className="detalle-datos">
-        <div><dt>Monto</dt><dd><b>{moneda(gasto.monto, 2)}</b></dd></div>
-        <div><dt>Categoría</dt><dd>{gasto.categoria}</dd></div>
-        <div><dt>Fecha del gasto</dt><dd>{fechaLarga(gasto.fecha_gasto)}</dd></div>
-        <div><dt>Registró</dt><dd>{nombre}</dd></div>
-        {gasto.detalles && <div className="w"><dt>Descripción</dt><dd>{gasto.detalles}</dd></div>}
-      </dl>
-      <div className="acciones">
-        {archivo ? <button className="btn sec" onClick={() => setViendo(true)}>Ver evidencia</button>
-          : <a className="btn sec" href={gasto.evidencia} target="_blank" rel="noreferrer">Ver evidencia</a>}
-        <button className="btn ghost" onClick={onCerrar}>Cerrar</button>
-      </div>
-      {viendo && <VistaPrevia archivo={evidencia} onCerrar={() => setViendo(false)} />}
-    </Modal>
+    <Ticket lado="derecha" marca="Gasto" icono={Receipt} folio={folio} titulo={gasto.concepto} onCerrar={onCerrar}
+      destacado={moneda(gasto.monto, 2)} etiquetas={<span className="tag">{gasto.categoria}</span>}
+      pie={<div className="ticket-total"><span>Total</span><b>{moneda(gasto.monto, 2)}</b></div>}
+      leyenda={`${folio} · ${fechaNumerica(gasto.fecha_gasto)}`}>
+      <TicketParte>
+        <Renglones filas={[['Categoría', gasto.categoria], ['Fecha del gasto', fechaNumerica(gasto.fecha_gasto)], ['Registró', nombre],
+          ['Monto', moneda(gasto.monto, 2)]]} />
+        {gasto.detalles && (
+          <>
+            <h3 className="ticket-sub">Descripción</h3>
+            <p className="ticket-texto" style={{ marginBottom: 0 }}>{gasto.detalles}</p>
+          </>
+        )}
+      </TicketParte>
+      <TicketParte titulo="Evidencia">
+        <Evidencia url={gasto.evidencia} />
+      </TicketParte>
+    </Ticket>
   )
 }
 

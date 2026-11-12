@@ -4,6 +4,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.7.1] - 2026-11-12
+
+### Cambios
+- Presupuesto: la categoría es una columna propia, la fecha va en números (12-11-2026) y «Ver ticket» (o el renglón) despliega a la derecha el gasto como ticket de compra: folio `GAS-0000`, monto, renglones, evidencia con vista previa y total.
+- El ticket es un componente común (`componentes/Ticket.jsx`) para incidentes y gastos; en incidentes la fecha también va en números.
+
 ## [0.7.0] - 2026-11-12
 
 ### Nuevas funciones (feat)

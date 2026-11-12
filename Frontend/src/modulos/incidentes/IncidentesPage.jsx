@@ -1,8 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { createPortal } from 'react-dom'
-import { AlertTriangle, Download, ExternalLink, Eye, Link2, Pencil, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Pencil, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -22,11 +21,11 @@ import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import CampoEvidencia from '../../componentes/CampoEvidencia'
-import Modal, { useCerrarConEscape } from '../../componentes/Modal'
-import VistaPrevia, { IconoArchivo, tipoArchivo } from '../../componentes/VistaPrevia'
+import Modal from '../../componentes/Modal'
+import Ticket, { Evidencia, Renglones, TicketParte } from '../../componentes/Ticket'
 
 // Utilidades
-import { fechaHora, fechaLarga, PRIORIDADES } from '../../utilidades/formato'
+import { fechaLarga, fechaNumerica, hora, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
@@ -148,116 +147,46 @@ function DetalleIncidente({ incidente, proyectoId, esLider, actividad, equipo, r
     onError: (e) => aviso(e.message),
   })
 
-  useCerrarConEscape(onCerrar)
   const folio = `INC-${String(incidente.id).padStart(4, '0')}`
-  const renglones = [['Actividad', actividad], ['Equipo', equipo || '—'], ['Reportó', reporto], ['Fecha', fechaHora(incidente.fecha_registro)]]
+  const renglones = [['Actividad', actividad], ['Equipo', equipo || '—'], ['Reportó', reporto], ['Fecha', `${fechaNumerica(incidente.fecha_registro)} ${hora(new Date(incidente.fecha_registro).toTimeString())}`]]
 
-  // Ticket: encabezado con folio y estado, corte perforado, renglones con líneas punteadas, evidencia y pie con código
-  return createPortal(
-    <div className="modal" onMouseDown={(e) => e.target === e.currentTarget && onCerrar()}>
-      <article className="ticket" role="dialog" aria-modal="true" aria-label={`Incidente ${folio}: ${incidente.nombre}`}>
-        <header className="ticket-parte ticket-cab">
-          <div className="row entre">
-            <span className="ticket-marca"><AlertTriangle size={16} /> Incidente</span>
-            <button className="ticket-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
-          </div>
-          <span className="ticket-folio">#{folio}</span>
-          <h2>{incidente.nombre}</h2>
-          <div className="row envuelve" style={{ gap: 6 }}>
-            <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>
-            <EtiquetaPrioridad prioridad={incidente.prioridad} />
-          </div>
-        </header>
-
-        <section className="ticket-parte ticket-medio">
-          <h3 className="ticket-sub">Descripción</h3>
-          <p className="ticket-texto">{incidente.descripcion}</p>
-          <dl className="ticket-renglones">
-            {renglones.map(([etiqueta, valor]) => (
-              <div key={etiqueta}><dt>{etiqueta}</dt><i aria-hidden="true" /><dd>{valor}</dd></div>
-            ))}
-          </dl>
-          {incidente.contenido && (
-            <>
-              <h3 className="ticket-sub">Información adicional</h3>
-              <p className="ticket-texto">{incidente.contenido}</p>
-            </>
-          )}
-        </section>
-
-        <section className="ticket-parte ticket-medio">
-          <h3 className="ticket-sub">Evidencia</h3>
-          {incidente.evidencia ? <Evidencia url={incidente.evidencia} /> : <p className="sub" style={{ margin: 0 }}>No se adjuntó evidencia.</p>}
-        </section>
-
-        <footer className="ticket-parte ticket-pie">
-          {esLider ? (
-            <div className="row entre envuelve" style={{ gap: 10 }}>
-              <label className="row" style={{ gap: 8, fontWeight: 600 }}>Estado
-                <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}>
-                  {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-                </Selector>
-              </label>
-              <div className="row" style={{ gap: 6 }}>
-                <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
-                <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
-              </div>
-            </div>
-          ) : <p className="sub" style={{ margin: 0 }}>El líder del proyecto actualiza el estado.</p>}
-          <div className="ticket-codigo" aria-hidden="true" />
-          <span className="ticket-folio-pie">{folio} · {fechaLarga(incidente.fecha_registro)}</span>
-        </footer>
-      </article>
-    </div>,
-    document.body,
-  )
-}
-
-// Nombre legible del archivo o la página a partir de su URL
-function nombreDeUrl(url) {
-  try {
-    const u = new URL(url)
-    const ultimo = decodeURIComponent(u.pathname.split('/').filter(Boolean).at(-1) ?? '')
-    return { dominio: u.hostname.replace(/^www\./, ''), nombre: ultimo || u.hostname }
-  } catch { return { dominio: '', nombre: url } }
-}
-
-// Evidencia del incidente: una imagen se ve en miniatura; PDF y Word con vista previa; un enlace, con su sitio
-function Evidencia({ url }) {
-  const [viendo, setViendo] = useState(false)
-  const tipo = tipoArchivo({ url })
-  const { dominio, nombre } = nombreDeUrl(url)
-  const archivo = { nombre: tipo === 'otro' || tipo === 'hoja' ? nombre : `Evidencia (${tipo === 'imagen' ? 'imagen' : tipo === 'pdf' ? 'PDF' : 'Word'})`, url }
-  const vista = viendo && <VistaPrevia archivo={archivo} onCerrar={() => setViendo(false)} />
-
-  if (tipo === 'imagen') {
-    return (
-      <>
-        <button type="button" className="evidencia-miniatura" onClick={() => setViendo(true)} aria-label="Ver la imagen de evidencia">
-          <img src={url} alt="Evidencia del incidente" loading="lazy" />
-          <span><Eye size={15} /> Ver completa</span>
-        </button>
-        {vista}
-      </>
-    )
-  }
-  const esArchivo = tipo === 'pdf' || tipo === 'word'
-  const subido = /\/(media|evidencias)\//.test(url) || dominio.endsWith('cloudinary.com')
   return (
-    <div className="evidencia-tarjeta">
-      {esArchivo || subido ? <IconoArchivo archivo={{ url }} size={20} /> : <span className="icono-archivo enlace"><Link2 size={20} /></span>}
-      <span className="flex1 archivo-texto">
-        <b className="archivo-nombre">{esArchivo ? archivo.nombre : subido ? nombre : dominio || 'Enlace'}</b>
-        <small title={url}>{esArchivo || subido ? `Archivo adjunto${dominio ? ` · ${dominio}` : ''}` : url}</small>
-      </span>
-      {esArchivo && <button className="btn sec chico" onClick={() => setViendo(true)}><Eye size={14} /> Ver</button>}
-      <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer">
-        {esArchivo || subido ? <><Download size={14} /> Descargar</> : <><ExternalLink size={14} /> Abrir enlace</>}
-      </a>
-      {vista}
-    </div>
+    <Ticket marca="Incidente" icono={AlertTriangle} folio={folio} titulo={incidente.nombre} onCerrar={onCerrar}
+      etiquetas={<><span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span><EtiquetaPrioridad prioridad={incidente.prioridad} /></>}
+      pie={<>
+        {esLider ? (
+          <div className="row entre envuelve" style={{ gap: 10 }}>
+            <label className="row" style={{ gap: 8, fontWeight: 600 }}>Estado
+              <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}>
+                {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+              </Selector>
+            </label>
+            <div className="row" style={{ gap: 6 }}>
+              <button className="btn ghost chico" onClick={onEditar}><Pencil size={14} /> Editar</button>
+              <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+            </div>
+          </div>
+        ) : <p className="sub" style={{ margin: 0 }}>El líder del proyecto actualiza el estado.</p>}
+      </>}
+      leyenda={`${folio} · ${fechaNumerica(incidente.fecha_registro)}`}>
+      <TicketParte>
+        <h3 className="ticket-sub">Descripción</h3>
+        <p className="ticket-texto">{incidente.descripcion}</p>
+        <Renglones filas={renglones} />
+        {incidente.contenido && (
+          <>
+            <h3 className="ticket-sub">Información adicional</h3>
+            <p className="ticket-texto">{incidente.contenido}</p>
+          </>
+        )}
+      </TicketParte>
+      <TicketParte titulo="Evidencia">
+        {incidente.evidencia ? <Evidencia url={incidente.evidencia} /> : <p className="sub" style={{ margin: 0 }}>No se adjuntó evidencia.</p>}
+      </TicketParte>
+    </Ticket>
   )
 }
+
 
 // Equipo al que pertenece un usuario (el primero, si está en varios)
 const equipoDe = (equipos, usuario) => equipos.find((e) => e.integrantes.some((i) => i.usuario === usuario))?.id

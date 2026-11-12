@@ -1188,3 +1188,16 @@ p.invitar-linea { display: block }
   .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
   .ticket-renglones dd { max-width: 58% }
 }
+/* Ticket desplegado a la derecha (gastos) */
+.modal.ticket-derecha { place-items: center end; padding: 16px 24px }
+.ticket-derecha .ticket { width: min(440px, 100%); animation-name: entrar-ticket-derecha }
+@keyframes entrar-ticket-derecha { from { opacity: 0; transform: translateX(40px) } }
+.ticket-destacado { display: block; margin: -4px 0 12px; font-size: 30px; font-weight: 800; letter-spacing: -.01em }
+.ticket-total { display: flex; align-items: baseline; justify-content: space-between; padding: 4px 0 0;
+  font: 700 15px ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; letter-spacing: .06em }
+.ticket-total b { font-size: 20px; color: var(--p) }
+.fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
+.enlace-tabla { color: var(--p); text-decoration: underline; font-weight: 500 }
+@media (max-width: 560px) {
+  .modal.ticket-derecha { place-items: center; padding: 16px }
+}
