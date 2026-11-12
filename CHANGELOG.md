@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.2] - 2026-11-12
+
+### Correcciones (fix)
+- La evidencia recién subida en los formularios (gasto, incidente) se puede ver antes de guardar: clic en su nombre o en «Ver» abre la vista previa (imagen, PDF o Word; los demás se abren en otra pestaña).
+
 ## [0.9.1] - 2026-11-12
 
 ### Correcciones (fix)

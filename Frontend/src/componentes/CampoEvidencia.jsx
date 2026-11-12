@@ -1,5 +1,5 @@
 // Librerías
-import { LoaderCircle, Paperclip, X } from 'lucide-react'
+import { Eye, LoaderCircle, Paperclip, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 // Conexión con el backend (API)
@@ -7,7 +7,7 @@ import { api } from '../conexion/cliente'
 import { ARCHIVOS } from '../modulos/api'
 
 // Componentes
-import { IconoArchivo } from './VistaPrevia'
+import VistaPrevia, { IconoArchivo, tieneVistaPrevia } from './VistaPrevia'
 
 const TAMANO_MAXIMO = 10 * 1024 * 1024
 
@@ -18,6 +18,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
   const [modo, setModo] = useState(valor && !valor.includes('/evidencias/') ? 'enlace' : 'archivo')
   const [archivo, setArchivo] = useState(null) // { nombre, estado: subiendo | listo | error, error }
   const [arrastrando, setArrastrando] = useState(false)
+  const [viendo, setViendo] = useState(false)
   const selector = useRef(null)
 
   const subir = (f) => {
@@ -30,6 +31,11 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
       .then((r) => { setArchivo({ nombre: f.name, estado: 'listo' }); onCambio(r.url) })
       .catch((e) => { setArchivo({ nombre: f.name, estado: 'error', error: e.message }); onCambio('') })
       .finally(() => onSubiendo?.(false))
+  }
+  // Imágenes, PDF y Word se ven en la página; lo demás (Excel…) se abre en otra pestaña
+  const ver = () => {
+    if (tieneVistaPrevia({ nombre: archivo?.nombre, url: valor })) setViendo(true)
+    else window.open(valor, '_blank', 'noopener')
   }
   const quitar = () => { setArchivo(null); onCambio('') }
   const cambiarModo = (m) => { if (m !== modo) { setModo(m); quitar() } }
@@ -47,9 +53,15 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
           {archivo.estado === 'subiendo' ? <span className="icono-archivo"><LoaderCircle className="gira" size={18} /></span>
             : <IconoArchivo archivo={{ nombre: archivo.nombre }} />}
           <span className="flex1 archivo-texto">
-            <span className="archivo-nombre">{archivo.nombre}</span>
-            <small>{archivo.estado === 'subiendo' ? 'Subiendo…' : archivo.estado === 'error' ? archivo.error : 'Listo'}</small>
+            {/* Ya subido: al darle clic se ve el archivo antes de guardar */}
+            {archivo.estado === 'listo' && valor ? (
+              <button type="button" className="enlace-boton archivo-nombre" onClick={ver}>{archivo.nombre}</button>
+            ) : <span className="archivo-nombre">{archivo.nombre}</span>}
+            <small>{archivo.estado === 'subiendo' ? 'Subiendo…' : archivo.estado === 'error' ? archivo.error : 'Listo · dale clic para verlo'}</small>
           </span>
+          {archivo.estado === 'listo' && valor && (
+            <button type="button" className="btn ghost chico" onClick={ver}><Eye size={14} /> Ver</button>
+          )}
           <button type="button" className="btn-icono" aria-label={`Quitar ${archivo.nombre}`} onClick={quitar}><X size={16} /></button>
         </div>
       ) : (
@@ -59,6 +71,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
           <Paperclip size={18} /><span><b>{texto}</b><small>Foto, PDF o documento · máximo 10 MB · o arrástralo aquí</small></span>
         </button>
       )}
+      {viendo && valor && <VistaPrevia archivo={{ nombre: archivo?.nombre ?? 'Evidencia', url: valor }} onCerrar={() => setViendo(false)} />}
       <input ref={selector} type="file" hidden accept="image/*,.pdf,.doc,.docx,.xlsx,.xls" onChange={(e) => { subir(e.target.files[0]); e.target.value = '' }} />
     </div>
   )
