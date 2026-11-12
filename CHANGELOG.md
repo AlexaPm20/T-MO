@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.3] - 2026-11-12
+
+### Cambios
+- La evidencia en los tickets de presupuesto e incidentes es una previsualización de alto fijo (imagen, PDF o Word); la completa se abre con «Ver completa», sin alargar el ticket.
+
 ## [0.9.2] - 2026-11-12
 
 ### Correcciones (fix)

@@ -1220,7 +1220,8 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .ticket-cab { padding-top: 12px; padding-bottom: 14px }
 .ticket-cab h2 { margin: 4px 0 6px; font-size: 19px }
 .ticket-destacado { margin: 0 0 6px; font-size: 24px }
-.evidencia-miniatura.grande img { max-height: none; height: auto; min-height: 160px; object-fit: contain; background: #f3f4f9 }
+/* Previsualización de alto fijo (la imagen completa se ve con «Ver completa») */
+.evidencia-miniatura.grande img { height: 220px; max-height: none; object-fit: cover; object-position: top center; background: #f3f4f9 }
 .evidencia-miniatura.rota { cursor: default; min-height: 120px }
 .evidencia-miniatura.rota img { opacity: 0 }
 .evidencia-miniatura.rota::after { content: "No se pudo cargar la imagen"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--mu); font-size: 13px }
@@ -1254,7 +1255,7 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .frm.frm-incidente input:disabled { opacity: 1; color: var(--tx); cursor: not-allowed }
 @media (max-width: 700px) { .frm.frm-incidente > label:not(.w), .frm.frm-incidente > .w2 { grid-column: 1 / -1 } }
 /* Evidencia PDF o Word: vista previa dentro del ticket */
-.evidencia-documento { position: relative; height: 300px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #f3f4f9 }
+.evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #f3f4f9 }
 .evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
 .evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
 
