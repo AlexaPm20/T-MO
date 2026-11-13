@@ -46,15 +46,16 @@ programas ni toca la red. Para comprobarla:
     udevadm info -q property -n PUERTO | grep ID_MM_DEVICE_IGNORE
 Debe mostrar =1. En Windows y macOS este paso no hace falta.
 
-PASO 3. Reinicia el ESP y escucha su arranque en un solo script.
+PASO 3. Sácalo del modo de descarga y escucha su arranque en un solo script.
 Instala lo que falte: pip install pyserial esptool. Luego corre este script con Python, cambiando PUERTO por el puerto
-del paso 1. Lo reinicia sin borrar nada (si está atorado en modo de descarga, también lo saca) y lee 40 s de lo que
-imprime al arrancar:
+del paso 1. Usa siempre --before no-reset --after watchdog-reset: conecta directo al ROM sin mover DTR/RTS y lo reinicia
+sin borrar nada. NO uses --before default-reset (da EPROTO 71) ni --after hard-reset (lo vuelve a dejar en modo de
+descarga). El script lee hasta 60 s de lo que imprime al arrancar:
 
     import subprocess, sys, time, serial
     PUERTO = '/dev/ttyACM0'
     r = subprocess.run([sys.executable, '-m', 'esptool', '--chip', 'esp32s3', '--port', PUERTO,
-                        '--before', 'default-reset', '--after', 'watchdog-reset', 'read-mac'],
+                        '--before', 'no-reset', '--after', 'watchdog-reset', 'read-mac'],
                        capture_output=True, text=True)
     print((r.stdout + r.stderr)[-600:])
     time.sleep(1)
@@ -64,14 +65,17 @@ imprime al arrancar:
             s.open(); break
         except Exception:
             time.sleep(1)
-    fin, buf = time.time() + 40, b''
+    fin, buf = time.time() + 60, b''
     while time.time() < fin and b'listo en' not in buf:
         buf += s.read(512)
     s.close()
     print(buf.decode(errors='replace')[-2000:] or '(sin salida)')
 
 Qué hacer según lo que salga:
-- «Puente de Tmo-T AI listo»: ya funciona. Ve al paso 5.
+- esptool muestra la MAC y luego «Puente de Tmo-T AI listo»: estaba atorado y ya funciona. Ve al paso 5.
+- esptool no logra conectar («Failed to connect»): no estaba en modo de descarga; el programa está corriendo. Pídeme
+  que desconecte el cable, espere 5 s y lo vuelva a conectar, y en cuanto te diga que ya lo conecté, corre solo la
+  parte de escuchar del script (desde la línea de serial.Serial) para ver su arranque.
 - «Wi-Fi: conectando a …» repetido, sin llegar a «conectado»: ve al paso 4.
 - write timeout, EPROTO, «device not configured» o que no encuentre el puerto: el USB se colgó. Pídeme que
   desconecte el cable, espere 5 s y lo vuelva a conectar. Luego repite el paso 3 (máximo 3 veces).
