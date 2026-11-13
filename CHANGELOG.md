@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.9] - 2026-11-13
+
+### Correcciones (fix)
+- Agente: al responder lo que pregunta (por ejemplo «¿De cuál proyecto?»), toma la respuesta y sigue con el siguiente dato; antes repetía la misma pregunta. Elegir una de las opciones sugeridas se usa directo.
+
 ## [0.9.8] - 2026-11-13
 
 ### Correcciones (fix)

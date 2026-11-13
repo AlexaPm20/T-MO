@@ -815,6 +815,24 @@ class Chat(ToolsTestCase):
         self.assertNotEqual(c['respuesta'], banco.error('fuera_de_alcance'))
         self.assertEqual(c.get('codigo'), 'datos_faltantes', c)
 
+    def test_responder_la_pregunta_no_la_repite(self):
+        # «¿De cuál proyecto?» → el usuario escribe el nombre: no se vuelve a preguntar lo mismo aunque el modelo no llame la tool
+        self.entrar(MAURICIO)
+        sin_tool = mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5))
+        with sin_tool:
+            c = self.chat('Asigna la actividad')
+            preguntas = [c['respuesta']]
+            for _ in range(3):
+                pendiente = c['contexto'].get('pendiente') or {}
+                if not pendiente.get('falta'):
+                    break
+                opciones = pendiente.get('opciones') or []
+                respuesta = opciones[0]['texto'] if opciones else 'Revisar el documento'
+                c = self.chat(respuesta, c['contexto'])
+                self.assertNotEqual(c['respuesta'], preguntas[-1], (respuesta, c))
+                preguntas.append(c['respuesta'])
+        self.assertGreater(len(preguntas), 2, preguntas)
+
     def test_fuera_de_alcance(self):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': 'La capital es París.'}, 50, 5)):

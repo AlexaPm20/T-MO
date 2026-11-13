@@ -93,8 +93,13 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
         contexto['accion'] = cuerpo['accion']['id']
         contexto['pendiente'] = {'tool': nombre, 'argumentos': argumentos}
     elif cuerpo.get('codigo') in A_MEDIAS:
-        contexto['pendiente'] = {'tool': nombre, 'argumentos': argumentos,
-                                 'continuar': (cuerpo.get('datos') or {}).get('campo_para_continuar')}
+        # Campo por el que se preguntó (dato faltante o ambigüedad) y sus opciones: la respuesta del usuario lo llena
+        que = (cuerpo.get('datos') or {}).get('que')
+        falta = (cuerpo.get('faltantes') or [{}])[0].get('campo') or (que if que in argumentos else None)
+        contexto['pendiente'] = {k: v for k, v in {
+            'tool': nombre, 'argumentos': argumentos, 'falta': falta,
+            'opciones': [{'id': o['id'], 'texto': o['texto']} for o in cuerpo.get('opciones') or []] if falta else None,
+            'continuar': (cuerpo.get('datos') or {}).get('campo_para_continuar')}.items() if v not in (None, [])}
     return _respuesta(cuerpo['mensaje'], contexto, tokens, tool=nombre, codigo=cuerpo.get('codigo'),
                       opciones=cuerpo.get('opciones'), accion=cuerpo.get('accion'), datos=cuerpo.get('datos'))
 
@@ -169,6 +174,12 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
     if pendiente and NO.match(normal):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
+    # Respuesta igual a una de las opciones que se ofrecieron (p. ej. el nombre del proyecto): se usa directo, sin modelo
+    if pendiente.get('falta') and (opcion := next((o for o in pendiente.get('opciones') or []
+                                                   if normalizar(o['texto']) == normal), None)):
+        argumentos = {**pendiente['argumentos'], pendiente['falta']: opcion['id']}
+        cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
+        return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
 
     # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
     if not pendiente and not CREAR_ACTIVIDAD.search(normal) and (hecho := sugerencias.atajo_de_texto(usuario, mensaje)):
@@ -215,6 +226,9 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
     # falta (así nunca responde «no lo puedo hacer» a algo que sí sabe hacer)
     if nombres and tools.TOOLS[nombres[0]].modifica and not _parece_apoyo(normal):
         argumentos = dict(pendiente.get('argumentos') or {})
+        # Si se estaba preguntando un dato, lo que escribió el usuario es ese dato (si no, se repetiría la pregunta)
+        if pendiente.get('falta'):
+            argumentos[pendiente['falta']] = mensaje
         cuerpo, _ = tools.llamar(nombres[0], usuario, argumentos)
         return _de_tool(nombres[0], argumentos, cuerpo, contexto, tokens)
     # Sin tool solo se acepta texto libre como apoyo cognitivo; lo demás no se inventa
