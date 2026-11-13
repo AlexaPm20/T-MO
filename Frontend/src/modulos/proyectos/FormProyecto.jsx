@@ -148,9 +148,8 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
         <div role="tabpanel" id="panel-informacion" aria-labelledby="tab-informacion" hidden={tab !== 'informacion'}>
           <fieldset disabled={guardar.isPending} className="proyecto-fieldset"><div className="frm proyecto-form-campos">
             <label className="w">Nombre del proyecto *<input id="proyecto-nombre" required maxLength={150} value={v.nombre} onChange={cambiar('nombre')} placeholder="Ej. Plataforma de colaboración" autoFocus /></label>
-            {/* Objetivos y descripción lado a lado, con el editor de formato (como Word) */}
-            <div className="doble"><EditorTiny id="proyecto-objetivos" alto={270} etiqueta="Objetivos *" valor={v.objetivos} onChange={(valor) => setV((prev) => ({ ...prev, objetivos: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, objetivos: listo }))} disabled={guardar.isPending} /></div>
-            <div className="doble"><EditorTiny id="proyecto-descripcion" alto={270} etiqueta="Descripción" valor={v.descripcion} onChange={(valor) => setV((prev) => ({ ...prev, descripcion: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, descripcion: listo }))} disabled={guardar.isPending} /></div>
+            <div className="w"><EditorTiny id="proyecto-objetivos" etiqueta="Objetivos *" valor={v.objetivos} onChange={(valor) => setV((prev) => ({ ...prev, objetivos: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, objetivos: listo }))} disabled={guardar.isPending} /></div>
+            <div className="w"><EditorTiny id="proyecto-descripcion" etiqueta="Descripción" valor={v.descripcion} onChange={(valor) => setV((prev) => ({ ...prev, descripcion: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, descripcion: listo }))} disabled={guardar.isPending} /></div>
             <label>Fin estimado<SelectorFecha id="proyecto-fin" opcional min={proyecto.fecha_inicio || hoyIso()} valor={v.fecha_fin ?? ''} etiqueta="Elegir fin estimado"
               onCambio={(valor) => setV((prev) => ({ ...prev, fecha_fin: valor }))} /></label>
             <label>Prioridad<Selector value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, p]) => <option key={id} value={id}>{p.etiqueta}</option>)}</Selector></label>

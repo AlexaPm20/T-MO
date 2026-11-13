@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.7] - 2026-11-12
+
+### Cambios
+- Crear y editar proyecto: objetivos y descripción vuelven a ocupar todo el ancho, uno debajo del otro, con todas las herramientas del editor visibles arriba.
+
 ## [0.9.6] - 2026-11-12
 
 ### Cambios
