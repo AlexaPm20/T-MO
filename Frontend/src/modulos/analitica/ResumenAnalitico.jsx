@@ -36,7 +36,7 @@ export default function ResumenAnalitico({ onIr }) {
 
   return (
     <>
-      <div className="grid g4 kpis-analitico">
+      <div className="grid g4 kpis-analitico kpis-compactas">
         <Kpi titulo="Extracciones" valor={data.extracciones}
           nota={data.ultima_extraccion ? `última: ${fechaHora(data.ultima_extraccion.fecha_extraccion)}` : 'sin extracciones'} />
         <Kpi titulo="Modelos entrenados" valor={data.modelos} nota="incluye cada versión" />
@@ -136,8 +136,8 @@ export default function ResumenAnalitico({ onIr }) {
 // Indicador
 function Kpi({ titulo, valor, nota }) {
   return (
-    <div className="card kpi">
-      <span>{titulo}</span><b>{valor}</b><span>{nota}</span>
+    <div className="card kpi" title={nota}>
+      <span>{titulo}</span><b>{valor}</b>
     </div>
   )
 }

@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.6] - 2026-11-12
+
+### Cambios
+- KPI más grandes (más altas, cifra y etiqueta más grandes) en Dashboard, Actividades, Presupuesto y Extracción de conocimientos; ahí también pierden el texto de apoyo (queda al pasar el cursor).
+
 ## [0.9.5] - 2026-11-12
 
 ### Cambios
