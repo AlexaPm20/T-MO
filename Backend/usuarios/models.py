@@ -51,6 +51,8 @@ class Usuario(AbstractBaseUser):
     estado = models.CharField(max_length=20, choices=Estado, default=Estado.ACTIVO, db_default=Estado.ACTIVO)
     correo_verificado = models.BooleanField(default=False, db_default=False, db_column='correoVerificado')
     debe_cambiar_password = models.BooleanField(default=True, db_default=True, db_column='debeCambiarPassword')
+    # Administra la consola del agente (/consola): dashboard, banco de respuestas y registro de preguntas
+    admin_agente = models.BooleanField(default=False, db_default=False, db_column='adminAgente')
 
     objects = UsuarioManager()
 

@@ -192,6 +192,29 @@ Variables en `Backend/.env`:
 Con el puente vivo, si la IA no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme
 mis avisos») y avisa en lo demás.
 
+## Consola de Tmo-T AI (`/consola`)
+
+Página de la misma web para quien administra el agente (`Usuario.admin_agente`; se da con
+`manage.py admin_agente <correo>` y se quita con `--quitar`). La API vive en `agente/consola.py`
+(`/api/agente/consola/…`) y responde 403 a cualquier otra persona. Desde la pantalla del agente, el botón
+«Consola» aparece solo a quien tiene acceso.
+
+- **Inicio**: dashboard de los últimos 30 días (preguntas, no entendidas, respuestas del banco, tiempo promedio),
+  preguntas por día (14 días) y por hora, cómo se resolvieron y lo que más no entiende.
+- **Chat**: el mismo agente con los permisos de quien prueba; cada respuesta dice cómo se resolvió y queda en el
+  registro con canal «consola».
+- **Banco de respuestas**: «Personalizadas» (`RespuestaBanco`) se devuelven tal cual, sin IA, cuando el mensaje es
+  igual a la pregunta (sin acentos, mayúsculas ni signos); ganan a las respuestas incluidas y a la IA, pero no a una
+  pregunta a medias. No se aceptan para acciones (crear o asignar actividades) ni para «sí», «no», «cancela» o
+  «repite». «Incluidas en Tmo-T AI» lista las preguntas frecuentes de `banco_memoria.yaml` (solo lectura); las
+  fijas se pueden personalizar.
+- **Registro de preguntas**: cada mensaje del chat (`PreguntaAgente`) con su respuesta, la vía, la tool, los tokens
+  y el tiempo; se filtra por vía, persona, canal, texto y fechas (máximo 300). «Enseñar» crea la respuesta en el banco.
+
+Vías (`PreguntaAgente.via`): `banco`, `fija` (respuesta incluida), `atajo`, `herramienta` (consulta con datos),
+`accion` (por confirmar), `pregunta` (pidió un dato), `ia`, `fuera` (no entendida), `sin_ia` e `inactivo`. El
+resumen que da el chat al abrirse no se registra.
+
 ## Huecos y decisiones
 
 - **Plantilla por defecto**: nueva columna `PLANTILLA_DOCUMENTO.predeterminada` (una por tipo en general y una por tipo

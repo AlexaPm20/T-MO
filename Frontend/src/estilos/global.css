@@ -1344,3 +1344,50 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
   .kpis-compactas .kpi b { font-size: 26px }
   .kpis-compactas .kpi > span { font-size: 13px }
 }
+
+/* Consola de Tmo-T AI (/consola) */
+.consola .brand .marca { font-size: 16px }
+.consola-volver { display: inline-flex; align-items: center; gap: 6px; justify-content: center; color: #fff; border-color: rgba(255, 255, 255, .3); margin-bottom: 10px }
+.consola .who b { display: block } .consola .who .btn { margin-top: 8px }
+.consola-dash { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s2); margin-top: 14px; min-height: 520px }
+.consola-dash > .card { min-height: 0; overflow: hidden }
+.consola-dash h2 { margin-bottom: 2px } .consola-dash .sub { margin: 0 0 12px; font-size: 13px }
+.consola-columnas { flex: 1; min-height: 120px; display: flex; align-items: stretch; gap: 4px }
+.consola-columna { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px }
+.consola-pista { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center }
+.consola-pista i { position: relative; width: min(28px, 80%); min-height: 2px; border-radius: 6px 6px 2px 2px; background: var(--p); overflow: hidden;
+  display: flex; flex-direction: column; justify-content: flex-end }
+.consola-pista em { display: block; width: 100%; background: var(--bad) }
+.consola-columna b { font-size: 11px; color: var(--tx); line-height: 1 }
+.consola-columna small { font-size: 11px; color: var(--mu); white-space: nowrap; min-height: 14px }
+.consola-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px }
+.consola-barras li { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px }
+.consola-barras li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.consola-barras i { display: block; height: 12px; width: var(--ancho); min-width: 4px; border-radius: 0 6px 6px 0; background: var(--color, var(--p)) }
+.consola-top { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 8px; font-size: 13px }
+.consola-top li > * { vertical-align: middle } .consola-top li { padding-right: 4px }
+.consola-top li span { display: inline-block; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.consola-top li b { float: right; color: var(--bad) }
+.consola-pie { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: 13px }
+.consola-buscar { max-width: 320px; margin: 0 }
+.consola-lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ln); align-content: start }
+.consola-lista > li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 4px; border-bottom: 1px solid var(--ln) }
+.consola-lista > li p { margin: 4px 0 6px; white-space: pre-wrap; color: var(--tx) }
+.consola-lista > li.apagada { opacity: .55 }
+.consola-lista .acciones-fila { display: flex; gap: 4px }
+.interruptor { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--mu); cursor: pointer; white-space: nowrap }
+.chk-linea { flex-direction: row !important; align-items: center; gap: 8px; font-weight: 600 }
+.registro-fila { align-items: flex-start }
+.registro-respuesta { margin: 4px 0 0; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.registro-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; min-width: 170px; text-align: right }
+.registro-meta small { margin: 0; font-size: 11px }
+.registro-meta .tag { display: inline-flex; align-items: center; gap: 6px }
+.punto-via { width: 8px; height: 8px; border-radius: 50%; background: var(--color, var(--p)) }
+.via-chat { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 600; color: var(--mu); background: var(--bg); border-radius: 99px; padding: 2px 9px }
+@media (max-width: 900px) {
+  .consola-dash { grid-template-columns: 1fr; grid-template-rows: none; min-height: 0 }
+  .consola-dash > .card { min-height: 260px }
+  .registro-fila { flex-wrap: wrap }
+  .registro-meta { align-items: flex-start; text-align: left; min-width: 0 }
+}

@@ -71,3 +71,41 @@ export const AGENTE_TOOLS = 'agente/tools/'
 // El ESP32 usa además, con «Authorization: Dispositivo <identificador>:<clave>» (no se llaman desde la web):
 // POST dispositivo/conexion/ (señal cada minuto; regresa los avisos por leer) y
 // POST dispositivo/entrada/ ({ texto } → { respuesta, peticion }).
+
+// ===================== Consola del agente (/consola, solo Usuario.admin_agente) =====================
+
+/**
+ * GET · Dashboard de la consola: {activo, dias, preguntas, no_entendidas, usuarios, tokens, segundos_promedio, banco, hoy,
+ * por_dia[{fecha,total,no_entendidas}], por_hora[{hora,total}], por_via[{via,etiqueta,total,segundos}],
+ * herramientas[{tool,total}], no_entendidas_top[{mensaje,total}]}.
+ * Módulo: Consola · Parte: Inicio.
+ */
+export const CONSOLA_RESUMEN = 'agente/consola/resumen/'
+
+/**
+ * GET {activo} y POST {mensaje, contexto, sugerencia?}: el mismo chat del agente, con los permisos de quien prueba;
+ * cada respuesta trae «via» (cómo se resolvió) y queda en el registro con canal «consola».
+ * Módulo: Consola · Parte: Chat.
+ */
+export const CONSOLA_CHAT = 'agente/consola/chat/'
+
+/**
+ * GET (?q=) · POST {pregunta, respuesta, activa} · respuestas fijas del banco que el agente devuelve tal cual, sin IA.
+ * Módulo: Consola · Parte: Banco de respuestas.
+ */
+export const CONSOLA_BANCO = 'agente/consola/banco/'
+
+/** PATCH / DELETE · Una respuesta del banco. Módulo: Consola · Parte: Banco de respuestas. */
+export const CONSOLA_RESPUESTA = (id) => `agente/consola/banco/${id}/`
+
+/** GET · Preguntas frecuentes que el agente ya trae en su código (solo lectura). Módulo: Consola · Parte: Banco. */
+export const CONSOLA_INCLUIDAS = 'agente/consola/banco/incluidas/'
+
+/**
+ * GET · Registro de preguntas {preguntas, limite, usuarios, vias}; filtros via, canal, usuario, q, desde, hasta.
+ * Módulo: Consola · Parte: Registro de preguntas.
+ */
+export const CONSOLA_REGISTRO = (filtros = {}) => {
+  const q = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))
+  return `agente/consola/registro/${q.size ? `?${q}` : ''}`
+}

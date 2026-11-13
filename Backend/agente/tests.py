@@ -1022,3 +1022,70 @@ class Sugerencias(ToolsTestCase):
         with mock.patch('agente.chat.ollama'):
             c = self.chat()
         self.assertEqual([s['id'] for s in c['sugerencias']], ['avisos', 'vence_semana', 'reuniones_hoy'])
+
+
+class Consola(ToolsTestCase):
+    """Consola del agente (/consola): solo para quien la administra; banco de respuestas y registro de preguntas."""
+
+    def setUp(self):
+        super().setUp()
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+
+    def chat(self, mensaje, contexto=None):
+        r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')
+        self.assertEqual(r.status_code, 200)
+        return r.json()
+
+    def test_solo_quien_administra_el_agente_entra(self):
+        self.entrar(LUIS)
+        for ruta in ('resumen/', 'banco/', 'registro/', 'banco/incluidas/'):
+            self.assertEqual(self.client.get(f'/api/agente/consola/{ruta}').status_code, 403, ruta)
+        self.entrar(ELIAS)
+        self.assertEqual(self.client.get('/api/agente/consola/resumen/').status_code, 200)
+        self.assertTrue(self.client.get('/api/auth/yo/').json()['admin_agente'])
+
+    def test_banco_responde_tal_cual_y_queda_en_el_registro(self):
+        self.entrar(ELIAS)
+        r = self.client.post('/api/agente/consola/banco/', {'pregunta': '¿Quién creó T’MO?',
+                                                             'respuesta': 'Un equipo de la UTT.'}, format='json')
+        self.assertEqual(r.status_code, 201, r.json())
+        self.entrar(LUIS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('quien creo t’mo')
+        ia.assert_not_called()
+        self.assertEqual(c['respuesta'], 'Un equipo de la UTT.')
+        self.assertNotIn('respuesta_banco', c)
+        from .models import PreguntaAgente, RespuestaBanco
+        self.assertEqual(RespuestaBanco.objects.get().usos, 1)
+        pregunta = PreguntaAgente.objects.get(usuario_id=LUIS)
+        self.assertEqual((pregunta.via, pregunta.canal), ('banco', 'web'))
+
+    def test_banco_no_tapa_acciones_ni_confirmaciones_ni_repite(self):
+        self.entrar(ELIAS)
+        for pregunta in ('Crea una actividad', 'sí', 'cancela'):
+            r = self.client.post('/api/agente/consola/banco/', {'pregunta': pregunta, 'respuesta': 'x'}, format='json')
+            self.assertEqual(r.status_code, 400, pregunta)
+        datos = {'pregunta': 'Hola', 'respuesta': 'Hola, ¿en qué te ayudo?'}
+        self.assertEqual(self.client.post('/api/agente/consola/banco/', datos, format='json').status_code, 201)
+        self.assertEqual(self.client.post('/api/agente/consola/banco/', {**datos, 'pregunta': '¡hola!'},
+                                          format='json').status_code, 400)
+
+    def test_registro_y_resumen_cuentan_por_via(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': 'París.'}, 50, 5)):
+            self.chat('¿Cuál es la capital de Francia?')
+        self.chat('')  # el resumen al abrir el chat no cuenta
+        self.entrar(ELIAS)
+        registro = self.client.get('/api/agente/consola/registro/?via=fuera').json()
+        self.assertEqual([p['mensaje'] for p in registro['preguntas']], ['¿Cuál es la capital de Francia?'])
+        resumen = self.client.get('/api/agente/consola/resumen/').json()
+        self.assertEqual((resumen['preguntas'], resumen['no_entendidas']), (1, 1))
+        self.assertEqual(resumen['no_entendidas_top'][0]['total'], 1)
+        self.assertEqual(len(resumen['por_dia']), 14)
+
+    def test_chat_de_la_consola_queda_con_su_canal(self):
+        self.entrar(ELIAS)
+        r = self.client.post('/api/agente/consola/chat/', {'mensaje': '¿Qué puedes hacer?'}, format='json')
+        self.assertEqual(r.status_code, 200)
+        from .models import PreguntaAgente
+        self.assertEqual(PreguntaAgente.objects.get().canal, 'consola')

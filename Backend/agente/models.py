@@ -172,3 +172,70 @@ class TrabajoPuente(models.Model):
     class Meta:
         db_table = 'PUENTE_TRABAJO'
         indexes = [models.Index(fields=['vence'], name='ix_puente_trabajo_libre', condition=Q(tomado__isnull=True))]
+
+
+class ViaPregunta(models.TextChoices):
+    """Cómo se resolvió una pregunta del chat (registro de la consola del agente)."""
+    BANCO = 'banco', 'Banco de respuestas'
+    FIJA = 'fija', 'Respuesta incluida'
+    ATAJO = 'atajo', 'Atajo sin IA'
+    HERRAMIENTA = 'herramienta', 'Consulta con datos'
+    ACCION = 'accion', 'Acción por confirmar'
+    PREGUNTA = 'pregunta', 'Pidió un dato'
+    IA = 'ia', 'Redactó la IA'
+    FUERA = 'fuera', 'No entendida'
+    SIN_IA = 'sin_ia', 'IA no disponible'
+    INACTIVO = 'inactivo', 'Agente inactivo'
+
+
+class CanalPregunta(models.TextChoices):
+    WEB = 'web', 'Chat web'
+    CONSOLA = 'consola', 'Consola'
+
+
+class RespuestaBanco(models.Model):
+    """Respuesta fija que se edita desde la consola: si el mensaje coincide con la pregunta (sin acentos ni signos),
+    el agente la devuelve tal cual, sin IA."""
+    pregunta = models.CharField(max_length=300)
+    pregunta_normal = models.CharField(max_length=300, unique=True, db_column='preguntaNormal')
+    respuesta = models.TextField()
+    activa = models.BooleanField(default=True, db_default=True)
+    usos = models.PositiveIntegerField(default=0, db_default=0)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True,
+                                   db_column='creadaPorId', related_name='+')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'RESPUESTA_BANCO'
+        ordering = ['pregunta']
+
+    def __str__(self):
+        return self.pregunta
+
+
+class PreguntaAgente(models.Model):
+    """Cada mensaje del chat con su respuesta y cómo se resolvió (para el dashboard y el registro de la consola)."""
+    Via = ViaPregunta
+    Canal = CanalPregunta
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, db_column='usuarioId',
+                                related_name='preguntas_agente')
+    mensaje = models.CharField(max_length=500)
+    respuesta = models.TextField(blank=True)
+    via = models.CharField(max_length=15, choices=Via)
+    tool = models.CharField(max_length=60, null=True, blank=True)
+    canal = models.CharField(max_length=10, choices=Canal, default=Canal.WEB, db_default=Canal.WEB)
+    tokens_entrada = models.IntegerField(default=0, db_default=0, db_column='tokensEntrada')
+    tokens_salida = models.IntegerField(default=0, db_default=0, db_column='tokensSalida')
+    milisegundos = models.PositiveIntegerField(default=0, db_default=0)
+    respuesta_banco = models.ForeignKey(RespuestaBanco, models.SET_NULL, null=True, blank=True,
+                                        db_column='respuestaBancoId', related_name='preguntas')
+
+    class Meta:
+        db_table = 'PREGUNTA_AGENTE'
+        ordering = ['-fecha_registro']
+        constraints = [check_choices('via', ViaPregunta, 'ck_pregunta_agente_via'),
+                       check_choices('canal', CanalPregunta, 'ck_pregunta_agente_canal')]
+        indexes = [models.Index(fields=['-fecha_registro'], name='ix_pregunta_agente_fecha'),
+                   models.Index(fields=['via', '-fecha_registro'], name='ix_pregunta_agente_via')]

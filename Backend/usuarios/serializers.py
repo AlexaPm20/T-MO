@@ -23,8 +23,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'nombre_pila', 'pri_ape', 'seg_ape', 'nombre_completo', 'correo', 'foto', 'estado',
-                  'correo_verificado', 'debe_cambiar_password', 'membresias']
-        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password']
+                  'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'membresias']
+        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password', 'admin_agente']
         extra_kwargs = {'correo': {'validators': [UniqueValidator(
             Usuario.objects.all(), lookup='iexact', message='Ya existe un usuario con ese correo.')]}}
 

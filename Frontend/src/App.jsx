@@ -2,6 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
 import Registro from './auth/Registro'
 import Verificar from './auth/Verificar'
+import BancoConsola from './consola/BancoConsola'
+import ChatConsola from './consola/ChatConsola'
+import ConsolaLayout from './consola/ConsolaLayout'
+import InicioConsola from './consola/InicioConsola'
+import RegistroConsola from './consola/RegistroConsola'
 import Layout from './layout/Layout'
 import SoloRoles from './layout/SoloRoles'
 import { MODULOS, inicioDe, requiereProyecto } from './layout/menu'
@@ -51,6 +56,13 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/registro" element={<Registro />} />
       <Route path="/verificar" element={<Verificar />} />
+      {/* Consola de Tmo-T AI: solo para quien administra el agente */}
+      <Route path="/consola" element={<ConsolaLayout />}>
+        <Route index element={<InicioConsola />} />
+        <Route path="chat" element={<ChatConsola />} />
+        <Route path="banco" element={<BancoConsola />} />
+        <Route path="registro" element={<RegistroConsola />} />
+      </Route>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
         {MODULOS.map((modulo) => {

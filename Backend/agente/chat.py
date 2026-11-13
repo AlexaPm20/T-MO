@@ -9,16 +9,22 @@ redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo qu
 - «sí» / «no» / «cancela» con una acción preparada: confirmar_accion / cancelar_accion.
 - «sí» a una pregunta de continuar (reasignar, función distinta): se repite la tool con ese permiso.
 - «repite» y «¿qué puedes hacer?»: respuesta fija del banco de memoria.
+- Un mensaje igual a una pregunta del banco de respuestas de la consola (RespuestaBanco): su respuesta tal cual.
 - Una sugerencia elegida, o un mensaje igual a un atajo del banco: su tool con argumentos fijos o su respuesta fija
   (sugerencias.py). Cada respuesta trae «sugerencias» con los siguientes pasos más comunes.
 
 Al modelo solo se le mandan las tools de las intenciones que el banco reconoce en el mensaje (máximo 2), o la tool
 que está a medias cuando faltaban datos. El chat no guarda estado: el cliente devuelve en cada mensaje el «contexto»
 que recibió (tool a medias, acción por confirmar y última respuesta).
+
+Cada mensaje queda en PreguntaAgente con cómo se resolvió (vía), para el dashboard y el registro de la consola.
 """
 import json
+import logging
 import re
+import time
 
+from django.db.models import F
 from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
@@ -26,7 +32,9 @@ from basedatos.excepciones import traducir_errores
 from . import banco, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
-from .models import PeticionAgente
+from .models import PeticionAgente, PreguntaAgente, RespuestaBanco
+
+registro = logging.getLogger(__name__)
 
 SI = re.compile(r'^(si|sip|claro|confirmo|confirmar|adelante|dale|ok|okay|va|de acuerdo|hazlo|correcto|esta bien|'
                 r'por favor|si por favor|si claro|envialo|mandalo|agendala|asignala|registralo|guardalo|proponla)\b')
@@ -113,12 +121,67 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
-def conversar(usuario, mensaje, contexto=None, sugerencia=None):
+def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB):
     """Atiende un mensaje del chat (o la sugerencia elegida) con los permisos del usuario.
     Regresa {respuesta, contexto, tokens, sugerencias, …}."""
+    inicio = time.monotonic()
     if not puente.activo():
-        return _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
-    resultado = _conversar(usuario, mensaje, dict(contexto or {}), sugerencia)
+        resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
+    else:
+        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, dict(contexto or {}), sugerencia))
+    resultado['via'] = via_de(resultado)
+    _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio)
+    resultado.pop('respuesta_banco', None)
+    return resultado
+
+
+def via_de(resultado):
+    """Cómo se resolvió el mensaje (PreguntaAgente.Via)."""
+    Via = PreguntaAgente.Via
+    codigo = resultado.get('codigo')
+    if codigo == 'agente_inactivo':
+        return Via.INACTIVO
+    if codigo == 'ia_no_disponible':
+        return Via.SIN_IA
+    if resultado.get('respuesta_banco'):
+        return Via.BANCO
+    if resultado.get('accion'):
+        return Via.ACCION
+    if codigo in A_MEDIAS:
+        return Via.PREGUNTA
+    if resultado.get('respuesta') == banco.error('fuera_de_alcance'):
+        return Via.FUERA
+    if resultado.get('atajo'):
+        return Via.ATAJO
+    if resultado.get('tool'):
+        return Via.HERRAMIENTA
+    if (resultado.get('tokens') or {}).get('salida'):
+        return Via.IA
+    return Via.FIJA
+
+
+def _anotar(usuario, mensaje, resultado, canal, inicio):
+    """Guarda el mensaje en el registro de la consola; el resumen al abrir el chat (mensaje vacío) no cuenta."""
+    if not (mensaje or '').strip():
+        return
+    tokens = resultado.get('tokens') or {}
+    try:
+        PreguntaAgente.objects.create(
+            usuario=usuario, mensaje=mensaje.strip()[:500], respuesta=resultado.get('respuesta') or '',
+            via=resultado['via'], tool=resultado.get('tool'), canal=canal,
+            tokens_entrada=tokens.get('entrada') or 0, tokens_salida=tokens.get('salida') or 0,
+            milisegundos=int((time.monotonic() - inicio) * 1000), respuesta_banco_id=resultado.get('respuesta_banco'))
+    except Exception:  # el registro nunca debe tumbar el chat
+        registro.exception('No se pudo registrar la pregunta del agente')
+
+
+def respuesta_del_banco(mensaje):
+    """Respuesta activa del banco de la consola cuya pregunta es igual al mensaje (sin acentos ni signos)."""
+    normal = normalizar(mensaje or '')
+    return RespuestaBanco.objects.filter(pregunta_normal=normal, activa=True).first() if normal else None
+
+
+def _con_sugerencias(usuario, resultado):
     # Siguientes pasos solo cuando no se espera un «sí», una opción o un dato
     if not resultado.get('accion') and not resultado.get('opciones') and resultado.get('codigo') not in A_MEDIAS:
         resultado['sugerencias'] = sugerencias.siguientes(usuario, resultado.get('tool') or 'cancelar_accion',
@@ -164,6 +227,10 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
     if REPITE.match(normal) and contexto.get('ultima'):
         return _respuesta(contexto['ultima'], contexto)
+    # Banco de respuestas de la consola: gana a las respuestas incluidas y a la IA (no a una pregunta a medias)
+    if not pendiente and (fija := respuesta_del_banco(mensaje)):
+        RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
+        return _respuesta(fija.respuesta, {}, respuesta_banco=fija.pk)
     if AYUDA.search(normal) and len(normal.split()) <= 6:
         return _respuesta(banco.respuesta_fija('ayuda', _rol(usuario)), {})
 

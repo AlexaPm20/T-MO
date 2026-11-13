@@ -1,11 +1,22 @@
 """Rutas de las tools de Tmo-T AI (bajo api/agente/)."""
-from django.urls import path
+from django.urls import include, path
+from rest_framework.routers import SimpleRouter
+
+from . import consola
 
 from .tools import TOOLS
 from .views import (CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView, SugerenciasView,
                     vista_de_tool)
 
+consola_rutas = SimpleRouter()
+consola_rutas.register('banco', consola.BancoViewSet, basename='consola-banco')
+consola_rutas.register('registro', consola.RegistroViewSet, basename='consola-registro')
+
 urlpatterns = [
+    path('consola/resumen/', consola.ResumenView.as_view(), name='consola-resumen'),
+    path('consola/chat/', consola.ChatConsolaView.as_view(), name='consola-chat'),
+    path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
+    path('consola/', include(consola_rutas.urls)),
     path('chat/', ChatView.as_view(), name='agente-chat'),
     path('sugerencias/', SugerenciasView.as_view(), name='agente-sugerencias'),
     path('tools/', CatalogoToolsView.as_view(), name='agente-tools'),

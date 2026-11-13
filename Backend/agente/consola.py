@@ -1,0 +1,231 @@
+"""Consola de Tmo-T AI (/consola en la web): para quien administra el agente (Usuario.admin_agente).
+
+- Resumen: cifras y gráficas de uso (preguntas por día y por hora, cómo se resolvieron, herramientas más usadas y lo
+  que más no entiende).
+- Chat: el mismo agente, con los permisos de quien prueba; sus mensajes quedan en el registro con canal «consola».
+- Banco de respuestas: respuestas fijas (RespuestaBanco) que el agente devuelve tal cual, sin IA, y las incluidas en
+  banco_memoria.yaml (solo lectura).
+- Registro de preguntas: cada mensaje del chat con su respuesta y cómo se resolvió; «Enseñar» crea la respuesta en el
+  banco.
+"""
+from datetime import timedelta
+
+from django.db.models import Avg, Count, Q, Sum
+from django.db.models.functions import ExtractHour, TruncDate
+from django.utils import timezone
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from . import banco, chat, puente
+from .interprete import normalizar
+from .models import PreguntaAgente, RespuestaBanco
+
+DIAS_GRAFICA = 14
+DIAS_RESUMEN = 30
+MAX_REGISTRO = 300
+
+
+class EsAdminAgente(BasePermission):
+    message = 'Solo quien administra el agente puede usar la consola.'
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and request.user.admin_agente)
+
+
+class ConsolaMixin:
+    permission_classes = [IsAuthenticated, EsAdminAgente]
+
+
+class ResumenView(ConsolaMixin, APIView):
+    """Cifras del dashboard de la consola."""
+
+    def get(self, request):
+        ahora = timezone.localtime()
+        hoy = ahora.date()
+        desde = ahora - timedelta(days=DIAS_RESUMEN)
+        recientes = PreguntaAgente.objects.filter(fecha_registro__gte=desde)
+        totales = recientes.aggregate(
+            preguntas=Count('id'), no_entendidas=Count('id', filter=Q(via=PreguntaAgente.Via.FUERA)),
+            usuarios=Count('usuario', distinct=True), entrada=Sum('tokens_entrada'), salida=Sum('tokens_salida'),
+            milisegundos=Avg('milisegundos'))
+
+        inicio_dias = hoy - timedelta(days=DIAS_GRAFICA - 1)
+        por_dia = {f['dia']: f for f in PreguntaAgente.objects
+                   .filter(fecha_registro__date__gte=inicio_dias)
+                   .annotate(dia=TruncDate('fecha_registro', tzinfo=timezone.get_current_timezone()))
+                   .values('dia').annotate(total=Count('id'), fuera=Count('id', filter=Q(via=PreguntaAgente.Via.FUERA)))}
+        dias = [inicio_dias + timedelta(days=i) for i in range(DIAS_GRAFICA)]
+
+        por_hora = dict(recientes.annotate(h=ExtractHour('fecha_registro', tzinfo=timezone.get_current_timezone()))
+                        .values_list('h').annotate(total=Count('id')))
+        por_via = dict(recientes.values_list('via').annotate(total=Count('id')))
+        tiempo = dict(recientes.values_list('via').annotate(ms=Avg('milisegundos')))
+        herramientas = list(recientes.exclude(tool__isnull=True).exclude(tool='')
+                            .values('tool').annotate(total=Count('id')).order_by('-total')[:6])
+
+        # Lo que más no entiende, agrupado por el texto normalizado
+        no_entendidas = {}
+        for mensaje in recientes.filter(via=PreguntaAgente.Via.FUERA).values_list('mensaje', flat=True)[:500]:
+            clave = normalizar(mensaje)
+            fila = no_entendidas.setdefault(clave, {'mensaje': mensaje, 'total': 0})
+            fila['total'] += 1
+        return Response({
+            'activo': puente.activo(),
+            'dias': DIAS_RESUMEN,
+            'preguntas': totales['preguntas'],
+            'no_entendidas': totales['no_entendidas'],
+            'usuarios': totales['usuarios'],
+            'tokens': (totales['entrada'] or 0) + (totales['salida'] or 0),
+            'segundos_promedio': round((totales['milisegundos'] or 0) / 1000, 1),
+            'banco': RespuestaBanco.objects.filter(activa=True).count(),
+            'hoy': por_dia.get(hoy, {}).get('total', 0),
+            'por_dia': [{'fecha': d.isoformat(), 'total': por_dia.get(d, {}).get('total', 0),
+                         'no_entendidas': por_dia.get(d, {}).get('fuera', 0)} for d in dias],
+            'por_hora': [{'hora': h, 'total': por_hora.get(h, 0)} for h in range(24)],
+            'por_via': [{'via': v, 'etiqueta': etiqueta, 'total': por_via.get(v, 0),
+                         'segundos': round((tiempo.get(v) or 0) / 1000, 1)}
+                        for v, etiqueta in PreguntaAgente.Via.choices],
+            'herramientas': herramientas,
+            'no_entendidas_top': sorted(no_entendidas.values(), key=lambda f: -f['total'])[:6],
+        })
+
+
+class ChatConsolaView(ConsolaMixin, APIView):
+    """El mismo chat del agente, con los permisos de quien prueba; queda en el registro con canal «consola»."""
+
+    def get(self, request):
+        return Response({'activo': puente.activo()})
+
+    def post(self, request):
+        mensaje = str(request.data.get('mensaje') or '')[:500]
+        contexto = request.data.get('contexto')
+        sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
+        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
+                                       canal=PreguntaAgente.Canal.CONSOLA))
+
+
+# Mensajes que el chat atiende antes del banco o que piden una acción: una respuesta fija los taparía
+RESERVADAS = (chat.SI, chat.NO, chat.CANCELA, chat.REPITE)
+
+
+def _incluidas():
+    return [{'pregunta': f['pregunta'], 'intencion': f['intencion'],
+             'respuesta': f.get('respuesta_fija') or f.get('respuesta'), 'fija': bool(f.get('respuesta_fija'))}
+            for f in banco.banco()['preguntas_frecuentes']]
+
+
+class RespuestaBancoSerializer(serializers.ModelSerializer):
+    creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
+    reemplaza = serializers.SerializerMethodField()
+
+    class Meta:
+        model = RespuestaBanco
+        fields = ['id', 'pregunta', 'respuesta', 'activa', 'usos', 'creada_por_nombre', 'fecha_registro',
+                  'actualizado', 'reemplaza']
+        read_only_fields = ['usos', 'fecha_registro', 'actualizado']
+
+    def get_reemplaza(self, r):
+        """Pregunta incluida en el agente que esta respuesta tapa, si la hay."""
+        return next((f['pregunta'] for f in _incluidas() if normalizar(f['pregunta']) == r.pregunta_normal), None)
+
+    def validate_pregunta(self, valor):
+        valor = ' '.join(valor.split())
+        normal = normalizar(valor)
+        if len(normal) < 3:
+            raise serializers.ValidationError('Escribe la pregunta.')
+        if any(p.match(normal) for p in RESERVADAS):
+            raise serializers.ValidationError('Esa frase confirma, cancela o repite en el chat; no puede tener respuesta fija.')
+        if chat.CREAR_ACTIVIDAD.search(normal):
+            raise serializers.ValidationError('Esa pregunta pide crear o asignar una actividad; una respuesta fija '
+                                              'impediría hacerlo.')
+        otra = RespuestaBanco.objects.filter(pregunta_normal=normal)
+        if self.instance:
+            otra = otra.exclude(pk=self.instance.pk)
+        if otra.exists():
+            raise serializers.ValidationError('Ya hay una respuesta para esa pregunta.')
+        return valor
+
+    def validate_respuesta(self, valor):
+        valor = valor.strip()
+        if not valor:
+            raise serializers.ValidationError('Escribe la respuesta.')
+        return valor
+
+    def save(self, **extra):
+        if 'pregunta' in self.validated_data:
+            extra['pregunta_normal'] = normalizar(self.validated_data['pregunta'])
+        return super().save(**extra)
+
+
+class BancoViewSet(ConsolaMixin, viewsets.ModelViewSet):
+    """Respuestas fijas del banco; ?q= busca en la pregunta o la respuesta. incluidas/ lista las del código."""
+    serializer_class = RespuestaBancoSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        consulta = RespuestaBanco.objects.select_related('creada_por')
+        if q := self.request.query_params.get('q', '').strip():
+            consulta = consulta.filter(Q(pregunta__icontains=q) | Q(respuesta__icontains=q))
+        return consulta
+
+    def perform_create(self, serializer):
+        serializer.save(creada_por=self.request.user)
+
+
+class IncluidasView(ConsolaMixin, APIView):
+    """Preguntas frecuentes que el agente ya trae en banco_memoria.yaml (solo lectura)."""
+
+    def get(self, request):
+        return Response(_incluidas())
+
+
+class PreguntaSerializer(serializers.ModelSerializer):
+    usuario_nombre = serializers.CharField(source='usuario.nombre_completo', read_only=True)
+    via_etiqueta = serializers.CharField(source='get_via_display', read_only=True)
+    en_banco = serializers.SerializerMethodField()
+
+    class Meta:
+        model = PreguntaAgente
+        fields = ['id', 'fecha_registro', 'usuario', 'usuario_nombre', 'mensaje', 'respuesta', 'via', 'via_etiqueta',
+                  'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'en_banco']
+
+    def get_en_banco(self, p):
+        return normalizar(p.mensaje) in self.context.get('en_banco', set())
+
+
+class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Registro de preguntas, de la más reciente; filtros ?via=, ?canal=, ?usuario=, ?q=, ?desde=, ?hasta=."""
+    serializer_class = PreguntaSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        p = self.request.query_params
+        consulta = PreguntaAgente.objects.select_related('usuario')
+        if via := p.get('via'):
+            consulta = consulta.filter(via=via)
+        if canal := p.get('canal'):
+            consulta = consulta.filter(canal=canal)
+        if (usuario := p.get('usuario', '')).isdigit():
+            consulta = consulta.filter(usuario_id=int(usuario))
+        if q := p.get('q', '').strip():
+            consulta = consulta.filter(Q(mensaje__icontains=q) | Q(respuesta__icontains=q))
+        if desde := p.get('desde'):
+            consulta = consulta.filter(fecha_registro__date__gte=desde)
+        if hasta := p.get('hasta'):
+            consulta = consulta.filter(fecha_registro__date__lte=hasta)
+        return consulta[:MAX_REGISTRO]
+
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(),
+                'en_banco': set(RespuestaBanco.objects.values_list('pregunta_normal', flat=True))}
+
+    def list(self, request, *args, **kwargs):
+        respuesta = super().list(request, *args, **kwargs)
+        usuarios = (PreguntaAgente.objects.values('usuario', 'usuario__nombre_pila', 'usuario__pri_ape')
+                    .annotate(total=Count('id')).order_by('usuario__nombre_pila'))
+        return Response({'preguntas': respuesta.data, 'limite': MAX_REGISTRO,
+                         'usuarios': [{'id': u['usuario'], 'nombre': f"{u['usuario__nombre_pila']} {u['usuario__pri_ape']}"}
+                                      for u in usuarios],
+                         'vias': [{'via': v, 'etiqueta': e} for v, e in PreguntaAgente.Via.choices]})

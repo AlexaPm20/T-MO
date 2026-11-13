@@ -4,6 +4,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-11-13
+
+### Nuevo
+- Consola de Tmo-T AI en `/consola`, solo para quien administra el agente (`manage.py admin_agente <correo>`):
+  - Inicio: dashboard con preguntas, no entendidas, respuestas del banco y tiempo promedio; preguntas por día y por hora, cómo se resolvieron y lo que más no entiende.
+  - Chat: el mismo agente con tus permisos; cada respuesta dice cómo se resolvió.
+  - Banco de respuestas: respuestas fijas que el agente devuelve tal cual, sin IA (se activan, editan y eliminan), y las incluidas en el agente, que se pueden personalizar.
+  - Registro de preguntas: cada mensaje del chat con su respuesta, vía, tiempo y tokens, con filtros; «Enseñar» crea la respuesta correcta en el banco.
+- El chat del agente registra cada mensaje y cómo se resolvió.
+
 ## [0.9.9] - 2026-11-13
 
 ### Correcciones (fix)

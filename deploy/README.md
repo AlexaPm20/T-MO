@@ -64,6 +64,7 @@ Todos desde la laptop, en `/var/www/html/Tmo`:
 2. Copia los respaldos a `~/traspaso` y corre `bash deploy/restaurar.sh ~/traspaso`.
 3. `bash deploy/instalar.sh` — dependencias, migraciones, build de la web, Caddy y servicios.
 4. `cd Backend && .venv/bin/python manage.py cambiar_claves_demo` — cambia las contraseñas demo.
+   Para la consola del agente (`/consola`): `.venv/bin/python manage.py admin_agente <correo>`.
 5. `sudo tailscale up --hostname=tmo` y `sudo tailscale funnel --bg 8080`.
 6. Para respaldar en Drive: `rclone config create gdrive-tmo drive scope=drive.file`.
 
