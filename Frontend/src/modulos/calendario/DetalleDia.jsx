@@ -17,7 +17,8 @@ import { Panel } from '../../componentes/Modal'
 import { ESTADOS_ACTIVIDAD, ESTADOS_REUNION, MODALIDADES, PRIORIDADES, deIso, fechaLarga, hora } from '../../utilidades/formato'
 
 // Eventos de un día
-export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, textoBoton, onCerrar, onReunion }) {
+export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, textoBoton, usuarioId, esLider,
+  onCerrar, onReunion, onEditar }) {
   const [actividad, setActividad] = useState(null)
   const largo = deIso(fecha).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
   const titulo = largo[0].toUpperCase() + largo.slice(1)
@@ -57,10 +58,24 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
             <div key={`r${e.id}`}>
               {cabecera}
               {reunion && (
-                <p className="sub" style={{ margin: '4px 0 0 20px' }}>
-                  {MODALIDADES[reunion.modalidad]} · {ESTADOS_REUNION[reunion.estado]} · {reunion.participantes.map(nombre).join(', ')}
-                  {reunion.notas && ` · ${reunion.notas}`}
-                </p>
+                <>
+                  <p className="sub" style={{ margin: '4px 0 0 20px' }}>
+                    {MODALIDADES[reunion.modalidad]} · {ESTADOS_REUNION[reunion.estado]} · {reunion.participantes.map(nombre).join(', ')}
+                    {reunion.notas && ` · ${reunion.notas}`}
+                  </p>
+                  {reunion.enlace && (
+                    <a className="btn sec" href={reunion.enlace} target="_blank" rel="noreferrer"
+                      style={{ display: 'inline-flex', margin: '8px 0 0 20px', textDecoration: 'none' }}>
+                      Unirse a la videollamada
+                    </a>
+                  )}
+                  {reunion.estado === 'aprobada' && (reunion.creado_por === usuarioId || esLider) && (
+                    <button className="btn ghost chico" style={{ marginLeft: 8 }}
+                      onClick={() => onEditar(reunion)}>
+                      Editar
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )

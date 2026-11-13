@@ -1,0 +1,9 @@
+[Unit]
+Description=TMO - recordatorios de reuniones cada minuto
+
+[Timer]
+OnCalendar=*-*-* *:*:30
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, CircleHelp } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -39,6 +40,8 @@ export default function CalendarioPage() {
   const [filtro, setFiltro] = useState(null) // id del área de trabajo; null muestra todo
   const [dia, setDia] = useState(null)
   const [nueva, setNueva] = useState(null) // fecha inicial del formulario de reunión
+  const [editando, setEditando] = useState(null) // reunión que se está editando
+  const [parametros, setParametros] = useSearchParams()
 
   const areas = useFunciones(proyecto?.id)
   const miembros = useMiembros(proyecto?.id)
@@ -70,6 +73,18 @@ export default function CalendarioPage() {
   })
   const reunionPorId = useMemo(() => Object.fromEntries(reuniones.map((r) => [r.id, r])), [reuniones])
   const funcionDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.funcion])), [actividades])
+
+  // Desde una notificación se llega con ?reunion=<id>: abre el detalle del día de esa reunión
+  useEffect(() => {
+    const id = Number(parametros.get('reunion'))
+    const reunion = id && reunionPorId[id]
+    if (reunion) {
+      const f = deIso(reunion.fecha)
+      setMes(new Date(f.getFullYear(), f.getMonth(), 1))
+      setDia(reunion.fecha)
+      setParametros({}, { replace: true })
+    }
+  }, [parametros, reunionPorId, setParametros])
 
   // Por área de trabajo: sus actividades y las reuniones donde participa alguien de esa área; sin áreas no hay filtros
   const personasDelArea = new Set(miembros.lista.filter((m) => m.funcionId === filtro).map((m) => m.id))
@@ -135,11 +150,19 @@ export default function CalendarioPage() {
 
       {dia && (
         <DetalleDia fecha={dia} eventos={porDia[dia] ?? []} reunionPorId={reunionPorId} nombre={miembros.nombre}
-          textoBoton={textoBoton} onCerrar={() => setDia(null)} onReunion={() => { setNueva(dia < hoy ? hoy : dia); setDia(null) }} />
+          textoBoton={textoBoton} usuarioId={usuario.id} esLider={esLider}
+          onCerrar={() => setDia(null)}
+          onReunion={() => { setNueva(dia < hoy ? hoy : dia); setDia(null) }}
+          onEditar={(reunion) => { setEditando(reunion); setDia(null) }} />
       )}
       {nueva && (
         <FormReunion fechaInicial={nueva} proyectoId={proyecto.id} miembros={miembros.lista} esLider={esLider}
           onCerrar={() => setNueva(null)}
+          onGuardada={(fecha) => { const f = deIso(fecha); setMes(new Date(f.getFullYear(), f.getMonth(), 1)) }} />
+      )}
+      {editando && (
+        <FormReunion fechaInicial={editando.fecha} proyectoId={proyecto.id} miembros={miembros.lista} esLider={esLider}
+          reunion={editando} onCerrar={() => setEditando(null)}
           onGuardada={(fecha) => { const f = deIso(fecha); setMes(new Date(f.getFullYear(), f.getMonth(), 1)) }} />
       )}
     </>

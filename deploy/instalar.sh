@@ -47,11 +47,13 @@ plantilla tmo.caddy /etc/caddy/sitios/tmo.caddy
 plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
 plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
 plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
+plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.service
+plantilla tmo-recordatorios.timer /etc/systemd/system/tmo-recordatorios.timer
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
-sudo systemctl enable tmo-gunicorn tmo-respaldo.timer caddy
+sudo systemctl enable tmo-gunicorn tmo-respaldo.timer tmo-recordatorios.timer caddy
 sudo systemctl restart tmo-gunicorn
-sudo systemctl start tmo-respaldo.timer
+sudo systemctl start tmo-respaldo.timer tmo-recordatorios.timer
 sudo systemctl reload-or-restart caddy
 
 paso "Comprobación"
