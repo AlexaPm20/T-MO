@@ -4,6 +4,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.8] - 2026-11-13
+
+### Correcciones (fix)
+- Agente: «asigna la actividad», «asígnale una tarea a…» o «reasigna…» van directo a asignar actividad y pregunta los datos que faltan; antes a veces mostraba las actividades o respondía «Eso no lo puedo hacer», aunque en la ayuda dice que sí puede.
+- Agente: si una petición corresponde a una acción y el modelo no llama la herramienta, el agente pregunta lo que falta en lugar de decir que no puede.
+
 ## [0.9.7] - 2026-11-12
 
 ### Cambios

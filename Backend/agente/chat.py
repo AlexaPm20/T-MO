@@ -39,7 +39,9 @@ A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fe
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
 CREAR_ACTIVIDAD = re.compile(r'\b(crea|crear|creame|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|genera|generar)\b'
-                             r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b')
+                             r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b'
+                             r'|\b(asigna|asignar|asignale|asignarle|reasigna|reasignar|reasignale|pasale|pasarle)\b'
+                             r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b')
 SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}). '
            'Responde siempre en español de México. Para cualquier petición sobre actividades, reuniones, avisos, '
            'plantillas, reportes, minutas, incidentes, presupuesto o avance, llama una de las tools con los datos que '
@@ -61,7 +63,7 @@ def _esquemas(nombres):
 
 def _tools_para(texto):
     """Tools de las intenciones que mejor reconoce el banco en el mensaje (sin modelo; empates incluidos)."""
-    # «Crea / nueva / agrega … actividad o tarea» siempre es crear una actividad
+    # «Crea / nueva / agrega / asigna / reasigna … actividad o tarea» siempre es crear o asignar una actividad
     if CREAR_ACTIVIDAD.search(normalizar(texto)):
         return ['preparar_asignar_actividad']
     coincidencias = [c for c in banco.consultar(palabras=texto)['coincidencias'] if c['tipo'] == 'intencion']
@@ -169,7 +171,7 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
 
     # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
-    if not pendiente and (hecho := sugerencias.atajo_de_texto(usuario, mensaje)):
+    if not pendiente and not CREAR_ACTIVIDAD.search(normal) and (hecho := sugerencias.atajo_de_texto(usuario, mensaje)):
         return _atajo(usuario, mensaje, hecho, contexto)
 
     nombres = [pendiente['tool']] if pendiente else _tools_para(mensaje)
@@ -209,6 +211,12 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
         return resultado
 
     texto = re.sub(r'\s+', ' ', (respuesta.get('content') or '').replace('*', '')).strip()
+    # La petición sí era de una tool pero el modelo no la llamó: se llama con lo que haya para que ella pregunte lo que
+    # falta (así nunca responde «no lo puedo hacer» a algo que sí sabe hacer)
+    if nombres and tools.TOOLS[nombres[0]].modifica and not _parece_apoyo(normal):
+        argumentos = dict(pendiente.get('argumentos') or {})
+        cuerpo, _ = tools.llamar(nombres[0], usuario, argumentos)
+        return _de_tool(nombres[0], argumentos, cuerpo, contexto, tokens)
     # Sin tool solo se acepta texto libre como apoyo cognitivo; lo demás no se inventa
     if not texto or not _parece_apoyo(normal):
         texto = banco.error('fuera_de_alcance')

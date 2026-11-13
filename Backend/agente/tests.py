@@ -804,6 +804,16 @@ class Chat(ToolsTestCase):
         for texto in ('crear nueva actividad', 'Quiero hacer una nueva actividad', 'crea una tarea para Luis'):
             self.assertEqual(_tools_para(texto), ['preparar_asignar_actividad'], texto)
         self.assertNotIn('preparar_asignar_actividad', _tools_para('¿Qué actividades tengo?'))
+        for texto in ('Asigna la actividad', 'asignale una tarea a Luis', 'reasigna la actividad Plan Basico'):
+            self.assertEqual(_tools_para(texto), ['preparar_asignar_actividad'], texto)
+
+    def test_asignar_sin_tool_del_modelo_pregunta_lo_que_falta(self):
+        # Si el modelo no llama la tool, el agente no debe decir «no lo puedo hacer»: pregunta los datos que faltan
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5)):
+            c = self.chat('Asigna la actividad')
+        self.assertNotEqual(c['respuesta'], banco.error('fuera_de_alcance'))
+        self.assertEqual(c.get('codigo'), 'datos_faltantes', c)
 
     def test_fuera_de_alcance(self):
         self.entrar(MAURICIO)
