@@ -927,7 +927,27 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .peticion p { margin: 0 }
 .peticion .comando { font-weight: 600 }
 .peticion .respuesta { background: var(--bg); border-radius: var(--r-s); padding: 8px 10px }
-.dispositivo .vacio .btn { margin-top: 8px }
+.dispositivo { display: flex; flex-direction: column; gap: 14px }
+.dispositivo .vacio { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 18px 0 }
+.dispositivo .vacio p { margin: 4px 0 8px }
+.dispositivo-tarjeta { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; border: 1px solid var(--ln); background: var(--bg) }
+.dispositivo-tarjeta.conectado { border-color: rgba(42, 138, 104, .35); background: rgba(42, 138, 104, .06) }
+.dispositivo-tarjeta .flex1 { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
+.dispositivo-tarjeta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.dispositivo-tarjeta code { font-size: 12px; color: var(--mu); background: none; padding: 0 }
+.dispositivo-tarjeta .tag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap }
+.dispositivo-tarjeta .punto { width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.dispositivo-tarjeta.conectado .punto { animation: latido 1.8s ease-in-out infinite }
+@keyframes latido { 50% { opacity: .35 } }
+@media (prefers-reduced-motion: reduce) { .dispositivo-tarjeta .punto { animation: none } }
+.dispositivo-icono { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--grad); color: #fff }
+.dispositivo-datos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 }
+.dispositivo-datos > div { padding: 10px 12px; border: 1px solid var(--ln); border-radius: 12px }
+.dispositivo-datos dt { font-size: 12px; color: var(--mu) } .dispositivo-datos dd { margin: 2px 0 0; font-weight: 600 }
+.dispositivo-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.dispositivo-acciones .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.btn.peligro-suave { color: var(--bad) } .btn.peligro-suave:hover { background: rgba(179, 65, 58, .08) }
+.dispositivo-nota { margin: 0; font-size: 13px }
 .clave-dispositivo { background: var(--bg); border: 1px dashed var(--ln); border-radius: var(--r-s); padding: 12px; text-align: center; word-break: break-all; font-size: 15px }
 .aviso-clave { margin-top: 12px }
 .peticion > .tag { align-self: flex-start }
@@ -1074,12 +1094,15 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   .filtros-historial input[type=search] { grid-column: 1 / -1 }
 }
 
-/* Usuarios y equipos: personas a todo el alto a la izquierda; áreas e invitaciones apiladas a la derecha */
-.usuarios-rejilla { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1.2fr) minmax(0, 1fr); min-height: 560px }
+/* Usuarios y equipos: personas a todo el alto a la izquierda; áreas y equipos apilados a la derecha.
+   Las invitaciones pendientes van en un panel flotante bajo su ícono de la barra superior */
+.usuarios-rejilla { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
 .usuarios-rejilla > :first-child { grid-row: 1 / -1 }
-.usuarios-rejilla.sin-invitaciones { grid-template-rows: minmax(0, 1fr) }
 .usuarios-rejilla > .card { min-height: 0 }
-.usuarios-rejilla .lista-invitaciones.desplaza { flex: 1 1 0 }
+.usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start }
+.top .ancla-notif .panel-notif { width: 420px; text-align: left }
+.panel-notif .invitacion-fila { background: none; border-radius: 12px }
+.panel-notif .invitacion-fila:hover { background: var(--bg) }
 .boton-invitar { padding: 6px 14px !important; display: inline-flex; align-items: center; gap: 6px }
 .invitar-linea { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: start;
   padding: 14px; margin-bottom: 12px; border: 1px dashed var(--ln); border-radius: var(--r-s); background: #fafbfe;
@@ -1212,11 +1235,21 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .notif-mensaje { line-height: 1.45 }
 
 /* Lote 0.9: KPI compactas, encabezado del ticket más bajo y evidencia protagonista */
-.kpis-compactas .kpi { padding: 12px 18px }
-.kpis-compactas .kpi b { font-size: 22px; margin: 2px 0 0 }
-.kpis-compactas .kpi span { font-size: 12px }
-.kpis-compactas .kpi .bar { margin: 6px 0 2px }
-.kpis-compactas + .con-detalle { margin-top: 14px }
+/* KPI compactas (Dashboard, Actividades, Presupuesto): mismo alto, etiqueta a la izquierda, cifra grande a la derecha
+   y una franja de color que resalta su estado */
+.kpis-compactas { flex: none }
+.kpis-compactas .kpi { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  min-height: 72px; padding: 12px 18px 12px 22px; overflow: hidden }
+.kpis-compactas .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--p) }
+.kpis-compactas .kpi > span { font-size: 13px; font-weight: 600; color: var(--mu); line-height: 1.25 }
+.kpis-compactas .kpi b { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.01em; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.kpis-compactas .kpi b small { font-size: 15px; font-weight: 600; color: var(--mu) }
+.kpis-compactas .kpi .bar { grid-column: 1 / -1; margin: 2px 0 0; height: 6px }
+.kpis-compactas .kpi:has(.pill-ok)::before { background: var(--ok) } .kpis-compactas .kpi b.pill-ok { color: var(--ok) }
+.kpis-compactas .kpi:has(.pill-warn)::before { background: var(--warn) } .kpis-compactas .kpi b.pill-warn { color: var(--warn) }
+.kpis-compactas .kpi.sobregiro::before, .kpis-compactas .kpi:has(.pill-bad)::before { background: var(--bad) }
+.kpis-compactas .kpi b.pill-bad { color: var(--bad) }
+.kpis-compactas + .con-detalle, .kpis-compactas + .tablero { margin-top: 14px }
 .ticket-cab { padding-top: 12px; padding-bottom: 14px }
 .ticket-cab h2 { margin: 4px 0 6px; font-size: 19px }
 .ticket-destacado { margin: 0 0 6px; font-size: 24px }
@@ -1265,3 +1298,44 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
   border-radius: 99px; background: rgba(22, 26, 75, .78); color: #fff; font-size: 12.5px; font-weight: 600 }
 .evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }
 .evidencia-documento-pie b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px }
+
+/* Lote 0.9.5: ticket en azul sólido y sin desplazamiento. La evidencia toma el alto que sobra y se recorta como vista
+   previa; solo una descripción muy larga se desplaza dentro de su parte */
+.ticket-cab { background: var(--p) }
+.ticket-cuerpo { display: flex; flex-direction: column; overflow: hidden }
+.ticket-cuerpo > .ticket-parte { flex: none }
+.ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column }
+.ticket-medio .evidencia-miniatura.grande { flex: 1 1 0; min-height: 0 }
+.ticket-medio .evidencia-miniatura.grande img { height: 100% }
+.ticket-medio .evidencia-documento { flex: 1 1 0; min-height: 0; height: auto }
+.ticket-medio .evidencia-documento-pie { flex: none }
+.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande, .evidencia-documento)) { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin }
+.ticket-cuerpo > .ticket-pie { padding-block: 12px }
+@media (max-width: 900px) {
+  .ticket-cuerpo { overflow: auto }
+  .ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: none }
+  .ticket-medio .evidencia-miniatura.grande, .ticket-medio .evidencia-documento { flex: none; height: 240px }
+}
+/* Sección del formulario separada por una línea (la reunión de la minuta) */
+.seccion-form { border: 0; border-top: 1px solid var(--ln); margin: 6px 0 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column }
+.seccion-form > legend { padding: 0 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
+.seccion-form > label { display: flex; flex-direction: column; font-weight: 600 }
+.agendar-proxima { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px }
+.empezar-blanco { align-self: flex-start; margin-top: 8px; color: var(--p); font-size: 13px }
+/* Editar proyecto · Archivos y enlaces compacto (sin desplazamiento) */
+.zona-archivos.compacta { flex-direction: row; justify-content: flex-start; gap: 14px; padding: 14px 18px; text-align: left }
+.zona-archivos.compacta .zona-texto { display: flex; flex-direction: column; gap: 2px; color: var(--p) }
+.zona-archivos.compacta .zona-texto > span { color: var(--mu); font-size: 12px }
+.proyecto-archivos .proyecto-enlaces-form { padding: 14px 16px; margin: 14px 0 }
+.proyecto-enlaces-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap }
+.proyecto-enlaces-cab h4 { display: inline-flex; align-items: center; gap: 6px }
+.proyecto-archivos .proyecto-enlaces-filas { gap: 8px; margin-top: 10px }
+.proyecto-archivos .proyecto-enlace-fila { padding: 0; border: 0; background: none }
+.proyecto-archivos .proyecto-enlace-fila .frm { margin-top: 0; align-items: center }
+.proyecto-archivos .proyecto-enlace-fila .frm input { margin-top: 0 }
+.proyecto-archivos .proyecto-enlaces-form > button { margin-top: 10px }
+.proyecto-archivos .archivo-proyecto-item { padding: 10px 14px }
+/* Historial del agente: la tarjeta llena el contenido y la lista se desplaza por dentro, sin mover el encabezado */
+.historial-tarjeta { min-height: 320px; overflow: hidden }
+.historial-tarjeta > .filtros-historial, .historial-tarjeta > p { flex: none }
+.historial-agente.desplaza { align-content: start; padding-right: 4px }

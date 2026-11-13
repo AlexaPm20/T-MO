@@ -1,6 +1,7 @@
 // Librerías
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarPlus } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -26,6 +27,13 @@ import { subirDocx } from '../../utilidades/word'
 import Documento from './Documento'
 import { TIPOS } from './tipos'
 import Selector from '../../componentes/Selector'
+import FormReunion from '../calendario/FormReunion'
+import { useMiembros } from '../../conexion/consultas'
+import { useRol } from '../../layout/proyectoActivo'
+
+// Campo de la plantilla de minuta donde se anota la próxima reunión: junto a él se puede agendar en el calendario
+const PROXIMA = /pr[oó]xima\s+reuni[oó]n/i
+const claveReunion = (r) => `${r.fecha}T${hora(r.hora)}`
 
 // Valores iniciales del formulario
 const inicialDe = (plantilla) =>
@@ -43,6 +51,27 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     contenido: documento?.contenido ?? inicialDe(plantillas[0]),
   }))
   const [pestana, setPestana] = useState('redactar')
+  const [agendando, setAgendando] = useState(null) // datos iniciales de la próxima reunión
+  const esLider = useRol() === 'lider'
+  const miembros = useMiembros(proyecto.id)
+  const { data: reuniones = [] } = useQuery({
+    queryKey: ['reuniones', proyecto.id], queryFn: () => api(REUNIONES_DEL_PROYECTO(proyecto.id)), enabled: tipo === 'minuta',
+  })
+  // Próxima reunión: una semana después de la elegida (o de hoy), con su mismo título, hora y participantes
+  const agendarProxima = (campo) => {
+    const actual = reuniones.find((r) => claveReunion(r) === v.fechaInicio)
+    const base = new Date(`${actual?.fecha ?? hoyIso()}T12:00:00`)
+    base.setDate(base.getDate() + 7)
+    const fecha = [base.toISOString().slice(0, 10), hoyIso()].sort().at(-1)
+    setAgendando({
+      fecha,
+      inicial: {
+        titulo: actual ? `Seguimiento: ${actual.titulo}`.slice(0, 150) : v.nombre.trim() ? `Seguimiento: ${v.nombre.trim()}` : '',
+        hora: actual ? hora(actual.hora) : '10:00', modalidad: actual?.modalidad ?? 'presencial',
+        notas: textoDe(v.contenido[campo.clave] ?? ''), participantes: actual?.participantes ?? [],
+      },
+    })
+  }
   const { errores, validar, limpiar, deApi } = useErrores()
   const word = useRef(null)
   const plantilla = plantillas.find((p) => p.id === v.plantilla)
@@ -155,6 +184,11 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
                   <p style={{ fontWeight: 600 }}>{c.etiqueta}</p>
                   <EditorConFormato etiqueta={c.etiqueta} valor={v.contenido[c.clave] ?? ''}
                     onChange={(html) => cambiar('contenido', { ...v.contenido, [c.clave]: html })} />
+                  {tipo === 'minuta' && PROXIMA.test(c.etiqueta) && (
+                    <button type="button" className="btn ghost chico agendar-proxima" onClick={() => agendarProxima(c)}>
+                      <CalendarPlus size={15} /> {esLider ? 'Agendar en el calendario' : 'Proponer en el calendario'}
+                    </button>
+                  )}
                 </div>
               )) : (
                 <div className="paper">
@@ -165,11 +199,16 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
           </div>
         )}
       </div>
+      {agendando && (
+        <FormReunion fechaInicial={agendando.fecha} inicial={agendando.inicial} proyectoId={proyecto.id} miembros={miembros.lista}
+          esLider={esLider} onCerrar={() => setAgendando(null)} />
+      )}
     </>
   )
 }
 
-// Reunión de la minuta: solo de reuniones aprobadas; verde si ya tiene minuta, gris si está disponible
+// Reunión de la minuta, en su propia sección: se elige el día y luego la reunión en un select (solo aprobadas; las que
+// ya tienen minuta aparecen deshabilitadas). Si ese día hay una sola reunión disponible, se elige sola.
 function ReunionDeMinuta({ proyecto, minutaId, valor, onElegir }) {
   const { data: reuniones = [] } = useQuery({
     queryKey: ['reuniones', proyecto.id],
@@ -180,53 +219,53 @@ function ReunionDeMinuta({ proyecto, minutaId, valor, onElegir }) {
     queryFn: () => api(MINUTAS_DEL_PROYECTO(proyecto.id, false)),
   })
   const aprobadas = reuniones.filter((r) => r.estado === 'aprobada')
-  const clave = (r) => `${r.fecha}T${hora(r.hora)}`
   const ocupadas = new Set(minutas.filter((m) => m.id !== minutaId && m.fecha_inicio).map((m) => aLocal(m.fecha_inicio)))
   // Día inicial: el de la minuta o el de la reunión más reciente que aún no tiene minuta
-  const pendiente = [...aprobadas].filter((r) => r.fecha <= hoyIso() && !ocupadas.has(clave(r))).sort((a, b) => clave(b).localeCompare(clave(a)))[0]
+  const pendiente = [...aprobadas].filter((r) => r.fecha <= hoyIso() && !ocupadas.has(claveReunion(r)))
+    .sort((a, b) => claveReunion(b).localeCompare(claveReunion(a)))[0]
   const [dia, setDia] = useState(valor ? valor.slice(0, 10) : '')
   const diaVisible = dia || pendiente?.fecha || hoyIso()
   const delDia = aprobadas.filter((r) => r.fecha === diaVisible).sort((a, b) => a.hora.localeCompare(b.hora))
+  const libres = delDia.filter((r) => !ocupadas.has(claveReunion(r)))
+  const unica = libres.length === 1 ? claveReunion(libres[0]) : ''
+  // Al cambiar de día: si solo hay una reunión libre se elige; si no, se limpia la de otro día
+  useEffect(() => {
+    if (valor?.startsWith(diaVisible)) return
+    if (unica || valor) onElegir(unica)
+  }, [diaVisible, unica, valor, onElegir])
   // Días más cercanos al elegido que tienen reuniones sin minuta
   const distancia = (d) => Math.abs(new Date(d) - new Date(diaVisible))
-  const cercanos = [...new Set(aprobadas.filter((r) => !ocupadas.has(clave(r))).map((r) => r.fecha))]
+  const cercanos = [...new Set(aprobadas.filter((r) => !ocupadas.has(claveReunion(r))).map((r) => r.fecha))]
     .sort((a, b) => distancia(a) - distancia(b)).slice(0, 4).sort()
   // Color de cada día con reuniones: gris si alguna falta de minuta, verde si todas la tienen
   const estados = {}
   for (const r of aprobadas) {
-    if (!ocupadas.has(clave(r))) estados[r.fecha] = 'sin-minuta'
+    if (!ocupadas.has(claveReunion(r))) estados[r.fecha] = 'sin-minuta'
     else estados[r.fecha] ??= 'con-minuta'
   }
 
   return (
-    <div>
+    <fieldset className="seccion-form">
+      <legend>Reunión</legend>
       <span className="lbl">Fecha de la reunión *</span>
       <SelectorFecha valor={diaVisible} estados={estados} onCambio={setDia} etiqueta="Elegir fecha de la reunión"
         leyenda={[['sin-minuta', 'Sin minuta'], ['con-minuta', 'Con minuta']]}
         titulos={{ 'con-minuta': 'Sus reuniones ya tienen minuta', 'sin-minuta': 'Hay reuniones sin minuta', ninguno: 'Sin reuniones aprobadas' }} />
-      <div className="reuniones-dia" role="radiogroup" aria-label="Reuniones del día">
-        {delDia.length ? delDia.map((r) => {
-          const tiene = ocupadas.has(clave(r))
-          return (
-            <button key={r.id} type="button" role="radio" aria-checked={valor === clave(r)} disabled={tiene}
-              className={`reunion-op ${tiene ? 'con-minuta' : 'sin-minuta'}`} onClick={() => onElegir(clave(r))}
-              title={tiene ? 'Esta reunión ya tiene minuta' : 'Sin minuta: elígela para crearla'}>
-              <b>{hora(r.hora)}</b> {r.titulo}
-              <span>{tiene ? 'Con minuta' : 'Sin minuta'}</span>
-            </button>
-          )
-        }) : (
-          <>
-            <p className="sub">Sin reuniones aprobadas ese día; las minutas solo se crean de reuniones.</p>
-            {cercanos.length > 0 && (
-              <div className="row envuelve" style={{ gap: 6 }}>
-                <span className="sub">Días disponibles:</span>
-                {cercanos.map((d) => <button key={d} type="button" className="chip chico" onClick={() => setDia(d)}>{fechaCorta(d)}</button>)}
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+      <label style={{ marginTop: 12 }}>Reunión *
+        <Selector value={valor?.startsWith(diaVisible) ? valor : ''} disabled={!delDia.length} onChange={(e) => onElegir(e.target.value)}>
+          <option value="" disabled>{delDia.length ? 'Elige la reunión…' : 'Sin reuniones aprobadas ese día'}</option>
+          {delDia.map((r) => {
+            const tiene = ocupadas.has(claveReunion(r))
+            return <option key={r.id} value={claveReunion(r)} disabled={tiene} data-detalle={tiene ? 'Ya tiene minuta' : 'Sin minuta'}>{hora(r.hora)} · {r.titulo}</option>
+          })}
+        </Selector>
+      </label>
+      {!delDia.length && cercanos.length > 0 && (
+        <div className="row envuelve" style={{ gap: 6, marginTop: 8 }}>
+          <span className="sub">Días con reuniones sin minuta:</span>
+          {cercanos.map((d) => <button key={d} type="button" className="chip chico" onClick={() => setDia(d)}>{fechaCorta(d)}</button>)}
+        </div>
+      )}
+    </fieldset>
   )
 }

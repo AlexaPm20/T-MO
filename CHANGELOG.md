@@ -4,6 +4,19 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.9.5] - 2026-11-12
+
+### Cambios
+- Agente: «Mis dispositivos» se abre en el mismo panel que el historial y «Por aprobar», con un diseño nuevo (estado, última conexión y clave).
+- Usuarios y equipos: las invitaciones pendientes pasan a un ícono junto a las notificaciones con su panel flotante (sin desenfoque); los equipos ocupan su lugar y se crean ahí mismo.
+- KPI de Dashboard, Actividades y Presupuesto con el mismo alto, sin texto de apoyo y con una franja de color según su estado; el tablero del Dashboard llena el resto del contenido.
+- Nueva actividad: si el responsable ya tiene área de trabajo, el área se pone sola y queda bloqueada.
+- Minutas: la reunión va en su propia sección y se elige con un select (si ese día hay una sola disponible, se elige sola); la «Próxima reunión» se puede agendar o proponer en el calendario desde la minuta.
+- Plantillas de reportes y minutas: el .docx se sube en una zona punteada (clic o arrastrar), como la evidencia de incidentes.
+- Editar proyecto: vuelve el editor con formato (como Word) para objetivos y descripción, lado a lado; la pestaña de archivos y enlaces es compacta y no se desplaza.
+- Historial del agente: los filtros quedan fijos y solo la lista se desplaza dentro de su tarjeta.
+- Tickets de incidentes y presupuesto: encabezado en azul sólido y sin desplazamiento; la evidencia toma el alto disponible.
+
 ## [0.9.4] - 2026-11-12
 
 ### Cambios

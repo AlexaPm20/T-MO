@@ -22,12 +22,12 @@ import { hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
-// Agenda o propone una reunión
-export default function FormReunion({ fechaInicial, proyectoId, miembros, esLider, onCerrar, onGuardada }) {
+// Agenda o propone una reunión. Desde una minuta llega con datos iniciales (título, hora, notas y participantes)
+export default function FormReunion({ fechaInicial, proyectoId, miembros, esLider, onCerrar, onGuardada, inicial = {} }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
-  const [v, setV] = useState({ titulo: '', fecha: fechaInicial, hora: '10:00', modalidad: 'presencial', notas: '',
-    participantes: [usuario.id] })
+  const [v, setV] = useState(() => ({ titulo: '', fecha: fechaInicial, hora: '10:00', modalidad: 'presencial', notas: '',
+    ...inicial, participantes: inicial.participantes?.length ? inicial.participantes : [usuario.id] }))
   const { errores, validar, limpiar, deApi } = useErrores()
   const asignar = (campo) => (valor) => {
     setV({ ...v, [campo]: valor })
@@ -46,7 +46,7 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
     onSuccess: (reunion) => {
       for (const clave of ['reuniones', 'calendario', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
       aviso(reunion.estado === 'aprobada' ? 'Reunión agendada' : 'Propuesta enviada al líder')
-      onGuardada(reunion.fecha)
+      onGuardada?.(reunion.fecha)
       onCerrar()
     },
     onError: (e) => deApi(e, { titulo: 'titulo', fecha: 'fecha', hora: 'hora', modalidad: 'modalidad', participantes: 'participantes', notas: 'notas' }),

@@ -30,7 +30,7 @@ function cargarTiny() {
 }
 
 // Editor de texto enriquecido; solo admite el HTML que también acepta el backend
-export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible, disabled }) {
+export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible, disabled, alto = 325 }) {
   const destino = useRef(null)
   const instancia = useRef(null)
   const callbacks = useRef({ onChange, onDisponible })
@@ -45,7 +45,7 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
       if (cancelado) return
       return tiny.init({
         license_key: 'gpl',
-        target: destino.current, height: 325, min_height: 180, branding: false, promotion: false,
+        target: destino.current, height: alto, min_height: 180, branding: false, promotion: false,
         menubar: 'edit view insert format tools table',
         plugins: ['advlist', 'autolink', 'lists', 'link', 'image', 'charmap', 'preview', 'anchor', 'searchreplace', 'visualblocks',
           'code', 'fullscreen', 'insertdatetime', 'media', 'table', 'help', 'wordcount'],
@@ -72,7 +72,7 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
       if (!cancelado) { setError(e.message); setEstado('error'); callbacks.current.onDisponible?.(false); aviso(`${etiqueta}: ${e.message}`) }
     })
     return () => { cancelado = true; instancia.current = null; editorLocal?.remove() }
-  }, [intento, etiqueta])
+  }, [intento, etiqueta, alto])
   useEffect(() => {
     const editor = instancia.current
     if (editor && editor.getContent() !== valor) editor.setContent(valor || '')

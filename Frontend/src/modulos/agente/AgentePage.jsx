@@ -15,7 +15,7 @@ import { useSesion } from '../../auth/contexto'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
-import Modal, { useCerrarConEscape } from '../../componentes/Modal'
+import { useCerrarConEscape } from '../../componentes/Modal'
 import { Peticion, PeticionPendiente, refrescarTrasAgente, useEsLider } from './comun'
 import { MiDispositivo } from './Dispositivo'
 import { filtrar, inicio } from './sugerencias'
@@ -23,8 +23,8 @@ import Resaltado from '../../componentes/Resaltado'
 
 const RECIENTES = 8
 
-// Agente: un área limpia para pedirle algo y, aparte, el historial (panel izquierdo), los dispositivos y lo que
-// espera aprobación (modales). Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
+// Agente: un área limpia para pedirle algo y, a la izquierda, un panel que turna el historial, los dispositivos y lo
+// que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
 export default function AgentePage() {
   const { usuario } = useSesion()
   const esLider = useEsLider()
@@ -42,7 +42,8 @@ export default function AgentePage() {
       <Encabezado titulo={esLider ? 'Agente inteligente' : 'Mi agente'}>
         <button className="btn ghost" aria-pressed={abierto === 'historial'} onClick={() => setAbierto(abierto === 'historial' ? null : 'historial')}>
           <History size={16} /> Historial</button>
-        <button className="btn ghost" onClick={() => setAbierto('dispositivos')}><Cpu size={16} /> Mis dispositivos</button>
+        <button className="btn ghost" aria-pressed={abierto === 'dispositivos'} onClick={() => setAbierto(abierto === 'dispositivos' ? null : 'dispositivos')}>
+          <Cpu size={16} /> Mis dispositivos</button>
         {esLider && (
           <button className={`btn ${porAprobar.length ? '' : 'ghost'}`} aria-pressed={abierto === 'pendientes'}
             onClick={() => setAbierto(abierto === 'pendientes' ? null : 'pendientes')}>
@@ -51,15 +52,13 @@ export default function AgentePage() {
         )}
       </Encabezado>
 
-      {/* El historial y las peticiones por aprobar se turnan el mismo panel a la izquierda, dentro del contenido */}
-      <div className={`agente-area${abierto === 'historial' || abierto === 'pendientes' ? ' con-historial' : ''}`}>
+      {/* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel a la izquierda, dentro del contenido */}
+      <div className={`agente-area${abierto ? ' con-historial' : ''}`}>
         {abierto === 'historial' && <PanelHistorial esLider={esLider} usuarioId={usuario.id} onCerrar={cerrar} />}
+        {abierto === 'dispositivos' && <PanelDispositivos esLider={esLider} onCerrar={cerrar} />}
         {abierto === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} onCerrar={cerrar} />}
         <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre} />
       </div>
-      {abierto === 'dispositivos' && (
-        <Modal titulo="Mis dispositivos" ancho={560} onCerrar={cerrar}><MiDispositivo esLider={esLider} /></Modal>
-      )}
     </>
   )
 }
@@ -247,6 +246,20 @@ function PanelHistorial({ esLider, usuarioId, onCerrar }) {
         ) : <p className="vacio" style={{ padding: '28px 0' }}>Aún no hay peticiones.</p>}
       </div>
       <Link className="cajon-pie" to="/agente/historial">Ver historial completo</Link>
+    </section>
+  )
+}
+
+// Panel izquierdo (el mismo lugar que el historial) con el M5Stack vinculado
+function PanelDispositivos({ esLider, onCerrar }) {
+  useCerrarConEscape(onCerrar)
+  return (
+    <section className="cajon" aria-label="Mis dispositivos">
+      <div className="row entre cajon-cab">
+        <div><h2 className="titulo">Mis dispositivos</h2><p className="sub">El M5Stack con el que le hablas a Tmo-T AI</p></div>
+        <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+      </div>
+      <div className="cajon-cuerpo"><MiDispositivo esLider={esLider} /></div>
     </section>
   )
 }

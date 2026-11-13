@@ -13,26 +13,29 @@ import { ARCHIVOS, ARCHIVOS_DEL_PROYECTO, ARCHIVOS_PROYECTO, ARCHIVO_PROYECTO, P
 import { aviso } from '../../componentes/aviso'
 import CampoMoneda from '../../componentes/CampoMoneda'
 import { confirmar } from '../../componentes/confirmar'
+import EditorTiny from '../../componentes/EditorTiny'
 import Modal from '../../componentes/Modal'
 import SelectorFecha from '../../componentes/SelectorFecha'
 
 // Utilidades
 import { ESTADOS_PROYECTO, hoyIso, PRIORIDADES } from '../../utilidades/formato'
+import { textoDe } from '../../utilidades/html'
 
 // Archivos del módulo
 import ArchivosProyecto from './ArchivosProyecto'
-import { htmlDeTexto, textoProyecto } from './texto'
+import { htmlProyecto } from './texto'
 import Selector from '../../componentes/Selector'
 
 // Crea un proyecto (quien lo crea queda como su líder) o edita uno que lidero, con sus archivos y enlaces
 export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: '', archivado: false, prioridad: 'media', estado: 'pendiente', presupuesto: '0.00', fecha_fin: '', ...proyecto,
-    objetivos: textoProyecto(proyecto.objetivos), descripcion: textoProyecto(proyecto.descripcion) })
+    objetivos: htmlProyecto(proyecto.objetivos), descripcion: htmlProyecto(proyecto.descripcion) })
   const [tab, setTab] = useState('informacion')
   const [pendientes, setPendientes] = useState([])
   const [enlaces, setEnlaces] = useState(() => [{ id: crypto.randomUUID(), nombre: '', url: '' }])
   const [eliminados, setEliminados] = useState([])
+  const [disponibles, setDisponibles] = useState({ objetivos: false, descripcion: false })
   const [error, setError] = useState('')
   const [reintentarGuardado, setReintentarGuardado] = useState(false)
   const [paso, setPaso] = useState('')
@@ -48,7 +51,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
       setPaso('Guardando información del proyecto…')
       const p = await api(idGuardado.current ? PROYECTO(idGuardado.current) : PROYECTOS, {
         metodo: idGuardado.current ? 'PATCH' : 'POST',
-        datos: { nombre: v.nombre.trim(), objetivos: htmlDeTexto(v.objetivos), descripcion: htmlDeTexto(v.descripcion), prioridad: v.prioridad, presupuesto: v.presupuesto, fecha_fin: v.fecha_fin || null,
+        datos: { nombre: v.nombre.trim(), objetivos: v.objetivos, descripcion: v.descripcion, prioridad: v.prioridad, presupuesto: v.presupuesto, fecha_fin: v.fecha_fin || null,
           ...(proyecto.id ? { estado: v.estado, archivado: v.archivado } : {}) },
       })
       idGuardado.current = p.id
@@ -101,12 +104,16 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
     e.preventDefault(); setError('')
     const fallar = (mensaje, foco) => {
       setError(mensaje); aviso(mensaje); setTab('informacion')
-      requestAnimationFrame(() => document.getElementById(foco)?.focus())
+      requestAnimationFrame(() => {
+        if (foco === 'objetivos') window.tinymce?.get('proyecto-objetivos')?.focus()
+        else document.getElementById(foco)?.focus()
+      })
     }
     const faltantes = []
     if (!v.nombre.trim()) faltantes.push('nombre del proyecto')
-    if (!v.objetivos.trim()) faltantes.push('objetivos')
-    if (faltantes.length) return fallar(`Falta completar: ${faltantes.join(' y ')}.`, !v.nombre.trim() ? 'proyecto-nombre' : 'proyecto-objetivos')
+    if (!textoDe(v.objetivos).replace(/\u00a0/g, ' ').trim()) faltantes.push('objetivos')
+    if (faltantes.length) return fallar(`Falta completar: ${faltantes.join(' y ')}.`, !v.nombre.trim() ? 'proyecto-nombre' : 'objetivos')
+    if (!disponibles.objetivos || !disponibles.descripcion) return fallar('Espera a que estén disponibles los editores.', 'objetivos')
     if (!/^\d+(\.\d{1,2})?$/.test(v.presupuesto)) return fallar('Escribe un presupuesto válido con hasta dos decimales.', 'proyecto-presupuesto')
     if (v.fecha_fin && v.fecha_fin < (proyecto.fecha_inicio || hoyIso())) return fallar('El fin estimado no puede ser anterior a la fecha de creación.', 'proyecto-fin')
     const nuevosEnlaces = []
@@ -141,11 +148,9 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
         <div role="tabpanel" id="panel-informacion" aria-labelledby="tab-informacion" hidden={tab !== 'informacion'}>
           <fieldset disabled={guardar.isPending} className="proyecto-fieldset"><div className="frm proyecto-form-campos">
             <label className="w">Nombre del proyecto *<input id="proyecto-nombre" required maxLength={150} value={v.nombre} onChange={cambiar('nombre')} placeholder="Ej. Plataforma de colaboración" autoFocus /></label>
-            {/* Campos de texto sencillos (no es un documento): objetivos y descripción lado a lado */}
-            <label className="doble">Objetivos *<textarea id="proyecto-objetivos" rows={5} value={v.objetivos} onChange={cambiar('objetivos')}
-              placeholder="¿Qué quieren lograr con este proyecto?" /></label>
-            <label className="doble">Descripción<textarea id="proyecto-descripcion" rows={5} value={v.descripcion} onChange={cambiar('descripcion')}
-              placeholder="Contexto, alcance o notas para el equipo (opcional)" /></label>
+            {/* Objetivos y descripción lado a lado, con el editor de formato (como Word) */}
+            <div className="doble"><EditorTiny id="proyecto-objetivos" alto={270} etiqueta="Objetivos *" valor={v.objetivos} onChange={(valor) => setV((prev) => ({ ...prev, objetivos: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, objetivos: listo }))} disabled={guardar.isPending} /></div>
+            <div className="doble"><EditorTiny id="proyecto-descripcion" alto={270} etiqueta="Descripción" valor={v.descripcion} onChange={(valor) => setV((prev) => ({ ...prev, descripcion: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, descripcion: listo }))} disabled={guardar.isPending} /></div>
             <label>Fin estimado<SelectorFecha id="proyecto-fin" opcional min={proyecto.fecha_inicio || hoyIso()} valor={v.fecha_fin ?? ''} etiqueta="Elegir fin estimado"
               onCambio={(valor) => setV((prev) => ({ ...prev, fecha_fin: valor }))} /></label>
             <label>Prioridad<Selector value={v.prioridad} onChange={cambiar('prioridad')}>{Object.entries(PRIORIDADES).map(([id, p]) => <option key={id} value={id}>{p.etiqueta}</option>)}</Selector></label>

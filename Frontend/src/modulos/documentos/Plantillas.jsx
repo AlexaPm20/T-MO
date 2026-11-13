@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, Eye, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -43,6 +43,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   const [viendo, setViendo] = useState(null) // plantilla que se está viendo
   const { errores, validar, limpiar, deApi, general } = useErrores()
   const word = useRef(null)
+  const selectorWord = useRef(null)
+  const [arrastrando, setArrastrando] = useState(false)
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['plantillas', tipo] })
   const equipoDe = (id) => equipos.find((e) => e.id === id)?.nombre ?? 'Otro proyecto'
   const volver = () => { setVista('lista'); setV(vacio(tipo)); general('') }
@@ -69,8 +71,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   })
 
   const elegirWord = (e) => {
-    const fichero = e.target.files[0]
-    e.target.value = ''
+    const fichero = e.target?.files ? e.target.files[0] : e
+    if (e.target?.files) e.target.value = ''
     if (!fichero) return
     const problema = errorDocx(fichero)
     if (!validar({ word: problema })) return
@@ -193,18 +195,30 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
             {v.tipo === 'word' ? (
               <div className="w">
-                <div className="row envuelve" style={{ gap: 8 }}>
-                  <label className="btn sec" style={{ fontWeight: 600 }}>
-                    {v.word ? 'Cambiar archivo .docx' : 'Subir archivo .docx'}
-                    <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                      onChange={elegirWord} style={{ display: 'none' }} />
-                  </label>
-                  {!v.word && (
-                    <button type="button" className="btn ghost" onClick={() => { setV({ ...v, word: new File([], 'en-blanco.docx') }); limpiar('word') }}>
-                      Empezar en blanco
+                {/* Zona punteada como la de evidencias: clic o arrastrar el .docx */}
+                {v.word ? (
+                  <div className="evidencia-archivo listo">
+                    <span className="icono-archivo"><FileText size={18} /></span>
+                    <span className="flex1 archivo-texto">
+                      <span className="archivo-nombre">{v.word.size ? v.word.name : 'Documento en blanco'}</span>
+                      <small>{v.word.size ? 'Listo · se abrirá para editarlo al crear la plantilla' : 'Se abrirá una hoja vacía para redactarla'}</small>
+                    </span>
+                    <button type="button" className="btn-icono" aria-label="Quitar el documento" onClick={() => setV({ ...v, word: null })}><X size={16} /></button>
+                  </div>
+                ) : (
+                  <>
+                    <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} onClick={() => selectorWord.current?.click()}
+                      onDragOver={(e) => { e.preventDefault(); setArrastrando(true) }} onDragLeave={() => setArrastrando(false)}
+                      onDrop={(e) => { e.preventDefault(); setArrastrando(false); elegirWord(e.dataTransfer.files?.[0]) }}
+                      aria-invalid={errores.word ? true : undefined}>
+                      <Upload size={18} /><span><b>Sube el documento Word</b><small>Solo .docx · o arrástralo aquí</small></span>
                     </button>
-                  )}
-                </div>
+                    <button type="button" className="enlace-boton empezar-blanco" onClick={() => { setV({ ...v, word: new File([], 'en-blanco.docx') }); limpiar('word') }}>
+                      o empieza con un documento en blanco
+                    </button>
+                  </>
+                )}
+                <input ref={selectorWord} type="file" hidden accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={elegirWord} />
                 <ErrorCampo campo="word" errores={errores} />
                 <p className="sub" style={{ fontSize: 12, marginTop: 4 }}>
                   El documento se edita aquí mismo con su formato (fuentes, tablas, encabezados, márgenes).

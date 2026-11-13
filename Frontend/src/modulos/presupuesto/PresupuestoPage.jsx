@@ -69,15 +69,13 @@ export default function PresupuestoPage() {
 
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
         <div className="grid g3 kpis-compactas">
-          <div className="card kpi"><span>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b><span>asignado al proyecto</span></div>
-          <div className="card kpi">
+          <div className="card kpi"><span>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b></div>
+          <div className="card kpi" title={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
             <span>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
-            <span>{r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : ''}</span>
           </div>
           <div className={`card kpi${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
-            <span>Disponible</span><b>{r ? moneda(r.disponible) : '—'}</b>
-            <span>{Number(r?.disponible) < 0 ? 'El proyecto rebasó su presupuesto' : 'por gastar'}</span>
+            <span>{Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'}</span><b>{r ? moneda(r.disponible) : '—'}</b>
           </div>
         </div>
       )}

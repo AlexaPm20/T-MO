@@ -1,5 +1,5 @@
 // Librerías
-import { FileText, Link, Paperclip, Plus, Trash2, Upload } from 'lucide-react'
+import { FileText, Link, Plus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 // Componentes
@@ -33,18 +33,17 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
   }
   const cambiarEnlace = (id, campo, valor) => onEnlacesChange((prev) => prev.map((e) => e.id === id ? { ...e, [campo]: valor } : e))
   return <section className="proyecto-archivos" aria-label="Archivos y enlaces del proyecto">
-    <div className="seccion-proyecto-cab"><Paperclip size={20} /><div><h3>Archivos y enlaces</h3><p>Documentos y enlaces de referencia para tu equipo.</p></div></div>
-    <label className={`zona-archivos${disabled ? ' deshabilitada' : ''}`}>
-      <Upload size={26} aria-hidden="true" /><b>Seleccionar archivos</b><span>Puedes elegir varios · Máximo 10 MB por archivo</span>
+    {/* Compacto para que la pestaña quepa sin desplazarse: zona punteada en una línea y enlaces en filas */}
+    <label className={`zona-archivos compacta${disabled ? ' deshabilitada' : ''}`}>
+      <Upload size={20} aria-hidden="true" /><span className="zona-texto"><b>Seleccionar archivos</b><span>Documentos de referencia para tu equipo · puedes elegir varios · máximo 10 MB cada uno</span></span>
       <input className="oculto" type="file" multiple aria-label="Seleccionar archivos del proyecto" disabled={disabled} onChange={seleccionar} />
     </label>
     <div className="proyecto-enlaces-form">
-      <div className="proyecto-enlaces-cab"><div><h4>Enlaces externos</h4><p className="ayuda-campo">Agrega tantos como necesites. Todos se guardan al guardar el proyecto.</p></div></div>
+      <div className="proyecto-enlaces-cab"><h4><Link size={15} /> Enlaces externos</h4><span className="ayuda-campo">Se guardan al guardar el proyecto</span></div>
       <div className="proyecto-enlaces-filas">{enlaces.map((enlace, i) => <div className="proyecto-enlace-fila" key={enlace.id}>
-        <div className="proyecto-enlace-numero"><Link size={16} /> Enlace {i + 1}{enlace.referenciaId && <span>Guardado</span>}</div>
         <div className="frm">
-          <label htmlFor={`${enlace.id}-nombre`}>Nombre del enlace {i + 1}<input id={`${enlace.id}-nombre`} value={enlace.nombre} maxLength={200} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'nombre', e.target.value)} placeholder="Ej. Carpeta compartida" /></label>
-          <label htmlFor={`${enlace.id}-url`}>URL del enlace {i + 1}<input id={`${enlace.id}-url`} type="url" value={enlace.url} maxLength={500} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'url', e.target.value)} placeholder="https://…" /></label>
+          <label htmlFor={`${enlace.id}-nombre`}><span className="oculto">Nombre del enlace {i + 1}</span><input id={`${enlace.id}-nombre`} value={enlace.nombre} maxLength={200} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'nombre', e.target.value)} placeholder={enlace.referenciaId ? 'Guardado' : 'Nombre · ej. Carpeta compartida'} /></label>
+          <label htmlFor={`${enlace.id}-url`}><span className="oculto">URL del enlace {i + 1}</span><input id={`${enlace.id}-url`} type="url" value={enlace.url} maxLength={500} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'url', e.target.value)} placeholder="https://…" /></label>
           <button type="button" className="btn ghost chico" disabled={disabled} aria-label={`Quitar enlace ${i + 1}`} onClick={() => onQuitarEnlace(enlace.id, enlace.referenciaId)}><Trash2 size={16} /></button>
         </div>
       </div>)}</div>
@@ -53,7 +52,6 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
     {error && <p className="error">{error}</p>}
     {cargando && <p className="sub" role="status">Cargando archivos guardados…</p>}
     {errorConsulta && <p className="error">{errorConsulta.message}</p>}
-    {!cargando && !errorConsulta && !existentes.length && !pendientes.length && !enlaces.some((e) => e.nombre.trim() || e.url.trim()) && <div className="archivos-vacio"><FileText size={24} /><p>Todavía no has agregado archivos.</p><small>Son opcionales. Puedes agregarlos ahora o al editar el proyecto.</small></div>}
     <div className="lista-archivos-proyecto">
       {existentes.map((archivo) => <div className={`archivo-proyecto-item${eliminados.includes(archivo.id) ? ' por-eliminar' : ''}`} key={`existente-${archivo.id}`}>
         {archivo.tipo === 'archivo' ? <FileText size={20} /> : <Link size={20} />}<div>{urlWeb(archivo.url) ? <a href={archivo.url} target="_blank" rel="noopener noreferrer">{archivo.nombre}</a> : <b>{archivo.nombre}</b>}<small>{eliminados.includes(archivo.id) ? 'Se quitará al guardar' : archivo.tipo === 'archivo' ? 'Archivo guardado' : 'Enlace externo guardado'}</small></div>

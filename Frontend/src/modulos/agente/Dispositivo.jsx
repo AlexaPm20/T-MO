@@ -1,5 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Cpu, KeyRound, Unlink } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -59,34 +60,41 @@ export function MiDispositivo({ esLider }) {
   const conectado = agente?.estado_conexion === 'conectado'
 
   return (
-    <section className="columna dispositivo">
+    <div className="dispositivo">
       {isLoading ? <p className="sub">Cargando…</p> : agente ? (
         <>
-          <dl className="detalle-datos" style={{ marginTop: 0 }}>
-            <div className="w"><dt>Nombre</dt><dd><b>{agente.nombre}</b></dd></div>
-            <div className="w"><dt>Identificador</dt><dd><code>{agente.identificador_dispositivo}</code></dd></div>
-            <div><dt>Estado</dt><dd><span className={`tag ${conectado ? 'ok' : 'bad'}`}>{conectado ? 'Conectado' : 'Desconectado'}</span></dd></div>
+          <div className={`dispositivo-tarjeta${conectado ? ' conectado' : ''}`}>
+            <span className="dispositivo-icono"><Cpu size={22} /></span>
+            <div className="flex1">
+              <b>{agente.nombre}</b>
+              <code>{agente.identificador_dispositivo}</code>
+            </div>
+            <span className={`tag ${conectado ? 'ok' : 'bad'}`}><span className="punto" />{conectado ? 'Conectado' : 'Desconectado'}</span>
+          </div>
+          <dl className="dispositivo-datos">
             <div><dt>Última conexión</dt><dd>{agente.ultima_conexion ? fechaHora(agente.ultima_conexion) : 'Nunca'}</dd></div>
+            <div><dt>Clave</dt><dd>{agente.tiene_clave ? 'Configurada' : 'Sin clave'}</dd></div>
           </dl>
           {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no tiene clave: genera una para configurarla en el ESP.</p>}
-          <div className="acciones envuelve">
-            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}>{agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
-            <button className="btn peligro" disabled={desvincular.isPending} onClick={pedirDesvincular}>Desvincular dispositivo</button>
+          <div className="dispositivo-acciones">
+            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+            <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
           </div>
         </>
       ) : (
         <div className="vacio">
+          <span className="dispositivo-icono"><Cpu size={22} /></span>
           <p>No tienes un dispositivo vinculado.<br />Cada usuario puede vincular un M5Stack S3.</p>
           <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
         </div>
       )}
-      <p className="nota" style={{ marginTop: 16 }}>
+      <p className="nota dispositivo-nota">
         El dispositivo solo captura y reproduce audio; la transcripción, la interpretación y la respuesta se procesan en el servidor con los permisos de tu cuenta.
         {!esLider && ' Las acciones cotidianas se ejecutan solas; reasignar trabajo de otra persona espera a que un líder la acepte.'}
       </p>
       {vinculando && <FormVincular onCerrar={() => setVinculando(false)} onClave={setClave} />}
       {clave && <ClaveDispositivo clave={clave} identificador={agente?.identificador_dispositivo} onCerrar={() => setClave(null)} />}
-    </section>
+    </div>
   )
 }
 

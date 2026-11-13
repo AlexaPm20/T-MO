@@ -73,10 +73,10 @@ export default function ActividadesPage() {
       </Encabezado>
 
       <div className="grid g4 kpis-compactas">
-        <div className="card kpi"><span>Pendientes</span><b>{cuenta('pendiente')}</b><span>por iniciar</span></div>
-        <div className="card kpi"><span>En proceso</span><b>{cuenta('en_proceso')}</b><span>en marcha</span></div>
-        <div className="card kpi"><span>Terminadas</span><b className="pill-ok">{cuenta('terminada')}</b><span>de {actividades.length}</span></div>
-        <div className={`card kpi${vencidas ? ' sobregiro' : ''}`}><span>Vencidas</span><b>{vencidas}</b><span>sin terminar a tiempo</span></div>
+        <div className="card kpi"><span>Pendientes</span><b>{cuenta('pendiente')}</b></div>
+        <div className="card kpi"><span>En proceso</span><b>{cuenta('en_proceso')}</b></div>
+        <div className="card kpi"><span>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
+        <div className={`card kpi${vencidas ? ' sobregiro' : ''}`}><span>Vencidas</span><b>{vencidas}</b></div>
       </div>
 
       <div className="chips mt">

@@ -42,7 +42,8 @@ export default function HistorialAgentePage() {
         <Link className="btn ghost" to="/agente"><ArrowLeft size={16} /> Volver al agente</Link>
       </Encabezado>
 
-      <section className="card">
+      {/* Los filtros quedan fijos y solo la lista se desplaza dentro de la tarjeta */}
+      <section className="card columna llena historial-tarjeta">
         <div className="filtros-historial">
           <input className="campo" type="search" value={filtros.q} placeholder="Buscar en el comando o la respuesta…"
             aria-label="Buscar" onChange={cambiar('q')} />
@@ -72,7 +73,7 @@ export default function HistorialAgentePage() {
 
         <p className="sub" style={{ margin: '14px 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
         {error ? <p className="error">{error.message}</p> : peticiones.length ? (
-          <ul className="historial-agente">
+          <ul className="historial-agente desplaza">
             {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}
           </ul>
         ) : !isLoading && <p className="vacio" style={{ padding: '32px 0' }}>{hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'}</p>}

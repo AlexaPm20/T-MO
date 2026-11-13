@@ -43,26 +43,24 @@ export default function DashboardPage() {
     <>
       <Encabezado titulo="Dashboard" sub={sub} />
 
-      <div className="grid g4">
+      <div className="grid g4 kpis-compactas">
         <div className="card kpi">
           <span>Avance general</span><b>{avance}%</b>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
         </div>
-        <div className="card kpi"><span>En proceso</span><b>{r.en_proceso}</b><span>actividades activas</span></div>
-        <div className="card kpi">
+        <div className="card kpi"><span>En proceso</span><b>{r.en_proceso}</b></div>
+        <div className="card kpi" title={`Aviso a ${r.dias_alerta} días`}>
           <span>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
-          <span>aviso a {r.dias_alerta} días</span>
         </div>
         <div className="card kpi">
           <span>Presupuesto disponible</span>
           <b className={disponible < 0 ? 'pill-bad' : ''}>{moneda(disponible)}</b>
-          <span>de {moneda(proyecto.presupuesto)}</span>
         </div>
       </div>
 
-      <div className="grid g2i mt llena tablero">
+      <div className="grid g2i llena tablero">
         <CargaTrabajo carga={carga} />
         <PorEstado resumen={r} />
         <Burndown datos={burndown} />

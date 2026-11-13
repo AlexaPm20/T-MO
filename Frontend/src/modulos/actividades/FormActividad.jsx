@@ -20,7 +20,8 @@ import { hoyIso, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
-// Crea o edita una actividad (solo líder). El área toma por defecto la del responsable.
+// Crea o edita una actividad (solo líder). Si el responsable ya tiene área de trabajo, la actividad va a esa área y el
+// campo queda bloqueado; solo se elige a mano cuando la persona aún no tiene área.
 export default function FormActividad({ actividad, proyectoId, miembros, funciones, onCerrar, onGuardada }) {
   const cliente = useQueryClient()
   const [v, setV] = useState(() => actividad ? {
@@ -28,7 +29,6 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
     fecha_limite: actividad.fecha_limite, responsable: String(actividad.responsable), funcion: String(actividad.funcion),
     prioridad: actividad.prioridad,
   } : { titulo: '', descripcion: '', fecha_inicio: hoyIso(), fecha_limite: hoyIso(), responsable: '', funcion: '', prioridad: 'media' })
-  const [areaManual, setAreaManual] = useState(!!actividad)
   const { errores, validar, limpiar, deApi } = useErrores()
   const cambiar = (campo) => (e) => { setV((previo) => ({ ...previo, [campo]: e.target.value })); limpiar(campo) }
   const hoy = hoyIso()
@@ -42,18 +42,21 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
     limpiar(campo)
   }
 
+  const areaDe = (id) => miembros.find((m) => String(m.id) === String(id))?.funcionId
+  const areaFija = areaDe(v.responsable)
   const elegirResponsable = (e) => {
     const id = e.target.value
-    const suArea = miembros.find((m) => String(m.id) === id)?.funcionId
-    setV((previo) => ({ ...previo, responsable: id, funcion: !areaManual && suArea ? String(suArea) : previo.funcion }))
+    const suArea = areaDe(id)
+    setV((previo) => ({ ...previo, responsable: id, funcion: suArea ? String(suArea) : previo.funcion }))
     limpiar('responsable'); limpiar('funcion')
   }
+  const funcion = areaFija ? String(areaFija) : v.funcion
 
   const guardar = useMutation({
     mutationFn: () => {
       const datos = {
         titulo: v.titulo.trim(), descripcion: v.descripcion.trim() || null, fecha_inicio: v.fecha_inicio, fecha_limite: v.fecha_limite,
-        responsable: Number(v.responsable), funcion: Number(v.funcion), prioridad: v.prioridad,
+        responsable: Number(v.responsable), funcion: Number(funcion), prioridad: v.prioridad,
       }
       return actividad
         ? api(ACTIVIDAD(actividad.id), { metodo: 'PATCH', datos })
@@ -76,7 +79,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
       fecha_limite: !v.fecha_limite ? 'Elige la fecha límite.' : pasada('fecha_limite') ? 'La fecha no puede ser anterior a hoy.'
         : v.fecha_inicio && v.fecha_limite < v.fecha_inicio ? 'La fecha límite no puede ser anterior a la de inicio.' : '',
       responsable: !v.responsable ? 'Elige al responsable.' : '',
-      funcion: !v.funcion ? 'Elige el área de trabajo.' : '',
+      funcion: !funcion ? 'Elige el área de trabajo.' : '',
     })) return
     guardar.mutate()
   }
@@ -112,8 +115,8 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
               {miembros.map((m) => <option key={m.id} value={m.id} data-detalle={m.funcion || 'Sin área'}>{m.nombre}</option>)}
             </Selector>
             <ErrorCampo campo="responsable" errores={errores} /></label>
-          <label>Área de trabajo *
-            <Selector value={v.funcion} onChange={(e) => { setAreaManual(true); cambiar('funcion')(e) }} {...invalido(errores, 'funcion')}>
+          <label title={areaFija ? 'Es el área de trabajo del responsable' : undefined}>Área de trabajo *
+            <Selector value={funcion} disabled={!!areaFija} onChange={cambiar('funcion')} {...invalido(errores, 'funcion')}>
               <option value="" disabled>Elige un área…</option>
               {funciones.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
             </Selector>

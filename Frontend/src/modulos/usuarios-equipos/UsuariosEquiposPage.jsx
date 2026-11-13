@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
-import { useState } from 'react'
+import { MailPlus, Pencil, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -23,7 +23,6 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
-import Modal from '../../componentes/Modal'
 
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
@@ -42,7 +41,7 @@ export default function UsuariosEquiposPage() {
   const id = proyecto?.id
   const areas = useFunciones(id)
   const equipos = useEquipos(id)
-  const [gestionEquipos, setGestionEquipos] = useState(false)
+  const [verInvitaciones, setVerInvitaciones] = useState(false)
   const [invitando, setInvitando] = useState(false)
   const [enlaceManual, setEnlaceManual] = useState(null) // { correo, enlace } cuando el correo no salió
   const [filtroEquipo, setFiltroEquipo] = useState('')
@@ -138,7 +137,6 @@ export default function UsuariosEquiposPage() {
             {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
             <option value="sin">Sin área</option>
           </Selector>
-          {esLider && <button className="btn ghost chico" aria-label="Nuevo equipo" title="Nuevo equipo" onClick={() => setGestionEquipos(true)}><Plus size={16} /></button>}
           {esLider && (
             <button className={`btn chico boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
               {invitando ? <><X size={15} /> Cerrar</> : <><UserPlus size={15} /> Invitar</>}
@@ -210,11 +208,14 @@ export default function UsuariosEquiposPage() {
     </div>
   )
 
+  // Invitaciones pendientes: panel flotante bajo su ícono de la barra superior (como las notificaciones, sin desenfoque)
   const invitaciones = (
-    <div className="card columna">
-      <h2>Invitaciones pendientes {pendientes.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· {pendientes.length}</span>}</h2>
+    <>
+      <div className="panel-notif-cab">
+        <div><b>Invitaciones pendientes</b><span className="sub">{pendientes.length ? `${pendientes.length} por aceptar` : 'Ninguna por aceptar'}</span></div>
+      </div>
       {pendientes.length ? (
-        <div className="lista-invitaciones desplaza">
+        <div className="lista-notif en-panel">
           {pendientes.map((i) => (
             <div key={i.id} className="invitacion-fila">
               <div>
@@ -229,20 +230,26 @@ export default function UsuariosEquiposPage() {
             </div>
           ))}
         </div>
-      ) : <p className="sub">No hay invitaciones pendientes. Usa <b className="resalte">Invitar</b> en Personas del proyecto.</p>}
-    </div>
+      ) : <p className="sub vacio" style={{ padding: '22px 16px', margin: 0 }}>No hay invitaciones pendientes. Usa <b className="resalte">Invitar</b> en Personas del proyecto.</p>}
+    </>
   )
 
   return (
     <>
-      <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos`} />
-      {/* Personas ocupa todo el alto a la izquierda; a la derecha, áreas e invitaciones. Cada lista se desplaza por dentro */}
-      <div className={`grid usuarios-rejilla llena${esLider ? '' : ' sin-invitaciones'}`}>
+      <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos`}>
+        {esLider && (
+          <Flotante abierto={verInvitaciones} onCambio={setVerInvitaciones} cuenta={pendientes.length}
+            titulo={pendientes.length ? `Invitaciones pendientes, ${pendientes.length}` : 'Invitaciones pendientes'}>
+            {invitaciones}
+          </Flotante>
+        )}
+      </Encabezado>
+      {/* Personas ocupa todo el alto a la izquierda; a la derecha, áreas y equipos. Cada lista se desplaza por dentro */}
+      <div className="grid usuarios-rejilla llena">
         {tablaPersonas}
         <Areas proyectoId={id} areas={areas} esLider={esLider} onCambio={refrescar} />
-        {esLider && invitaciones}
+        <Equipos proyectoId={id} equipos={equipos} esLider={esLider} onCambio={refrescar} />
       </div>
-      {gestionEquipos && <Equipos proyectoId={id} equipos={equipos} onCambio={refrescar} onCerrar={() => setGestionEquipos(false)} />}
     </>
   )
 }
@@ -336,8 +343,32 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
   )
 }
 
-// Crear y eliminar equipos (grupos de personas del proyecto); a cada persona se le elige equipo en la tabla
-function Equipos({ proyectoId, equipos, onCambio, onCerrar }) {
+// Ícono de la barra superior con su panel flotante (se cierra al hacer clic fuera o con Escape)
+function Flotante({ abierto, onCambio, cuenta, titulo, children }) {
+  const ancla = useRef(null)
+  const panel = useRef(null)
+  useEffect(() => {
+    if (!abierto) return undefined
+    const fuera = (e) => { if (!panel.current?.contains(e.target) && !ancla.current?.contains(e.target)) onCambio(false) }
+    const tecla = (e) => { if (e.key === 'Escape') onCambio(false) }
+    document.addEventListener('mousedown', fuera)
+    document.addEventListener('keydown', tecla)
+    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla) }
+  }, [abierto, onCambio])
+  return (
+    <div className="ancla-notif">
+      <button type="button" ref={ancla} className={`ico-cab${abierto ? ' active' : ''}`} title={titulo} aria-label={titulo}
+        aria-haspopup="dialog" aria-expanded={abierto} onClick={() => onCambio(!abierto)}>
+        <MailPlus size={19} />
+        {cuenta > 0 && <span className="badge">{cuenta}</span>}
+      </button>
+      {abierto && <div className="panel-notif" ref={panel} role="dialog" aria-label={titulo}>{children}</div>}
+    </div>
+  )
+}
+
+// Equipos del proyecto (grupos de personas): el líder los crea y elimina; a cada persona se le elige equipo en la tabla
+function Equipos({ proyectoId, equipos, esLider, onCambio }) {
   const [nombre, setNombre] = useState('')
   const crear = useMutation({
     mutationFn: () => api(EQUIPOS, { metodo: 'POST', datos: { nombre: nombre.trim(), proyecto: proyectoId } }),
@@ -360,27 +391,32 @@ function Equipos({ proyectoId, equipos, onCambio, onCerrar }) {
   }
 
   return (
-    <Modal titulo="Equipos" ancho={480} onCerrar={onCerrar}>
+    <div className="card columna">
+      <h2>Equipos {equipos.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· {equipos.length}</span>}</h2>
       <p className="sub" style={{ marginTop: 0 }}>Agrupan personas del proyecto; los reportes y minutas se comparten por equipo.</p>
-      <form className="fila-edicion" onSubmit={enviar}>
-        <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre} autoFocus
-          onChange={(e) => setNombre(e.target.value)} />
-        <button className="btn chico" disabled={crear.isPending}><Plus size={15} /> Crear</button>
-      </form>
       {equipos.length ? (
-        <ul className="lista-gestion">
+        <ul className="lista-gestion desplaza">
           {equipos.map((e) => (
             <li key={e.id}>
               <b>{e.nombre}</b>
               <span className="sub">{e.integrantes.length} {e.integrantes.length === 1 ? 'persona' : 'personas'}</span>
-              <span className="acciones-fila">
-                <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={15} /></button>
-              </span>
+              {esLider && (
+                <span className="acciones-fila">
+                  <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={15} /></button>
+                </span>
+              )}
             </li>
           ))}
         </ul>
       ) : <p className="sub">El proyecto aún no tiene equipos.</p>}
-    </Modal>
+      {esLider && (
+        <form className="fila-edicion" style={{ marginTop: 'auto', paddingTop: 12 }} onSubmit={enviar}>
+          <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre}
+            onChange={(e) => setNombre(e.target.value)} />
+          <button className="btn chico" disabled={crear.isPending}><Plus size={15} /> Crear</button>
+        </form>
+      )}
+    </div>
   )
 }
 
