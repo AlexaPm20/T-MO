@@ -4,6 +4,15 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-11-13
+
+### Nuevo
+- Tmo-T AI valida primero tu rol antes de cualquier acción: si perteneces a algún proyecto y si eres líder o miembro en él.
+  - Sin proyectos, o en un proyecto al que no perteneces, te lo dice de inmediato sin pedirte datos.
+  - Lo que solo hace el líder (cambiar el estado de un incidente, consultar el presupuesto) se niega desde el inicio si eres miembro.
+  - Como miembro, al asignar actividades o agendar reuniones te avisa desde la primera respuesta que quedará como propuesta para el líder.
+- «¿Qué puedo hacer?» responde lo que puedes hacer en cada proyecto según tu rol, y «¿Puedo …?» (por ejemplo «¿puedo asignar actividades?») responde proyecto por proyecto.
+
 ## [0.10.0] - 2026-11-13
 
 ### Nuevo

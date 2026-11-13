@@ -192,6 +192,27 @@ Variables en `Backend/.env`:
 Con el puente vivo, si la IA no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme
 mis avisos») y avisa en lo demás.
 
+## Permisos por rol (`agente/permisos.py`)
+
+Antes de preparar una acción, o una consulta solo de líder, `tools.llamar` revisa si la persona pertenece a algún
+proyecto abierto y qué rol tiene en él, y responde de inmediato, sin pedir datos de más:
+
+| Acción | Líder | Miembro |
+|---|---|---|
+| Asignar o reasignar actividades, agendar reuniones | Sí | Como propuesta: se le avisa desde la primera respuesta |
+| Cambiar el estado de una actividad | Sí | Solo las suyas (el aviso sale si intenta otra) |
+| Cambiar el estado de un incidente, consultar el presupuesto | Sí | No: se niega antes de pedir datos (`sin_permiso`) |
+| Enviar avisos, crear reportes y minutas, registrar incidentes | Sí | Sí (avisos solo urgentes; reportes y minutas de sus equipos) |
+
+Sin proyectos abiertos responde `sin_proyecto` (403); si nombra un proyecto al que no pertenece, `no_encontrado` con
+la lista de sus proyectos. Cuando el proyecto no se indica y tiene varios, el aviso se basa en todos: si lidera alguno
+sigue sin aviso. El aviso va una sola vez: el chat marca la tool a medias con `_avisado`. Las tools y la base de datos
+siguen validando todo al ejecutar.
+
+En el chat, «¿Qué puedo hacer?» (o «¿qué puedes hacer?», «mi rol», «mis permisos») responde lo que puede hacer en
+cada proyecto según su rol, y «¿Puedo …?» («¿puedo asignar actividades?», «¿puedo ver el presupuesto?») responde
+proyecto por proyecto. Ninguna de las dos usa IA.
+
 ## Consola de Tmo-T AI (`/consola`)
 
 Página de la misma web para quien administra el agente (`Usuario.admin_agente`; se da con

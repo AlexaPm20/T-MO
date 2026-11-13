@@ -29,7 +29,7 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import banco, puente, sugerencias, tools
+from . import banco, permisos, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
 from .models import PeticionAgente, PreguntaAgente, RespuestaBanco
@@ -42,6 +42,10 @@ NO = re.compile(r'^(no|nop|cancela|cancelar|cancelalo|olvidalo|mejor no|dejalo)\
 CANCELA = re.compile(r'^(cancela|cancelar|cancelalo|olvidalo|dejalo)\b')
 REPITE = re.compile(r'^(repite|repitelo|otra vez|no te entendi|que dijiste)\b')
 AYUDA = re.compile(r'\b(que puedes hacer|que sabes hacer|en que me ayudas|ayuda|que haces)\b')
+# «¿Qué puedo hacer?», «¿puedo asignar actividades?», «¿tengo permiso para…?»: se responde según su rol en cada proyecto
+QUE_PUEDO = re.compile(r'\b(que puedo hacer|que me dejas hacer|que me permites|cuales son mis permisos|mis permisos|'
+                       r'que rol tengo|cual es mi rol|mi rol)\b')
+PUEDO = re.compile(r'^(yo )?(puedo|podria|se puede|me dejas|me permites|tengo permiso( de| para)?)\b')
 # Códigos que dejan la tool a medias: el siguiente mensaje completa sus argumentos
 A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fecha_pasada', 'conflicto_horario',
             'invalido', 'sin_entregables'}
@@ -104,6 +108,8 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
         # Campo por el que se preguntó (dato faltante o ambigüedad) y sus opciones: la respuesta del usuario lo llena
         que = (cuerpo.get('datos') or {}).get('que')
         falta = (cuerpo.get('faltantes') or [{}])[0].get('campo') or (que if que in argumentos else None)
+        if cuerpo.get('aviso_rol'):
+            argumentos = {**argumentos, '_avisado': True}
         contexto['pendiente'] = {k: v for k, v in {
             'tool': nombre, 'argumentos': argumentos, 'falta': falta,
             'opciones': [{'id': o['id'], 'texto': o['texto']} for o in cuerpo.get('opciones') or []] if falta else None,
@@ -231,8 +237,12 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
     if not pendiente and (fija := respuesta_del_banco(mensaje)):
         RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
         return _respuesta(fija.respuesta, {}, respuesta_banco=fija.pk)
+    if QUE_PUEDO.search(normal) and len(normal.split()) <= 8:
+        return _respuesta(permisos.capacidades(usuario), {})
+    if PUEDO.match(normal) and (preguntada := permisos.accion_preguntada(normal)):
+        return _respuesta(permisos.puede(usuario, preguntada), {})
     if AYUDA.search(normal) and len(normal.split()) <= 6:
-        return _respuesta(banco.respuesta_fija('ayuda', _rol(usuario)), {})
+        return _respuesta(permisos.capacidades(usuario), {})
 
     # «Sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: se repite la tool con ese permiso
     if pendiente.get('continuar') and SI.match(normal):

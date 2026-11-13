@@ -270,7 +270,8 @@ class PresupuestoYDashboard(ToolsTestCase):
         self.entrar(MAURICIO)
         estado, c = self.tool('consultar_presupuesto')
         self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
-        self.assertEqual(c['mensaje'], 'Esa acción solo la puede realizar el líder.')
+        self.assertEqual(c['mensaje'], 'En «App de inventario» tienes rol de miembro y solo el líder del proyecto puede '
+                                       'consultar el presupuesto.')
 
     def test_dashboard_completo_para_lider_y_de_sus_actividades_para_miembro(self):
         self.entrar(ELIAS)
@@ -1089,3 +1090,64 @@ class Consola(ToolsTestCase):
         self.assertEqual(r.status_code, 200)
         from .models import PreguntaAgente
         self.assertEqual(PreguntaAgente.objects.get().canal, 'consola')
+
+
+class PermisosPorRol(ToolsTestCase):
+    """Antes de una acción el agente valida si la persona está en un proyecto y su rol, y lo dice desde el principio."""
+
+    def chat(self, mensaje, contexto=None):
+        r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')
+        self.assertEqual(r.status_code, 200)
+        return r.json()
+
+    def test_sin_proyectos_no_puede_y_no_le_pide_datos(self):
+        nadie = Usuario.objects.create(nombre_pila='Sin', pri_ape='Proyecto', correo='sinproyecto@ut-tijuana.edu.mx',
+                                       correo_verificado=True)
+        self.client.force_authenticate(nadie)
+        estado, c = self.tool('preparar_asignar_actividad')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_proyecto'))
+        self.assertIn('necesitas pertenecer a un proyecto', c['mensaje'])
+        self.assertNotIn('faltantes', c)
+
+    def test_miembro_sabe_desde_el_principio_que_sera_propuesta_y_no_se_repite(self):
+        self.entrar(MAURICIO)
+        sin_tool = mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5))
+        with sin_tool:
+            c = self.chat('Asigna una actividad')
+            self.assertEqual(c['codigo'], 'datos_faltantes', c)
+            self.assertIn('eres miembro', c['respuesta'])
+            self.assertIn('propuesta', c['respuesta'])
+            siguiente = self.chat('Revisar el manual', c['contexto'])
+        self.assertNotIn('eres miembro', siguiente['respuesta'])
+
+    def test_lider_no_recibe_aviso(self):
+        self.entrar(ELIAS)
+        estado, c = self.tool('preparar_asignar_actividad', proyecto='App de inventario')
+        self.assertEqual(c['codigo'], 'datos_faltantes')
+        self.assertNotIn('aviso_rol', c)
+
+    def test_accion_solo_de_lider_se_niega_antes_de_pedir_datos(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_estado_incidente')
+        self.assertEqual((estado, c['codigo']), (403, 'sin_permiso'))
+        self.assertIn('rol de miembro', c['mensaje'])
+
+    def test_proyecto_al_que_no_pertenece(self):
+        self.entrar(MAURICIO)
+        estado, c = self.tool('preparar_reunion', proyecto='Sitio web')
+        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+        self.assertIn('No perteneces al proyecto «Sitio web»', c['mensaje'])
+
+    def test_puedo_y_que_puedo_hacer_segun_su_rol_en_cada_proyecto(self):
+        ProyectoMiembro.objects.filter(proyecto_id=3, usuario_id=LUIS).update(rol='lider')
+        self.entrar(LUIS)
+        with mock.patch('agente.chat.ollama') as ia:
+            puedo = self.chat('¿Puedo asignar actividades?')
+            presupuesto = self.chat('¿puedo ver el presupuesto?')
+            todo = self.chat('¿Qué puedo hacer?')
+        ia.assert_not_called()
+        self.assertIn('sí puedes asignar', puedo['respuesta'])
+        self.assertIn('como propuesta', puedo['respuesta'])
+        self.assertIn('no puedes consultar el presupuesto', presupuesto['respuesta'])
+        self.assertIn('eres líder', todo['respuesta'])
+        self.assertIn('eres miembro', todo['respuesta'])

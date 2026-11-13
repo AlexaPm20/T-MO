@@ -42,6 +42,8 @@ from reuniones.models import Reunion
 from reuniones.serializers import ReunionSerializer
 from usuarios.models import Usuario
 
+from . import permisos
+
 from . import banco, puente
 from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos
 from .models import AccionAgente, PeticionAgente
@@ -57,7 +59,7 @@ ESTADO_TEXTO = {'pendiente': 'pendiente', 'en_proceso': 'en proceso', 'terminada
                 'abierto': 'abierto', 'en_atencion': 'en atención', 'resuelto': 'resuelto'}
 # Código → estado HTTP de la respuesta (el cuerpo siempre trae ok y codigo)
 HTTP = {'datos_faltantes': 400, 'ambiguo': 400, 'invalido': 400, 'fecha_pasada': 400, 'ya_asignada': 400,
-        'funcion_distinta': 400, 'sin_entregables': 400, 'sin_permiso': 403, 'no_encontrado': 404,
+        'funcion_distinta': 400, 'sin_entregables': 400, 'sin_permiso': 403, 'sin_proyecto': 403, 'no_encontrado': 404,
         'accion_vencida': 404, 'conflicto_horario': 409, 'correo_fallido': 502, 'agente_inactivo': 503,
         'ia_no_disponible': 503}
 
@@ -163,16 +165,30 @@ def llamar(nombre, usuario, argumentos):
     if not herramienta:
         return FallaTool('fuera_de_alcance').respuesta(), 404
     argumentos = {k: v for k, v in (argumentos or {}).items() if v not in (None, '', [])}
+    # «_avisado»: el aviso de su rol ya se le dio en un mensaje anterior de esta misma acción
+    avisado = argumentos.pop('_avisado', False)
+    # Primero el rol: si pertenece a un proyecto y qué rol tiene en él (permisos.py); responde antes de pedir datos
+    try:
+        aviso = permisos.revisar(usuario, nombre, argumentos)
+    except permisos.SinPermiso as falla:
+        return FallaTool(falla.codigo, falla.mensaje).respuesta(), HTTP.get(falla.codigo, 403)
     try:
         if vacios := [c for c in herramienta.requeridos if c not in argumentos]:
             faltan(nombre, *vacios)
         resultado = herramienta.funcion(usuario, argumentos)
         if isinstance(resultado, Preparacion):
             resultado = _guardar_preparacion(herramienta, usuario, resultado)
-        return resultado, 200
+        estado = 200
     except Exception as error:  # noqa: BLE001 - se traducen a códigos estables; lo desconocido se vuelve a lanzar
         falla = traducir(error)
-        return falla.respuesta(), HTTP.get(falla.codigo, 400)
+        resultado, estado = falla.respuesta(), HTTP.get(falla.codigo, 400)
+    # El aviso del rol va una sola vez, al principio (la propuesta ya lo dice en su propio resumen)
+    if getattr(aviso, 'solo_si_falla', False):
+        if resultado.get('codigo') == 'sin_permiso':
+            resultado = {**resultado, 'mensaje': str(aviso)}
+    elif aviso and not avisado and not (resultado.get('accion') or {}).get('propuesta'):
+        resultado = {**resultado, 'mensaje': f'{aviso} {resultado["mensaje"]}', 'aviso_rol': str(aviso)}
+    return resultado, estado
 
 
 # ===================== Preparar y confirmar =====================
