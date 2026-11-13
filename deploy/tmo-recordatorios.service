@@ -1,0 +1,9 @@
+[Unit]
+Description=TMO - recordatorios de reuniones (1 día, 1 hora y 15 minutos antes)
+
+[Service]
+Type=oneshot
+User=__USUARIO__
+WorkingDirectory=__RAIZ__/Backend
+ExecStart=__RAIZ__/Backend/.venv/bin/python manage.py enviar_recordatorios
+UMask=0022

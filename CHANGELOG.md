@@ -4,6 +4,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+### Cambios
+- Reuniones virtuales: al agendar (o aprobar) una reunión virtual se crea el evento en el calendario de Google de `tmo.avisos@gmail.com` con su link de Meet, que queda guardado y visible para todos los participantes (botón «Unirse a la videollamada» en el calendario). Si Google falla, se puede pegar un link a mano y se prefiere el automático.
+- Editar reunión: el creador o un líder pueden cambiar fecha, hora, participantes, notas y enlace; al moverla se actualiza el evento de Google, se avisa a los participantes («se reprogramó») y los recordatorios se re-envían con la nueva fecha.
+- Recordatorios: 1 día antes, 1 hora antes y 15 minutos antes (reuniones presenciales y virtuales aprobadas) como notificación con enlace a la reunión, y a los 15 minutos además un correo con los datos y el link. Cada aviso sale una sola vez; los corre el servicio `tmo-recordatorios.timer` (cada minuto, `manage.py enviar_recordatorios`).
+- Notificaciones de reunión: al hacer clic se abre el calendario en el día de esa reunión (`/calendario?reunion=<id>`).
+- Google Calendar se autoriza una sola vez con `manage.py autorizar_google` (credenciales `GOOGLE_*` del `.env`; ver `deploy/backend.env.ejemplo`).
+
 ## [0.9.7] - 2026-11-12
 
 ### Cambios

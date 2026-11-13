@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { REUNIONES } from '../api'
+import { REUNION, REUNIONES } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -22,12 +22,16 @@ import { hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
-// Agenda o propone una reunión. Desde una minuta llega con datos iniciales (título, hora, notas y participantes)
-export default function FormReunion({ fechaInicial, proyectoId, miembros, esLider, onCerrar, onGuardada, inicial = {} }) {
+// Agenda o propone una reunión (con `reunion` la edita). Desde una minuta llega con datos iniciales
+// (título, hora, notas y participantes)
+export default function FormReunion({ fechaInicial, proyectoId, miembros, esLider, onCerrar, onGuardada,
+  inicial = {}, reunion = null }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
   const [v, setV] = useState(() => ({ titulo: '', fecha: fechaInicial, hora: '10:00', modalidad: 'presencial', notas: '',
-    ...inicial, participantes: inicial.participantes?.length ? inicial.participantes : [usuario.id] }))
+    enlace: '',
+    ...(reunion || inicial), participantes: reunion?.participantes?.length ? reunion.participantes
+      : inicial.participantes?.length ? inicial.participantes : [usuario.id] }))
   const { errores, validar, limpiar, deApi } = useErrores()
   const asignar = (campo) => (valor) => {
     setV({ ...v, [campo]: valor })
@@ -42,14 +46,16 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
   }
 
   const guardar = useMutation({
-    mutationFn: () => api(REUNIONES, { metodo: 'POST', datos: { ...v, titulo: v.titulo.trim(), proyecto: proyectoId } }),
-    onSuccess: (reunion) => {
+    mutationFn: () => api(reunion ? REUNION(reunion.id) : REUNIONES, {
+      metodo: reunion ? 'PUT' : 'POST', datos: { ...v, titulo: v.titulo.trim(), proyecto: proyectoId } }),
+    onSuccess: (guardada) => {
       for (const clave of ['reuniones', 'calendario', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso(reunion.estado === 'aprobada' ? 'Reunión agendada' : 'Propuesta enviada al líder')
-      onGuardada?.(reunion.fecha)
+      aviso(reunion ? 'Reunión actualizada' : guardada.estado === 'aprobada' ? 'Reunión agendada' : 'Propuesta enviada al líder')
+      onGuardada?.(guardada.fecha)
       onCerrar()
     },
-    onError: (e) => deApi(e, { titulo: 'titulo', fecha: 'fecha', hora: 'hora', modalidad: 'modalidad', participantes: 'participantes', notas: 'notas' }),
+    onError: (e) => deApi(e, { titulo: 'titulo', fecha: 'fecha', hora: 'hora', modalidad: 'modalidad',
+      enlace: 'enlace', participantes: 'participantes', notas: 'notas' }),
   })
 
   const enviar = (e) => {
@@ -64,7 +70,7 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
   }
 
   return (
-    <Modal titulo={esLider ? 'Agendar reunión' : 'Proponer reunión'} onCerrar={onCerrar}>
+    <Modal titulo={reunion ? 'Editar reunión' : esLider ? 'Agendar reunión' : 'Proponer reunión'} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
         <div className="frm">
           <label className="w">Título *<input value={v.titulo} onChange={cambiar('titulo')} autoFocus {...invalido(errores, 'titulo')} />
@@ -79,6 +85,16 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
               <option value="virtual">Virtual</option>
             </Selector>
           </label>
+          {v.modalidad === 'virtual' && (
+            <label className="w">Enlace de la videollamada<input type="url" value={v.enlace || ''}
+              onChange={cambiar('enlace')} placeholder="https://meet.google.com/… (si lo dejas vacío se genera solo)"
+              {...invalido(errores, 'enlace')} />
+              <ErrorCampo campo="enlace" errores={errores} />
+              <span className="sub" style={{ fontWeight: 400 }}>
+                Al guardar se crea el link de Meet con la cuenta del calendario; si falla, pega uno aquí.
+              </span>
+            </label>
+          )}
           <fieldset className="w" style={{ border: 0, padding: 0 }}>
             <legend className="lbl">Participantes *</legend>
             <div className="chk">
@@ -95,14 +111,14 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
             <ErrorCampo campo="participantes" errores={errores} />
           </fieldset>
           <label className="w">Notas<textarea rows={3} value={v.notas} onChange={cambiar('notas')} /></label>
-          {!esLider && (
+          {!esLider && !reunion && (
             <p className="w nota">El líder recibirá tu propuesta para aprobarla o rechazarla. Mientras tanto aparece en el calendario como propuesta.</p>
           )}
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{esLider ? 'Agendar reunión' : 'Enviar propuesta'}</button>
+          <button className="btn" disabled={guardar.isPending}>{reunion ? 'Guardar cambios' : esLider ? 'Agendar reunión' : 'Enviar propuesta'}</button>
         </div>
       </form>
     </Modal>

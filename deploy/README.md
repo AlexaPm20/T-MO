@@ -39,6 +39,11 @@ En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en
   `sudo tailscale funnel --bg 8080` (puerto 443 → Caddy en `127.0.0.1:8080`).
 - Caddy (`tmo.caddy`) sirve la web compilada y `/media`, y pasa `/api` a gunicorn
   (`127.0.0.1:8000`, servicio `tmo-gunicorn`).
+- `tmo-recordatorios.timer` corre cada minuto `manage.py enviar_recordatorios`: avisos de
+  reuniones (1 día, 1 hora y 15 minutos antes) con notificación in-app y, a los 15 minutos,
+  correo con el link de Meet. Las reuniones virtuales crean su evento (y su link) en el
+  calendario de Google de `tmo.avisos@gmail.com` (`GOOGLE_*` del `.env`; se autoriza con
+  `manage.py autorizar_google`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). `tmo-respaldo.timer` la respalda a diario.
 - Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`), siempre a través del ESP32 puente. Caddy abre
