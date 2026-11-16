@@ -1,6 +1,4 @@
-"""Chat de texto de Tmo-T AI con la IA local del servidor (Ollama del host), siempre a través del ESP puente.
-
-Sin un ESP puente vivo el agente no funciona: todo mensaje responde «agente_inactivo» (ver puente.py).
+"""Chat de Tmo-T AI con herramientas autorizadas para la cuenta.
 
 Para gastar los menos tokens posibles el modelo solo elige la tool y sus argumentos; no explora el proyecto ni
 redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo que no necesita modelo se resuelve antes:
@@ -14,32 +12,53 @@ redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo qu
   (sugerencias.py). Cada respuesta trae «sugerencias» con los siguientes pasos más comunes.
 
 Al modelo solo se le mandan las tools de las intenciones que el banco reconoce en el mensaje (máximo 2), o la tool
-que está a medias cuando faltaban datos. El chat no guarda estado: el cliente devuelve en cada mensaje el «contexto»
-que recibió (tool a medias, acción por confirmar y última respuesta).
+que está a medias cuando faltaban datos. El chat puede recibir contexto e historial de una conversación guardada.
 
 Cada mensaje queda en PreguntaAgente con cómo se resolvió (vía), para el dashboard y el registro de la consola.
 """
 import json
 import logging
+import os
 import re
 import time
+from contextvars import ContextVar
+
+import httpx
 
 from django.db.models import F
 from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import banco, permisos, puente, sugerencias, tools
+from . import banco, guia, mcp_local, permisos, puente, sugerencias, tools, voz
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
 from .models import PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
+canal_web = ContextVar('agente_canal_web', default=False)
+
+
+def llamar(nombre, usuario, argumentos):
+    ejecutar = mcp_local.llamar if canal_web.get() and nombre in tools.TOOLS else tools.llamar
+    return ejecutar(nombre, usuario, argumentos)
+
+
+def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None):
+    token = canal_web.set(True)
+    try:
+        return conversar(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial)
+    finally:
+        canal_web.reset(token)
 
 SI = re.compile(r'^(si|sip|claro|confirmo|confirmar|adelante|dale|ok|okay|va|de acuerdo|hazlo|correcto|esta bien|'
                 r'por favor|si por favor|si claro|envialo|mandalo|agendala|asignala|registralo|guardalo|proponla)\b')
 NO = re.compile(r'^(no|nop|cancela|cancelar|cancelalo|olvidalo|mejor no|dejalo)\b')
 CANCELA = re.compile(r'^(cancela|cancelar|cancelalo|olvidalo|dejalo)\b')
+RECHAZA_ACCION = re.compile(
+    r'^(?:(?:yo )?no quiero (?:hacer|crear|generar|registrar|asignar|reasignar|agendar|programar|publicar|enviar|guardar)\b'
+    r'|(?:ninguno |ninguna )?(?:yo )?no (?:estoy preguntando eso|pregunte eso|pedi eso|solicite eso)\b)'
+)
 REPITE = re.compile(r'^(repite|repitelo|otra vez|no te entendi|que dijiste)\b')
 AYUDA = re.compile(r'\b(que puedes hacer|que sabes hacer|en que me ayudas|ayuda|que haces)\b')
 # «¿Qué puedo hacer?», «¿puedo asignar actividades?», «¿tengo permiso para…?»: se responde según su rol en cada proyecto
@@ -50,8 +69,18 @@ PUEDO = re.compile(r'^(yo )?(puedo|podria|se puede|me dejas|me permites|tengo pe
 A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fecha_pasada', 'conflicto_horario',
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
-CREAR_ACTIVIDAD = re.compile(r'\b(crea|crear|creame|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|genera|generar)\b'
-                             r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b'
+CREACION_ACTIVIDAD = re.compile(r'\b(crea|cree|creo|crear|creame|creeme|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|'
+                               r'hacerme|realiza|realizar|genera|generar|propon|proponer)\b'
+                               r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b|\bquiero (?:una |un )(?:actividad|tarea)\b')
+PROYECTO_ACTIVO = re.compile(r'\bproyecto (?:activo|actual|que (?:esta|tengo) activo|en (?:el )?que '
+                            r'(?:estoy|esta iniciada mi sesion))\b')
+ESTE_PROYECTO = re.compile(r'\b(?:este|el mismo) proyecto\b')
+TITULO_ACTIVIDAD = re.compile(r'\b(?:se llama(?:r[aá])?|llamad[ao]|con (?:el )?(?:nombre|t[ií]tulo))\s+[«"“]?([^\n»"”.!?]+)', re.I)
+RESPONSABLE_DICTADO = re.compile(
+    r'\b(?:as[ií]gna(?:sela|selo|la|lo|r)?|asignas\s+l[ao]|asigna\s+l[ao])\s+a\s+([^,.;!?\n]+)', re.I,
+)
+SALUDO = re.compile(r'^(?:hola|buenas|buenos dias|buenas tardes|buenas noches)$')
+CREAR_ACTIVIDAD = re.compile(CREACION_ACTIVIDAD.pattern +
                              r'|\b(asigna|asignar|asignale|asignarle|reasigna|reasignar|reasignale|pasale|pasarle)\b'
                              r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b')
 SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}). '
@@ -67,6 +96,33 @@ APOYO = ('Si el usuario está atorado con su trabajo, responde en máximo tres f
 def ollama(mensajes, herramientas):
     """Una llamada a /api/chat de Ollama a través del ESP puente. Regresa (mensaje, tokens de entrada, de salida)."""
     return puente.pedir(puente.cuerpo(mensajes, herramientas))
+
+
+def ollama_directo(mensajes, herramientas, *, espera=55):
+    cuerpo = puente.cuerpo(mensajes, herramientas)
+    cuerpo['options']['num_ctx'] = int(os.getenv('IA_CONTEXTO_WEB', '8192'))
+    cuerpo['model'] = os.getenv('IA_MODELO_WEB') or cuerpo['model']
+    retencion = os.getenv('IA_OLLAMA_KEEP_ALIVE', '10m').strip() or '10m'
+    cuerpo['keep_alive'] = -1 if retencion == '-1' else retencion
+    try:
+        respuesta = httpx.post(
+            os.environ['IA_OLLAMA_URL'].rstrip('/') + '/api/chat',
+            json=cuerpo, timeout=httpx.Timeout(espera, connect=3),
+        )
+        respuesta.raise_for_status()
+        datos = respuesta.json()
+        return datos['message'], datos.get('prompt_eval_count', 0), datos.get('eval_count', 0)
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        raise IANoDisponible('Ollama no pudo interpretar la solicitud.') from error
+
+
+def _proveedor():
+    if canal_web.get():
+        if os.getenv('IA_OLLAMA_URL', '').strip():
+            return ollama_directo
+        if os.getenv('IA_PROVEEDOR_WEB') == 'openai' and os.getenv('OPENAI_API_KEY', '').strip():
+            return voz.interpretar
+    return ollama
 
 
 def _esquemas(nombres):
@@ -108,6 +164,8 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
         # Campo por el que se preguntó (dato faltante o ambigüedad) y sus opciones: la respuesta del usuario lo llena
         que = (cuerpo.get('datos') or {}).get('que')
         falta = (cuerpo.get('faltantes') or [{}])[0].get('campo') or (que if que in argumentos else None)
+        if nombre == 'preparar_asignar_actividad' and falta in {'responsable', 'fecha_limite'}:
+            argumentos = {k: v for k, v in argumentos.items() if k != falta}
         if cuerpo.get('aviso_rol'):
             argumentos = {**argumentos, '_avisado': True}
         contexto['pendiente'] = {k: v for k, v in {
@@ -127,14 +185,14 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
-def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB):
+def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None):
     """Atiende un mensaje del chat (o la sugerencia elegida) con los permisos del usuario.
     Regresa {respuesta, contexto, tokens, sugerencias, …}."""
     inicio = time.monotonic()
-    if not puente.activo():
+    if not canal_web.get() and not puente.activo():
         resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
     else:
-        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, dict(contexto or {}), sugerencia))
+        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, dict(contexto or {}), sugerencia, historial))
     resultado['via'] = via_de(resultado)
     _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio)
     resultado.pop('respuesta_banco', None)
@@ -189,7 +247,7 @@ def respuesta_del_banco(mensaje):
 
 def _con_sugerencias(usuario, resultado):
     # Siguientes pasos solo cuando no se espera un «sí», una opción o un dato
-    if not resultado.get('accion') and not resultado.get('opciones') and resultado.get('codigo') not in A_MEDIAS:
+    if not resultado.get('accion') and not resultado.get('opciones') and resultado.get('codigo') not in A_MEDIAS | {'sin_permiso'}:
         resultado['sugerencias'] = sugerencias.siguientes(usuario, resultado.get('tool') or 'cancelar_accion',
                                                           excluir={resultado.get('atajo')})
         if not resultado['sugerencias']:
@@ -203,7 +261,7 @@ def _atajo(usuario, mensaje, hecho, contexto):
         _registrar(usuario, mensaje, hecho['respuesta'], 'atajo', (0, 0))
         return _respuesta(hecho['respuesta'], contexto, atajo=hecho.get('atajo'))
     nombre, argumentos = hecho['tool'], hecho['argumentos']
-    cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+    cuerpo, _ = llamar(nombre, usuario, argumentos)
     sin_pendiente = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
     resultado = _de_tool(nombre, argumentos, cuerpo, sin_pendiente)
     if not tools.TOOLS[nombre].modifica and cuerpo.get('ok'):
@@ -211,74 +269,317 @@ def _atajo(usuario, mensaje, hecho, contexto):
     return {**resultado, **({'atajo': hecho['atajo']} if hecho.get('atajo') else {})}
 
 
-def _conversar(usuario, mensaje, contexto, sugerencia):
+def proyecto_mencionado(usuario, normal):
+    candidatos = tools.proyectos_visibles(usuario).values_list('id', 'nombre')
+    coincidencias = [(pk, normalizar(nombre)) for pk, nombre in candidatos
+                     if f' {normalizar(nombre)} ' in f' {normal} ']
+    longitud = max((len(nombre) for _, nombre in coincidencias), default=0)
+    mejores = [pk for pk, nombre in coincidencias if len(nombre) == longitud]
+    return mejores[0] if len(mejores) == 1 else None
+
+
+def _pregunta_integrantes(normal):
+    return bool(re.search(r'\b(quien(?:es)? (?:es )?(?:estamos|esta[n]?|participa[n]?|integra[n]?|forma[n]? parte)|'
+                          r'(?:que|cuales|quienes) (?:son )?(?:los |mis )?(?:miembros|integrantes)|'
+                          r'(?:dime|lista|muestrame) (?:los |mis )?(?:miembros|integrantes)|'
+                          r'con quien (?:trabajo|trabajamos))\b', normal))
+
+
+RECURSOS_BREVES = {
+    'actividades': r'actividad(?:es)?|tareas?',
+    'reportes': r'reportes?',
+    'minutas': r'minutas?',
+    'reuniones': r'reunion(?:es)?|(?:la )?agenda|(?:el )?calendario|eventos?',
+    'invitaciones': r'invitacion(?:es)?',
+    'incidentes': r'incidentes?',
+    'presupuesto': r'presupuestos?',
+    'gastos': r'gastos?',
+    'proyectos': r'proyectos?',
+    'avisos': r'avisos?|notificacion(?:es)?',
+}
+CONSULTA_BREVE = re.compile(
+    r'(?:(?:dime|muestrame) )?(?:que hay en |(?:que )?(?:hay|tengo|tenemos) |que |(?:lista|muestra) )?'
+    r'(?:(?:los|las|mis|algun|alguna|algunos|algunas) )?'
+    + '(?:' + '|'.join(f'(?P<{nombre}>{patron})' for nombre, patron in RECURSOS_BREVES.items()) + ')'
+    + r'(?: (?:hay|tengo|tenemos))?(?: (?:pendientes|registrad[ao]s|programad[ao]s))?'
+      r'(?: en (?:este|el) proyecto(?: activo)?)?'
+)
+VENCIMIENTOS_SEMANA = re.compile(
+    r'(?:dime |muestrame )?que (?:actividades )?(?:se )?(?:vencen?|hay por vencer) esta semana'
+    r'(?: en (?:este|el) proyecto(?: activo)?)?'
+)
+
+
+def _consulta_breve(usuario, normal, proyecto_objetivo, sidebar):
+    semana = VENCIMIENTOS_SEMANA.fullmatch(normal)
+    coincidencia = CONSULTA_BREVE.fullmatch(normal)
+    if not semana and not coincidencia:
+        return None
+    recurso = 'actividades' if semana else coincidencia.lastgroup
+    proyecto_id = proyecto_objetivo.pk if proyecto_objetivo else sidebar
+    argumentos = {'proyecto': proyecto_id} if proyecto_id else {}
+    if recurso == 'actividades':
+        personal = re.search(r'\b(?:mis|tengo)\b', normal)
+        liderados = tools.proyectos_liderados(usuario).filter(archivado=False)
+        if proyecto_id:
+            liderados = liderados.filter(pk=proyecto_id)
+        argumentos['alcance'] = 'liderados' if not personal and liderados.exists() else 'mias'
+        if semana:
+            return 'consultar_vencimientos', {**argumentos, 'semana': True}
+        return 'consultar_actividades', argumentos
+    if recurso == 'reuniones':
+        return 'consultar_reuniones', argumentos
+    if recurso == 'presupuesto':
+        return 'consultar_presupuesto', argumentos
+    if recurso in ('reportes', 'minutas', 'incidentes', 'gastos'):
+        return 'consultar_datos', {**argumentos, 'recurso': recurso, 'operacion': 'listar'}
+    if recurso == 'proyectos':
+        return 'listar_mis_proyectos', {}
+    if recurso == 'invitaciones':
+        return 'listar_mis_invitaciones', {'proyecto': proyecto_id} if proyecto_objetivo else {}
+    return 'leer_avisos', {}
+
+
+def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     mensaje = (mensaje or '').strip()
     normal = normalizar(mensaje)
     pendiente = contexto.get('pendiente') or {}
+    sidebar = contexto.pop('proyecto_sidebar', None)
 
     # Sugerencia elegida en la web: se ejecuta tal cual, sin modelo
     if sugerencia and (hecho := sugerencias.resolver(usuario, sugerencia)):
         return _atajo(usuario, mensaje or sugerencia, hecho, contexto)
 
     if not normal:
-        cuerpo, _ = tools.llamar('resumen_inicio', usuario, {})
+        cuerpo, _ = llamar('resumen_inicio', usuario, {})
         return _de_tool('resumen_inicio', {}, cuerpo, {})
 
-    # Acción preparada: «sí» la ejecuta y «no» la descarta, sin modelo
-    if contexto.get('accion') and (SI.match(normal) or NO.match(normal)):
-        nombre = 'confirmar_accion' if SI.match(normal) else 'cancelar_accion'
-        cuerpo, _ = tools.llamar(nombre, usuario, {'accion_id': contexto['accion']})
+    rechaza = canal_web.get() and RECHAZA_ACCION.match(normal) and not guia.ACLARA_PREGUNTA.match(normal)
+    # Acción preparada: valida la confirmación o la cancelación antes de completar otros campos.
+    if contexto.get('accion') and (rechaza or SI.match(normal) or NO.match(normal)):
+        nombre = 'cancelar_accion' if rechaza or NO.match(normal) else 'confirmar_accion'
+        cuerpo, _ = llamar(nombre, usuario, {'accion_id': contexto['accion']})
         return _de_tool(nombre, {}, cuerpo, {})
-    if CANCELA.match(normal):
-        return _respuesta(banco.respuesta_fija('cancelar'), {})
+    if CANCELA.match(normal) or rechaza:
+        contexto.pop('pendiente', None)
+        contexto.pop('accion', None)
+        texto = banco.respuesta_fija('cancelar') if pendiente or not rechaza else 'Entendido. ¿Qué quieres consultar?'
+        return _respuesta(texto, contexto)
+    if canal_web.get() and normal == 'que pasa':
+        return _respuesta('¿Quieres saber qué está pasando en tu proyecto o tienes otra pregunta?', contexto)
     if REPITE.match(normal) and contexto.get('ultima'):
         return _respuesta(contexto['ultima'], contexto)
+    proyecto_objetivo = None
+    activo_explicito = canal_web.get() and PROYECTO_ACTIVO.search(normal)
+    tema = guia.buscar(normal) if canal_web.get() else None
+    crear = canal_web.get() and not tema and CREACION_ACTIVIDAD.search(normal)
+    if activo_explicito or (canal_web.get() and sidebar and ESTE_PROYECTO.search(normal)) or (crear and historial is not None):
+        proyecto_id = sidebar
+        if not activo_explicito:
+            mencionado = proyecto_mencionado(usuario, normal)
+            proyecto_id = mencionado or sidebar
+            if crear and mencionado is None:
+                indicado = re.search(r'\b(?:en|para) (?:el )?proyecto (?:llamado |de nombre )?(.+)$', normal)
+                if indicado and not ESTE_PROYECTO.search(normal):
+                    return _respuesta('No encontré el proyecto indicado entre los que puedes consultar.', {},
+                                      codigo='sin_permiso')
+        if not proyecto_id:
+            return _respuesta('Selecciona un proyecto activo en el menú lateral e inténtalo de nuevo.', {},
+                              codigo='sin_proyecto')
+        proyecto_objetivo = tools.proyectos_visibles(usuario).filter(pk=proyecto_id).first()
+        if not proyecto_objetivo:
+            return _respuesta('Tu cuenta no tiene acceso al proyecto activo. Selecciona un proyecto disponible.', {},
+                              codigo='sin_permiso')
+        contexto['proyecto_actual'] = proyecto_objetivo.pk
+
+    if tema:
+        contexto.pop('pendiente', None)
+        contexto.pop('accion', None)
+        if tema.miembro is None:
+            return _respuesta(tema.guia, contexto)
+        proyecto = proyecto_objetivo
+        if proyecto is None:
+            visibles = tools.proyectos_visibles(usuario)
+            indicado = proyecto_mencionado(usuario, normal) or sidebar or contexto.get('proyecto_actual')
+            if indicado:
+                proyecto = visibles.filter(pk=indicado).first()
+            else:
+                candidatos = list(visibles.order_by('pk')[:2])
+                proyecto = candidatos[0] if len(candidatos) == 1 else None
+        if proyecto is None:
+            return _respuesta('Selecciona el proyecto en el menú lateral para darte los pasos según tu rol.',
+                              contexto, codigo='sin_proyecto')
+        contexto['proyecto_actual'] = proyecto.pk
+        lider = usuario.es_lider_de(proyecto)
+        cuerpo = tema.guia if lider else tema.miembro
+        codigo = 'sin_permiso' if not lider and not tema.permiso_miembro else None
+        return _respuesta(cuerpo.replace('{proyecto}', proyecto.nombre), contexto, codigo=codigo)
+
+    if canal_web.get() and (consulta := _consulta_breve(usuario, normal, proyecto_objetivo, sidebar)):
+        nombre, argumentos = consulta
+        cuerpo, _ = llamar(nombre, usuario, argumentos)
+        return _de_tool(nombre, argumentos, cuerpo, contexto)
+
+    creacion_activa = bool(proyecto_objetivo and crear)
+    if creacion_activa:
+        lider = usuario.es_lider_de(proyecto_objetivo)
+        propuesta = bool(re.search(r'\b(propon|proponer|propuesta)\b', normal))
+        if not lider and (not propuesta or PUEDO.match(normal)):
+            return _respuesta(
+                f'Sin permisos. En «{proyecto_objetivo.nombre}» eres miembro. Solo un líder de ese proyecto puede crear actividades '
+                'directamente. Puedes pedir que se prepare una propuesta para que un líder la apruebe.',
+                {'proyecto_actual': proyecto_objetivo.pk}, codigo='sin_permiso',
+            )
+        if PUEDO.match(normal):
+            return _respuesta(f'Sí. Eres líder de «{proyecto_objetivo.nombre}» y puedes crear actividades allí.', contexto)
+        nombre = 'preparar_asignar_actividad'
+        argumentos = {'proyecto': proyecto_objetivo.pk}
+        if titulo := TITULO_ACTIVIDAD.search(mensaje):
+            argumentos['titulo'] = re.split(r',|\s+y\s+as[ií]gn', titulo[1], maxsplit=1, flags=re.I)[0].strip()
+        if responsable := RESPONSABLE_DICTADO.search(mensaje):
+            argumentos['responsable'] = responsable[1].strip()
+        proveedor = _proveedor()
+        if proveedor is ollama and not puente.activo():
+            cuerpo, _ = llamar(nombre, usuario, argumentos)
+            return _de_tool(nombre, argumentos, cuerpo, contexto)
+        # La petición con proyecto activo inicia una creación con el destino fijado.
+        pendiente = {'tool': nombre, 'argumentos': argumentos}
     # Banco de respuestas de la consola: gana a las respuestas incluidas y a la IA (no a una pregunta a medias)
     if not pendiente and (fija := respuesta_del_banco(mensaje)):
         RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
         return _respuesta(fija.respuesta, {}, respuesta_banco=fija.pk)
+    if SALUDO.fullmatch(normal):
+        opciones = pendiente.get('opciones')
+        pregunta = contexto.get('ultima') if pendiente else None
+        return _respuesta(f'¡Hola! {pregunta or "¿En qué te ayudo?"}', contexto, opciones=opciones)
+    if (canal_web.get() and re.search(r'\b(?:objetivos?|proposito|descripcion)\b', normal)
+            and re.search(r'\b(?:proyectos?|que tiene|cuales son|dime|muestrame)\b', normal)
+            and not re.search(r'\b(?:crear?|edita\w*|actualiz\w*|cambia\w*|agrega\w*|defin\w*)\b', normal)):
+        proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
+        indicado = re.search(r'\b(?:(?:del|el) proyecto|proyecto (?:llamado|de nombre)) (.+)$', normal)
+        proyecto = proyecto or (indicado[1] if indicado else None) or sidebar or contexto.get('proyecto_actual')
+        campo = 'descripcion' if re.search(r'\bdescripcion\b', normal) else 'objetivos'
+        argumentos = {'campo': campo, **({'proyecto': proyecto} if proyecto else {})}
+        cuerpo, _ = llamar('buscar_proyecto', usuario, argumentos)
+        if cuerpo.get('ok'):
+            _registrar(usuario, mensaje, cuerpo['mensaje'], 'buscar_proyecto', (0, 0))
+        return _de_tool('buscar_proyecto', argumentos, cuerpo, contexto)
     if QUE_PUEDO.search(normal) and len(normal.split()) <= 8:
         return _respuesta(permisos.capacidades(usuario), {})
     if PUEDO.match(normal) and (preguntada := permisos.accion_preguntada(normal)):
         return _respuesta(permisos.puede(usuario, preguntada), {})
     if AYUDA.search(normal) and len(normal.split()) <= 6:
         return _respuesta(permisos.capacidades(usuario), {})
+    if canal_web.get() and _pregunta_integrantes(normal):
+        proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
+        nombre = re.search(r'\bproyecto (?:llamado |de nombre )?(.+)$', normal)
+        if proyecto is None and nombre:
+            proyecto = nombre[1]
+        if proyecto is None:
+            proyecto = contexto.get('proyecto_actual')
+        argumentos = {'proyecto': proyecto} if proyecto else {}
+        cuerpo, _ = llamar('listar_integrantes', usuario, argumentos)
+        if cuerpo.get('ok'):
+            _registrar(usuario, mensaje, cuerpo['mensaje'], 'listar_integrantes', (0, 0))
+        return _de_tool('listar_integrantes', argumentos, cuerpo, contexto)
+    if canal_web.get() and not pendiente and re.fullmatch(
+        r'(?:(?:cuales son|dime|lista|muestrame|que) )?(?:mis )?proyectos(?: tengo)?', normal
+    ):
+        cuerpo, _ = llamar('listar_mis_proyectos', usuario, {})
+        _registrar(usuario, mensaje, cuerpo['mensaje'], 'listar_mis_proyectos', (0, 0))
+        return _de_tool('listar_mis_proyectos', {}, cuerpo, contexto)
 
     # «Sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: se repite la tool con ese permiso
     if pendiente.get('continuar') and SI.match(normal):
         argumentos = {**pendiente['argumentos'], pendiente['continuar']: True}
-        cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
+        cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
     if pendiente and NO.match(normal):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
+    if (pendiente.get('tool') == 'preparar_asignar_actividad' and pendiente.get('falta') == 'responsable'
+            and re.search(r'\b(quien(?:es)?|opciones|integrantes|personas)\b', normal)
+            and re.search(r'\b(asign\w*|responsable|opciones|integrantes|personas)\b', normal)):
+        argumentos = pendiente['argumentos']
+        cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
+        return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+
     # Respuesta igual a una de las opciones que se ofrecieron (p. ej. el nombre del proyecto): se usa directo, sin modelo
     if pendiente.get('falta') and (opcion := next((o for o in pendiente.get('opciones') or []
                                                    if normalizar(o['texto']) == normal), None)):
         argumentos = {**pendiente['argumentos'], pendiente['falta']: opcion['id']}
-        cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
+        if proyecto_objetivo and 'proyecto' in tools.TOOLS[pendiente['tool']].propiedades:
+            argumentos['proyecto'] = proyecto_objetivo.pk
+        cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
 
+    if pendiente.get('tool') == 'preparar_asignar_actividad' and pendiente.get('falta') and not re.search(r'[¿?]', mensaje):
+        responsable = RESPONSABLE_DICTADO.search(mensaje)
+        correccion = re.match(r'^(.{1,80}?)\s+es el nombre\b', mensaje, re.I)
+        if responsable or correccion:
+            argumentos = {**pendiente['argumentos'], 'responsable': (responsable or correccion)[1].strip()}
+            cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
+            return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+
     # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
-    if not pendiente and not CREAR_ACTIVIDAD.search(normal) and (hecho := sugerencias.atajo_de_texto(usuario, mensaje)):
+    proveedor = _proveedor()
+    catalogo_amplio = proveedor is not ollama
+    if (not catalogo_amplio and not pendiente and not CREAR_ACTIVIDAD.search(normal)
+            and (hecho := sugerencias.atajo_de_texto(usuario, mensaje, exacto=historial is not None))):
         return _atajo(usuario, mensaje, hecho, contexto)
 
-    nombres = [pendiente['tool']] if pendiente else _tools_para(mensaje)
+    sugeridas = [pendiente['tool']] if pendiente else _tools_para(mensaje)
+    nombres = sugeridas
+    if catalogo_amplio and not pendiente:
+        reservadas = {'confirmar_accion', 'cancelar_accion', 'marcar_avisos_leidos'}
+        if re.search(r'\b(?:antes|despues) d(?:e|el)\b|\b(?:hasta|desde) (?:el |la )?\d', normal):
+            reservadas.add('consultar_vencimientos')
+        nombres = [n for n in tools.TOOLS if n not in reservadas]
+    if proyecto_objetivo:
+        nombres = [n for n in nombres if n in tools.TOOLS and 'proyecto' in tools.TOOLS[n].propiedades]
     ahora = timezone.localtime()
     sistema = SISTEMA.format(dia=DIAS[ahora.weekday()], fecha=f'{ahora:%Y-%m-%d}', nombre=usuario.nombre_completo,
                              rol=_rol(usuario), fuera=banco.error('fuera_de_alcance'))
+    if catalogo_amplio:
+        sistema += ' ' + guia.repositorio()[0] + '\nMapa de consultas:\n' + guia.mapa_consultas()
     if pendiente:
         sistema += (f' Estás completando {pendiente["tool"]}; ya tienes estos argumentos: '
                     f'{json.dumps(pendiente["argumentos"], ensure_ascii=False, default=str)}. Llama la tool con ellos '
                     'más lo que responda el usuario.')
-    if not nombres:
+    if not nombres or catalogo_amplio:
         sistema += ' ' + APOYO
+    if catalogo_amplio:
+        sistema += (' Para consultas con filtros explícitos, fechas límite, prioridades, recuentos o sumas, '
+                    'usa consultar_datos. consultar_vencimientos solo sirve para un resumen sin fecha específica. '
+                    'Para «cuántas y cuáles» usa listar, que también devuelve el total; si solo piden cuántas o '
+                    'piden agrupar un recuento, usa contar. En actividades, «tengo», «mis» y «asignadas a mí» '
+                    'indican solo_mias=true si la petición se refiere a actividades asignadas al usuario. '
+                    'Usa prioridades en minúsculas. Para «antes de» usa antes_de; para '
+                    '«hasta» usa hasta. Si una fecha de consulta no incluye año, usa el año actual. '
+                    'Para minutas o reportes ya registrados usa consultar_datos; listar_plantillas solo si piden plantillas. '
+                    'Si solo piden información, elige una herramienta de lectura.')
+    if historial:
+        sistema += ' Usa los turnos previos para entender referencias. Consulta las herramientas para datos actuales.'
+    if proyecto_objetivo:
+        sistema += f' La petición se refiere al proyecto activo, ID {proyecto_objetivo.pk}.'
     try:
-        respuesta, entrada, salida = ollama([{'role': 'system', 'content': sistema},
-                                             {'role': 'user', 'content': mensaje}], _esquemas(nombres))
+        if canal_web.get() and proveedor is ollama and not puente.activo():
+            return _sin_ia(usuario, mensaje, [] if historial is not None else sugeridas, contexto)
+        respuesta, entrada, salida = proveedor([{'role': 'system', 'content': sistema}, *(historial or []),
+                                               {'role': 'user', 'content': mensaje}], _esquemas(nombres))
     except AgenteInactivo:
+        if creacion_activa:
+            argumentos = pendiente['argumentos']
+            cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
+            return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+        if canal_web.get():
+            return _sin_ia(usuario, mensaje, [] if historial is not None else nombres, contexto)
         return _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
     except IANoDisponible:
-        return _sin_ia(usuario, mensaje, nombres, contexto)
+        if creacion_activa:
+            argumentos = pendiente['argumentos']
+            cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
+            return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+        return _sin_ia(usuario, mensaje, [] if historial is not None else sugeridas, contexto)
     tokens = (entrada, salida)
 
     llamada = next((c['function'] for c in respuesta.get('tool_calls') or []
@@ -290,9 +591,21 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
                 argumentos = json.loads(argumentos)
             except json.JSONDecodeError:
                 argumentos = {}
+        if not isinstance(argumentos, dict):
+            argumentos = {}
         if pendiente:
             argumentos = {**pendiente['argumentos'], **argumentos}
-        cuerpo, _ = tools.llamar(llamada['name'], usuario, argumentos)
+        if llamada['name'] == 'consultar_datos' and argumentos.get('recurso') == 'actividades':
+            if re.search(r'\b(?:mis (?:actividades|tareas)|tengo(?! visibles\b)|asignad[ao]s? a mi|a mi cargo)\b', normal):
+                argumentos['solo_mias'] = True
+            elif re.search(r'\b(?:actividades|tareas)\b', normal) and not pendiente:
+                argumentos.pop('solo_mias', None)
+        if proyecto_objetivo:
+            argumentos['proyecto'] = proyecto_objetivo.pk
+        if creacion_activa:
+            argumentos.pop('actividad', None)
+            argumentos.pop('reasignar', None)
+        cuerpo, _ = llamar(llamada['name'], usuario, argumentos)
         resultado = _de_tool(llamada['name'], argumentos, cuerpo, contexto, tokens)
         if not tools.TOOLS[llamada['name']].modifica and cuerpo.get('ok'):
             _registrar(usuario, mensaje, cuerpo['mensaje'], llamada['name'], tokens)
@@ -301,13 +614,15 @@ def _conversar(usuario, mensaje, contexto, sugerencia):
     texto = re.sub(r'\s+', ' ', (respuesta.get('content') or '').replace('*', '')).strip()
     # La petición sí era de una tool pero el modelo no la llamó: se llama con lo que haya para que ella pregunte lo que
     # falta (así nunca responde «no lo puedo hacer» a algo que sí sabe hacer)
-    if nombres and tools.TOOLS[nombres[0]].modifica and not _parece_apoyo(normal):
+    if sugeridas and sugeridas[0] in nombres and tools.TOOLS[sugeridas[0]].modifica and not _parece_apoyo(normal):
         argumentos = dict(pendiente.get('argumentos') or {})
+        if proyecto_objetivo:
+            argumentos['proyecto'] = proyecto_objetivo.pk
         # Si se estaba preguntando un dato, lo que escribió el usuario es ese dato (si no, se repetiría la pregunta)
         if pendiente.get('falta'):
             argumentos[pendiente['falta']] = mensaje
-        cuerpo, _ = tools.llamar(nombres[0], usuario, argumentos)
-        return _de_tool(nombres[0], argumentos, cuerpo, contexto, tokens)
+        cuerpo, _ = llamar(sugeridas[0], usuario, argumentos)
+        return _de_tool(sugeridas[0], argumentos, cuerpo, contexto, tokens)
     # Sin tool solo se acepta texto libre como apoyo cognitivo; lo demás no se inventa
     if not texto or not _parece_apoyo(normal):
         texto = banco.error('fuera_de_alcance')
@@ -321,10 +636,22 @@ def _parece_apoyo(normal):
 
 
 def _sin_ia(usuario, mensaje, nombres, contexto):
-    """Sin IA solo se atiende lo que no necesita extraer datos: una consulta sin argumentos obligatorios."""
+    """Atiende respuestas simples y consultas conocidas cuando el modelo no responde."""
+    pendiente = contexto.get('pendiente') or {}
+    campo = pendiente.get('falta')
+    if (pendiente.get('tool') == 'preparar_asignar_actividad'
+            and campo in {'titulo', 'responsable', 'fecha_limite', 'prioridad', 'funcion'}
+            and not re.search(r'[¿?]', mensaje)):
+        argumentos = {**pendiente['argumentos'], campo: mensaje.strip()}
+        cuerpo, _ = llamar(pendiente['tool'], usuario, argumentos)
+        resultado = _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+        if (cuerpo.get('codigo') in {'invalido', 'fecha_pasada', 'no_encontrado'}
+                and not resultado['contexto'].get('pendiente', {}).get('falta')):
+            resultado['contexto']['pendiente'] = pendiente
+        return resultado
     lecturas = [n for n in nombres if not tools.TOOLS[n].modifica and not tools.TOOLS[n].requeridos]
     if len(nombres) >= 1 and lecturas and lecturas[0] == nombres[0] and not contexto.get('pendiente'):
-        cuerpo, _ = tools.llamar(lecturas[0], usuario, {})
+        cuerpo, _ = llamar(lecturas[0], usuario, {})
         if cuerpo.get('ok'):
             _registrar(usuario, mensaje, cuerpo['mensaje'], lecturas[0], (0, 0))
         return _de_tool(lecturas[0], {}, cuerpo, contexto)

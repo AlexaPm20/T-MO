@@ -1,0 +1,168 @@
+.chat-guardado {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-guardado:hover, .chat-guardado[aria-current="true"] { background: var(--p-soft) }
+.chat-guardado svg { flex: none; margin-top: 2px; color: var(--p) }
+.chat-guardado span { min-width: 0; overflow-wrap: anywhere }
+.chat-guardado small { display: block; margin-top: 3px; color: var(--mu) }
+
+/* El historial y el chat aprovechan el espacio disponible debajo de la cabecera. */
+.agente-pagina {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.agente-acciones {
+  flex: none;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-left: 14px;
+  border-left: 1px solid var(--ln);
+}
+.cabecera:has(.agente-acciones) .acciones-cabecera { border-left: 0; padding-left: 0 }
+.agente-acciones .btn { min-height: 36px }
+.agente-pagina .agente-area.con-historial {
+  grid-template-rows: minmax(0, 1fr);
+}
+.agente-pagina .agente-chat { min-width: 0 }
+.agente-pagina .agente-hilo { scroll-behavior: auto; overscroll-behavior-y: contain }
+.agente-pagina .agente-cargando { align-self: center; justify-self: center }
+.agente-pagina .burbuja { overflow-wrap: anywhere }
+.agente-pagina .agente-botones { flex-wrap: wrap }
+.agente-pagina .agente-botones .chip,
+.agente-pagina .agente-sugerencias .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.agente-pagina .cajon-cab .btn { flex: none }
+.agente-pagina .cajon-cuerpo { overscroll-behavior-y: contain }
+.agente-pagina .agente-entrada textarea { min-width: 0 }
+
+@container (max-width: 680px) {
+  .agente-pagina .agente-area { gap: 10px }
+  .agente-pagina .agente-area.con-historial {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, min(36%, 220px)) minmax(0, 1fr);
+  }
+  .agente-pagina .cajon { border-radius: 14px }
+  .agente-pagina .cajon-cab { padding: 6px 10px }
+  .agente-pagina .cajon:not(.cajon-historial) .cajon-cab .sub { display: none }
+  .agente-pagina .cajon-cuerpo { padding: 4px 8px }
+  .agente-pagina .cajon-pie { padding: 6px 8px; font-size: 12px }
+  .agente-pagina .chat-guardado { padding: 7px 8px }
+  .agente-pagina .agente-chat { gap: 8px }
+  .agente-pagina .agente-bienvenida h2 { font-size: 19px }
+  .agente-pagina .agente-bienvenida .sub { display: none }
+  .agente-pagina .agente-entrada { padding-left: 10px; gap: 4px }
+  .agente-pagina .agente-sugerencias { max-height: 72px; overflow-y: auto }
+}
+
+@media (max-width: 900px) {
+  .contenido:has(.agente-pagina) { height: 100dvh }
+  main:has(> .agente-pagina) {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .agente-pagina { min-height: 475px }
+  .agente-pagina .agente-entrada textarea { font-size: 16px }
+}
+
+.agente-acciones { gap: 6px }
+.agente-acciones .btn { min-width: 38px; justify-content: center; padding: 6px }
+.agente-acciones .agente-accion-label { display: none }
+.agente-acciones .contador-boton { margin: 0; padding: 0 4px }
+
+@media (min-width: 901px) {
+  .cabecera:has(.agente-acciones) .ranura-cab { container-type: inline-size }
+}
+
+@container (min-width: 1060px) {
+  .agente-acciones { gap: 8px }
+  .agente-acciones .btn { padding: 8px 14px }
+  .agente-acciones .agente-accion-label { display: inline }
+}
+
+@media (min-width: 1600px) {
+  main:has(> .agente-pagina) { padding-inline: 32px }
+}
+
+@media (max-width: 900px) {
+  .contenido:has(.agente-pagina) > .cabecera { gap: 8px }
+  .contenido:has(.agente-pagina) .titulo-movil,
+  .contenido:has(.agente-pagina) .acciones-cabecera a[href="/agente"] { display: none }
+  .contenido:has(.agente-pagina) .ranura-cab { display: block }
+  .contenido:has(.agente-pagina) .ranura-cab h1 { font-size: clamp(15px, 4vw, 22px); color: inherit; overflow-wrap: anywhere }
+  .agente-acciones { padding-left: 8px; border-left-color: rgb(255 255 255 / 30%) }
+}
+
+@media (max-width: 660px) {
+  .cabecera:has(.agente-acciones) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+  }
+  .cabecera:has(.agente-acciones) .ranura-cab,
+  .cabecera:has(.agente-acciones) .ranura-cab .top { display: contents }
+  .cabecera:has(.agente-acciones) .ranura-cab .top > :first-child { grid-area: 1 / 2 }
+  .cabecera:has(.agente-acciones) .ranura-cab .top > .row { grid-area: 2 / 2 / 3 / -1 }
+  .cabecera:has(.agente-acciones) .acciones-cabecera { grid-area: 1 / 3 }
+  .agente-acciones { border: 0; padding-left: 0; flex-wrap: wrap }
+}
+
+@media (max-width: 660px) and (max-height: 510px) {
+  .agente-pagina .cajon-historial .sub { display: none }
+}
+
+.chat-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  padding-right: 4px;
+}
+.chat-fila:hover, .chat-fila:has([aria-current]) { background: var(--p-soft) }
+.chat-fila .chat-guardado { border: 0; background: transparent }
+.chat-fila .chat-menu-boton { justify-content: center; padding: 5px 5px }
+.chat-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  min-width: 132px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  color: var(--tx);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.chat-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.chat-menu button:is(:hover, :focus-visible) { background: var(--p-soft) }
+.chat-menu button:last-child { color: var(--bad) }

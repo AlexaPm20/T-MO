@@ -96,13 +96,13 @@ class ChatConsolaView(ConsolaMixin, APIView):
     """El mismo chat del agente, con los permisos de quien prueba; queda en el registro con canal «consola»."""
 
     def get(self, request):
-        return Response({'activo': puente.activo()})
+        return Response({'activo': True, 'transcripcion_servidor': chat.voz.configurada()})
 
     def post(self, request):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
         sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
-        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
+        return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
                                        canal=PreguntaAgente.Canal.CONSOLA))
 
 

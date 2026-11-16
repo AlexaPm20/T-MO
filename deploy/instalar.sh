@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala o actualiza TMO en el servidor. Se puede repetir sin romper nada.
-# Requisitos: Docker, uv, nvm (Node 22), Caddy y Backend/.env (ver deploy/backend.env.ejemplo).
+# Requisitos: Docker, uv, Node 22.12+ (nvm opcional), Caddy y Backend/.env (ver deploy/backend.env.ejemplo).
 # Uso, desde la carpeta del proyecto:  bash deploy/instalar.sh
 set -euo pipefail
 
@@ -21,6 +21,7 @@ cd "$raiz/Backend"
 [[ -x .venv/bin/python ]] || uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py check
+.venv/bin/python manage.py verificar_agente
 .venv/bin/python manage.py migrate --noinput
 .venv/bin/python manage.py collectstatic --noinput
 mkdir -p media

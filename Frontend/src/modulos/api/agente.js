@@ -43,6 +43,9 @@ export const AGENTE_CLAVE = 'agente/clave/'
  * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */
 export const AGENTE_PROBAR = 'agente/probar/'
+export const AGENTE_CONVERSACIONES = 'agente/conversaciones/'
+export const AGENTE_CONVERSACION = (id) => `${AGENTE_CONVERSACIONES}${id}/`
+export const AGENTE_TRANSCRIBIR = 'agente/voz/transcribir/'
 
 /**
  * POST · Chat de texto de Tmo-T AI ({ mensaje, contexto } → { respuesta, contexto, tool?, codigo?, opciones?, accion?, tokens }).

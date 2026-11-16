@@ -46,11 +46,49 @@ En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en
   `manage.py autorizar_google`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). `tmo-respaldo.timer` la respalda a diario.
-- Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`), siempre a través del ESP32 puente. Caddy abre
-  `/puente-ia/` solo con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando,
-  el agente queda inactivo. Firmware y pasos para cargarlo en `IoT/README.md`.
+- Django conecta el chat web con Ollama por red interna y transcribe el audio con faster-whisper.
+- El flujo de dispositivos existente usa el ESP32 puente. Caddy abre `/puente-ia/` solo con la cabecera
+  `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Firmware y pasos en `IoT/README.md`.
 - La laptop no se suspende con la tapa cerrada ni por inactividad, y NetworkManager usa el cable
   si está conectado y el Wi-Fi como respaldo.
+
+## Publicar el agente web
+
+Antes de actualizar un servidor existente, confirma que el código ya esté integrado en la rama que despliega ese servidor. Conserva el `Backend/.env` de producción, sus claves y la configuración de correo y de base de datos.
+
+1. **Prepara Ollama.** Para el Debian de 4 GB, aloja el modelo en otro equipo siempre encendido, con memoria para el modelo y su contexto. Puede ser el mismo Debian si cuenta con recursos suficientes. Instala [Ollama para Linux](https://docs.ollama.com/linux) en el equipo elegido y ejecuta allí:
+
+   ```bash
+   sudo systemctl enable --now ollama
+   ollama pull qwen3:4b-instruct-2507-q4_K_M
+   ```
+
+   Si Ollama está en otro equipo, haz que escuche en una interfaz privada y restringe el puerto 11434 al servidor Django, por ejemplo mediante la política de acceso de Tailscale y el firewall. Mantén ese puerto fuera de Funnel. Si comparten equipo, usa la interfaz local de Ollama. Verifica desde Debian que `curl -fsS http://<host-privado>:11434/api/tags` lista el modelo.
+
+2. **Configura un solo bloque en `Backend/.env`** del Debian. Sustituye la URL por la dirección privada real si usas dos equipos.
+
+   ```dotenv
+   IA_OLLAMA_URL=http://127.0.0.1:11434
+   IA_MODELO_WEB=qwen3:4b-instruct-2507-q4_K_M
+   IA_CONTEXTO_WEB=8192
+   IA_OLLAMA_KEEP_ALIVE=10m
+   WHISPER_MODELO=base
+   WHISPER_HILOS=2
+   ```
+
+   Si Ollama corre en un equipo dedicado con memoria suficiente, usa `IA_OLLAMA_KEEP_ALIVE=-1` para mantener el modelo en memoria. Esto evita que una consulta tenga que esperar una carga en frío después de un periodo sin uso.
+
+3. **Respalda la base con `bash deploy/respaldar.sh`** y luego ejecuta `bash deploy/desplegar.sh` desde la raíz. El instalador usa Python 3.12 y Node 22.12 o posterior. Instala FastMCP, HTTPX, faster-whisper y PyAV desde `Backend/requirements.txt`, comprueba que el modelo configurado pueda llamar herramientas y aplica las migraciones, incluida la de conversaciones del agente. Si la URL queda vacía, se omite la comprobación de Ollama directo. FastMCP se ejecuta dentro de Django.
+
+4. **Prepara la voz** desde `Backend` con el usuario que ejecuta Gunicorn:
+
+   ```bash
+   .venv/bin/python manage.py verificar_agente --preparar-voz
+   ```
+
+   La primera carga descarga Whisper al caché de ese usuario. Cada proceso de Gunicorn que atienda voz puede cargar su propia copia. Comprueba el consumo durante una prueba real frente a `MemoryMax` del servicio. En un servidor con poca memoria, `WHISPER_MODELO=tiny` reduce el consumo a cambio de precisión. Reinicia Gunicorn si cambias el modelo.
+
+5. **Prueba desde la web pública** con una cuenta real. Selecciona un proyecto, envía por escrito «Cuenta las actividades de prioridad alta del proyecto activo y dame el total por estado», prueba la misma consulta con el micrófono y recarga la conversación para verificar el historial. Si falla, revisa `journalctl -u tmo-gunicorn -n 50 --no-pager` y vuelve a ejecutar `verificar_agente`.
 
 ## Operación
 

@@ -239,3 +239,20 @@ class PreguntaAgente(models.Model):
                        check_choices('canal', CanalPregunta, 'ck_pregunta_agente_canal')]
         indexes = [models.Index(fields=['-fecha_registro'], name='ix_pregunta_agente_fecha'),
                    models.Index(fields=['via', '-fecha_registro'], name='ix_pregunta_agente_via')]
+
+
+class ConversacionAgente(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name='conversaciones_agente')
+    titulo = models.CharField(max_length=90)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [models.Index(fields=['usuario', '-actualizada'], name='ix_conversacion_usuario')]
+
+
+class TurnoAgente(models.Model):
+    conversacion = models.ForeignKey(ConversacionAgente, models.CASCADE, related_name='turnos')
+    mensaje = models.CharField(max_length=500)
+    resultado = models.JSONField()
+    fecha = models.DateTimeField(auto_now_add=True)

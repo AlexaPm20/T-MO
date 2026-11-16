@@ -8,7 +8,7 @@ set -euo pipefail
 raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 plantilla="$raiz/deploy/backend.env.ejemplo"
 destino="$raiz/Backend/.env"
-[[ -f "$destino" ]] && { echo "Ya existe Backend/.env; bórralo si quieres generarlo de nuevo."; exit 1; }
+[[ -f "$destino" ]] && { echo "Ya existe Backend/.env; actualiza solo las variables necesarias, conservando las claves existentes."; exit 1; }
 
 clave() { python3 -c 'import secrets; print(secrets.token_urlsafe(50))'; }
 url="" gmail=""
@@ -30,4 +30,4 @@ sed -e "s#TU-TAILNET.ts.net#${url:-TU-TAILNET.ts.net}#g" \
     -e "s#^IA_PUENTE_CLAVE=.*#IA_PUENTE_CLAVE=$(clave)#" \
     -e "s#^EMAIL_HOST_PASSWORD=.*#EMAIL_HOST_PASSWORD=$app#" \
     "$plantilla" > "$destino"
-echo "Backend/.env creado. Revísalo con: grep -v PASSWORD Backend/.env"
+echo "Backend/.env creado. Revisa las opciones localmente antes de instalar."

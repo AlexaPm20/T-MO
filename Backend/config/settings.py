@@ -99,7 +99,7 @@ BACKEND_URL = os.getenv('BACKEND_URL', 'http://localhost:8000')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
 # Tmo-T AI: IA local del servidor (Ollama del host) a la que llega solo el ESP puente, por Caddy (/puente-ia/) con
-# la cabecera X-Puente-Clave = IA_PUENTE_CLAVE. Sin un ESP puente vivo el agente no funciona (agente/puente.py).
+# la cabecera X-Puente-Clave = IA_PUENTE_CLAVE. El chat web admite Ollama directo por IA_OLLAMA_URL (agente/chat.py).
 # Mismo modelo y contexto que el otro agente del servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro
 # num_ctx obligarían a Ollama a recargar en cada cambio.
 IA_PUENTE_CLAVE = os.getenv('IA_PUENTE_CLAVE', '')

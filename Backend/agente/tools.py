@@ -21,6 +21,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import Http404
 from django.utils import timezone
+from django.utils.html import strip_tags
 from rest_framework import exceptions as drf
 
 from actividades.models import Actividad
@@ -37,14 +38,14 @@ from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
-from proyectos.models import Equipo, Funcion, ProyectoMiembro
+from proyectos.models import Equipo, Funcion, Invitacion, ProyectoMiembro
 from reuniones.models import Reunion
 from reuniones.serializers import ReunionSerializer
 from usuarios.models import Usuario
 
 from . import permisos
 
-from . import banco, puente
+from . import banco, consultas, puente
 from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos
 from .models import AccionAgente, PeticionAgente
 
@@ -608,12 +609,13 @@ def resumen_inicio(usuario, a):
                         'enlaces': _enlaces(retrasadas[:3] + vencen[:3])})
 
 
-@tool('consultar_actividades', 'Actividades del usuario o de un integrante (sin terminar, salvo que se pida un estado). '
+@tool('consultar_actividades', 'Actividades propias, de un integrante o de los proyectos que lidera (sin terminar por defecto). '
       'Con «actividad» responde en qué va esa actividad.',
       {'proyecto': {'type': ['integer', 'string']},
        'miembro': {'type': ['integer', 'string'], 'description': 'Id o nombre del integrante; sin indicar, el usuario'},
        'actividad': {'type': ['integer', 'string'], 'description': 'Id o título aproximado de una actividad'},
        'estado': {'type': 'string', 'enum': ESTADOS_ACTIVIDAD},
+       'alcance': {'type': 'string', 'enum': ['mias', 'liderados']},
        'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}})
 def consultar_actividades(usuario, a):
     hoy = _hoy()
@@ -628,31 +630,42 @@ def consultar_actividades(usuario, a):
         return ok(mensaje, {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'responsable': x.responsable.nombre_completo,
                             'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad, 'proyecto': x.proyecto.nombre,
                             'entregables': entregables, 'enlaces': _enlaces([x])})
+    equipo = a.get('alcance') == 'liderados' and 'miembro' not in a
     persona = resolver_persona(a['miembro'], proyectos, 'miembro') if 'miembro' in a else usuario
-    qs = Actividad.objects.filter(responsable=persona, proyecto__in=proyectos).select_related('proyecto').order_by('fecha_limite')
+    qs = Actividad.objects.filter(proyecto__in=proyectos).select_related('proyecto', 'responsable').order_by('fecha_limite')
+    if equipo:
+        qs = qs.filter(proyecto__in=proyectos_liderados(usuario))
+    else:
+        qs = qs.filter(responsable=persona)
     if 'estado' in a:
         qs = qs.filter(estado=leer_opcion(a['estado'], ESTADOS_ACTIVIDAD, 'consultar_actividades', 'estado'))
     else:
         qs = qs.exclude(estado=Actividad.Estado.TERMINADA)
     limite = min(_entero(a.get('limite')) or 5, 10)
     total, primeras = qs.count(), list(qs[:limite])
-    quien = 'Tienes' if persona == usuario else f'{persona.nombre_completo} tiene'
+    quien = 'Tu equipo tiene' if equipo else ('Tienes' if persona == usuario else f'{persona.nombre_completo} tiene')
     if not total:
-        mensaje = f'{quien} ninguna actividad {ESTADO_TEXTO.get(a.get("estado"), "pendiente")}.'
+        mensaje = ('No hay actividades del equipo que coincidan.' if equipo
+                   else 'No hay actividades asignadas a esa persona que coincidan.' if persona != usuario
+                   else 'No tienes actividades asignadas que coincidan.')
     else:
         estado = ESTADO_TEXTO.get(a.get('estado'), 'sin terminar')
         mensaje = (f'{quien} {total} {estado}: '
-                   + '; '.join(f'«{x.titulo}» ({ESTADO_TEXTO[x.estado]}, vence {fecha_texto(x.fecha_limite, hoy)})' for x in primeras)
+                   + '; '.join(
+                       f'«{x.titulo}» ({ESTADO_TEXTO[x.estado]}, vence {fecha_texto(x.fecha_limite, hoy)})'
+                       + (f', a cargo de {x.responsable.nombre_completo}' if equipo else '') for x in primeras)
                    + ('… ¿Quieres que siga con las demás?' if total > limite else '.'))
     return ok(mensaje, {'total': total, 'actividades': [
-        {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite, 'prioridad': x.prioridad}
+        {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite,
+         'prioridad': x.prioridad, 'responsable': x.responsable.nombre_completo}
         for x in primeras], 'enlaces': _enlaces(primeras)})
 
 
 @tool('consultar_vencimientos', 'Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) '
-      'y las retrasadas. Para «esta semana» usa dias=7; para «¿hay algo retrasado?» usa alcance=proyecto.',
+      'y las retrasadas. Para «esta semana» usa semana=true; para «¿hay algo retrasado?» usa alcance=proyecto.',
       {'proyecto': {'type': ['integer', 'string']}, 'dias': {'type': 'integer'},
-       'alcance': {'type': 'string', 'enum': ['mias', 'proyecto'], 'description': 'mias (por defecto) o todo el proyecto'},
+       'alcance': {'type': 'string', 'enum': ['mias', 'proyecto', 'liderados']},
+       'semana': {'type': 'boolean', 'description': 'Solo vencimientos desde hoy hasta el domingo de esta semana'},
        'miembro': {'type': ['integer', 'string']}})
 def consultar_vencimientos(usuario, a):
     hoy = _hoy()
@@ -661,16 +674,22 @@ def consultar_vencimientos(usuario, a):
     qs = (Actividad.objects.filter(proyecto__in=proyectos).exclude(estado=Actividad.Estado.TERMINADA)
           .select_related('responsable', 'proyecto').order_by('fecha_limite'))
     persona = resolver_persona(a['miembro'], proyectos, 'miembro') if 'miembro' in a else None
+    alcance = a.get('alcance')
+    semana = a.get('semana')
     if persona:
         qs = qs.filter(responsable=persona)
-    elif a.get('alcance') != 'proyecto':
+    elif alcance == 'liderados':
+        qs = qs.filter(proyecto__in=proyectos_liderados(usuario))
+    elif alcance != 'proyecto':
         qs = qs.filter(responsable=usuario)
-    dias = _entero(a.get('dias'))
+    dias = 6 - hoy.weekday() if semana else _entero(a.get('dias'))
+    if semana:
+        qs = qs.filter(fecha_limite__range=(hoy, hoy + timedelta(days=dias)))
     actividades = list(qs)
-    retrasadas = [x for x in actividades if x.fecha_limite < hoy]
+    retrasadas = [] if semana else [x for x in actividades if x.fecha_limite < hoy]
     proximas = [x for x in actividades
                 if hoy <= x.fecha_limite <= hoy + timedelta(days=dias if dias is not None else x.proyecto.dias_alerta)]
-    de_quien = persona is not None or a.get('alcance') == 'proyecto'
+    de_quien = persona is not None or alcance in ('proyecto', 'liderados')
 
     def texto(x):
         return _texto_actividad(x, hoy) + (f' de {x.responsable.nombre_completo}' if de_quien else '')
@@ -681,7 +700,8 @@ def consultar_vencimientos(usuario, a):
         partes.append(f'Por vencer: {lista(texto(x) for x in proximas[:5])}.')
     if len(retrasadas) > 5 or len(proximas) > 5:
         partes.append('¿Quieres que siga con las demás?')
-    mensaje = ' '.join(partes) or 'No hay actividades retrasadas ni por vencer.'
+    mensaje = ' '.join(partes) or ('No hay actividades que venzan en lo que queda de esta semana.' if semana
+                                   else 'No hay actividades retrasadas ni por vencer.')
 
     def fila(x):
         return {'id': x.pk, 'titulo': x.titulo, 'fecha_limite': x.fecha_limite, 'responsable': x.responsable.nombre_completo}
@@ -775,12 +795,93 @@ def buscar_actividad(usuario, a):
                                 'responsable': x.responsable.nombre_completo})
 
 
-@tool('buscar_proyecto', 'Busca un proyecto abierto del usuario por nombre; sin nombre regresa el único que tiene o '
-      'pregunta cuál.', {'nombre': {'type': 'string'}})
+@tool('listar_mis_invitaciones', 'Invitaciones pendientes recibidas por la cuenta del usuario.',
+      {'proyecto': {'type': ['integer', 'string']}})
+def listar_mis_invitaciones(usuario, a):
+    qs = Invitacion.objects.filter(correo=usuario.correo, estado=Invitacion.Estado.PENDIENTE)
+    if 'proyecto' in a:
+        qs = qs.filter(proyecto=resolver_proyecto(usuario, a['proyecto'], 'listar_mis_invitaciones'))
+    total = qs.count()
+    if not total:
+        return ok('No tienes invitaciones pendientes.', {'total': 0, 'invitaciones': []})
+    filas = list(qs.order_by('-fecha_registro', '-pk').values('id', 'proyecto__nombre', 'fecha_registro')[:10])
+    nombres = lista(f'«{fila["proyecto__nombre"]}»' for fila in filas)
+    mensaje = f'Tienes {_cantidad(total, "invitación pendiente", "invitaciones pendientes")}. Proyectos: {nombres}.'
+    if total > len(filas):
+        mensaje += ' Consulta Invitaciones para ver las demás.'
+    return ok(mensaje, {'total': total, 'invitaciones': filas})
+
+
+@tool('listar_mis_proyectos', 'Lista los proyectos visibles para la cuenta que inició sesión.')
+def listar_mis_proyectos(usuario, a):
+    proyectos = list(proyectos_visibles(usuario).order_by('nombre', 'pk').values('id', 'nombre', 'estado')[:21])
+    if not proyectos:
+        return ok('No tienes proyectos visibles.', {'proyectos': []})
+    texto = ', '.join(f'«{p["nombre"]}»' for p in proyectos[:20])
+    sufijo = '. Consulta Proyectos para ver el resto.' if len(proyectos) > 20 else '.'
+    return ok('Tus proyectos son ' + texto + sufijo, {'proyectos': proyectos[:20]})
+
+
+@tool(
+    'consultar_datos',
+    'Consulta flexible de solo lectura. Combina filtros, cuenta registros, lista resultados o suma gastos. '
+    'Puede agrupar para comparar proyectos, estados, prioridades, fechas o categorías. Solo Django decide el acceso. '
+    'El rango de fechas corresponde a inicio de proyecto, vencimiento de actividad, fecha de gasto o registro de los demás.',
+    {
+        'recurso': {'type': 'string', 'enum': list(consultas.RECURSOS)},
+        'operacion': {'type': 'string', 'enum': ['listar', 'contar', 'sumar']},
+        'proyecto': {'type': ['integer', 'string'], 'description': 'ID o nombre del proyecto. Omite para abarcar los accesibles.'},
+        'texto': {'type': 'string', 'description': 'Busca en el título, nombre o concepto.'},
+        'estados': {'type': 'array', 'items': {'type': 'string'},
+                    'description': 'Estados según recurso, por ejemplo pendiente, en_proceso, terminada, abierto o resuelto.'},
+        'prioridades': {'type': 'array', 'items': {'type': 'string'},
+                        'description': 'Prioridades como alta o urgente.'},
+        'categoria': {'type': 'string', 'description': 'Categoría de gasto.'},
+        'desde': {'type': 'string', 'description': 'Fecha inicial inclusiva en formato AAAA-MM-DD.'},
+        'hasta': {'type': 'string', 'description': 'Fecha final inclusiva en formato AAAA-MM-DD.'},
+        'antes_de': {'type': 'string', 'description': 'Fecha final excluida (antes de), en formato AAAA-MM-DD.'},
+        'solo_mias': {'type': 'boolean', 'description': 'En actividades, incluye solo las asignadas al usuario actual.'},
+        'agrupar_por': {'type': 'string', 'enum': list(consultas.AGRUPACIONES)},
+        'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20},
+    }, requeridos=('recurso',),
+)
+def consultar_datos(usuario, argumentos):
+    return consultas.consultar(usuario, argumentos)
+
+
+@tool('buscar_proyecto', 'Consulta la ficha de un proyecto visible: objetivos, propósito, descripción o nombre. '
+      'Si el usuario dice proyecto activo, usa proyecto. Si no se conoce, pregunta cuál.',
+      {'nombre': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']},
+       'campo': {'type': 'string', 'enum': ['objetivos', 'descripcion']}})
 def buscar_proyecto(usuario, a):
-    proyecto = resolver_proyecto(usuario, a.get('nombre'), 'buscar_proyecto')
+    proyecto = resolver_proyecto(usuario, a.get('proyecto') or a.get('nombre'), 'buscar_proyecto')
+    if campo := a.get('campo'):
+        etiquetas = {'objetivos': 'Objetivos', 'descripcion': 'Descripción'}
+        if campo not in etiquetas:
+            raise FallaTool('invalido', 'Puedes consultar los objetivos o la descripción del proyecto.')
+        bruto = getattr(proyecto, campo) or ''
+        texto = html.unescape(strip_tags(re.sub(r'<(?:br\b[^>]*|/(?:p|li|div|h[1-6]))>', '\n', bruto, flags=re.I)))
+        texto = '\n'.join(linea.strip() for linea in texto.splitlines() if linea.strip())
+        if not texto:
+            return ok(f'«{proyecto.nombre}» aún no tiene {etiquetas[campo].lower()} registrados.',
+                      {'proyecto_id': proyecto.pk})
+        extracto = texto[:1800] + ('…' if len(texto) > 1800 else '')
+        return ok(f'**{etiquetas[campo]} de «{proyecto.nombre}»**\n{extracto}',
+                  {'proyecto_id': proyecto.pk, campo: extracto})
     return ok(proyecto.nombre, {'id': proyecto.pk, 'nombre': proyecto.nombre,
                                 'rol': 'lider' if usuario.es_lider_de(proyecto) else 'miembro'})
+
+
+@tool('listar_integrantes', 'Lista los nombres y roles de quienes participan en un proyecto visible para el usuario.',
+      {'proyecto': {'type': ['integer', 'string']}})
+def listar_integrantes(usuario, a):
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'listar_integrantes')
+    filas = ProyectoMiembro.objects.filter(proyecto=proyecto).select_related('usuario').order_by('usuario__nombre_pila', 'pk')
+    integrantes = [{'nombre': fila.usuario.nombre_completo, 'rol': fila.get_rol_display()} for fila in filas[:21]]
+    texto = ', '.join(f'{fila["nombre"]} ({fila["rol"]})' for fila in integrantes[:20])
+    extra = ' Consulta la sección de equipo para ver el resto.' if len(integrantes) > 20 else ''
+    return ok(f'En «{proyecto.nombre}» participan {texto}.' + extra,
+              {'proyecto_id': proyecto.pk, 'integrantes': integrantes[:20]})
 
 
 @tool('consultar_presupuesto', 'Presupuesto total, utilizado y disponible del proyecto y las categorías con más gasto. '
@@ -893,6 +994,30 @@ def _resolver_funcion(valor, proyecto):
     return funcion
 
 
+def _pedir_responsable(tool, proyecto, excluir=None, error=None):
+    personas = [u for u in miembros_de([proyecto]) if u.is_active and u.pk != excluir]
+    opciones = [_opcion(u.pk, u.nombre_completo) for u in personas[:20]]
+    if not opciones:
+        mensaje = f'No hay integrantes activos disponibles en «{proyecto.nombre}».'
+    else:
+        mensaje = f'¿A quién se la asigno? Elige a un integrante de «{proyecto.nombre}».'
+        if len(personas) > len(opciones):
+            mensaje += ' Se muestran los primeros 20 integrantes.'
+    faltan(tool, 'responsable', opciones=opciones, mensaje=f'{error} {mensaje}' if error else mensaje)
+
+
+def _responsable_actividad(valor, proyecto, tool, excluir=None):
+    try:
+        persona = resolver_persona(valor, [proyecto], 'responsable')
+        if not persona.is_active:
+            _pedir_responsable(tool, proyecto, excluir, error='Esa persona está inactiva.')
+        return persona
+    except FallaTool as falla:
+        if falla.codigo != 'no_encontrado':
+            raise
+        _pedir_responsable(tool, proyecto, excluir, error=falla.mensaje)
+
+
 @tool('preparar_asignar_actividad',
       'Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + '
       'reasignar=true). Si el usuario no es líder queda como propuesta. Requiere confirmar_accion.',
@@ -909,11 +1034,12 @@ def preparar_asignar_actividad(usuario, a):
     nombre_tool = 'preparar_asignar_actividad'
     hoy = _hoy()
     if 'actividad' in a:
-        actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario), incluir_terminadas=False)
+        alcance = [resolver_proyecto(usuario, a['proyecto'], nombre_tool)] if 'proyecto' in a else proyectos_abiertos(usuario)
+        actividad = resolver_actividad(a['actividad'], alcance, incluir_terminadas=False)
         proyecto = actividad.proyecto
         if 'responsable' not in a:
-            faltan(nombre_tool, 'responsable')
-        persona = resolver_persona(a['responsable'], [proyecto], 'responsable')
+            _pedir_responsable(nombre_tool, proyecto, excluir=actividad.responsable_id)
+        persona = _responsable_actividad(a['responsable'], proyecto, nombre_tool, actividad.responsable_id)
         if persona.pk == actividad.responsable_id:
             raise FallaTool('invalido', f'«{actividad.titulo}» ya es de {persona.nombre_completo}.')
         if not a.get('reasignar'):
@@ -927,13 +1053,20 @@ def preparar_asignar_actividad(usuario, a):
                            propuesta)
 
     proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
-    if vacios := [c for c in ('titulo', 'responsable', 'fecha_limite', 'prioridad') if c not in a]:
-        faltan(nombre_tool, *vacios)
-    persona = resolver_persona(a['responsable'], [proyecto], 'responsable')
+    if 'titulo' not in a:
+        faltan(nombre_tool, 'titulo')
+    if 'responsable' not in a:
+        _pedir_responsable(nombre_tool, proyecto)
+    persona = _responsable_actividad(a['responsable'], proyecto, nombre_tool)
+    if 'fecha_limite' not in a:
+        faltan(nombre_tool, 'fecha_limite')
     inicio = leer_fecha(a['fecha_inicio'], 'fecha_inicio') if 'fecha_inicio' in a else hoy
     limite = leer_fecha(a['fecha_limite'], 'fecha_limite')
     if limite < hoy:
-        raise FallaTool('fecha_pasada')
+        pregunta = 'La fecha límite ya pasó. ¿Para cuándo debe estar lista?'
+        raise FallaTool('fecha_pasada', pregunta, faltantes=[{'campo': 'fecha_limite', 'pregunta': pregunta}])
+    if 'prioridad' not in a:
+        faltan(nombre_tool, 'prioridad')
     prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad')
     if 'funcion' in a:
         funcion = _resolver_funcion(a['funcion'], proyecto)

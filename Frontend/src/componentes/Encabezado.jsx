@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom'
 import { useRanuraCabecera } from '../layout/ranuraCabecera'
 
 // Título de la pantalla con subtítulo y botones; en escritorio va en la barra superior
-export default function Encabezado({ titulo, sub, children }) {
-  const ranura = useRanuraCabecera()
+export default function Encabezado({ titulo, sub, children, enCabeceraMovil = false }) {
+  const ranura = useRanuraCabecera(enCabeceraMovil)
   const contenido = (
     <div className="top">
       <div>

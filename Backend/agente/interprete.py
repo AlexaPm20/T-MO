@@ -170,6 +170,8 @@ def _fecha(texto, hoy):
         anio = int(m.group(3)) if m.group(3) else hoy.year
         return _fecha_valida(int(m.group(1)), int(m.group(2)), anio + 2000 if anio < 100 else anio, hoy, not m.group(3))
     if m := re.search(r'\b(?:el|para el|este) (\d{1,2})(?: de (' + '|'.join(MESES) + r'))?\b', texto):
+        if m.group(2) and (anio := re.match(r'\s+(?:de el |del |de )?(\d{4})\b', texto[m.end():])):
+            return _fecha_valida(int(m.group(1)), MESES.index(m.group(2)) + 1, int(anio[1]), hoy, False)
         mes = MESES.index(m.group(2)) + 1 if m.group(2) else hoy.month
         dia = int(m.group(1))
         if not m.group(2) and dia < hoy.day:
