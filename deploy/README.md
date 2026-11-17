@@ -51,6 +51,13 @@ En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en
   el agente queda inactivo. Firmware y pasos para cargarlo en `IoT/README.md`.
 - La laptop no se suspende con la tapa cerrada ni por inactividad, y NetworkManager usa el cable
   si está conectado y el Wi-Fi como respaldo.
+- Avisos por correo: el vigilante del servidor (`/usr/local/bin/hostpanel-avisos`, fuera del repo)
+  corre tras cada actualización del panel del host y solo actúa cuando algo cambia de estado.
+  Manda a `tmo.avisos@gmail.com` (con el SMTP de `Backend/.env`) un correo «Caído» o «Aviso» con
+  qué pasó, a qué afecta, cómo revisarlo y las últimas líneas del registro, y otro «Resuelto»
+  cuando vuelve a estar bien. Vigila `tmo-gunicorn`, `gestion_equipos_db`, Tailscale, Caddy,
+  `tmo-respaldo`, `tmo-recordatorios`, el sitio público, Tmo-T AI y la laptop (corriente, batería,
+  disco, memoria, temperatura, red). Sin internet, los correos esperan en cola y salen al volver.
 
 ## Operación
 
