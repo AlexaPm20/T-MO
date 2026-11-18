@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.15.1] - 2026-11-18
+
+### Cambios
+- El detalle de una actividad se muestra dentro de la página, en lugar de los indicadores, filtros y tablero, sin ventana flotante ni animación; al cerrarlo vuelve el tablero con los mismos filtros.
+
 ## [0.15.0] - 2026-11-18
 
 ### Cambios

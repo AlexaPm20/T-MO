@@ -882,12 +882,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .btn.ghost.peligro-suave { color: var(--bad) }
 .btn.ghost.peligro-suave:hover { background: #fbeceb; border-color: #f0c9c5 }
 
-/* Detalle de actividad: ocupa todo el contenido (a la derecha del menú) en dos columnas: actividad | comentarios */
-.panel.panel-actividad { inset: 0 0 0 272px; width: auto; display: flex; flex-direction: column; gap: 4px; overflow: hidden;
-  padding: 26px 36px; animation: entrar-panel .18s ease-out }
-@keyframes entrar-panel { from { opacity: 0; transform: translateX(24px) } }
-@media (prefers-reduced-motion: reduce) { .panel.panel-actividad { animation: none } }
-.panel-actividad > .row:first-child .titulo { margin: 0; font-size: 24px }
+/* Detalle de actividad (en línea, en el lugar del tablero): dos columnas, actividad | comentarios. Ajustes en modulos/detalle-actividad.css */
 .actividad-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px;
   max-width: 1400px; width: 100% }
 .actividad-principal, .actividad-comentarios { min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 6px }
@@ -946,14 +941,10 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 900px) {
-  .panel.panel-actividad { inset: 0; overflow: auto; display: block; border-radius: 0 }
   .actividad-cuerpo { display: block }
   .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
   .actividad-comentarios { border-left: 0; margin-top: 8px }
   .dlg-documento .dlg-cuerpo > .vista-previa-pdf { min-height: 70vh }
-}
-@media (max-width: 560px) {
-  .panel.panel-actividad { padding: 20px 16px }
 }
 
 /* Agente: área central limpia, panel izquierdo de historial */
@@ -1408,7 +1399,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 }
 /* G. Detalle de actividad: una sola columna con desplazamiento en laptops angostas */
 @media (min-width: 901px) and (max-width: 1100px) {
-  .panel.panel-actividad { overflow: auto; display: block }
   .actividad-cuerpo { display: block }
   .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
   .actividad-comentarios { border-left: 0; margin-top: 8px }

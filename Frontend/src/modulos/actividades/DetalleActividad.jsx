@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus, Trash2,
   Undo2, UserCheck, UserPen, X } from 'lucide-react'
 
@@ -19,7 +19,7 @@ import Comentarios from '../../componentes/Comentarios'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
-import { Panel } from '../../componentes/Modal'
+import { useCerrarConEscape } from '../../componentes/Modal'
 import VistaPrevia, { IconoArchivo } from '../../componentes/VistaPrevia'
 import { CLASE_PRIORIDAD, refrescarActividades, vencida } from './comun'
 
@@ -31,6 +31,7 @@ const TAMANO_MAXIMO = 10 * 1024 * 1024
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
 // Detalle de una actividad: datos, estado, entrega («Tu trabajo») y comentarios. Abrirla cuenta como vista.
+// Se muestra en línea, en lugar del tablero (debajo del encabezado de la página), no como ventana flotante.
 export default function DetalleActividad({ id, proyectoId, esLider, nombre, area, onCerrar, onEditar }) {
   const { usuario } = useSesion()
   const { setProyectoId } = useProyectoActivo()
@@ -55,9 +56,9 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
 
   if (isLoading || error || !a) {
     return (
-      <Panel titulo="Actividad" onCerrar={onCerrar} className="panel-actividad">
+      <Marco titulo="Actividad" onCerrar={onCerrar}>
         {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <p className="sub">Cargando…</p>}
-      </Panel>
+      </Marco>
     )
   }
 
@@ -79,8 +80,8 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   ]
 
   return (
-    // Ventana a la derecha: la actividad (resumen y entrega) y los comentarios, cada columna con su desplazamiento
-    <Panel titulo={a.titulo} onCerrar={onCerrar} className="panel-actividad">
+    // En el lugar del tablero: la actividad (resumen y entrega) y los comentarios, cada columna con su desplazamiento
+    <Marco titulo={a.titulo} onCerrar={onCerrar}>
       <div className="actividad-cuerpo">
         <div className="actividad-principal">
           {/* Resumen: etiquetas, descripción, datos y estado/acciones en un mismo bloque */}
@@ -134,7 +135,25 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
           <Comentarios tipo="actividad" id={a.id} nombre={nombre} alCambiar={refrescar} />
         </section>
       </div>
-    </Panel>
+    </Marco>
+  )
+}
+
+// Marco del detalle dentro de la página: cabecera con el título y el botón cerrar; Escape también lo cierra.
+// Escape se registra una sola vez (al montar) para que las ventanas que se abran encima (editar, confirmar) lo atiendan primero.
+function Marco({ titulo, onCerrar, children }) {
+  const alCerrar = useRef(onCerrar)
+  useEffect(() => { alCerrar.current = onCerrar }, [onCerrar])
+  const cerrar = useCallback(() => alCerrar.current(), [])
+  useCerrarConEscape(cerrar)
+  return (
+    <section className="panel-actividad" aria-label={titulo}>
+      <div className="row entre">
+        <h2 className="titulo">{titulo}</h2>
+        <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+      </div>
+      {children}
+    </section>
   )
 }
 

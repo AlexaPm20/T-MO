@@ -74,58 +74,60 @@ export default function ActividadesPage() {
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
       </Encabezado>
 
-      <div className="op-pagina">
-      <div className="bento op-kpis kpis-compactas">
-        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>Pendientes</span><b>{cuenta('pendiente')}</b></div>
-        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
-        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><CheckCircle2 size={20} /></i>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
-        <div className={`card kpi b-3${vencidas ? ' sobregiro' : ''}`}><span className="kpi-tit"><i className="kpi-ico"><CalendarX2 size={20} /></i>Vencidas</span><b>{vencidas}</b></div>
-      </div>
-
-      <div className="card chips op-barra">
-        {filtros.map(([clave, etiqueta]) => (
-          <button key={clave} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
-        ))}
-        <span className="flex1" />
-        <label className="filtro buscar"><Search size={16} aria-hidden="true" />
-          <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar actividad o responsable…" />
-        </label>
-      </div>
-
-      {error && <p className="error" role="alert">{error.message}</p>}
-      {isLoading ? <div className="card vacio">Cargando actividades…</div> : (
-        <div className="tablero-actividades">
-          {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
-            const columna = visibles.filter((a) => a.estado === estado)
-            const Icono = ICONO_ESTADO[estado] ?? ListTodo
-            return (
-              <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
-                <div className="row entre columna-cab">
-                  <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2><span className="tag p">{columna.length}</span>
-                </div>
-                {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
-                <div className="columna-lista">
-                  {columna.map((a) => (
-                    <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
-                      onAbrir={() => abrir(a.id)} />
-                  ))}
-                  {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
-                </div>
-              </section>
-            )
-          })}
+      {/* Con una actividad abierta, su detalle ocupa el lugar de los indicadores, los filtros y el tablero */}
+      <div className={`op-pagina${abierta ? ' con-actividad' : ''}`}>
+        {abierta ? (
+          <DetalleActividad id={abierta} proyectoId={proyecto.id} esLider={esLider} nombre={miembros.nombre} area={area}
+            onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
+        ) : (<>
+        <div className="bento op-kpis kpis-compactas">
+          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>Pendientes</span><b>{cuenta('pendiente')}</b></div>
+          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
+          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><CheckCircle2 size={20} /></i>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
+          <div className={`card kpi b-3${vencidas ? ' sobregiro' : ''}`}><span className="kpi-tit"><i className="kpi-ico"><CalendarX2 size={20} /></i>Vencidas</span><b>{vencidas}</b></div>
         </div>
-      )}
+
+        <div className="card chips op-barra">
+          {filtros.map(([clave, etiqueta]) => (
+            <button key={clave} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
+          ))}
+          <span className="flex1" />
+          <label className="filtro buscar"><Search size={16} aria-hidden="true" />
+            <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar actividad o responsable…" />
+          </label>
+        </div>
+
+        {error && <p className="error" role="alert">{error.message}</p>}
+        {isLoading ? <div className="card vacio">Cargando actividades…</div> : (
+          <div className="tablero-actividades">
+            {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
+              const columna = visibles.filter((a) => a.estado === estado)
+              const Icono = ICONO_ESTADO[estado] ?? ListTodo
+              return (
+                <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
+                  <div className="row entre columna-cab">
+                    <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2><span className="tag p">{columna.length}</span>
+                  </div>
+                  {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
+                  <div className="columna-lista">
+                    {columna.map((a) => (
+                      <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
+                        onAbrir={() => abrir(a.id)} />
+                    ))}
+                    {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        )}
+        </>)}
       </div>
 
       {editando && (
         <FormActividad actividad={editando.id ? editando : null} proyectoId={proyecto.id} miembros={miembros.lista} funciones={funciones}
           onCerrar={() => setEditando(null)} onGuardada={(a) => { setEditando(null); abrir(a.id) }} />
-      )}
-      {abierta && !editando && (
-        <DetalleActividad id={abierta} proyectoId={proyecto.id} esLider={esLider} nombre={miembros.nombre} area={area}
-          onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
       )}
     </>
   )
