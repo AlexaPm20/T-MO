@@ -1,0 +1,13 @@
+/* Ajustes del Dashboard y de las tarjetas de Proyectos */
+
+/* Dashboard: la fila inferior usa las mismas columnas que la central (7 + 5) */
+@media (min-width: 1201px) {
+  .bento-dashboard {
+    grid-template-areas:
+      "avance avance avance proceso proceso proceso vencer vencer vencer presup presup presup"
+      "burn burn burn burn burn burn burn estado estado estado estado estado"
+      "carga carga carga carga carga carga carga atencion atencion atencion atencion atencion" }
+}
+
+/* Proyectos: al pasar el mouse solo se pinta el contorno; el borde transparente evita que el contenido se mueva */
+.proyecto-card:hover { background: var(--card); border: 1px solid transparent; outline: 2px solid var(--p); outline-offset: -2px }

@@ -9,6 +9,7 @@ import './estilos/base-plana.css'
 import './estilos/modulos/operacion.css'
 import './estilos/modulos/documentos.css'
 import './estilos/modulos/sistema.css'
+import './estilos/modulos/ajustes-paneles.css'
 import { etiquetarTablas } from './utilidades/tablasMovil'
 
 const queryClient = new QueryClient({

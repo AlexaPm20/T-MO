@@ -338,9 +338,10 @@ body, .app, .contenido, main, .login { background: var(--fondo) }
 /* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
 .kpi-ico, .op-dest .kpi-ico, .sis-kpi.acento .kpi-ico, .b-presup .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p); color: #fff }
 .op-kpis .kpi.sobregiro .kpi-ico, .op-kpis .kpi.op-dest.sobregiro .kpi-ico { background: var(--bad); color: #fff }
-table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--p); color: #fff; border-bottom: 0 }
-table th:first-child:not(.paper *, .word *, .proyecto-texto-html *) { border-radius: var(--r-s) 0 0 var(--r-s) }
-table th:last-child:not(.paper *, .word *, .proyecto-texto-html *) { border-radius: 0 var(--r-s) var(--r-s) 0 }
+/* Tablas: encabezado limpio con texto azul en mayúsculas y línea inferior, sin relleno */
+table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th {
+  background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
+tr.clic:hover { background: var(--gris-claro) }
 .columna-actividades { background: var(--card); border: 0 }
 .columna-cab { margin: -16px -16px 4px; padding: 12px 16px; background: var(--p); color: #fff; border-radius: var(--r) var(--r) 0 0 }
 .columna-cab h2, .columna-cab svg { color: #fff }
@@ -355,3 +356,11 @@ table th:last-child:not(.paper *, .word *, .proyecto-texto-html *) { border-radi
 .btn.sec { background: var(--a); color: #fff }
 .btn.sec:hover { background: #2B3038; color: #fff }
 .columna-cab .tag, .columna-cab > span:last-child { background: var(--a); color: #fff }
+
+/* Calendario: cada día con borde definido, encabezado como las tablas y hoy resaltado en azul */
+.op-cal .cal > .h { margin-inline: -2px; padding: 6px 0 8px; background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--p) }
+.op-cal .cal button.dia { background: var(--card); border: 1px solid #C5CFDD }
+.op-cal .cal button.dia:hover { background: var(--card); border-color: var(--p) }
+.op-cal .cal button.dia.off { background: var(--gris-claro); border-color: #DDE2EA }
+.op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
+.op-cal .cal button.dia.today { background: var(--p-soft); border: 2px solid var(--p) }

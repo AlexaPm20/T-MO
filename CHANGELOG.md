@@ -4,6 +4,14 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.13.3] - 2026-11-18
+
+### Cambios
+- Tablas con encabezado limpio: texto azul en mayúsculas y línea inferior, sin relleno.
+- Calendario con bordes definidos en cada día y el día actual resaltado en azul.
+- Dashboard: las tarjetas de abajo se alinean con las de arriba.
+- Proyectos: al pasar el mouse solo se marca el contorno en azul.
+
 ## [0.13.2] - 2026-11-18
 
 ### Cambios
