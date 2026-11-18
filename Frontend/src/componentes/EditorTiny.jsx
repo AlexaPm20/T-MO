@@ -54,7 +54,7 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
         valid_elements: elementosTiny,
         valid_styles: { '*': estilosTiny },
         paste_data_images: false,
-        content_style: 'body { font:14px/1.65 system-ui,sans-serif; color:#191338; margin:16px; } p { margin:0 0 10px; }',
+        content_style: 'body { font:14px/1.65 system-ui,sans-serif; color:#14233D; margin:16px; } p { margin:0 0 10px; }',
         setup: (editor) => {
           editorLocal = editor
           editor.on('init', () => {
