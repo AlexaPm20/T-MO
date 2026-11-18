@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap } from 'lucide-react'
+import { BookOpenCheck, CircleHelp, GraduationCap, MessagesSquare, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -12,6 +12,7 @@ import { CONSOLA_REGISTRO } from '../modulos/api'
 
 // Componentes
 import Encabezado from '../componentes/Encabezado'
+import Indicador from '../layout/Indicador'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
 import FormRespuesta from './FormRespuesta'
@@ -36,7 +37,14 @@ export default function RegistroConsola() {
   return (
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; enséñale lo que no entendió" />
-      <section className="card columna llena historial-tarjeta">
+      <div className="sis-bento kpis-compactas">
+        <Indicador className="s-3" acento icono={MessagesSquare} titulo="Preguntas" valor={preguntas.length} />
+        <Indicador className="s-3" icono={CircleHelp} titulo="No entendidas" valor={preguntas.filter((p) => p.via === 'fuera').length} />
+        <Indicador className="s-3" icono={BookOpenCheck} titulo="En el banco" valor={preguntas.filter((p) => p.en_banco).length} />
+        <Indicador className="s-3" icono={Users} titulo="Personas" valor={data?.usuarios?.length ?? 0} />
+      </div>
+
+      <section className="card sis-filtros">
         <div className="filtros-historial">
           <input className="campo" type="search" value={filtros.q} placeholder="Buscar en la pregunta o la respuesta…" aria-label="Buscar" onChange={cambiar('q')} />
           <Selector className="campo" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
@@ -56,8 +64,10 @@ export default function RegistroConsola() {
           <label className="filtro-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
           {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
         </div>
+      </section>
 
-        <p className="sub" style={{ margin: '14px 0 10px' }}>
+      <section className="card columna llena historial-tarjeta">
+        <p className="sub" style={{ margin: '0 0 10px' }}>
           {isLoading ? 'Cargando…' : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
         {error ? <p className="error">{error.message}</p> : preguntas.length ? (

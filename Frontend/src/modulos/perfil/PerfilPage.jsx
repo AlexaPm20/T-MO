@@ -33,12 +33,10 @@ export default function PerfilPage() {
   return (
     <>
       <Encabezado titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta" />
-      <div className="perfil-pagina">
+      <div className="perfil-pagina perfil-bento">
         <TarjetaPerfil usuario={usuario} />
-        <div className="perfil-columnas">
-          <DatosPersonales usuario={usuario} />
-          <Contrasena />
-        </div>
+        <DatosPersonales usuario={usuario} />
+        <Contrasena />
         <MisProyectos />
       </div>
     </>
@@ -132,7 +130,7 @@ function DatosPersonales({ usuario }) {
   }
 
   return (
-    <section className="card">
+    <section className="card perfil-datos">
       <h3 className="perfil-titulo"><UserRound size={18} /> Datos personales</h3>
       <form onSubmit={enviar} noValidate>
         <div className="frm">
@@ -185,7 +183,7 @@ function Contrasena() {
   }
 
   return (
-    <section className="card">
+    <section className="card perfil-clave">
       <h3 className="perfil-titulo"><KeyRound size={18} /> Contraseña</h3>
       <form onSubmit={enviar} noValidate>
         <div className="frm">
@@ -217,7 +215,7 @@ function MisProyectos() {
   const avance = (p) => `${Math.round(Number(p.avance) || 0)}%`
 
   return (
-    <section className="card">
+    <section className="card perfil-mis-proyectos">
       <div className="row entre envuelve">
         <h3 className="perfil-titulo"><FolderKanban size={18} /> Mis proyectos</h3>
         <span className="sub">{proyectos.length} proyecto(s) · líder en {lidero}</span>

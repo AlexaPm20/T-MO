@@ -1,6 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
+import { Boxes, BrainCircuit, Target } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -11,6 +12,7 @@ import { ANALITICA_ALGORITMOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS } from 
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import Indicador from '../../layout/Indicador'
 import Modal from '../../componentes/Modal'
 
 // Utilidades
@@ -78,8 +80,8 @@ export default function Modelos({ inicial, onReentrenar }) {
   const visibles = modelos.filter((m) => !filtro || m.tipo === filtro)
 
   return (
-    <>
-      <form className="card" onSubmit={enviar} noValidate>
+    <div className="sis-bento sis-bento-llena llena">
+      <form className="card s-8 ana-form" onSubmit={enviar} noValidate>
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
           <label>Extracción *
@@ -123,10 +125,16 @@ export default function Modelos({ inicial, onReentrenar }) {
         </div>
       </form>
 
-      <div className="card mt llena columna">
-        <div className="row entre" style={{ marginBottom: 12 }}>
+      <div className="s-4 sis-pila kpis-compactas">
+        <Indicador acento icono={BrainCircuit} titulo="Modelos" valor={isLoading ? '—' : modelos.length} />
+        <Indicador icono={Target} titulo="Supervisados" valor={isLoading ? '—' : modelos.filter((m) => m.tipo === 'supervisado').length} />
+        <Indicador icono={Boxes} titulo="No supervisados" valor={isLoading ? '—' : modelos.filter((m) => m.tipo !== 'supervisado').length} />
+      </div>
+
+      <div className="card s-12 columna sis-tabla-mosaico">
+        <div className="row entre envuelve" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>Modelos y versiones</h2>
-          <div className="row" style={{ gap: 8 }}>
+          <div className="row envuelve" style={{ gap: 8 }}>
             {[['', 'Todos'], ...Object.entries(TIPOS_MODELO)].map(([clave, etiqueta]) => (
               <button key={clave || 'todos'} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
             ))}
@@ -163,7 +171,7 @@ export default function Modelos({ inicial, onReentrenar }) {
             onReentrenar({ extraccion: abierto.extraccion, algoritmo: abierto.algoritmo, parametros: abierto.parametros, nombre: abierto.nombre })
           }} />
       )}
-    </>
+    </div>
   )
 }
 
@@ -180,7 +188,7 @@ function DetalleModelo({ modelo: m, onCerrar, onReentrenar }) {
 
       {supervisado ? (
         <>
-          <div className="grid g4 mt">
+          <div className="grid g4 mt kpis-compactas">
             {[['Exactitud', x.exactitud], ['Precisión', x.precision], ['Sensibilidad', x.recall], ['F1', x.f1]].map(([e, valor]) => (
               <div className="card kpi" key={e}><span>{e}</span><b>{porcentaje(valor, 1)}</b></div>
             ))}
@@ -219,7 +227,7 @@ function DetalleModelo({ modelo: m, onCerrar, onReentrenar }) {
         </>
       ) : (
         <>
-          <div className="grid g3 mt">
+          <div className="grid g3 mt kpis-compactas">
             <div className="card kpi"><span>Silueta</span><b>{x.silueta?.toFixed(3) ?? '—'}</b><span>−1 a 1; más alto, grupos más separados</span></div>
             <div className="card kpi"><span>Inercia</span><b>{x.inercia.toFixed(1)}</b><span>distancia interna total</span></div>
             <div className="card kpi"><span>Grupo de mayor riesgo</span><b>{x.indicadores.grupo_mayor_riesgo}</b>

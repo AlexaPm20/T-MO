@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, CircleCheck, MessagesSquare, ShieldAlert, TriangleAlert } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -15,6 +15,7 @@ import { useSesion } from '../../auth/contexto'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
+import Indicador from '../../layout/Indicador'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
 
@@ -42,8 +43,15 @@ export default function HistorialAgentePage() {
         <Link className="btn ghost" to="/agente"><ArrowLeft size={16} /> Volver al agente</Link>
       </Encabezado>
 
-      {/* Los filtros quedan fijos y solo la lista se desplaza dentro de la tarjeta */}
-      <section className="card columna llena historial-tarjeta">
+      <div className="sis-bento kpis-compactas">
+        <Indicador className="s-3" acento icono={MessagesSquare} titulo="Peticiones" valor={peticiones.length} />
+        <Indicador className="s-3" icono={CircleCheck} titulo="Ejecutadas" valor={peticiones.filter((p) => ['ejecutada', 'aprobada'].includes(p.estado)).length} />
+        <Indicador className="s-3" icono={ShieldAlert} titulo="Por aprobar" valor={peticiones.filter((p) => p.estado === 'pendiente').length} />
+        <Indicador className="s-3" icono={TriangleAlert} titulo="Alto riesgo" valor={peticiones.filter((p) => p.riesgo === 'alto').length} />
+      </div>
+
+      {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
+      <section className="card sis-filtros">
         <div className="filtros-historial">
           <input className="campo" type="search" value={filtros.q} placeholder="Buscar en el comando o la respuesta…"
             aria-label="Buscar" onChange={cambiar('q')} />
@@ -70,8 +78,10 @@ export default function HistorialAgentePage() {
           <label className="filtro-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
           {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
         </div>
+      </section>
 
-        <p className="sub" style={{ margin: '14px 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
+      <section className="card columna llena historial-tarjeta">
+        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
         {error ? <p className="error">{error.message}</p> : peticiones.length ? (
           <ul className="historial-agente desplaza">
             {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}

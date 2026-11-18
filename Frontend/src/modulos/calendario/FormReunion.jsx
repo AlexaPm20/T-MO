@@ -72,14 +72,14 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
   return (
     <Modal titulo={reunion ? 'Editar reunión' : esLider ? 'Agendar reunión' : 'Proponer reunión'} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
-        <div className="frm">
+        <div className="frm op-form">
           <label className="w">Título *<input value={v.titulo} onChange={cambiar('titulo')} autoFocus {...invalido(errores, 'titulo')} />
             <ErrorCampo campo="titulo" errores={errores} /></label>
           <label>Fecha *<SelectorFecha valor={v.fecha} min={hoyIso()} onCambio={asignar('fecha')} etiqueta="Elegir fecha de la reunión" {...invalido(errores, 'fecha')} />
             <ErrorCampo campo="fecha" errores={errores} /></label>
           <label>Hora *<input type="time" value={v.hora} onChange={cambiar('hora')} {...invalido(errores, 'hora')} />
             <ErrorCampo campo="hora" errores={errores} /></label>
-          <label>Modalidad *
+          <label className="w">Modalidad *
             <Selector value={v.modalidad} onChange={cambiar('modalidad')}>
               <option value="presencial">Presencial</option>
               <option value="virtual">Virtual</option>
@@ -95,6 +95,8 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
               </span>
             </label>
           )}
+        </div>
+        <div className="frm op-form">
           <fieldset className="w" style={{ border: 0, padding: 0 }}>
             <legend className="lbl">Participantes *</legend>
             <div className="chk">

@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MailPlus, Pencil, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
+import { Layers, MailPlus, Pencil, Plus, Send, Trash2, UserPlus, Users, UsersRound, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 // Conexión con el backend (API)
@@ -244,6 +244,13 @@ export default function UsuariosEquiposPage() {
           </Flotante>
         )}
       </Encabezado>
+      {!isLoading && !error && (
+        <div className="mod-indicadores">
+          <div className="card"><i className="kpi-ico"><Users size={20} /></i><span>Personas</span><b>{personas.length}</b></div>
+          <div className="card"><i className="kpi-ico"><Layers size={20} /></i><span>Áreas de trabajo</span><b>{areas.length}</b></div>
+          <div className="card"><i className="kpi-ico"><UsersRound size={20} /></i><span>Equipos</span><b>{equipos.length}</b></div>
+        </div>
+      )}
       {/* Personas ocupa todo el alto a la izquierda; a la derecha, áreas y equipos. Cada lista se desplaza por dentro */}
       <div className="grid usuarios-rejilla llena">
         {tablaPersonas}

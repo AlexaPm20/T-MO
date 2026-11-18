@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Eye, LayoutGrid, List, MessageSquare, Trash2 } from 'lucide-react'
+import { Eye, FileText, LayoutGrid, List, MessageSquare, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -19,6 +19,7 @@ import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, fechaHora, fechaLarga } from '../../utilidades/formato'
@@ -132,7 +133,15 @@ export default function DocumentosPage({ tipo }) {
         <button className="btn" onClick={nuevo}>{t.nuevo}</button>
       </Encabezado>
 
-      <div className="chips">
+      {!isLoading && !error && documentos.length > 0 && (
+        <div className="mod-indicadores">
+          <div className="card"><i className="kpi-ico"><FileText size={20} /></i><span>{t.titulo}</span><b>{documentos.length}</b></div>
+          <div className="card"><i className="kpi-ico"><Eye size={20} /></i><span>Vistas</span><b>{documentos.reduce((total, d) => total + d.vistos_por.length, 0)}</b></div>
+          <div className="card"><i className="kpi-ico"><MessageSquare size={20} /></i><span>Comentarios</span><b>{documentos.reduce((total, d) => total + d.comentarios, 0)}</b></div>
+        </div>
+      )}
+
+      <div className="chips mod-barra">
         <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
         <button className="chip" aria-pressed={mios} onClick={() => setMios(true)}>{t.mios}</button>
         <span className="flex1" />
@@ -142,11 +151,11 @@ export default function DocumentosPage({ tipo }) {
         ))}
       </div>
 
-      {error ? <div className="card error">{error.message}</div>
-        : isLoading ? <div className="card vacio">Cargando…</div>
+      {error ? <EstadoContenido error titulo={error.message} />
+        : isLoading ? <EstadoContenido cargando titulo="Cargando…" />
           : documentos.length ? vista === 'lista' ? (
             <div className="card llena columna">
-              <div className="tabla desplaza">
+              <div className="tabla desplaza mod-lista-docs">
                 <table>
                   <thead>
                     <tr>
@@ -168,7 +177,7 @@ export default function DocumentosPage({ tipo }) {
                         <td className="num">{d.vistos_por.length}</td>
                         <td className="num">{d.comentarios}</td>
                         <td className="num">
-                          <div className="row" style={{ gap: 8, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                          <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
                             <button className="btn sec chico" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                             <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
                             {puedeEliminar(d) && (
@@ -184,25 +193,28 @@ export default function DocumentosPage({ tipo }) {
               </div>
             </div>
           ) : (
-            <div className="grid g3 llena desplaza">
+            <div className="mod-mosaicos llena desplaza">
               {documentos.map((d) => (
-                <div className="card" key={d.id}>
-                  <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
-                  {d.archivo && <> <span className="tag">Word</span></>}
-                  <h2 style={{ margin: '12px 0 4px' }}>{d.nombre}</h2>
-                  <p className="sub" style={{ marginBottom: 10 }}>
+                <article className="card doc-mosaico" key={d.id}>
+                  <div className="doc-mosaico-cab">
+                    <i className="kpi-ico"><FileText size={20} /></i>
+                    <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                    {d.archivo && <span className="tag">Word</span>}
+                  </div>
+                  <h2>{d.nombre}</h2>
+                  <p className="sub doc-mosaico-desc">
                     {d.fecha_inicio && <>Reunión: {fechaHora(d.fecha_inicio)}<br /></>}
                     {d.descripcion || 'Sin descripción'}
                   </p>
-                  <div className="row" style={{ gap: 8 }}>
+                  <div className="row doc-mosaico-autor">
                     <Avatar nombre={miembros.nombre(d.creado_por)} />
                     <span className="sub">
                       {miembros.nombre(d.creado_por)} ·{' '}
                       <span title="Visto por"><Eye size={14} /> {d.vistos_por.length}</span> · <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios}</span>
                     </span>
                   </div>
-                  <p className="sub" style={{ fontSize: 13 }}>Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
-                  <div className="row" style={{ gap: 8, marginTop: 16 }}>
+                  <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
+                  <div className="row doc-mosaico-acciones">
                     <button className="btn sec" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                     <button className="btn ghost" onClick={() => pdf(d)}>PDF</button>
                     {puedeEliminar(d) && (
@@ -210,14 +222,10 @@ export default function DocumentosPage({ tipo }) {
                         disabled={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
                     )}
                   </div>
-                </div>
+                </article>
               ))}
             </div>
-          ) : (
-            <div className="card vacio">
-              {mios ? t.vacioMios : t.vacio}
-            </div>
-          )}
+          ) : <EstadoContenido titulo={mios ? t.vacioMios : t.vacio} />}
 
       {viendo && (
         <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf}

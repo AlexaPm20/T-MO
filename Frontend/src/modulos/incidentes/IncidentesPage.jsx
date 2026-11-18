@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { AlertTriangle, Archive } from 'lucide-react'
+import { AlertTriangle, Archive, CheckCircle2, CircleAlert, Layers, Plus, ShieldCheck, Timer } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -30,6 +30,7 @@ import Selector from '../../componentes/Selector'
 
 const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Resuelto' }
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
+const ICONO_ESTADO = { abierto: CircleAlert, en_atencion: Timer, resuelto: CheckCircle2 }
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
 // Incidentes del proyecto activo: cualquiera los reporta; solo el líder cambia su estado y los archiva
@@ -65,15 +66,19 @@ export default function IncidentesPage() {
   return (
     <>
       <Encabezado titulo="Incidentes" sub={`Problemas reportados durante el proyecto · ${proyecto.nombre}`}>
-        <button className="btn" onClick={() => setReportando(true)}>Reportar incidente</button>
+        <button className="btn" onClick={() => setReportando(true)}><Plus size={16} /> Reportar incidente</button>
       </Encabezado>
 
-      <div className="chips">
-        {[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => (
+      <div className="op-pagina">
+      <div className="card chips op-barra">
+        {[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => {
+          const Icono = ICONO_ESTADO[clave] ?? Layers
+          return (
           <button key={clave || 'todos'} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>
-            {etiqueta}{clave && !archivados && ` · ${incidentes.filter((i) => i.estado === clave).length}`}
+            <Icono size={14} aria-hidden="true" />{etiqueta}{clave && !archivados && ` · ${incidentes.filter((i) => i.estado === clave).length}`}
           </button>
-        ))}
+          )
+        })}
         <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setFiltro(archivados ? '' : 'archivados'); setViendo(null) }}>
           <Archive size={14} /> Archivados
         </button>
@@ -100,9 +105,10 @@ export default function IncidentesPage() {
             </table>
           </div>
         ) : (
-          <div className="vacio" style={{ margin: 'auto' }}>
-            {archivados ? 'No hay incidentes archivados.' : filtro
-              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}
+          <div className="vacio op-vacio">
+            <i className="kpi-ico"><ShieldCheck size={20} aria-hidden="true" /></i>
+            <span>{archivados ? 'No hay incidentes archivados.' : filtro
+              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}</span>
           </div>
         )}
       </div>
@@ -110,6 +116,7 @@ export default function IncidentesPage() {
       {seleccionado && !reportando && (
         <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} onCerrar={() => setViendo(null)} />
       )}
+      </div>
       </div>
 
       {reportando && (
@@ -240,7 +247,7 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
   return (
     <Modal titulo="Reportar incidente" ancho={780} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
-        <div className="frm frm-incidente">
+        <div className="frm frm-incidente op-form">
           <label className="w">Nombre del incidente *<input value={v.nombre} maxLength={200} placeholder="Ej. Error al subir archivos" autoFocus
             onChange={cambiar('nombre')} {...invalido(errores, 'nombre')} />
             <ErrorCampo campo="nombre" errores={errores} /></label>
@@ -262,6 +269,8 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
             <ErrorCampo campo="descripcion" errores={errores} /></label>
           <label className="w2">Información adicional<textarea rows={2} value={v.contenido} placeholder="Pasos para reproducirlo, mensajes de error… (opcional)"
             onChange={cambiar('contenido')} /></label>
+        </div>
+        <div className="frm op-form">
           <div className="w lbl">Evidencia *
             <CampoEvidencia valor={v.evidencia} onCambio={(url) => { setV((previo) => ({ ...previo, evidencia: url })); limpiar('evidencia') }}
               onSubiendo={setSubiendo} texto="Elige una captura, foto o documento" invalido={invalido(errores, 'evidencia')} />

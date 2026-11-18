@@ -28,7 +28,8 @@ export default function SelectorFecha({ id, valor, onCambio, min, max, estados, 
       const campo = caja.current.getBoundingClientRect()
       const alto = panel.current?.offsetHeight ?? 360
       const arriba = campo.bottom + 6 + alto > window.innerHeight && campo.top - 6 - alto > 0
-      setPosicion({ left: campo.left, width: Math.max(campo.width, 280), top: arriba ? campo.top - 6 - alto : campo.bottom + 6 })
+      const ancho = Math.min(Math.max(campo.width, 280), window.innerWidth - 24)
+      setPosicion({ left: Math.max(12, Math.min(campo.left, window.innerWidth - ancho - 12)), width: ancho, top: arriba ? campo.top - 6 - alto : campo.bottom + 6 })
     }
     colocar()
     window.addEventListener('resize', colocar)

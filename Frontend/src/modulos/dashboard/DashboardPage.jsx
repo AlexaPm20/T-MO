@@ -1,5 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
+import { CalendarClock, Gauge, ListTodo, Wallet } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -45,17 +46,17 @@ export default function DashboardPage() {
 
       <div className="bento bento-dashboard kpis-compactas">
         <div className="card kpi b-avance">
-          <span>Avance general</span><b>{avance}%</b>
+          <span className="kpi-tit"><i className="kpi-ico"><Gauge size={20} /></i>Avance general</span><b>{avance}%</b>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
         </div>
-        <div className="card kpi b-proceso"><span>En proceso</span><b>{r.en_proceso}</b></div>
+        <div className="card kpi b-proceso"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>En proceso</span><b>{r.en_proceso}</b></div>
         <div className="card kpi b-vencer" title={`Aviso a ${r.dias_alerta} días`}>
-          <span>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
+          <span className="kpi-tit"><i className="kpi-ico"><CalendarClock size={20} /></i>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
         </div>
         <div className="card kpi b-presup">
-          <span>Presupuesto disponible</span>
+          <span className="kpi-tit"><i className="kpi-ico"><Wallet size={20} /></i>Presupuesto disponible</span>
           <b className={disponible < 0 ? 'pill-bad' : ''}>{moneda(disponible)}</b>
         </div>
 

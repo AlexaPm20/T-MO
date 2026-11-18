@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Trash2 } from 'lucide-react'
+import { MessageSquare, Send, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../conexion/cliente'
@@ -54,17 +54,16 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
   const error = publicar.error ?? borrar.error
 
   return (
-    <div>
-      {isLoading ? <p className="sub">Cargando comentarios…</p>
-        : comentarios.length === 0 ? <p className="sub">Aún no hay comentarios.</p>
+    <div className="comentarios">
+      {isLoading ? <p className="vacio op-vacio">Cargando comentarios…</p>
+        : comentarios.length === 0 ? <p className="vacio op-vacio"><i className="kpi-ico"><MessageSquare size={20} aria-hidden="true" /></i>Aún no hay comentarios.</p>
           : comentarios.map((c) => (
             <div className="cm" key={c.id}>
-              <div className="row" style={{ gap: 8 }}>
+              <div className="cm-cab">
                 <Avatar nombre={nombre(c.usuario)} />
-                <b className="flex1" style={{ fontWeight: 600 }}>{nombre(c.usuario)}</b>
-                <span className="sub">{fechaHora(c.fecha_registro)}</span>
+                <span className="cm-quien"><b>{nombre(c.usuario)}</b><span className="sub">{fechaHora(c.fecha_registro)}</span></span>
                 {(c.usuario === usuario.id || rol === 'lider') && (
-                  <button className="btn ghost chico" aria-label="Eliminar comentario" disabled={borrar.isPending}
+                  <button className="btn-icono" aria-label="Eliminar comentario" disabled={borrar.isPending}
                     title={c.usuario === usuario.id ? 'Eliminar' : 'Eliminar (líder)'} onClick={() => borrar.mutate(c.id)}>
                     <Trash2 size={16} />
                   </button>
@@ -73,12 +72,13 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
               <p>{c.contenido}</p>
             </div>
           ))}
-      <textarea className="campo" rows={2} placeholder="Escribe un comentario" aria-label="Nuevo comentario"
-        value={texto} onChange={(e) => setTexto(e.target.value)} />
-      <button className="btn" style={{ marginTop: 8 }} disabled={!texto.trim() || publicar.isPending}
-        onClick={() => publicar.mutate()}>
-        Comentar
-      </button>
+      <div className="comentar">
+        <textarea className="campo" rows={2} placeholder="Escribe un comentario" aria-label="Nuevo comentario"
+          value={texto} onChange={(e) => setTexto(e.target.value)} />
+        <button className="btn" disabled={!texto.trim() || publicar.isPending} onClick={() => publicar.mutate()}>
+          <Send size={15} aria-hidden="true" /> Comentar
+        </button>
+      </div>
       {error && <p className="error" role="alert">{error.message}</p>}
     </div>
   )

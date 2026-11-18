@@ -1,6 +1,7 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
+import { BookOpenText, CircleHelp, MessagesSquare, Timer } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../conexion/cliente'
@@ -10,6 +11,7 @@ import { CONSOLA_RESUMEN } from '../modulos/api'
 
 // Componentes
 import Encabezado from '../componentes/Encabezado'
+import Indicador from '../layout/Indicador'
 import { VIAS } from '../modulos/agente/vias'
 
 const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
@@ -33,14 +35,12 @@ export default function InicioConsola() {
     <>
       {encabezado}
       <div className="grid g4 kpis-compactas">
-        <div className="card kpi" title={`${numero(d.hoy)} hoy`}><span>Preguntas</span><b>{numero(d.preguntas)}</b></div>
-        <div className={`card kpi${d.no_entendidas ? ' sobregiro' : ''}`} title={`${porcentaje(d.no_entendidas, d.preguntas)} % del total`}>
-          <span>No entendidas</span><b>{numero(d.no_entendidas)}</b>
-        </div>
-        <div className="card kpi"><span>Respuestas en el banco</span><b className="pill-ok">{numero(d.banco)}</b></div>
-        <div className="card kpi" title={`${numero(d.tokens)} tokens · ${numero(d.usuarios)} personas`}>
-          <span>Respuesta promedio</span><b>{d.segundos_promedio.toLocaleString('es-MX')} s</b>
-        </div>
+        <Indicador acento icono={MessagesSquare} titulo="Preguntas" valor={numero(d.preguntas)} nota={`${numero(d.hoy)} hoy`} />
+        <Indicador className={d.no_entendidas ? 'sobregiro' : ''} icono={CircleHelp} titulo="No entendidas" valor={numero(d.no_entendidas)}
+          nota={`${porcentaje(d.no_entendidas, d.preguntas)} % del total`} />
+        <Indicador icono={BookOpenText} titulo="Respuestas en el banco" valor={numero(d.banco)} />
+        <Indicador icono={Timer} titulo="Respuesta promedio" valor={`${d.segundos_promedio.toLocaleString('es-MX')} s`}
+          nota={`${numero(d.tokens)} tokens · ${numero(d.usuarios)} personas`} />
       </div>
 
       <div className="consola-dash llena">

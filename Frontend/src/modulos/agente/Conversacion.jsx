@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowUp, ArrowUpRight } from 'lucide-react'
+import { ArrowUp, ArrowUpRight, Bot } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -98,8 +98,11 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   return (
     <section className="agente-chat">
       <div className="agente-bienvenida">
-        <h2>Hola, {nombre}</h2>
-        <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
+        <i className="kpi-ico"><Bot size={20} aria-hidden="true" /></i>
+        <div>
+          <h2>Hola, {nombre}</h2>
+          <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
+        </div>
       </div>
       {estado && !activo && (
         <p className="agente-inactivo" role="status">

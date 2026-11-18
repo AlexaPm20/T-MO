@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, CircleHelp } from 'lucide-react'
+import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleHelp, Send } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -109,13 +109,15 @@ export default function CalendarioPage() {
   return (
     <>
       <Encabezado titulo="Calendario" sub="Fechas límite y reuniones · haz clic en un día para ver el detalle">
-        <button className="btn" onClick={() => setNueva(hoy)}>{textoBoton}</button>
+        <button className="btn" onClick={() => setNueva(hoy)}><CalendarPlus size={16} /> {textoBoton}</button>
       </Encabezado>
 
+      <div className="op-pagina op-pagina-cal">
       {esLider
         ? <PorAprobar reuniones={reuniones.filter((r) => r.estado === 'propuesta')} nombre={miembros.nombre} proyectoId={proyecto.id} />
         : <MisPropuestas reuniones={reuniones.filter((r) => r.creado_por === usuario.id && r.estado !== 'aprobada')} />}
 
+      <section className="card op-cal">
       <div className="chips">
         <button className="chip" onClick={() => cambiarMes(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
         <b className="mes">{nombreMes(mes)}</b>
@@ -146,7 +148,9 @@ export default function CalendarioPage() {
           )
         })}
       </div>
-      <p className="sub" style={{ marginTop: 10 }}><CircleHelp size={14} /> Borde punteado: reunión propuesta que el líder aún no aprueba.</p>
+      <p className="sub op-cal-nota"><CircleHelp size={14} aria-hidden="true" /> Borde punteado: reunión propuesta que el líder aún no aprueba.</p>
+      </section>
+      </div>
 
       {dia && (
         <DetalleDia fecha={dia} eventos={porDia[dia] ?? []} reunionPorId={reunionPorId} nombre={miembros.nombre}
@@ -193,9 +197,9 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
   })
   if (!reuniones.length) return null
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <h2>Reuniones propuestas por aprobar</h2>
-      <div className="list">
+    <div className="card op-aviso">
+      <h2 className="op-tit"><CalendarCheck size={18} aria-hidden="true" />Reuniones propuestas por aprobar</h2>
+      <div className="list op-lista">
         {reuniones.map((r) => (
           <div className="row envuelve" key={r.id}>
             <Avatar nombre={nombre(r.creado_por)} />
@@ -217,9 +221,9 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
 function MisPropuestas({ reuniones }) {
   if (!reuniones.length) return null
   return (
-    <div className="card" style={{ marginBottom: 16 }}>
-      <h2>Mis propuestas</h2>
-      <div className="list">
+    <div className="card op-aviso">
+      <h2 className="op-tit"><Send size={16} aria-hidden="true" />Mis propuestas</h2>
+      <div className="list op-lista">
         {reuniones.map((r) => (
           <div className="row envuelve" key={r.id}>
             <b className="flex1" style={{ fontWeight: 600 }}>{r.titulo}</b>

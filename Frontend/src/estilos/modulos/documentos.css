@@ -1,0 +1,206 @@
+/* Estilo minimalista y plano: proyectos, reportes, minutas, usuarios y equipos, invitaciones y perfil */
+
+/* Indicadores de cada módulo: icono en cuadro plano, etiqueta y cifra */
+.mod-indicadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); margin-bottom: var(--bento); flex: none }
+.mod-indicadores > .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 18px; min-width: 0 }
+.mod-indicadores span { font-size: 13px; font-weight: 500; color: var(--mu); overflow-wrap: anywhere }
+.mod-indicadores b { font-size: 26px; line-height: 1; font-weight: 700; color: var(--p) }
+
+/* Barra de filtros en su propio mosaico */
+.mod-barra { background: var(--card); border-radius: var(--r); padding: 10px 12px; margin-bottom: var(--bento); flex: none }
+.mod-barra .filtro { margin: 0 }
+
+/* Mosaicos: ciclo de cinco (ancho + medio, y tres iguales) que siempre cierra la última fila */
+.mod-mosaicos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento); align-content: start; grid-auto-rows: max-content }
+.mod-mosaicos > * { grid-column: span 4; min-width: 0; container-type: inline-size }
+.mod-mosaicos > :nth-child(5n+1) { grid-column: span 7 }
+.mod-mosaicos > :nth-child(5n+2) { grid-column: span 5 }
+.mod-mosaicos > :nth-child(5n+1):last-child, .mod-mosaicos > :nth-child(5n+3):last-child { grid-column: 1 / -1 }
+.mod-mosaicos > :nth-child(5n+3):nth-last-child(2), .mod-mosaicos > :nth-child(5n+4):last-child { grid-column: span 6 }
+@media (max-width: 1200px) {
+  .mod-mosaicos > *, .mod-mosaicos > :nth-child(5n+1), .mod-mosaicos > :nth-child(5n+2),
+  .mod-mosaicos > :nth-child(5n+3):nth-last-child(2), .mod-mosaicos > :nth-child(5n+4):last-child { grid-column: span 6 }
+  .mod-mosaicos > :nth-child(odd):last-child { grid-column: 1 / -1 }
+}
+@media (max-width: 760px) {
+  .mod-mosaicos > *, .mod-mosaicos > :nth-child(5n+1), .mod-mosaicos > :nth-child(5n+2),
+  .mod-mosaicos > :nth-child(5n+3):nth-last-child(2), .mod-mosaicos > :nth-child(5n+4):last-child { grid-column: 1 / -1 }
+}
+@media (max-width: 560px) {
+  .mod-indicadores { grid-template-columns: minmax(0, 1fr); gap: 8px }
+  .mod-indicadores > .card { padding: 10px 14px }
+  .mod-indicadores .kpi-ico { width: 34px; height: 34px }
+  .mod-indicadores b { font-size: 22px }
+}
+
+/* Estados de contenido: vacío, cargando y error */
+.estado-contenido { background: var(--card); border-radius: var(--r); min-height: 240px; padding: 32px 20px }
+.estado-contenido h2 { font-size: 16px; color: var(--p); overflow-wrap: anywhere; max-width: 520px }
+.estado-contenido-icono { width: 60px; height: 60px; border-radius: var(--r-s); background: var(--hoja) }
+.estado-contenido-icono.fallo { background: var(--hoja); color: var(--bad) }
+.estado-contenido-icono.girando { background: var(--hoja) }
+
+/* Tarjetas de proyecto */
+.proyecto-card { padding: 20px; border: 0; border-radius: var(--r); box-shadow: none }
+.proyecto-card:hover { border: 0; box-shadow: none; background: var(--p-soft) }
+.proyecto-card-cab { margin-bottom: 14px }
+.proyecto-etiqueta { border-radius: 6px; white-space: normal }
+.proyecto-etiqueta[class*=rol-] { background: var(--p-soft); color: var(--p) }
+.proyecto-card h2 { color: var(--p); font-size: 18px; overflow-wrap: anywhere }
+.proyecto-card .proyecto-datos { border-top: 1px solid var(--ln); padding-top: 14px; margin-top: auto }
+.proyecto-card .proyecto-datos svg { color: var(--a); flex: none }
+.proyecto-card .proyecto-datos dd { color: var(--cuerpo); overflow-wrap: anywhere }
+@container (min-width: 500px) { .proyecto-card .proyecto-datos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.proyecto-card-pie { border-top: 0; padding-top: 0; margin-top: 16px; flex-wrap: wrap }
+.proyecto-seleccionar { border-radius: var(--r-s); background: var(--hoja) }
+.proyecto-seleccionar:hover { background: var(--p); border-color: var(--p); color: #fff }
+.proyecto-editar { background: var(--hoja); color: var(--p) }
+.proyecto-editar:hover { background: var(--p); border-color: var(--p); color: #fff }
+
+/* Proyecto seleccionado: mosaico destacado en azul */
+.proyecto-card.activo, .proyecto-card.activo:hover { background: var(--p); box-shadow: none }
+.proyecto-card.activo h2, .proyecto-card.activo .proyecto-datos dd { color: #fff }
+.proyecto-card.activo .proyecto-datos { border-top-color: rgba(255, 255, 255, .2) }
+.proyecto-card.activo .proyecto-datos dt { color: rgba(255, 255, 255, .75) }
+.proyecto-card.activo .proyecto-datos svg { color: #fff }
+.proyecto-card.activo .proyecto-seleccionar[aria-pressed=true] { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff }
+.proyecto-card.activo .proyecto-editar { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff }
+.proyecto-card.activo .proyecto-editar:hover { background: #fff; color: var(--p) }
+.proyecto-card.activo .proyecto-etiqueta { background: var(--hoja) }
+.proyecto-card.activo .proyecto-etiqueta[class*=rol-] { color: var(--p) }
+.aviso-invitaciones { background: var(--p-soft); border-radius: var(--r); padding: 14px 18px; margin-bottom: var(--bento) }
+
+/* Formulario y detalle del proyecto */
+.proyecto-modal > .dlg-cab { border-bottom: 0 }
+.proyecto-tabs { border-bottom: 1px solid var(--ln); flex-wrap: wrap; row-gap: 0 }
+.proyecto-tabs button > span { background: var(--p-soft); color: var(--p) }
+.proyecto-modal-pie { background: var(--hoja); flex-wrap: wrap }
+.proyecto-guardando { flex: 1 1 auto; min-width: 0 }
+.proyecto-form-nota { background: var(--card); border: 0; border-radius: var(--r-s) }
+.proyecto-form-error { background: var(--hoja); border: 1px solid var(--bad); border-radius: var(--r-s) }
+.proyecto-detalle-hero { background: var(--p); border-radius: var(--r); padding: 22px 24px; margin-bottom: var(--bento) }
+.proyecto-detalle-hero > div { min-width: 0 }
+.proyecto-detalle-hero h2 { color: #fff; overflow-wrap: anywhere; white-space: normal }
+.proyecto-detalle-hero .proyecto-etiqueta { background: var(--hoja) }
+.proyecto-detalle-grid { gap: var(--bento) }
+.proyecto-detalle-textos { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento) }
+.proyecto-detalle-textos > * { grid-column: 1 / -1; min-width: 0 }
+.proyecto-detalle-textos > .pd-objetivos { grid-column: span 7 }
+.proyecto-detalle-textos > .pd-descripcion { grid-column: span 5 }
+.proyecto-detalle-seccion { background: var(--card); border: 0; border-radius: var(--r); padding: 20px }
+.proyecto-detalle-seccion h3 { color: var(--p) }
+.proyecto-datos.pd-resumen { border: 0; margin: 0; padding: 20px }
+.proyecto-texto-html { color: var(--cuerpo) }
+.proyecto-informacion-general dt { color: var(--mu) }
+.proyecto-informacion-general dd { color: var(--cuerpo); overflow-wrap: anywhere }
+.adjuntos-detalle-cargando { background: var(--card); border-radius: var(--r); padding: 16px 20px }
+.adjuntos-detalle-total { background: var(--hoja); color: var(--p) }
+.adjunto-detalle { background: var(--hoja); border: 0; border-radius: var(--r-s) }
+.adjunto-detalle-icono, .adjunto-detalle-icono.es-enlace { background: var(--card); border-radius: var(--r-s); color: var(--p) }
+@media (max-width: 760px) {
+  .proyecto-detalle-textos > .pd-objetivos, .proyecto-detalle-textos > .pd-descripcion { grid-column: 1 / -1 }
+  .proyecto-detalle-hero { padding: 18px }
+}
+
+/* Archivos y enlaces del formulario */
+.zona-archivos, .zona-archivos.compacta { background: var(--card); border: 1.5px dashed var(--ln); border-radius: var(--r) }
+.zona-archivos:hover, .zona-archivos:focus-within { background: var(--p-soft); border-color: var(--p) }
+.proyecto-enlaces-form, .proyecto-archivos .proyecto-enlaces-form { background: var(--card); border: 0; border-radius: var(--r) }
+.proyecto-enlaces-cab h4 { color: var(--p) }
+.archivo-proyecto-item { background: var(--card); border: 0; border-radius: var(--r-s) }
+.archivo-proyecto-item.por-eliminar { background: var(--a-soft) }
+.lista-archivos-proyecto { display: grid; gap: 8px }
+
+/* Tarjetas de reportes, minutas e invitaciones */
+.doc-mosaico { display: flex; flex-direction: column; gap: 8px; height: 100% }
+.doc-mosaico-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px }
+.doc-mosaico-cab .tag { white-space: normal; overflow-wrap: anywhere }
+.doc-mosaico h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere }
+.doc-mosaico-desc { margin: 0; overflow-wrap: anywhere }
+.doc-mosaico-autor { gap: 8px; flex-wrap: nowrap; margin-top: 4px; min-width: 0 }
+.doc-mosaico-autor .sub { margin: 0; min-width: 0; overflow-wrap: anywhere }
+.doc-mosaico-autor svg { vertical-align: -2px }
+.doc-mosaico-fecha { margin: 0; font-size: 13px }
+.doc-mosaico-acciones { gap: 8px; margin-top: auto; padding-top: 10px; flex-wrap: wrap }
+
+/* Editor de documentos */
+.editor-form .seccion-form { border-top-color: var(--ln) }
+.rte { background: var(--hoja); border: 1px solid var(--ln) }
+.rte .tb { background: var(--hoja); flex-wrap: wrap; border-radius: var(--r-s) var(--r-s) 0 0 }
+.rte .tb button { color: var(--p) }
+.rte .ed { overflow-wrap: anywhere }
+.rte .ed:focus { box-shadow: none; background: var(--hoja) }
+.rte:focus-within { border-color: var(--p) }
+
+/* Plantillas y vista del documento */
+.tpl, .tpl:hover { background: var(--card); border: 0; box-shadow: none }
+.tpl.tpl-fila { display: flex; flex-wrap: wrap; gap: 10px }
+.tpl-fila .flex1 { min-width: min(100%, 200px); overflow-wrap: anywhere }
+.tpl-fila .tag { white-space: normal }
+.dlg .cm { background: var(--card) }
+.evidencia-soltar { background: var(--card) }
+.ver-lateral { background: var(--card); border-radius: var(--r); padding: 4px 16px 16px }
+.ver-lateral .cm { background: var(--hoja) }
+
+/* Usuarios y equipos */
+.usuarios-rejilla { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; min-height: 0 }
+.usuarios-rejilla > .card { min-width: 0 }
+.usuarios-rejilla > :first-child { grid-column: 1 / -1; grid-row: auto }
+.usuarios-rejilla .tabla.desplaza { flex: none; max-height: none }
+.usuarios-rejilla .lista-gestion.desplaza { flex: none; max-height: 280px }
+@media (max-width: 1100px) { .usuarios-rejilla { grid-template-columns: minmax(0, 1fr) } }
+.lista-gestion > li { background: var(--hoja); border: 0; border-radius: var(--r-s); min-width: 0 }
+.lista-gestion > li > * { min-width: 0; overflow-wrap: anywhere }
+.invitar-linea { background: var(--hoja); border: 1px solid var(--ln) }
+.enlace-manual code { background: var(--hoja) }
+.card-cab { flex-wrap: wrap }
+.fila-edicion { flex-wrap: wrap }
+.fila-edicion .campo { flex: 1 1 120px }
+.invitacion-fila > div { flex: 1 1 auto }
+
+/* Tablas de usuarios y de documentos: caben sin desplazarse cuando el menú reduce el espacio */
+@media (min-width: 761px) and (max-width: 1280px) {
+  .usuarios-rejilla .tabla table, .mod-lista-docs table { min-width: 0 }
+  .usuarios-rejilla .tabla th, .usuarios-rejilla .tabla td, .mod-lista-docs th, .mod-lista-docs td { padding-inline: 6px; overflow-wrap: anywhere }
+  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100%; max-width: 120px; min-width: 0 }
+  .usuarios-rejilla .tabla td .btn { overflow-wrap: normal; white-space: nowrap; padding-inline: 10px }
+}
+
+@media (max-width: 760px) {
+  .usuarios-rejilla .tabla td { grid-column: 1 / -1 }
+  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100% }
+}
+
+/* Mi perfil */
+.perfil-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento); flex-direction: initial; align-items: stretch }
+.perfil-bento > * { min-width: 0 }
+.perfil-tarjeta { grid-column: span 4; flex-direction: column; justify-content: center; text-align: center; background: var(--p); padding: 28px 20px }
+.perfil-datos { grid-column: span 8 }
+.perfil-clave { grid-column: span 5 }
+.perfil-mis-proyectos { grid-column: span 7 }
+.perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
+.perfil-tarjeta h2 { color: #fff }
+.perfil-tarjeta .sub { color: rgba(255, 255, 255, .78) }
+.perfil-tarjeta .row { justify-content: center }
+.perfil-tarjeta .tag { background: var(--hoja); color: var(--p) }
+.perfil-tarjeta .tag.ok { color: var(--ok) }
+.perfil-av { box-shadow: none; background-color: var(--hoja); color: var(--p) }
+.perfil-camara { background: var(--a); border-color: var(--p) }
+.perfil-proyectos button, .perfil-proyectos button:hover { background: var(--hoja); border: 1px solid transparent; border-radius: var(--r-s); box-shadow: none }
+.perfil-proyectos button:hover, .perfil-proyectos button.activo { border-color: var(--p) }
+.perfil-proyectos button.activo { background: var(--hoja) }
+.perfil-proyectos .archivo-texto { min-width: 0; overflow-wrap: anywhere }
+.perfil-avance { background: var(--p-soft) }
+.perfil-avance i { background: var(--p) }
+@media (max-width: 1200px) {
+  .perfil-tarjeta, .perfil-datos, .perfil-clave, .perfil-mis-proyectos { grid-column: 1 / -1 }
+  .perfil-tarjeta { flex-direction: row; text-align: left }
+  .perfil-tarjeta .row { justify-content: flex-start }
+  .perfil-tarjeta .perfil-identidad { flex: 1; width: auto }
+}
+@media (max-width: 760px) {
+  .perfil-tarjeta { flex-direction: column; text-align: center }
+  .perfil-tarjeta .row { justify-content: center }
+  .perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
+  .perfil-proyectos button { flex-wrap: wrap; gap: 8px }
+}

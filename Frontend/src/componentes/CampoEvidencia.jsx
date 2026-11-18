@@ -1,5 +1,5 @@
 // Librerías
-import { Eye, LoaderCircle, Paperclip, X } from 'lucide-react'
+import { Eye, Link2, LoaderCircle, Paperclip, Upload, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 // Conexión con el backend (API)
@@ -43,8 +43,8 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
   return (
     <div className="evidencia">
       <div className="chips evidencia-modo" role="group" aria-label="Tipo de evidencia">
-        <button type="button" className="chip chico" aria-pressed={modo === 'archivo'} onClick={() => cambiarModo('archivo')}>Archivo o foto</button>
-        <button type="button" className="chip chico" aria-pressed={modo === 'enlace'} onClick={() => cambiarModo('enlace')}>Enlace</button>
+        <button type="button" className="chip chico" aria-pressed={modo === 'archivo'} onClick={() => cambiarModo('archivo')}><Paperclip size={13} aria-hidden="true" /> Archivo o foto</button>
+        <button type="button" className="chip chico" aria-pressed={modo === 'enlace'} onClick={() => cambiarModo('enlace')}><Link2 size={13} aria-hidden="true" /> Enlace</button>
       </div>
       {modo === 'enlace' ? (
         <input type="url" value={valor} placeholder="https://…" onChange={(e) => onCambio(e.target.value)} {...marcas} />
@@ -68,7 +68,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
         <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} onClick={() => selector.current?.click()}
           onDragOver={(e) => { e.preventDefault(); setArrastrando(true) }} onDragLeave={() => setArrastrando(false)}
           onDrop={(e) => { e.preventDefault(); setArrastrando(false); subir(e.dataTransfer.files?.[0]) }} aria-invalid={marcas['aria-invalid']}>
-          <Paperclip size={18} /><span><b>{texto}</b><small>Foto, PDF o documento · máximo 10 MB · o arrástralo aquí</small></span>
+          <i className="kpi-ico"><Upload size={18} aria-hidden="true" /></i><span><b>{texto}</b><small>Foto, PDF o documento · máximo 10 MB · o arrástralo aquí</small></span>
         </button>
       )}
       {viendo && valor && <VistaPrevia archivo={{ nombre: archivo?.nombre ?? 'Evidencia', url: valor }} onCerrar={() => setViendo(false)} />}

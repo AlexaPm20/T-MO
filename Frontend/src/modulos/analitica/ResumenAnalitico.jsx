@@ -1,5 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
+import { Boxes, BrainCircuit, DatabaseZap, Target } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -9,6 +10,9 @@ import { ANALITICA_RESUMEN } from '../api'
 
 // Utilidades
 import { fechaHora, porcentaje } from '../../utilidades/formato'
+
+// Componentes
+import Indicador from '../../layout/Indicador'
 
 // Archivos del módulo
 import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficas'
@@ -37,12 +41,12 @@ export default function ResumenAnalitico({ onIr }) {
   return (
     <>
       <div className="grid g4 kpis-analitico kpis-compactas">
-        <Kpi titulo="Extracciones" valor={data.extracciones}
+        <Indicador acento icono={DatabaseZap} titulo="Extracciones" valor={data.extracciones}
           nota={data.ultima_extraccion ? `última: ${fechaHora(data.ultima_extraccion.fecha_extraccion)}` : 'sin extracciones'} />
-        <Kpi titulo="Modelos entrenados" valor={data.modelos} nota="incluye cada versión" />
-        <Kpi titulo="Exactitud del supervisado" valor={ms ? porcentaje(ms.exactitud) : '—'}
+        <Indicador icono={BrainCircuit} titulo="Modelos entrenados" valor={data.modelos} nota="incluye cada versión" />
+        <Indicador icono={Target} titulo="Exactitud del supervisado" valor={ms ? porcentaje(ms.exactitud) : '—'}
           nota={ms ? `F1 ${porcentaje(ms.f1)} · conjunto de prueba` : 'sin modelo'} />
-        <Kpi titulo="Calidad de los grupos" valor={mn?.silueta != null ? mn.silueta.toFixed(2) : '—'}
+        <Indicador icono={Boxes} titulo="Calidad de los grupos" valor={mn?.silueta != null ? mn.silueta.toFixed(2) : '—'}
           nota={mn ? 'silueta (−1 a 1; más alto, mejor)' : 'sin modelo'} />
       </div>
 
@@ -130,14 +134,5 @@ export default function ResumenAnalitico({ onIr }) {
         </div>
       )}
     </>
-  )
-}
-
-// Indicador
-function Kpi({ titulo, valor, nota }) {
-  return (
-    <div className="card kpi" title={nota}>
-      <span>{titulo}</span><b>{valor}</b>
-    </div>
   )
 }

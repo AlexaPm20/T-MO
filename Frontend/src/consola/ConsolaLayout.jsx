@@ -1,7 +1,7 @@
 // Librerías
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, ChartColumn, ListChecks, Menu, MessagesSquare } from 'lucide-react'
+import { ArrowLeft, BookOpenText, ChartColumn, ListChecks, LockKeyhole, Menu, MessagesSquare } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -64,7 +64,8 @@ export default function ConsolaLayout() {
         <RanuraCabecera.Provider value={ranura}>
           <main>
             {usuario.admin_agente ? <Outlet /> : (
-              <div className="card vacio">
+              <div className="card vacio consola-sin-acceso">
+                <i className="kpi-ico"><LockKeyhole size={20} aria-hidden="true" /></i>
                 <h2>Sin acceso a la consola</h2>
                 <p className="sub">La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T&apos;MO.</p>
                 <Link className="btn" to="/" style={{ marginTop: 12 }}>Volver a T&apos;MO</Link>

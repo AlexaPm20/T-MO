@@ -22,10 +22,10 @@ export default function AdjuntosDetalle({ proyectoId }) {
   const consulta = useQuery({ queryKey: ['archivos-proyecto', proyectoId], queryFn: () => api(ARCHIVOS_DEL_PROYECTO(proyectoId)), retry: false })
   const descarga = useMutation({ mutationFn: (archivo) => descargar(DESCARGAR_ARCHIVO_PROYECTO(archivo.id), archivo.nombre), onError: (e) => aviso(`No se pudo descargar el archivo: ${e.message}`) })
   useEffect(() => { if (consulta.error) aviso(`No se pudieron consultar los adjuntos: ${consulta.error.message}`) }, [consulta.error])
-  if (consulta.isPending) return <p className="adjuntos-detalle-cargando" role="status"><LoaderCircle className="giro" size={17} /> Consultando archivos y enlaces…</p>
-  if (consulta.isError) return <section className="proyecto-detalle-seccion"><h3><Paperclip size={18} /> Archivos y enlaces</h3><p className="sub">No se pudieron cargar los adjuntos.</p><button className="btn ghost chico" onClick={() => consulta.refetch()}>Reintentar</button></section>
+  if (consulta.isPending) return <p className="adjuntos-detalle-cargando pd-adjuntos" role="status"><LoaderCircle className="giro" size={17} /> Consultando archivos y enlaces…</p>
+  if (consulta.isError) return <section className="proyecto-detalle-seccion pd-adjuntos"><h3><Paperclip size={18} /> Archivos y enlaces</h3><p className="sub">No se pudieron cargar los adjuntos.</p><button className="btn ghost chico" onClick={() => consulta.refetch()}>Reintentar</button></section>
   const adjuntos = consulta.data || []
-  return <section className="proyecto-detalle-seccion" aria-label="Archivos y enlaces">
+  return <section className="proyecto-detalle-seccion pd-adjuntos" aria-label="Archivos y enlaces">
     <h3><Paperclip size={18} /> Archivos y enlaces <span className="adjuntos-detalle-total">{adjuntos.length}</span></h3>
     {!adjuntos.length && <p className="sub">Este proyecto todavía no tiene archivos ni enlaces.</p>}
     <div className="adjuntos-detalle-lista">{adjuntos.map((archivo) => <div className="adjunto-detalle" key={archivo.id}>

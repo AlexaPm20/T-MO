@@ -4,6 +4,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-11-18
+
+### Cambios
+- Nuevo diseño minimalista y plano en todo el sistema: fondo blanco, menú azul y mosaicos en gris casi blanco, sin sombras ni degradados.
+- Bento grid en todos los módulos, con indicadores con icono en las pantallas principales.
+- Formularios, ventanas, tickets, paneles de detalle, confirmaciones, listas desplegables y pantallas de acceso con el mismo estilo.
+
 ## [0.12.2] - 2026-11-18
 
 ### Cambios

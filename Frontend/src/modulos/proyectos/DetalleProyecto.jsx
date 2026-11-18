@@ -22,7 +22,7 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
       </div><h2>{proyecto.nombre}</h2></div></div>
       <div className="proyecto-detalle-grid">
         <div className="proyecto-detalle-textos">
-          <section className="proyecto-detalle-seccion proyecto-datos proyecto-datos-resumen">
+          <section className="proyecto-detalle-seccion proyecto-datos proyecto-datos-resumen pd-resumen">
             <h3><Book size={18} /> Información general</h3>
             <div className="proyecto-informacion-general">
               <div className="proyecto-dato-item">
@@ -48,9 +48,9 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
               </div>
             </div>
           </section>
+          <section className="proyecto-detalle-seccion pd-objetivos"><h3><Target size={18} /> Objetivos</h3><div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.objetivos) }} /></section>
+          <section className="proyecto-detalle-seccion pd-descripcion"><h3>Descripción</h3>{proyecto.descripcion ? <div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.descripcion) }} /> : <p className="sub">Este proyecto todavía no tiene descripción.</p>}</section>
           <AdjuntosDetalle key={proyecto.id} proyectoId={proyecto.id} />
-          <section className="proyecto-detalle-seccion"><h3><Target size={18} /> Objetivos</h3><div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.objetivos) }} /></section>
-          <section className="proyecto-detalle-seccion"><h3>Descripción</h3>{proyecto.descripcion ? <div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.descripcion) }} /> : <p className="sub">Este proyecto todavía no tiene descripción.</p>}</section>
         </div>
       </div>
     </div>

@@ -26,7 +26,7 @@ export default function AnaliticaPage() {
     <>
       <Encabezado titulo="Extracción de conocimientos"
         sub="Riesgo de vencimiento de actividades y grupos de actividades parecidas · datos de todos los proyectos" />
-      <div className="chips" role="tablist">
+      <div className="chips sis-pestanas" role="tablist">
         {PESTANAS.map(([clave, etiqueta]) => (
           <button key={clave} className="chip" role="tab" aria-selected={pestana === clave} aria-pressed={pestana === clave}
             onClick={() => setPestana(clave)}>

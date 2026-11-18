@@ -1,0 +1,196 @@
+/* Estilo minimalista y plano: operación (actividades, calendario, incidentes y presupuesto) */
+
+/* Composición de la página: mosaicos con la misma separación que llenan el alto disponible */
+.op-pagina { display: flex; flex-direction: column; gap: var(--bento); flex: 1 1 0; min-width: 0; min-height: 600px }
+.op-pagina-cal { flex: 1 0 auto; min-height: 0 }
+.op-pagina > * { min-width: 0 }
+.op-pagina > .kpis-compactas + .con-detalle { margin-top: 0 }
+.op-tit { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--p) }
+.op-tit svg { flex: none }
+
+/* Indicadores: icono y etiqueta arriba, cifra debajo */
+.op-kpis { flex: none }
+.bento.op-kpis.kpis-compactas .kpi { display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: space-between; gap: 12px; min-height: 124px; padding: 18px 20px }
+.bento.op-kpis.kpis-compactas .kpi > span { flex: none; min-width: 0 }
+.bento.op-kpis.kpis-compactas .kpi b { flex: none; margin-left: 0; text-align: left; font-size: 32px; line-height: 1.1 }
+.bento.op-kpis.kpis-compactas .kpi b small { font-size: 16px }
+.bento.op-kpis.kpis-compactas .kpi .bar { flex: none; margin: 0; height: 6px; background: var(--ln) }
+.op-kpis .kpi.sobregiro .kpi-ico { color: var(--bad) }
+.bento.op-kpis.op-kpis-dinero.kpis-compactas .kpi b { font-size: clamp(24px, 2.3vw, 32px); overflow-wrap: anywhere; white-space: normal }
+.kpis-compactas .kpi.op-dest { background: var(--a) }
+.kpis-compactas .kpi.op-dest > span, .kpis-compactas .kpi.op-dest b { color: #fff }
+.op-dest .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
+.kpis-compactas .kpi.op-dest.sobregiro b { color: #ffb4ac }
+.op-kpis .kpi.op-dest.sobregiro .kpi-ico { color: #ffb4ac }
+
+/* Barra de filtros como mosaico */
+.card.op-barra { flex: none; margin: 0; padding: 12px }
+.op-barra .chip { display: inline-flex; align-items: center; gap: 6px }
+.op-barra .filtro.buscar { min-width: 0 }
+
+/* Estados vacíos y de carga */
+.vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
+  color: var(--mu); text-align: center; overflow-wrap: anywhere }
+.columna-actividades .vacio { color: var(--mu) }
+
+/* Tablero de actividades */
+.tablero-actividades { margin-top: 0 }
+.columna-actividades { padding: 16px }
+.tarjeta-actividad { background: var(--hoja); border: 1px solid transparent; border-radius: var(--r-s); box-shadow: none }
+.tarjeta-actividad:hover { background: var(--hoja); border-color: var(--p); box-shadow: none }
+.tarjeta-actividad:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+.tarjeta-responsable { overflow-wrap: anywhere }
+
+/* Detalle de actividad: mosaicos sobre la hoja blanca */
+.panel.panel-actividad { border-width: 0 0 0 1px; border-radius: 0 }
+.panel-actividad h2.titulo { min-width: 0; overflow-wrap: anywhere }
+.actividad-cuerpo { gap: var(--bento); margin-top: 12px }
+.datos-actividad { gap: var(--bento) }
+.datos-actividad > div { min-width: 0; padding: 14px 16px; background: var(--card); border: 0; border-radius: var(--r-s) }
+.datos-actividad dt { color: var(--mu) }
+.datos-actividad dd { color: var(--p); overflow-wrap: anywhere }
+.panel-actividad .actividad-comentarios { padding: 20px; background: var(--card); border: 0; border-radius: var(--r) }
+.panel-actividad .actividad-comentarios > .detalle-actividad-sub { margin: 0 0 12px }
+.entrega { margin-top: var(--bento); padding: 20px }
+.entrega-cab { gap: 8px; flex-wrap: wrap }
+.entrega-cab h3 { font-size: 15px }
+.archivos-entrega li { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
+.archivos-entrega li.borrador { background: var(--hoja); border: 1px dashed var(--ln) }
+.archivos-entrega li.error { background: #fdf3f2; border: 0 }
+.archivos-entrega .archivo-texto { min-width: 0; overflow-wrap: anywhere }
+.entrega-enlace { background: var(--hoja); border: 0; border-radius: var(--r-s) }
+
+/* Comentarios */
+.comentarios { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
+.comentarios .cm { margin: 0; padding: 12px; background: var(--card); border-radius: var(--r-s) }
+.actividad-comentarios .cm { background: var(--hoja) }
+.cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
+.cm-quien b { font-weight: 600; color: var(--p) }
+.cm-quien .sub { font-size: 12px }
+.cm p { overflow-wrap: anywhere }
+.comentar { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: 4px }
+.comentar .campo { width: 100%; resize: vertical }
+.comentar .btn { display: inline-flex; align-items: center; gap: 6px }
+
+/* Calendario */
+.card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
+.op-cal > .chips { flex: none; margin: 0 }
+.op-cal .cal { flex: 1 1 0; min-height: 420px; gap: 4px; background: transparent; border-radius: 0 }
+.op-cal .cal > .h { padding: 4px 0 6px; background: transparent; color: var(--mu); font-size: 12px }
+.op-cal .cal button.dia { background: var(--hoja); border-radius: 8px; cursor: pointer }
+.op-cal .cal button.dia:hover { background: var(--p-soft) }
+.op-cal .cal button.dia.off { background: transparent; color: var(--mu) }
+.op-cal .cal button.dia.off:hover { background: var(--a-soft) }
+.op-cal .cal button.dia.today { background: var(--p-soft) }
+.op-cal .cal button.dia > b { color: var(--p) }
+.op-cal .cal button.dia.off > b { color: var(--mu); font-weight: 500 }
+.op-cal .cal button.dia.today > b { color: #fff }
+.op-cal-nota { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px }
+.op-cal-nota svg { flex: none }
+.card.op-aviso { flex: none }
+.op-aviso h2 { margin: 0 0 8px }
+.op-lista > * { min-width: 0; padding: 12px 0 }
+
+/* Detalle del día */
+.op-dia-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
+.op-evento { display: block; width: 100%; min-width: 0; padding: 14px 16px; background: var(--card); border: 0; border-radius: var(--r-s);
+  color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere }
+.op-evento .row { align-items: flex-start }
+.op-evento .dot { margin-top: 7px }
+.op-evento-btn { cursor: pointer }
+.op-evento-btn:hover { background: var(--p-soft) }
+.op-evento-sub { margin: 4px 0 0 20px; font-size: 13px }
+.op-evento-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 20px }
+.op-evento-acciones:empty { display: none }
+.op-evento-acciones .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none }
+.op-dia-accion { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; text-decoration: none }
+.op-volver { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 12px }
+.op-dia-titulo { margin: 16px 0 8px; font-size: 18px; overflow-wrap: anywhere }
+.op-dia-texto { margin-bottom: 8px; overflow-wrap: anywhere }
+.op-filas { padding: 4px 16px; background: var(--card); border-radius: var(--r-s) }
+.op-filas > * { align-items: flex-start; min-width: 0; overflow-wrap: anywhere }
+.op-filas > *:last-child { padding-bottom: 12px }
+.op-filas .flex1 { min-width: 0 }
+
+/* Formularios: bloques en mosaico con campos blancos */
+.frm.op-form { margin-top: var(--bento); padding: 16px; background: var(--card); border-radius: var(--r) }
+.frm.op-form > * { min-width: 0 }
+.op-form + .error:empty { display: none }
+.dlg form > .acciones { margin-top: 16px }
+.op-form .chk label { min-width: 0; overflow-wrap: anywhere }
+.op-form .evidencia-modo .chip { display: inline-flex; align-items: center; gap: 5px }
+
+/* Evidencia */
+.evidencia-soltar { background: var(--hoja); border: 1px dashed var(--ln); border-radius: var(--r-s); color: var(--p); text-align: left }
+.evidencia-soltar:hover, .evidencia-soltar.arrastrando { background: var(--p-soft) }
+.evidencia-soltar .kpi-ico { background: var(--card) }
+.evidencia-soltar span { min-width: 0 }
+.evidencia-archivo { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
+.evidencia-archivo .archivo-texto { min-width: 0; overflow-wrap: anywhere }
+.evidencia-tarjeta { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
+.evidencia-miniatura, .evidencia-documento { border: 0; border-radius: var(--r-s); box-shadow: none }
+.evidencia-miniatura span, .evidencia-documento-capa span { background: var(--p); color: #fff; border-radius: var(--r-s); box-shadow: none; backdrop-filter: none }
+
+/* Tablas con detalle y ticket */
+.con-detalle { gap: var(--bento) }
+.con-detalle > .card.columna { padding: 16px 20px }
+.con-detalle tr.clic:hover { background: var(--p-soft) }
+.con-detalle tr.clic.elegido { background: var(--p-soft); box-shadow: none }
+.con-detalle .desplaza thead th, .con-detalle > .card > .tabla thead th { background: var(--card) }
+.ticket { border: 0; box-shadow: none; animation: none }
+.ticket-cab h2, .ticket-cab .ticket-destacado { color: #fff }
+.ticket-cuerpo > .ticket-parte + .ticket-parte::before { border-top: 1px solid var(--ln) }
+.ticket-marca { opacity: 1 }
+.ticket-cerrar { border-radius: var(--r-s) }
+.ticket-pie { background: transparent }
+.btn-icono-ticket { background: var(--hoja); border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: none }
+.ticket-estado { color: var(--p) }
+
+/* El detalle de actividad pasa a una columna antes de que sus datos se aprieten */
+@media (max-width: 1200px) {
+  .op-kpis-dinero > .kpi { grid-column: span 6 }
+  .op-kpis-dinero > .kpi:last-child { grid-column: 1 / -1 }
+  .actividad-cuerpo { display: block; overflow-y: auto; scrollbar-width: thin }
+  .actividad-principal, .panel-actividad .actividad-comentarios { overflow: visible }
+  .actividad-principal { padding-right: 0 }
+  .panel-actividad .actividad-comentarios { margin-top: var(--bento) }
+  /* Con el ticket abierto la tabla no cabe al lado: el ticket toma el ancho del contenido */
+  .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
+  .con-detalle.abierto > .card.columna { display: none }
+}
+/* Sin alto fijo la página crece con su contenido */
+@media (max-width: 1100px) {
+  .op-pagina { flex: none; min-height: 0 }
+  .op-pagina .con-detalle { flex: none }
+  .op-pagina .tablero-actividades { min-height: 0 }
+  .card.op-cal { flex: none }
+  .op-cal .cal { flex: none; min-height: 560px }
+}
+@media (max-width: 900px) {
+  .op-cal .cal { min-height: 0 }
+  .con-detalle.abierto > .card.columna { display: flex }
+  .actividad-cuerpo { overflow: visible }
+}
+@media (max-width: 760px) {
+  .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
+  .op-kpis-dinero > .kpi { grid-column: 1 / -1 }
+  .bento.op-kpis.kpis-compactas .kpi { min-height: 108px; padding: 14px }
+  .bento.op-kpis.kpis-compactas .kpi b { font-size: 26px }
+  .op-kpis .kpi .kpi-tit { gap: 8px; font-size: 12px }
+  .op-kpis .kpi .kpi-ico { width: 32px; height: 32px }
+  .card.op-cal { padding: 10px }
+  .op-cal .cal { gap: 2px }
+  .op-cal .cal button.dia { border-radius: 6px }
+}
+@media (max-width: 560px) {
+  .frm.op-form { padding: 12px }
+  /* El mes ocupa su renglón para que las flechas no lo tapen */
+  .op-cal > .chips .mes { order: -1; flex: 1 1 100%; text-align: left }
+  .frm.frm-incidente.op-form > * { grid-column: 1 / -1 }
+  .datos-actividad { gap: 8px }
+  .entrega, .panel-actividad .actividad-comentarios { padding: 14px }
+  .archivos-entrega li { gap: 8px; padding: 10px }
+  .op-evento-sub, .op-evento-acciones { margin-left: 0 }
+  .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
+}

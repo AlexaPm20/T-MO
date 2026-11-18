@@ -1,5 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Mail } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 // Conexión con el backend (API)
@@ -15,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
@@ -48,25 +50,29 @@ export default function InvitacionesPage() {
   return (
     <>
       <Encabezado titulo="Invitaciones" sub="Proyectos a los que te invitaron; al aceptar, entras como miembro del área indicada" />
-      {error ? <div className="card error">{error.message}</div>
-        : isLoading ? <div className="card vacio">Cargando…</div>
+      {error ? <EstadoContenido error titulo={error.message} />
+        : isLoading ? <EstadoContenido cargando titulo="Cargando…" />
           : lista.length ? (
-            <div className="grid g3 desplaza">
+            <div className="mod-mosaicos desplaza">
               {lista.map((i) => (
-                <div className="card" key={i.id}>
-                  <span className="tag">{ROLES_PROYECTO[i.rol]}</span>{i.funcion_nombre && <> <span className="tag p">{i.funcion_nombre}</span></>}
-                  <h2 style={{ margin: '12px 0 4px' }}>{i.proyecto_nombre}</h2>
-                  <p className="sub">{i.invitado_por_nombre} te invitó el {fechaCorta(i.fecha_registro)}.</p>
-                  <div className="row" style={{ gap: 8, marginTop: 16 }}>
+                <article className="card doc-mosaico" key={i.id}>
+                  <div className="doc-mosaico-cab">
+                    <i className="kpi-ico"><Mail size={20} /></i>
+                    <span className="tag">{ROLES_PROYECTO[i.rol]}</span>
+                    {i.funcion_nombre && <span className="tag p">{i.funcion_nombre}</span>}
+                  </div>
+                  <h2>{i.proyecto_nombre}</h2>
+                  <p className="sub doc-mosaico-desc">{i.invitado_por_nombre} te invitó el {fechaCorta(i.fecha_registro)}.</p>
+                  <div className="row doc-mosaico-acciones">
                     <button className="btn" disabled={responder.isPending} onClick={() => responder.mutate({ invitacion: i, respuesta: 'aceptar' })}>
                       Aceptar
                     </button>
                     <button className="btn ghost" disabled={responder.isPending} onClick={() => rechazar(i)}>Rechazar</button>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
-          ) : <div className="card vacio">No tienes invitaciones pendientes.</div>}
+          ) : <EstadoContenido titulo="No tienes invitaciones pendientes." />}
     </>
   )
 }

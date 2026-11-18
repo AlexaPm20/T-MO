@@ -96,13 +96,15 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
   return (
     <Modal titulo={actividad ? 'Editar actividad' : 'Nueva actividad'} ancho={680} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
-        <div className="frm">
+        <div className="frm op-form">
           <label className="w">Título *<input value={v.titulo} maxLength={200} placeholder="Ej. Diseñar la pantalla de inicio" autoFocus
             onChange={cambiar('titulo')} {...invalido(errores, 'titulo')} />
             <ErrorCampo campo="titulo" errores={errores} /></label>
           <label className="w">Descripción<textarea rows={3} value={v.descripcion} placeholder="Qué se espera entregar (opcional)"
             onChange={cambiar('descripcion')} {...invalido(errores, 'descripcion')} />
             <ErrorCampo campo="descripcion" errores={errores} /></label>
+        </div>
+        <div className="frm op-form">
           <label>Fecha de inicio *<SelectorFecha valor={v.fecha_inicio} min={minimo('fecha_inicio')} onCambio={asignarFecha('fecha_inicio')}
             etiqueta="Elegir fecha de inicio" {...invalido(errores, 'fecha_inicio')} />
             <ErrorCampo campo="fecha_inicio" errores={errores} /></label>
@@ -121,7 +123,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
               {funciones.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
             </Selector>
             <ErrorCampo campo="funcion" errores={errores} /></label>
-          <label>Prioridad
+          <label className="w">Prioridad
             <Selector value={v.prioridad} onChange={cambiar('prioridad')}>
               {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave} data-color={p.color}>{p.etiqueta}</option>)}
             </Selector>

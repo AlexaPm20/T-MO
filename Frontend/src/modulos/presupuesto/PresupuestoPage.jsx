@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Archive, Receipt } from 'lucide-react'
+import { Archive, CircleDollarSign, PiggyBank, Plus, Receipt, TrendingUp, Wallet } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -64,27 +64,28 @@ export default function PresupuestoPage() {
   return (
     <>
       <Encabezado titulo="Presupuesto" sub={`Control de gastos y presupuesto disponible · ${proyecto.nombre}`}>
-        <button className="btn" onClick={() => setRegistrando(true)}>Registrar gasto</button>
+        <button className="btn" onClick={() => setRegistrando(true)}><Plus size={16} /> Registrar gasto</button>
       </Encabezado>
 
+      <div className="op-pagina">
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
-        <div className="grid g3 kpis-compactas">
-          <div className="card kpi"><span>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b></div>
-          <div className="card kpi" title={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
-            <span>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
+        <div className="bento op-kpis op-kpis-dinero kpis-compactas">
+          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Wallet size={20} /></i>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b></div>
+          <div className="card kpi b-5" title={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
+            <span className="kpi-tit"><i className="kpi-ico"><TrendingUp size={20} /></i>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
           </div>
-          <div className={`card kpi${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
-            <span>{Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'}</span><b>{r ? moneda(r.disponible) : '—'}</b>
+          <div className={`card kpi b-4 op-dest${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
+            <span className="kpi-tit"><i className="kpi-ico"><PiggyBank size={20} /></i>{Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'}</span><b>{r ? moneda(r.disponible) : '—'}</b>
           </div>
         </div>
       )}
 
       {/* Tabla de gastos; al elegir uno, su ticket se abre a la derecha */}
-      <div className={`con-detalle mt${elegido ? ' abierto' : ''}`}>
+      <div className={`con-detalle${elegido ? ' abierto' : ''}`}>
         <div className="card columna">
           <div className="row entre envuelve" style={{ gap: 10 }}>
-            <h2 style={{ margin: 0 }}>{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
+            <h2 className="op-tit" style={{ margin: 0 }}><Receipt size={16} aria-hidden="true" />{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
             <span className="flex1" />
             <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setArchivados(!archivados); setViendo(null) }}>
               <Archive size={14} /> Archivados
@@ -113,13 +114,15 @@ export default function PresupuestoPage() {
               </table>
             </div>
           ) : (
-            <p className="vacio" style={{ margin: 'auto' }}>
-              {gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
-                : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}
-            </p>
+            <div className="vacio op-vacio">
+              <i className="kpi-ico"><CircleDollarSign size={20} aria-hidden="true" /></i>
+              <span>{gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
+                : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}</span>
+            </div>
           )}
         </div>
         {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} onCerrar={() => setViendo(null)} />}
+      </div>
       </div>
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
@@ -194,7 +197,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
   return (
     <Modal titulo="Registrar gasto" onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
-        <div className="frm">
+        <div className="frm op-form">
           <label className="w">Concepto *<input value={v.concepto} maxLength={200} placeholder="Ej. Hosting del servidor" autoFocus
             onChange={cambiar('concepto')} {...invalido(errores, 'concepto')} />
             <ErrorCampo campo="concepto" errores={errores} /></label>
@@ -204,9 +207,11 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
             onChange={cambiar('categoria')} {...invalido(errores, 'categoria')} />
             <datalist id="categorias-gasto">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
             <ErrorCampo campo="categoria" errores={errores} /></label>
-          <label>Fecha del gasto *<SelectorFecha valor={v.fecha_gasto} max={hoyIso()} onCambio={asignar('fecha_gasto')} etiqueta="Elegir fecha del gasto"
+          <label className="w">Fecha del gasto *<SelectorFecha valor={v.fecha_gasto} max={hoyIso()} onCambio={asignar('fecha_gasto')} etiqueta="Elegir fecha del gasto"
             {...invalido(errores, 'fecha_gasto')} />
             <ErrorCampo campo="fecha_gasto" errores={errores} /></label>
+        </div>
+        <div className="frm op-form">
           {/* div y no label: dentro hay botones (archivo / enlace) */}
           <div className="w lbl">Evidencia *
             <CampoEvidencia valor={v.evidencia} onCambio={asignar('evidencia')} onSubiendo={setSubiendo} invalido={invalido(errores, 'evidencia')} />

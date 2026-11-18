@@ -1,5 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
+import { CalendarCheck, CalendarX, FolderKanban, Rows3 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -9,6 +10,9 @@ import { ANALITICA_DATASET } from '../api'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, PRIORIDADES } from '../../utilidades/formato'
+
+// Componentes
+import Indicador from '../../layout/Indicador'
 
 const COLUMNAS = [
   ['actividad_id', 'Actividad', 'centro'],
@@ -34,8 +38,17 @@ export default function DatosOrigen() {
     if (campo === 'vencida') return fila.vencida ? <span className="tag bad">Sí</span> : <span className="tag ok">No</span>
     return fila[campo]
   }
+  const vencidas = filas.filter((f) => f.vencida).length
+  const cifra = (n) => (isLoading ? '—' : n)
   return (
-    <div className="card llena columna">
+    <>
+    <div className="sis-bento kpis-compactas">
+      <Indicador className="s-3" acento icono={Rows3} titulo="Actividades" valor={cifra(filas.length)} />
+      <Indicador className="s-3" icono={CalendarX} titulo="Vencidas" valor={cifra(vencidas)} />
+      <Indicador className="s-3" icono={CalendarCheck} titulo="A tiempo" valor={cifra(filas.length - vencidas)} />
+      <Indicador className="s-3" icono={FolderKanban} titulo="Proyectos" valor={cifra(new Set(filas.map((f) => f.proyecto_id)).size)} />
+    </div>
+    <div className="card llena columna sis-tabla-mosaico">
       <h2>Datos de origen</h2>
       <p className="sub" style={{ marginTop: -8, marginBottom: 12 }}>
         {filas.length} actividades de todos los proyectos. La extracción filtra por periodo y prepara estas columnas;
@@ -54,5 +67,6 @@ export default function DatosOrigen() {
         </div>
       )}
     </div>
+    </>
   )
 }

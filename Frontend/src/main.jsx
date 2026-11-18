@@ -5,6 +5,10 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import SesionProvider from './auth/SesionProvider'
 import './estilos/global.css'
+import './estilos/base-plana.css'
+import './estilos/modulos/operacion.css'
+import './estilos/modulos/documentos.css'
+import './estilos/modulos/sistema.css'
 import { etiquetarTablas } from './utilidades/tablasMovil'
 
 const queryClient = new QueryClient({

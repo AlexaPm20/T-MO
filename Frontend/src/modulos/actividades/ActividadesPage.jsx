@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, MessageSquare, Paperclip, Plus, Search } from 'lucide-react'
+import { CalendarDays, CalendarX2, CheckCircle2, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -24,6 +24,8 @@ import { CLASE_PRIORIDAD, vencida } from './comun'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
+
+const ICONO_ESTADO = { pendiente: ListTodo, en_proceso: Timer, terminada: CheckCircle2 }
 
 // Tablero de actividades del proyecto activo: el líder las crea y asigna; el responsable avanza su estado
 export default function ActividadesPage() {
@@ -72,14 +74,15 @@ export default function ActividadesPage() {
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
       </Encabezado>
 
-      <div className="grid g4 kpis-compactas">
-        <div className="card kpi"><span>Pendientes</span><b>{cuenta('pendiente')}</b></div>
-        <div className="card kpi"><span>En proceso</span><b>{cuenta('en_proceso')}</b></div>
-        <div className="card kpi"><span>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
-        <div className={`card kpi${vencidas ? ' sobregiro' : ''}`}><span>Vencidas</span><b>{vencidas}</b></div>
+      <div className="op-pagina">
+      <div className="bento op-kpis kpis-compactas">
+        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>Pendientes</span><b>{cuenta('pendiente')}</b></div>
+        <div className="card kpi b-3 op-dest"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
+        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><CheckCircle2 size={20} /></i>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
+        <div className={`card kpi b-3${vencidas ? ' sobregiro' : ''}`}><span className="kpi-tit"><i className="kpi-ico"><CalendarX2 size={20} /></i>Vencidas</span><b>{vencidas}</b></div>
       </div>
 
-      <div className="chips mt">
+      <div className="card chips op-barra">
         {filtros.map(([clave, etiqueta]) => (
           <button key={clave} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
         ))}
@@ -95,10 +98,11 @@ export default function ActividadesPage() {
         <div className="tablero-actividades">
           {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
             const columna = visibles.filter((a) => a.estado === estado)
+            const Icono = ICONO_ESTADO[estado] ?? ListTodo
             return (
               <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
                 <div className="row entre columna-cab">
-                  <h2>{etiqueta}</h2><span className="tag p">{columna.length}</span>
+                  <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2><span className="tag p">{columna.length}</span>
                 </div>
                 {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
                 <div className="columna-lista">
@@ -113,6 +117,7 @@ export default function ActividadesPage() {
           })}
         </div>
       )}
+      </div>
 
       {editando && (
         <FormActividad actividad={editando.id ? editando : null} proyectoId={proyecto.id} miembros={miembros.lista} funciones={funciones}

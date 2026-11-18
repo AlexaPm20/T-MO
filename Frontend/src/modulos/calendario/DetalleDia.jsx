@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft } from 'lucide-react'
+import { CalendarOff, CalendarPlus, ChevronLeft, ExternalLink, Pencil, Video } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -26,7 +26,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
   if (actividad) {
     return (
       <Panel titulo="Actividad" onCerrar={onCerrar}>
-        <button className="btn ghost chico" style={{ marginTop: 12 }} onClick={() => setActividad(null)}><ChevronLeft size={14} /> Volver al {titulo}</button>
+        <button className="btn ghost chico op-volver" onClick={() => setActividad(null)}><ChevronLeft size={14} /> Volver al {titulo}</button>
         <DetalleActividad id={actividad} nombre={nombre} />
       </Panel>
     )
@@ -34,7 +34,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 
   return (
     <Panel titulo={titulo} onCerrar={onCerrar}>
-      <div className="list" style={{ marginTop: 16 }}>
+      <div className="op-dia-lista">
         {eventos.length ? eventos.map((e) => {
           const reunion = e.tipo === 'reunion' ? reunionPorId[e.id] : null
           const propuesta = e.tipo === 'reunion' && e.estado === 'propuesta'
@@ -47,41 +47,41 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
           )
           if (e.tipo === 'actividad') {
             return (
-              <button key={`a${e.id}`} className="tpl" style={{ border: 0, padding: '12px 0', margin: 0 }}
+              <button key={`a${e.id}`} className="op-evento op-evento-btn"
                 onClick={() => setActividad(e.id)} aria-label={`Ver actividad ${e.titulo}`}>
                 {cabecera}
-                <p className="sub" style={{ margin: '4px 0 0 20px' }}>Fecha límite · {ESTADOS_ACTIVIDAD[e.estado]}</p>
+                <p className="sub op-evento-sub">Fecha límite · {ESTADOS_ACTIVIDAD[e.estado]}</p>
               </button>
             )
           }
           return (
-            <div key={`r${e.id}`}>
+            <div key={`r${e.id}`} className="op-evento">
               {cabecera}
               {reunion && (
                 <>
-                  <p className="sub" style={{ margin: '4px 0 0 20px' }}>
+                  <p className="sub op-evento-sub">
                     {MODALIDADES[reunion.modalidad]} · {ESTADOS_REUNION[reunion.estado]} · {reunion.participantes.map(nombre).join(', ')}
                     {reunion.notas && ` · ${reunion.notas}`}
                   </p>
-                  {reunion.enlace && (
-                    <a className="btn sec" href={reunion.enlace} target="_blank" rel="noreferrer"
-                      style={{ display: 'inline-flex', margin: '8px 0 0 20px', textDecoration: 'none' }}>
-                      Unirse a la videollamada
-                    </a>
-                  )}
-                  {reunion.estado === 'aprobada' && (reunion.creado_por === usuarioId || esLider) && (
-                    <button className="btn ghost chico" style={{ marginLeft: 8 }}
-                      onClick={() => onEditar(reunion)}>
-                      Editar
-                    </button>
-                  )}
+                  <div className="op-evento-acciones">
+                    {reunion.enlace && (
+                      <a className="btn sec chico" href={reunion.enlace} target="_blank" rel="noreferrer">
+                        <Video size={14} aria-hidden="true" /> Unirse a la videollamada
+                      </a>
+                    )}
+                    {reunion.estado === 'aprobada' && (reunion.creado_por === usuarioId || esLider) && (
+                      <button className="btn ghost chico" onClick={() => onEditar(reunion)}>
+                        <Pencil size={14} aria-hidden="true" /> Editar
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
             </div>
           )
-        }) : <p className="sub">No hay eventos este día.</p>}
+        }) : <p className="vacio op-vacio"><i className="kpi-ico"><CalendarOff size={20} aria-hidden="true" /></i>No hay eventos este día.</p>}
       </div>
-      <button className="btn" style={{ marginTop: 20 }} onClick={onReunion}>{textoBoton}</button>
+      <button className="btn op-dia-accion" onClick={onReunion}><CalendarPlus size={16} aria-hidden="true" /> {textoBoton}</button>
     </Panel>
   )
 }
@@ -89,16 +89,16 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 // Detalle de una actividad
 function DetalleActividad({ id, nombre }) {
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
-  if (isLoading) return <p className="sub" style={{ marginTop: 16 }}>Cargando…</p>
+  if (isLoading) return <p className="vacio op-vacio">Cargando…</p>
   if (error) return <p className="error">{error.message}</p>
   const fila = (etiqueta, valor) => (
     <div className="row"><span className="sub etq">{etiqueta}</span><span className="flex1">{valor}</span></div>
   )
   return (
     <>
-      <h2 style={{ margin: '16px 0 8px', fontSize: 18 }}>{a.titulo}</h2>
-      {a.descripcion && <p className="sub" style={{ marginBottom: 8 }}>{a.descripcion}</p>}
-      <div className="list">
+      <h2 className="op-dia-titulo">{a.titulo}</h2>
+      {a.descripcion && <p className="sub op-dia-texto">{a.descripcion}</p>}
+      <div className="list op-filas">
         {fila('Estado', <span className="tag p">{ESTADOS_ACTIVIDAD[a.estado]}</span>)}
         {fila('Prioridad', <><span className="dot" style={{ background: PRIORIDADES[a.prioridad].color }} />{PRIORIDADES[a.prioridad].etiqueta}</>)}
         {fila('Responsable', nombre(a.responsable))}
@@ -109,8 +109,8 @@ function DetalleActividad({ id, nombre }) {
         )) : 'Sin entregables')}
         {fila('Comentarios', a.comentarios)}
       </div>
-      <Link className="btn sec" to={`/actividades?actividad=${a.id}`} style={{ display: 'inline-block', marginTop: 16, textDecoration: 'none' }}>
-        Abrir en Actividades
+      <Link className="btn sec op-dia-accion" to={`/actividades?actividad=${a.id}`}>
+        <ExternalLink size={16} aria-hidden="true" /> Abrir en Actividades
       </Link>
     </>
   )

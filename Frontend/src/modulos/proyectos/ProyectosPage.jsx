@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CircleCheck, Eye, LogOut, Pencil, Plus, Search, Wallet } from 'lucide-react'
+import { CalendarDays, CircleCheck, Eye, FolderKanban, ListTodo, LogOut, Pencil, Plus, Search, UserCheck, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -77,7 +77,15 @@ export default function ProyectosPage() {
       </div>
     )}
 
-    <div className="chips">
+    {!cargando && proyectos.length > 0 && (
+      <div className="mod-indicadores">
+        <div className="card"><i className="kpi-ico"><FolderKanban size={20} /></i><span>Proyectos</span><b>{proyectos.length}</b></div>
+        <div className="card"><i className="kpi-ico"><UserCheck size={20} /></i><span>Lidero</span><b>{proyectos.filter((p) => p.mi_rol === 'lider').length}</b></div>
+        <div className="card"><i className="kpi-ico"><ListTodo size={20} /></i><span>{ESTADOS_PROYECTO.en_proceso}</span><b>{proyectos.filter((p) => p.estado === 'en_proceso').length}</b></div>
+      </div>
+    )}
+
+    <div className="chips mod-barra">
       {FILTROS.map(([clave, etiqueta]) => (
         <button key={clave || 'todos'} className="chip" aria-pressed={rol === clave} onClick={() => setRol(clave)}>{etiqueta}</button>
       ))}
@@ -97,7 +105,7 @@ export default function ProyectosPage() {
     {cargando ? <EstadoContenido cargando titulo="Cargando proyectos" /> : <>
       {!visibles.length && <EstadoContenido titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}
         descripcion={proyectos.length ? 'Prueba otro nombre, cambia el rol o el estado, o incluye los proyectos archivados.' : 'Crea uno con el botón Nuevo proyecto o acepta una invitación de tu equipo.'} />}
-      <div className="proyectos-cards">
+      <div className="proyectos-cards mod-mosaicos">
         {visibles.map((p) => <article className={`proyecto-card${p.id === activo?.id ? ' activo' : ''}`} key={p.id}>
           <div className="proyecto-card-cab"><div className="proyecto-etiquetas">
             <div className={`proyecto-etiqueta rol-${p.mi_rol}`}>{ROLES_PROYECTO[p.mi_rol]}</div>

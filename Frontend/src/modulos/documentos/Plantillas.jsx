@@ -269,7 +269,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
           <p className="sub">Plantillas de campos (el equipo llena cada campo) o documentos Word que se editan en la página.</p>
           <div style={{ marginTop: 16 }}>
             {plantillas.length ? plantillas.map((p) => (
-              <div className="tpl row" key={p.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+              <div className="tpl row tpl-fila" key={p.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+                <i className="kpi-ico"><FileText size={20} /></i>
                 <div className="flex1">
                   <b>{p.nombre}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>
                   {p.archivo && <> <span className="tag p">Word</span></>}<br />

@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, Paperclip, Pencil, Plus, Trash2,
+import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus, Trash2,
   Undo2, UserCheck, UserPen, X } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -127,7 +127,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
         </div>
 
         <section className="actividad-comentarios" aria-label="Comentarios">
-          <h3 className="detalle-actividad-sub">Comentarios</h3>
+          <h3 className="detalle-actividad-sub op-tit"><MessageSquare size={16} aria-hidden="true" />Comentarios</h3>
           <Comentarios tipo="actividad" id={a.id} nombre={nombre} alCambiar={refrescar} />
         </section>
       </div>
@@ -236,7 +236,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
       onDragOver={(e) => { if (puedeEntregar) { e.preventDefault(); setArrastrando(true) } }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setArrastrando(false)} onDrop={soltar}>
       <div className="row entre entrega-cab">
-        <h3>{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · {total}</h3>
+        <h3 className="op-tit"><Paperclip size={16} aria-hidden="true" />{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · {total}</h3>
         {terminada ? <span className="tag ok"><CheckCircle2 size={13} /> Entregada</span>
           : vencida(a) ? <span className="tag bad">Sin entregar · vencida</span> : <span className="tag">Asignada</span>}
       </div>
