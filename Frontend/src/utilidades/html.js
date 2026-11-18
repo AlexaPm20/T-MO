@@ -46,8 +46,8 @@ export function exportarPdf(titulo, html) {
 <style>
   @page { size: letter; margin: 2cm }
   body { font: 14px/1.7 'Plus Jakarta Sans', system-ui, sans-serif; color: #191338; margin: 0 }
-  h3 { font-size: 20px; color: #1D3F8F; margin: 0 0 4px }
-  .sub { color: #5f5b78 } hr { border: 0; border-top: 2px solid #1D3F8F; margin: 12px 0 16px }
+  h3 { font-size: 20px; color: #244CA5; margin: 0 0 4px }
+  .sub { color: #5f5b78 } hr { border: 0; border-top: 2px solid #244CA5; margin: 12px 0 16px }
   ul, ol { padding-left: 20px } .vacio-campo { color: #aaa }
 </style></head><body>${html}</body></html>`)
   ventana.document.close()

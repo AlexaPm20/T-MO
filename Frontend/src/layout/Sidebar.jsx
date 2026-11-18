@@ -1,5 +1,5 @@
 // Librerías
-import { TriangleAlert } from 'lucide-react'
+import { LogOut, TriangleAlert } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
 
 // Sesión y proyecto activo
@@ -14,7 +14,7 @@ import { deIso, fechaLarga } from '../utilidades/formato'
 
 // Archivos del layout
 import Icono from './Icono'
-import { etiquetaDe, menuLateral, requiereProyecto } from './menu'
+import { agruparMenu, etiquetaDe, menuLateral, requiereProyecto } from './menu'
 
 const ROLES = { lider: 'Líder', miembro: 'Miembro' }
 // Iniciales del nombre
@@ -31,11 +31,12 @@ function avisoFin(p) {
   return `Faltan ${dias} ${dias === 1 ? 'día' : 'días'} para el fin estimado (${fechaLarga(p.fecha_fin)}).`
 }
 
-// Menú lateral; el proyecto activo se elige en el módulo Proyectos
+// Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta
 export default function Sidebar({ abierto, onNavegar }) {
   const { usuario, salir } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
   const aviso = avisoFin(proyecto)
+  const grupos = agruparMenu(menuLateral(rol).filter((m) => proyecto || !requiereProyecto(m)))
 
   return (
     <aside className={abierto ? 'abierto' : ''}>
@@ -44,32 +45,37 @@ export default function Sidebar({ abierto, onNavegar }) {
       </div>
 
       <nav aria-label="Menú principal">
-        {menuLateral(rol).filter((m) => proyecto || !requiereProyecto(m)).map((m) => (
-          <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={onNavegar}>
-            <Icono nombre={m.icono} />{etiquetaDe(m, rol)}
-          </NavLink>
+        {grupos.map((g) => (
+          <div key={g.seccion} className="grupo-menu">
+            <span className="rotulo-menu">{g.seccion}</span>
+            {g.modulos.map((m) => (
+              <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={onNavegar}>
+                <Icono nombre={m.icono} /><span>{etiquetaDe(m, rol)}</span>
+              </NavLink>
+            ))}
+          </div>
         ))}
       </nav>
 
       <div className="pie-lateral">
-        <div className="who">
+        <div className="proyecto-lateral">
           <small>Proyecto activo</small>
           <b className="proyecto-actual" title={proyecto?.nombre}>{proyecto?.nombre ?? 'Sin proyectos'}</b>
           {aviso && <p className="aviso-fin" role="status"><TriangleAlert size={15} />{aviso}</p>}
         </div>
-        <div className="who">
-          <div className="row">
-            <span className="av" style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined}>
-              {usuario.foto ? '' : iniciales(usuario)}
-            </span>
-            <div>
-              <b>{usuario.nombre_completo}</b>
-              <small>{proyecto ? `${ROLES[rol]} del proyecto` : 'Sin proyectos'}</small>
-            </div>
+        <div className="usuario-lateral">
+          <span className="av" style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined}>
+            {usuario.foto ? '' : iniciales(usuario)}
+          </span>
+          <div>
+            <b>{usuario.nombre_completo}</b>
+            <small>{proyecto ? `${ROLES[rol]} del proyecto` : 'Sin proyectos'}</small>
           </div>
-          <button className="btn ghost" onClick={salir}>Cerrar sesión</button>
+          <button type="button" className="salir-lateral" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+            <LogOut size={18} aria-hidden="true" />
+          </button>
         </div>
-        <small className="version-app">T'MO v{import.meta.env.VITE_VERSION}</small>
+        <small className="version-app">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
       </div>
     </aside>
   )

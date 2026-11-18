@@ -17,6 +17,9 @@ import { useSesion } from '../auth/contexto'
 import Avatar from '../componentes/Avatar'
 import PanelNotificaciones from '../modulos/notificaciones/PanelNotificaciones'
 
+// Logos
+import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
+
 // Archivos del layout
 import Icono from './Icono'
 import { etiquetaDe, modulosDe } from './menu'
@@ -43,7 +46,7 @@ export default function Cabecera({ menuAbierto, onMenu, ranura }) {
       <button className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={onMenu}>
         <Menu size={20} />
       </button>
-      <b className="titulo-movil">Teammates Multi Organizational</b>
+      <b className="titulo-movil"><img src={isotipo} alt="" />Teammates Multi Organizational</b>
       <div className="ranura-cab" ref={ranura} />
 
       <nav className="acciones-cabecera" aria-label="Accesos rápidos">

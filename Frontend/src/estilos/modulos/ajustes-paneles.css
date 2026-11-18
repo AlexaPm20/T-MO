@@ -10,4 +10,4 @@
 }
 
 /* Proyectos: al pasar el mouse solo se pinta el contorno; el borde transparente evita que el contenido se mueva */
-.proyecto-card:hover { background: var(--card); border: 1px solid transparent; outline: 2px solid var(--p); outline-offset: -2px }
+.proyecto-card:hover { background: var(--card); border-color: color-mix(in srgb, var(--p) 35%, var(--ln)) }

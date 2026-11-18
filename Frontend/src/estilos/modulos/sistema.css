@@ -166,8 +166,6 @@
 .consola-sin-acceso h2 { margin: 6px 0 0 }
 .registro-meta small { overflow-wrap: anywhere }
 .registro-fila > .tag { justify-self: start; align-self: start; width: fit-content }
-aside .consola-volver.btn.ghost { background: none; color: #fff; border-color: rgba(255, 255, 255, .4) }
-aside .consola-volver.btn.ghost:hover { background: rgba(255, 255, 255, .12) }
 @media (max-width: 760px) {
   .consola-lista > li { flex-wrap: wrap }
   .consola-lista > li > .flex1 { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere }
@@ -175,28 +173,7 @@ aside .consola-volver.btn.ghost:hover { background: rgba(255, 255, 255, .12) }
   .registro-fila { display: flex; flex-direction: column; align-items: stretch }
 }
 
-/* Cabecera y menú */
-.ico-cab { border-radius: var(--r-s) }
-.perfil-cab { border-radius: var(--r-s); padding: 4px 12px 4px 4px }
-.perfil-cab .av { border-radius: 8px }
-.ico-cab.active, .perfil-cab.active { background: var(--p); color: #fff }
-.perfil-cab.active .av { box-shadow: none }
-.ico-cab .badge { border-color: var(--hoja); border-radius: 6px; padding: 0 6px }
-.ranura-cab .top h1 { font-size: 22px }
-.ranura-cab .top .sub { margin-top: 0; font-size: 13px }
-aside .who { background: rgba(255, 255, 255, .07); border: 0; border-radius: var(--r-s) }
-aside .who .av { border-radius: 8px }
-.velo { background: rgba(21, 44, 102, .35) }
 .cargando { background: var(--hoja); color: var(--p); font-weight: 600 }
-@media (max-width: 900px) {
-  .cabecera { background: var(--side) }
-  .cabecera .menu-movil { border-radius: var(--r-s) }
-  .cabecera .ico-cab.active { background: rgba(255, 255, 255, .18); color: #fff }
-  .titulo-movil { min-width: 0; font-size: 13px; line-height: 1.2; color: #fff }
-  aside.abierto { box-shadow: none }
-  .perfil-cab { padding: 3px }
-}
-@media (max-width: 400px) { .titulo-movil { display: none } }
 
 /* Ventanas y paneles */
 .dlg { border-radius: var(--r); padding: 0 0 20px }
@@ -244,7 +221,6 @@ aside .who .av { border-radius: 8px }
 .sel-fecha-dia.elegido, .sel-fecha-dia.elegido:not(:disabled):hover { border-color: var(--p); background: var(--p); color: #fff }
 
 /* ===== Legibilidad: mosaicos blancos con borde definido, gris claro para apoyos e indicadores del mismo tamaño ===== */
-:root { --card: #FFFFFF; --gris-claro: #EEF1F6; --ln: #D5DBE5; --mu: #4B5563 }
 .card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
 .columna-actividades { background: var(--gris-claro); border: 0 }
 table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--p) }
@@ -271,8 +247,7 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
   .op-kpis-dinero > .kpi { grid-column: span 4 }
 }
 
-/* ===== Color sólido: lienzo gris claro, mosaicos blancos, azul del menú en la estructura y gris oscuro solo como acento ===== */
-:root { --fondo: #E9EDF3; --bg: #E9EDF3; --ln: #DDE2EA }
+/* ===== Color sólido: lienzo gris lavanda, mosaicos blancos, índigo en el menú, azul en la estructura y morado como acento ===== */
 body, .app, .contenido, main { background: var(--fondo) }
 .card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
 .dlg .card, .panel .card { border-color: var(--ln) }
@@ -300,22 +275,23 @@ tr.clic:hover { background: var(--gris-claro) }
 .dlg-cab .cerrar { background: rgba(255, 255, 255, .14); border: 0; color: #fff }
 .dlg-cab .cerrar:hover { background: rgba(255, 255, 255, .26) }
 
-.btn.sec { background: var(--a); color: #fff }
-.btn.sec:hover { background: #2B3038; color: #fff }
+.btn.sec { background: var(--a-soft); color: var(--a) }
+.btn.sec:hover { background: #e0d3ec; color: var(--a-oscuro) }
 .columna-cab .tag, .columna-cab > span:last-child { background: var(--a); color: #fff }
 
 /* Calendario: cada día con borde definido, encabezado como las tablas y hoy resaltado en azul */
 .op-cal .cal > .h { margin-inline: -2px; padding: 6px 0 8px; background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--p) }
-.op-cal .cal button.dia { background: var(--card); border: 1px solid #C5CFDD }
+.op-cal .cal button.dia { background: var(--card); border: 1px solid var(--ln-fuerte) }
 .op-cal .cal button.dia:hover { background: var(--card); border-color: var(--p) }
-.op-cal .cal button.dia.off { background: var(--gris-claro); border-color: #DDE2EA }
+.op-cal .cal button.dia.off { background: var(--gris-claro); border-color: var(--ln) }
 .op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
 .op-cal .cal button.dia.today { background: var(--p-soft); border: 2px solid var(--p) }
 
-/* Acceso: conserva el diseño original (panel de marca curvo, campos redondos y degradados) con su paleta propia */
-.login { --p: #244CA5; --p-dark: #21306D; --p-soft: #e4e9f6; --side: #161A4B; --a: #5A2D7C; --a-soft: #ece4f3;
-  --bg: #f0f1f7; --card: #fff; --tx: #191338; --mu: #5f5b78; --ln: #d9dbe8; --r: 16px; --r-s: 10px;
-  background: var(--bg); color: var(--tx) }
+/* Acceso: conserva el diseño original (panel de marca curvo, campos redondos); su paleta es la misma del :root */
+.login { background: var(--bg); color: var(--tx) }
 .login h1, .login h2 { letter-spacing: normal }
 .login-marca h2 { color: inherit }
 .login .btn:hover { box-shadow: 0 6px 16px rgba(36, 76, 165, .25) }
+
+/* Paleta de la app: menú índigo con el degradado suave del acceso; acciones en azul y contadores en morado */
+aside { background: var(--side-grad) }

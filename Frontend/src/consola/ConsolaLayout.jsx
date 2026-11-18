@@ -1,7 +1,7 @@
 // Librerías
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, ChartColumn, ListChecks, LockKeyhole, Menu, MessagesSquare } from 'lucide-react'
+import { ArrowLeft, BookOpenText, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -9,6 +9,7 @@ import { useSesion } from '../auth/contexto'
 // Componentes
 import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
+import Avatar from '../componentes/Avatar'
 import { RanuraCabecera } from '../layout/ranuraCabecera'
 
 // Recursos
@@ -36,19 +37,33 @@ export default function ConsolaLayout() {
         <div className="brand">
           <div className="marca"><img src={isotipo} alt="T'MO" />Consola de Tmo-T AI</div>
         </div>
+        <Link className="consola-volver" to="/">
+          <ArrowLeft size={16} aria-hidden="true" />
+          <span className="consola-volver-texto">
+            <small>Estás en la consola</small>
+            <b>Volver a T&apos;MO</b>
+          </span>
+        </Link>
         <nav aria-label="Menú de la consola">
-          {SECCIONES.map(({ ruta, etiqueta, icono: Icono }) => (
-            <NavLink key={ruta} to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={() => setMenuAbierto(false)}>
-              <Icono aria-hidden="true" />{etiqueta}
-            </NavLink>
-          ))}
+          <div className="grupo-menu">
+            <span className="rotulo-menu">Tmo-T AI</span>
+            {SECCIONES.map(({ ruta, etiqueta, icono: Icono }) => (
+              <NavLink key={ruta} to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={() => setMenuAbierto(false)}>
+                <Icono aria-hidden="true" /><span>{etiqueta}</span>
+              </NavLink>
+            ))}
+          </div>
         </nav>
         <div className="pie-lateral">
-          <Link className="btn ghost consola-volver" to="/"><ArrowLeft size={16} /> Volver a T&apos;MO</Link>
-          <div className="who">
-            <b>{usuario.nombre_completo}</b>
-            <small>Administra el agente</small>
-            <button className="btn ghost" onClick={salir}>Cerrar sesión</button>
+          <div className="usuario-lateral">
+            <Avatar nombre={usuario.nombre_completo} foto={usuario.foto} />
+            <div>
+              <b>{usuario.nombre_completo}</b>
+              <small>Administra el agente</small>
+            </div>
+            <button type="button" className="salir-lateral" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+              <LogOut size={18} aria-hidden="true" />
+            </button>
           </div>
           <small className="version-app">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
         </div>
@@ -58,7 +73,7 @@ export default function ConsolaLayout() {
           <button className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
             <Menu size={20} />
           </button>
-          <b className="titulo-movil">Consola de Tmo-T AI</b>
+          <b className="titulo-movil"><img src={isotipo} alt="" />Consola de Tmo-T AI</b>
           <div className="ranura-cab" ref={setRanura} />
         </header>
         <RanuraCabecera.Provider value={ranura}>

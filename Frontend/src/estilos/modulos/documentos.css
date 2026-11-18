@@ -54,16 +54,9 @@
 .proyecto-editar:hover { background: var(--p); border-color: var(--p); color: #fff }
 
 /* Proyecto seleccionado: mosaico destacado en azul */
-.proyecto-card.activo, .proyecto-card.activo:hover { background: var(--p); box-shadow: none }
-.proyecto-card.activo h2, .proyecto-card.activo .proyecto-datos dd { color: #fff }
-.proyecto-card.activo .proyecto-datos { border-top-color: rgba(255, 255, 255, .2) }
-.proyecto-card.activo .proyecto-datos dt { color: rgba(255, 255, 255, .75) }
-.proyecto-card.activo .proyecto-datos svg { color: #fff }
-.proyecto-card.activo .proyecto-seleccionar[aria-pressed=true] { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff }
-.proyecto-card.activo .proyecto-editar { background: rgba(255, 255, 255, .14); border-color: transparent; color: #fff }
-.proyecto-card.activo .proyecto-editar:hover { background: #fff; color: var(--p) }
-.proyecto-card.activo .proyecto-etiqueta { background: var(--hoja) }
-.proyecto-card.activo .proyecto-etiqueta[class*=rol-] { color: var(--p) }
+/* Proyecto seleccionado: solo se marca el borde; la tarjeta sigue blanca. El color sólido queda para controles chicos */
+.proyecto-card.activo, .proyecto-card.activo:hover { background: var(--card); border-color: color-mix(in srgb, var(--p) 40%, var(--ln)); outline: 2px solid color-mix(in srgb, var(--p) 40%, var(--ln)); outline-offset: -2px; box-shadow: none }
+.proyecto-card.activo .proyecto-seleccionar[aria-pressed=true] { background: var(--p-soft); border-color: var(--p-soft); color: var(--p) }
 .aviso-invitaciones { background: var(--p-soft); border-radius: var(--r); padding: 14px 18px; margin-bottom: var(--bento) }
 
 /* Formulario y detalle del proyecto */

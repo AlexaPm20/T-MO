@@ -143,7 +143,7 @@ SIMPLE_JWT = {
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Sistema de Gestión de Equipos · API',
     'DESCRIPTION': 'Inicia sesión en POST /api/auth/login/ y usa el botón Authorize con el token access.',
-    'VERSION': '0.14.0',
+    'VERSION': '0.15.0',
     'COMPONENT_SPLIT_REQUEST': True,
     'ENUM_NAME_OVERRIDES': {
         'EstadoActividadEnum': 'actividades.models.EstadoActividad',

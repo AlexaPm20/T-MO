@@ -5,14 +5,14 @@
 /* Ventana: abarca todo el contenido (a la derecha del menú) con un margen de 16px en cada borde */
 .panel.panel-actividad { inset: 16px 16px 16px calc(272px + 16px); width: auto; max-height: none;
   display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; background: var(--gris-claro);
-  border: 1px solid #C5CFDD; border-radius: var(--r); box-shadow: none; animation: entrar-panel .18s ease-out }
+  border: 1px solid var(--ln-fuerte); border-radius: var(--r); box-shadow: none; animation: entrar-panel .18s ease-out }
 @media (prefers-reduced-motion: reduce) { .panel.panel-actividad { animation: none } }
 
-/* Cabecera azul como la de las ventanas, con el título en blanco */
-.panel-actividad > .row:first-child { flex: none; gap: 12px; padding: 14px 16px 14px 20px; background: var(--p); align-items: center }
-.panel-actividad > .row:first-child .titulo { margin: 0; min-width: 0; font-size: 17px; color: #fff; overflow-wrap: anywhere }
-.panel-actividad > .row:first-child > .btn.ghost { flex: none; background: rgba(255, 255, 255, .14); border: 0; color: #fff }
-.panel-actividad > .row:first-child > .btn.ghost:hover { background: rgba(255, 255, 255, .26) }
+/* Cabecera blanca como la de las ventanas: título azul y botón de cerrar redondo y discreto */
+.panel-actividad > .row:first-child { flex: none; gap: 12px; padding: 18px 20px 14px 24px; background: var(--card); border-bottom: 1px solid var(--ln); align-items: center }
+.panel-actividad > .row:first-child .titulo { margin: 0; min-width: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
+.panel-actividad > .row:first-child > .btn.ghost { flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mu) }
+.panel-actividad > .row:first-child > .btn.ghost:hover { background: var(--p-soft); color: var(--p) }
 /* Mientras carga o si falla */
 .panel-actividad > p { margin: 0; padding: 20px }
 
@@ -48,7 +48,7 @@
 .panel-actividad .entrega-cab { gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ln) }
 .panel-actividad .entrega-cab h3 { margin: 0; font-size: 15px }
 .panel-actividad .archivos-entrega li { min-width: 0; background: var(--gris-claro); border: 0; border-radius: var(--r-s) }
-.panel-actividad .archivos-entrega li.borrador { background: var(--card); border: 1px dashed #C5CFDD }
+.panel-actividad .archivos-entrega li.borrador { background: var(--card); border: 1px dashed var(--ln-fuerte) }
 .panel-actividad .archivos-entrega li.error { background: #fdf3f2; border: 0 }
 .panel-actividad .archivos-entrega .archivo-texto { min-width: 0; overflow-wrap: anywhere }
 .panel-actividad .icono-archivo { background: var(--card) }

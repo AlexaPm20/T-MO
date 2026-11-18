@@ -2,7 +2,7 @@
 
 export const PRIORIDADES = {
   baja: { etiqueta: 'Baja', color: '#6a6578' },
-  media: { etiqueta: 'Media', color: '#1D3F8F' },
+  media: { etiqueta: 'Media', color: '#244CA5' },
   alta: { etiqueta: 'Alta', color: '#b97612' },
   urgente: { etiqueta: 'Urgente', color: '#b8372b' },
 }

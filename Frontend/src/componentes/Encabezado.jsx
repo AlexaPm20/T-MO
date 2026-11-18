@@ -8,12 +8,12 @@ import { useRanuraCabecera } from '../layout/ranuraCabecera'
 export default function Encabezado({ titulo, sub, children }) {
   const ranura = useRanuraCabecera()
   const contenido = (
-    <div className="top">
-      <div>
+    <div className="top encabezado">
+      <div className="encabezado-titulos">
         <h1>{titulo}</h1>
         {sub && <p className="sub">{sub}</p>}
       </div>
-      {children && <div className="row" style={{ gap: 8 }}>{children}</div>}
+      {children && <div className="row encabezado-acciones">{children}</div>}
     </div>
   )
   return ranura ? createPortal(contenido, ranura) : contenido

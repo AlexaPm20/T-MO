@@ -4,6 +4,17 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.15.0] - 2026-11-18
+
+### Cambios
+- La aplicación adopta la paleta de la pantalla de acceso: azul #244CA5, azul marino #161A4B en el menú, morado #5A2D7C solo como acento puntual y lienzo lavanda claro #f0f1f7; tarjetas, indicadores y hojas de documentos en blanco.
+- Menú lateral agrupado en secciones (General, Trabajo, Documentos, Gestión), separado del logo, con el proyecto activo al pie como dato informativo junto a la cuenta; cabecera más limpia y títulos de página con mejor jerarquía. La consola de Tmo-T AI sigue la misma línea.
+- Componentes más limpios y sin ruido visual: botones tipo píldora, chips y etiquetas en tonos suaves, campos con foco claro, avisos y estados vacíos más sobrios.
+- Encabezados de tablas y de las columnas del tablero con el mismo estándar que los días del calendario: fondo blanco, texto azul en mayúsculas y línea azul.
+- Ventanas y detalle de actividad con cabecera blanca, título azul y botón de cerrar discreto.
+- Proyectos: la tarjeta seleccionada se marca con un borde azul suave y al pasar el mouse se eleva solo la tarjeta.
+- Panel de notificaciones con borde y sombra suave para despegarse del fondo, las no leídas con franja azul y el contador en rojo.
+
 ## [0.14.0] - 2026-11-18
 
 ### Cambios

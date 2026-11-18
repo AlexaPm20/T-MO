@@ -1,0 +1,176 @@
+/* Componentes comunes: tarjetas, botones, chips, etiquetas, campos, tablas, ventanas, avisos, estados vacíos y comentarios.
+   Criterio: limpio y tranquilo. Bordes suaves y generosos (como la pantalla de acceso), botones tipo píldora,
+   casi sin sombras ni líneas divisorias, tonos suaves en las etiquetas y hover discretos.
+   Solo usa variables de color; se carga al final para ordenar las reglas anteriores sin cambiar la distribución. */
+
+/* ===== Tarjetas y mosaicos ===== */
+.card { border-radius: 20px; box-shadow: none }
+.proyecto-card { border-radius: 20px }
+.proyecto-card:hover { border-color: color-mix(in srgb, var(--p) 30%, var(--ln)); box-shadow: none }
+.card-cab { margin-bottom: 14px }
+.card-cab h2, .card > h2 { letter-spacing: -.005em }
+
+/* ===== Botones: píldora, primario en --p, foco visible ===== */
+.btn:not(:where(.login *)) { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 99px; padding: 9px 18px;
+  line-height: 1.35; font-weight: 600; box-shadow: none; transition: background .15s, border-color .15s, color .15s, transform .1s }
+.btn:not(:where(.login *)):hover { background: var(--p-dark); box-shadow: none }
+.btn:not(:where(.login *)):active { transform: scale(.98) }
+.btn:focus-visible, .chip:focus-visible, .btn-icono:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
+.btn:disabled, .btn:disabled:hover { opacity: .55; transform: none }
+.btn.ghost { background: var(--card); border: 1px solid var(--ln); color: var(--p) }
+.btn.ghost:hover { background: var(--p-soft); border-color: transparent }
+.btn.sec { background: var(--a-soft); color: var(--a) }
+.btn.sec:hover { background: color-mix(in srgb, var(--a) 16%, var(--a-soft)); color: var(--a) }
+.btn.peligro { background: var(--bad) }
+.btn.peligro:hover { background: color-mix(in srgb, var(--bad) 85%, var(--tx)) }
+.btn.ghost.peligro-suave { color: var(--bad) }
+.btn.ghost.peligro-suave:hover { background: color-mix(in srgb, var(--bad) 7%, var(--card)); border-color: color-mix(in srgb, var(--bad) 25%, var(--ln)) }
+.btn.chico { padding: 5px 12px; font-size: 13px }
+/* Botones que solo llevan icono */
+.btn-icono { transition: background .15s, color .15s }
+.btn-icono:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 8%, var(--card)); color: var(--bad) }
+
+/* ===== Chips y filtros: píldoras discretas ===== */
+.chip { border-radius: 99px; border: 1px solid var(--ln); background: var(--card); color: var(--mu); padding: 7px 16px; font-weight: 500;
+  transition: background .15s, border-color .15s, color .15s }
+.chip:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); color: var(--p) }
+.chip[aria-pressed=true], .chip[aria-pressed=true]:hover { background: var(--p); border-color: var(--p); color: var(--card); box-shadow: none }
+.chip.chico { padding: 3px 10px }
+.chip-icono { padding: 7px 10px }
+.filtro.buscar { border-radius: 99px; padding: 6px 14px }
+.filtro select:not(.campo) { border-radius: 99px }
+
+/* ===== Etiquetas y estados: píldoras con tonos suaves ===== */
+.tag { border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 600; line-height: 1.4; background: var(--neutro-soft); color: var(--mu) }
+.tag:where(.p) { background: var(--p-soft); color: var(--p) }
+.tag:where(.ok) { background: color-mix(in srgb, var(--ok) 11%, var(--card)); color: var(--ok) }
+.tag:where(.warn) { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
+.tag:where(.bad) { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
+.proyecto-etiqueta { border-radius: 99px; padding: 4px 10px; font-weight: 600 }
+.estado-pendiente { background: var(--neutro-soft); color: var(--mu) }
+.estado-en_proceso { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
+.estado-en_pausa { background: var(--a-soft); color: var(--a) }
+.estado-completado { background: color-mix(in srgb, var(--ok) 11%, var(--card)); color: var(--ok) }
+.estado-cancelado { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
+
+/* ===== Campos de formulario y selectores ===== */
+.frm label, .frm .lbl { font-size: 13.5px; font-weight: 600; color: var(--tx) }
+.frm input, .frm select, .frm textarea, .campo, .selector-campo, .sel-fecha-campo, .campo-moneda {
+  border: 1px solid var(--ln); border-radius: 12px; background: var(--card); transition: border-color .15s, box-shadow .15s }
+.frm input:hover, .frm select:hover, .frm textarea:hover, .campo:not(.selector):hover, .campo-moneda:hover,
+.selector-campo:hover:not(:disabled), .sel-fecha-campo:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); background: var(--card) }
+.frm input:focus, .frm select:focus, .frm textarea:focus, .campo:focus, .campo-moneda:focus-within,
+.selector-campo:focus-visible, .selector-campo[aria-expanded=true], .sel-fecha-campo[aria-expanded=true], .filtro.buscar:focus-within {
+  outline: none; border-color: var(--p); background: var(--card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--p) 14%, transparent) }
+.frm input::placeholder, .frm textarea::placeholder, .campo::placeholder { color: var(--mu); opacity: .75 }
+[aria-invalid="true"], [aria-invalid="true"]:focus { border-color: var(--bad) !important; background: color-mix(in srgb, var(--bad) 4%, var(--card)) !important }
+.frm fieldset[aria-invalid="true"] { background: none !important }
+select { border-radius: 12px }
+.selector.chico .selector-campo { border-radius: 99px; background: var(--card) }
+.selector.chico .selector-campo:hover:not(:disabled), .selector.chico .selector-campo[aria-expanded=true] { background: var(--card) }
+/* Listas flotantes del selector y del calendario */
+.selector-panel, .sel-fecha-panel { border: 1px solid var(--ln); border-radius: 16px;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 10%, transparent) }
+.selector-panel li { border-radius: 10px }
+.selector-panel li.marcada { background: color-mix(in srgb, var(--p-soft) 60%, var(--card)) }
+.selector-panel li[aria-selected=true] { background: var(--p-soft); color: var(--p) }
+.selector-panel li.deshabilitada { color: var(--mu); opacity: .55 }
+.selector-buscar { border-radius: 10px }
+.sel-fecha-dia { border-radius: 10px }
+.sel-fecha-dia:disabled { color: var(--mu); opacity: .45 }
+.sel-fecha-dia.sin-minuta, .sel-fecha-pie i.sin-minuta { background: var(--neutro-soft) }
+.sel-fecha-dia.con-minuta, .sel-fecha-pie i.con-minuta { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok) }
+
+/* ===== Tablas: encabezado igual al de los días del calendario (texto azul en mayúsculas y línea azul), filas aireadas ===== */
+table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th {
+  background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+  border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
+.tabla th, .tabla td { padding: 12px 10px }
+.tabla td { border-bottom: 1px solid color-mix(in srgb, var(--ln) 60%, transparent) }
+.tabla tbody tr:last-child td { border-bottom: 0 }
+.tabla tbody tr { transition: background .12s }
+.tabla tbody tr:hover, tr.clic:hover { background: color-mix(in srgb, var(--p-soft) 45%, transparent) }
+
+/* ===== Ventanas modales: hoja blanca, título en azul, sin franjas ni líneas ===== */
+.modal { background: color-mix(in srgb, var(--side) 40%, transparent); backdrop-filter: blur(3px); animation: componentes-aparece .16s ease-out }
+.dlg { border: 0; border-radius: 24px; box-shadow: 0 24px 60px color-mix(in srgb, var(--side) 18%, transparent); animation: componentes-sube .2s ease-out }
+.dlg > .dlg-cab, .proyecto-modal > .dlg-cab { background: var(--card); border-bottom: 0; padding: 22px 24px 4px; margin-bottom: 16px }
+.dlg h2.titulo { color: var(--p); font-size: 19px; font-weight: 700; letter-spacing: -.01em }
+.dlg-cuerpo { padding-inline: 24px }
+.dlg-cab .cerrar { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mu) }
+.dlg-cab .cerrar:hover { background: var(--p-soft); color: var(--p) }
+.dlg .acciones { border-top: 0; padding-top: 4px; margin-top: 20px; gap: 10px }
+.proyecto-modal-pie { border-top: 0 }
+.confirmacion-icono { border-radius: 14px; background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
+@media (max-width: 560px) {
+  .dlg > .dlg-cab, .proyecto-modal > .dlg-cab { padding: 16px 16px 2px; margin-bottom: 12px }
+  .dlg-cuerpo { padding-inline: 16px }
+  .dlg h2.titulo { font-size: 17px }
+}
+
+/* ===== Aviso breve (toast): píldora oscura que sube suavemente ===== */
+.toast { background: var(--side); color: var(--card); border-radius: 99px; padding: 11px 20px; font-weight: 500;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 22%, transparent); animation: componentes-toast .2s ease-out }
+
+/* ===== Estado vacío, de carga o de error ===== */
+.estado-contenido { border-radius: 20px; gap: 10px }
+.estado-contenido h2 { font-size: 17px; font-weight: 600; color: var(--p) }
+.estado-contenido .sub { max-width: 420px; line-height: 1.55 }
+.estado-contenido-icono { width: 64px; height: 64px; border-radius: 50%; background: var(--p-soft); color: var(--p); margin-bottom: 4px }
+.estado-contenido-icono.fallo { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
+.estado-contenido-icono.girando { background: none }
+
+/* ===== Comentarios ===== */
+.comentarios { gap: 10px }
+.comentarios .cm, .dlg .cm, .ver-lateral .cm { background: var(--bg); border-radius: 14px; padding: 12px 14px }
+.cm-quien b { font-weight: 600 }
+.cm p { margin-top: 8px; line-height: 1.55 }
+.comentar { gap: 10px; margin-top: 6px }
+
+/* Movimiento discreto; nada si el sistema pide reducir animaciones */
+@keyframes componentes-aparece { from { opacity: 0 } }
+@keyframes componentes-sube { from { opacity: 0; transform: translateY(8px) scale(.99) } }
+@keyframes componentes-toast { from { opacity: 0; transform: translate(-50%, 8px) } }
+@media (prefers-reduced-motion: reduce) {
+  .modal, .dlg, .toast { animation: none }
+  .btn:active { transform: none }
+}
+
+/* ===== Teléfono: cada fila de tabla es una tarjeta suave (utilidades/tablasMovil.js pone las etiquetas) ===== */
+@media (max-width: 560px) {
+  .card { border-radius: 16px }
+  .tabla tbody { display: flex; flex-direction: column; gap: 8px }
+  .tabla tr, .tabla tr:last-child { padding: 12px 14px; border: 0; border-radius: 14px; background: var(--bg) }
+  .tabla tbody tr:hover, .tabla tr.clic:hover { background: color-mix(in srgb, var(--p-soft) 70%, var(--bg)) }
+  .tabla td, .tabla tbody tr:last-child td { border: 0; padding: 0 }
+  .tabla td[data-label]:not([data-label=""]):not(:first-child)::before { font-size: 11.5px; font-weight: 500; color: var(--mu); text-transform: none; letter-spacing: 0 }
+}
+
+/* Notificaciones: panel flotante que se despega del fondo con borde marcado y sombra suave; cabecera en lavanda y
+   las no leídas con una franja azul a la izquierda y fondo tenue */
+.panel-notif { border: 1px solid var(--ln-fuerte); box-shadow: 0 16px 40px rgba(22, 26, 75, .16), 0 2px 6px rgba(22, 26, 75, .06); overflow: hidden }
+.panel-notif::before { display: none }
+.panel-notif-cab { background: var(--gris-claro); border-bottom: 1px solid var(--ln) }
+.panel-notif .notif { position: relative; border-bottom: 1px solid var(--ln) }
+.panel-notif .notif:last-child { border-bottom: 0 }
+.panel-notif .notif:hover { background: var(--gris-claro) }
+.panel-notif .notif.nueva, .panel-notif .notif.nueva:hover { background: color-mix(in srgb, var(--p-soft) 55%, var(--card)) }
+.panel-notif .notif.nueva::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--p) }
+.panel-notif .notif-icono, .panel-notif .notif.nueva .notif-icono { background: var(--card); border: 1px solid var(--ln) }
+.panel-notif-pie { background: var(--gris-claro); border-top: 1px solid var(--ln); border-radius: 0 }
+.panel-notif-pie:hover { background: var(--p-soft) }
+
+/* Tablero de actividades: la cabecera de cada columna sigue el mismo estándar que el calendario y las tablas
+   (fondo blanco, texto azul en mayúsculas y línea azul); el contador va en azul suave */
+.columna-cab { margin: -16px -16px 8px; padding: 12px 16px 10px; background: var(--card); color: var(--p); border-radius: var(--r) var(--r) 0 0;
+  box-shadow: inset 0 -2px 0 var(--p) }
+.columna-cab h2 { color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase }
+.columna-cab svg { color: var(--p) }
+.columna-cab .tag, .columna-cab > span:last-child { background: var(--p-soft); color: var(--p) }
+
+
+/* Tarjetas de proyecto: al pasar el mouse se eleva solo la tarjeta (sin cambiar el grosor del borde, así el contenido no se recorre) */
+.proyecto-card { border: 1px solid transparent; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease }
+.proyecto-card:hover { transform: translateY(-3px); background: var(--card); border-color: color-mix(in srgb, var(--p) 30%, var(--ln));
+  box-shadow: 0 10px 24px rgba(22, 26, 75, .08) }
+@media (prefers-reduced-motion: reduce) { .proyecto-card { transition: none } .proyecto-card:hover { transform: none } }
