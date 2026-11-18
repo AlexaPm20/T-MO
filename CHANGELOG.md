@@ -4,6 +4,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.13.2] - 2026-11-18
+
+### Cambios
+- Fondo gris claro con mosaicos blancos para resaltar la información.
+- Azul del menú sólido en iconos de indicadores, encabezados de tablas, columnas del tablero y ventanas; gris oscuro solo en botones secundarios y contadores.
+- Proyectos en filas de tres tarjetas iguales.
+
 ## [0.13.1] - 2026-11-18
 
 ### Cambios

@@ -322,3 +322,36 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
   .grid.g3.kpis-compactas { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .op-kpis-dinero > .kpi { grid-column: span 4 }
 }
+
+/* ===== Color sólido: lienzo gris claro, mosaicos blancos, azul del menú en la estructura y gris oscuro solo como acento ===== */
+:root { --fondo: #E9EDF3; --bg: #E9EDF3; --ln: #DDE2EA }
+body, .app, .contenido, main, .login { background: var(--fondo) }
+.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .mod-indicadores > .card, .ico-cab, .perfil-cab { border-color: transparent }
+.dlg .card, .panel .card { border-color: var(--ln) }
+
+/* Proyectos: filas de tres mosaicos iguales */
+.proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+.proyectos-cards .proyecto-card:nth-child(n), .proyectos-cards .proyecto-card:nth-child(n):last-child { grid-column: auto }
+@media (max-width: 1200px) { .proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 760px) { .proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: minmax(0, 1fr) } }
+
+/* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
+.kpi-ico, .op-dest .kpi-ico, .sis-kpi.acento .kpi-ico, .b-presup .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p); color: #fff }
+.op-kpis .kpi.sobregiro .kpi-ico, .op-kpis .kpi.op-dest.sobregiro .kpi-ico { background: var(--bad); color: #fff }
+table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--p); color: #fff; border-bottom: 0 }
+table th:first-child:not(.paper *, .word *, .proyecto-texto-html *) { border-radius: var(--r-s) 0 0 var(--r-s) }
+table th:last-child:not(.paper *, .word *, .proyecto-texto-html *) { border-radius: 0 var(--r-s) var(--r-s) 0 }
+.columna-actividades { background: var(--card); border: 0 }
+.columna-cab { margin: -16px -16px 4px; padding: 12px 16px; background: var(--p); color: #fff; border-radius: var(--r) var(--r) 0 0 }
+.columna-cab h2, .columna-cab svg { color: #fff }
+.tarjeta-actividad { background: var(--gris-claro); border-color: transparent }
+.dlg { padding-top: 0 }
+.dlg > .dlg-cab, .proyecto-modal > .dlg-cab { background: var(--p); border-bottom: 0; margin-bottom: 16px }
+.dlg h2.titulo { color: #fff }
+.dlg-cab .cerrar { background: rgba(255, 255, 255, .14); border: 0; color: #fff }
+.dlg-cab .cerrar:hover { background: rgba(255, 255, 255, .26) }
+
+/* Gris oscuro: acciones secundarias y contadores */
+.btn.sec { background: var(--a); color: #fff }
+.btn.sec:hover { background: #2B3038; color: #fff }
+.columna-cab .tag, .columna-cab > span:last-child { background: var(--a); color: #fff }
