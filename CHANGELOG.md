@@ -4,6 +4,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.13.1] - 2026-11-18
+
+### Cambios
+- Mosaicos blancos con borde definido y textos secundarios más oscuros para leer mejor la información.
+- Indicadores del mismo tamaño en todos los módulos y sin relleno de gris oscuro.
+
 ## [0.13.0] - 2026-11-18
 
 ### Cambios

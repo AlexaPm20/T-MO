@@ -287,3 +287,38 @@ aside .who .av { border-radius: 8px }
 .sel-fecha-dia:not(:disabled):hover { border-color: transparent; background: var(--p-soft) }
 .sel-fecha-dia.hoy { color: var(--p); font-weight: 700 }
 .sel-fecha-dia.elegido, .sel-fecha-dia.elegido:not(:disabled):hover { border-color: var(--p); background: var(--p); color: #fff }
+
+/* ===== Legibilidad: mosaicos blancos con borde definido, gris claro para apoyos e indicadores del mismo tamaño ===== */
+:root { --card: #FFFFFF; --gris-claro: #EEF1F6; --ln: #D5DBE5; --mu: #4B5563 }
+.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .mod-indicadores > .card, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
+.columna-actividades { background: var(--gris-claro); border: 0 }
+table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--a) }
+.lista-gestion > li { background: var(--gris-claro); border: 0 }
+.kpi-ico { background: var(--gris-claro); color: var(--a) }
+
+/* El gris oscuro queda como acento puntual: ningún indicador se rellena con él */
+.kpis-compactas .kpi.op-dest, .kpis-compactas .kpi.sis-kpi.acento, .kpis-compactas .kpi.b-presup,
+.agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--card); border-color: var(--ln); color: var(--p) }
+.kpis-compactas .kpi.op-dest > span, .kpis-compactas .kpi.sis-kpi.acento > .kpi-tit, .kpis-compactas .kpi.b-presup > span { color: var(--mu) }
+.kpis-compactas .kpi.op-dest b, .kpis-compactas .kpi.sis-kpi.acento b, .kpis-compactas .kpi.b-presup b { color: var(--p) }
+.kpis-compactas .kpi.op-dest.sobregiro b, .kpis-compactas .kpi.b-presup b.pill-bad { color: var(--bad) }
+.op-dest .kpi-ico, .sis-kpi.acento .kpi-ico, .b-presup .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--a) }
+.op-kpis .kpi.op-dest.sobregiro .kpi-ico { color: var(--bad) }
+
+/* Todos los indicadores: mismo alto, etiqueta arriba y cifra abajo */
+.kpis-compactas .kpi, .bento.op-kpis.kpis-compactas .kpi, .kpis-compactas .kpi.sis-kpi { display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: space-between; gap: 10px; min-height: 116px; padding: 16px 18px }
+.kpis-compactas .kpi > span, .kpis-compactas .kpi .kpi-tit { flex: none; max-width: 100% }
+.kpis-compactas .kpi b, .bento.op-kpis.kpis-compactas .kpi b, .kpis-compactas .kpi.sis-kpi b, .kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b { flex: none; margin-left: 0; text-align: left; font-size: 30px; line-height: 1.1 }
+.kpis-compactas .kpi .bar { flex: none; margin: 0 }
+.mod-indicadores > .card { grid-template-columns: auto minmax(0, 1fr); align-content: space-between; min-height: 116px; padding: 16px 18px }
+.mod-indicadores b { grid-column: 1 / -1; font-size: 30px; line-height: 1.1 }
+@media (min-width: 1201px) {
+  .bento-dashboard { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "avance avance avance proceso proceso proceso vencer vencer vencer presup presup presup"
+      "burn burn burn burn burn burn burn estado estado estado estado estado"
+      "carga carga carga carga carga atencion atencion atencion atencion atencion atencion atencion" }
+  .grid.g4.kpis-compactas { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+  .grid.g3.kpis-compactas { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .op-kpis-dinero > .kpi { grid-column: span 4 }
+}
