@@ -23,7 +23,7 @@ export function CargaTrabajo({ carga }) {
   const total = (c) => c.terminadas + c.en_proceso + c.pendientes
   const mayor = Math.max(1, ...carga.map(total))
   return (
-    <div className="card columna">
+    <div className="card columna b-carga">
       <h2>Carga de trabajo por miembro</h2>
       <Leyenda items={ESTADOS} />
       {carga.length ? (
@@ -58,7 +58,7 @@ export function PorEstado({ resumen: r }) {
     return `${e.color} ${inicio}deg ${Math.max(inicio, fin - 1.5)}deg, #fff ${Math.max(inicio, fin - 1.5)}deg ${fin}deg`
   })
   return (
-    <div className="card">
+    <div className="card b-estado">
       <h2>Actividades por estado</h2>
       <div className="row" style={{ gap: 28 }}>
         <div className="dona" role="img" aria-label={ESTADOS.map((e) => `${e.etiqueta}: ${valores[e.clave]}`).join(', ')}
@@ -120,7 +120,7 @@ export function Burndown({ datos }) {
   }
 
   return (
-    <div className="card columna">
+    <div className="card columna b-burn">
       <h2>Burndown: actividades restantes</h2>
       <Leyenda items={[{ etiqueta: 'Real', color: 'var(--p)' }, { etiqueta: 'Ideal', color: '#c3c8dd' }]} />
       <div className="burndown" ref={ref}>
@@ -192,7 +192,7 @@ export function RequierenAtencion({ porVencer, pendientes }) {
     return () => observador.disconnect()
   }, [porVencer])
   return (
-    <div className="card columna">
+    <div className="card columna b-atencion">
       <h2>Requieren atención: días de retraso</h2>
       {pendientes.length > 0 && (
         <div className="row envuelve" style={{ gap: 8, marginBottom: 12 }}>

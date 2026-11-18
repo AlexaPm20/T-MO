@@ -1,11 +1,11 @@
 /* Guía de estilo del prototipo (SRS §3.1) */
 :root {
-  --p: #244CA5; --p-dark: #21306D; --p-soft: #e4e9f6; --side: #161A4B;
-  --a: #5A2D7C; --a-soft: #ece4f3;
-  --bg: #f0f1f7; --card: #fff; --tx: #191338; --mu: #5f5b78; --ln: #d9dbe8;
+  --p: #1D3F8F; --p-dark: #172F6E; --p-soft: #e4e8f2; --side: #152C66;
+  --a: #3A3F47; --a-soft: #e7e9ec;
+  --bg: #f2f3f5; --card: #fff; --tx: #1f2329; --mu: #5c6069; --ln: #dcdfe4;
   --ok: #2a8a68; --warn: #b97612; --bad: #b8372b;
   --r: 16px; --r-s: 10px; --s1: 8px; --s2: 16px; --s3: 24px;
-  --grad: linear-gradient(160deg, var(--side), var(--p) 85%); --grad-acento: linear-gradient(135deg, var(--a), var(--p));
+  --grad: var(--p); --grad-acento: var(--a);
   --sombra: 0 6px 20px rgba(22, 26, 75, .07); --sombra-alta: 0 24px 60px rgba(22, 26, 75, .18);
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
@@ -25,7 +25,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px }
 
 .btn { border: 0; border-radius: 99px; padding: 10px 20px; font-weight: 600; cursor: pointer; background: var(--p); color: #fff;
   transition: background .15s, box-shadow .15s, transform .15s }
-.btn:hover { background: var(--p-dark); box-shadow: 0 6px 16px rgba(36, 76, 165, .25) }
+.btn:hover { background: var(--p-dark); box-shadow: 0 6px 16px rgba(29, 63, 143, .25) }
 .btn:active { transform: translateY(1px) }
 .btn:disabled { opacity: .6; cursor: wait }
 .btn.ghost { background: #fff; border: 1px solid var(--ln); color: var(--tx) }
@@ -95,7 +95,7 @@ button.ico-cab { cursor: pointer; padding: 0 }
   color: var(--tx); font-weight: 600; text-decoration: none; border: 1px solid rgba(217, 219, 232, .6); box-shadow: var(--sombra);
   transition: box-shadow .15s }
 .perfil-cab .av { width: 34px; height: 34px; font-size: 12px }
-.ico-cab:hover, .perfil-cab:hover { box-shadow: 0 6px 16px rgba(36, 76, 165, .2) }
+.ico-cab:hover, .perfil-cab:hover { box-shadow: 0 6px 16px rgba(29, 63, 143, .2) }
 .ico-cab.active, .perfil-cab.active { background: var(--grad); color: #fff; border-color: transparent }
 .perfil-cab.active .av { box-shadow: 0 0 0 2px #fff }
 .ico-cab .badge { position: absolute; top: -5px; right: -6px; margin: 0; border: 2px solid var(--bg) }
@@ -114,7 +114,7 @@ main::before { content: ''; position: fixed; top: -140px; right: -140px; width: 
   background: var(--grad-acento); opacity: .12; z-index: -1; pointer-events: none }
 
 /* Sidebar */
-aside { background: radial-gradient(circle at 0 100%, rgba(90, 45, 124, .45), transparent 45%), linear-gradient(180deg, var(--side), #1c2a6e);
+aside { background: var(--side);
   color: #fff; padding: var(--s3) var(--s2); display: flex; flex-direction: column;
   gap: var(--s2); position: sticky; top: 0; height: 100vh; overflow-y: auto; scrollbar-width: none; padding-block: 16px }
 .brand { font-weight: 700; font-size: 17px; line-height: 1.2; padding: 0 8px; margin-bottom: 14px }
@@ -148,10 +148,10 @@ aside nav svg { width: 20px; height: 20px; stroke-width: 1.8 }
   background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(22, 26, 75, .18) }
 /* Arco decorativo de la esquina superior derecha */
 .login-caja::after { content: ''; position: absolute; top: -110px; right: -110px; width: 250px; height: 250px; border-radius: 50%;
-  background: linear-gradient(135deg, var(--a), var(--p)); opacity: .9 }
+  background: var(--a); opacity: .9 }
 /* Panel de marca con el borde derecho curvo */
 .login-marca { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-  padding: 56px 72px 56px 48px; gap: 16px; color: #fff; background: linear-gradient(160deg, var(--side), var(--p) 85%);
+  padding: 56px 72px 56px 48px; gap: 16px; color: #fff; background: var(--side);
   border-radius: 0 50% 50% 0 / 0 60% 60% 0; margin-right: -8% }
 .login-marca img { width: 340px; max-width: 100% }
 .login-marca h2 { font-size: 36px; margin-top: 8px }
@@ -240,7 +240,7 @@ a.btn { text-decoration: none; display: inline-flex; justify-content: center }
 .detalle-datos dt { color: var(--mu); font-size: 12px; font-weight: 600 }
 .detalle-datos dd { margin: 2px 0 0 }
 .bar { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden }
-.bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--p), #4a6fd0); border-radius: 99px }
+.bar i { display: block; height: 100%; background: var(--p); border-radius: 99px }
 .list > * { padding: 12px 0; border-bottom: 1px solid var(--ln) }
 .list > *:last-child { border: 0; padding-bottom: 0 }
 .pill-ok { color: var(--ok) } .pill-warn { color: var(--warn) } .pill-bad { color: var(--bad) }
@@ -248,7 +248,7 @@ a.btn { text-decoration: none; display: inline-flex; justify-content: center }
 .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--a-soft); color: var(--a); white-space: nowrap }
 .tag.p { background: var(--p-soft); color: var(--p) }
 .tag.ok { background: #e0f1ea; color: var(--ok) } .tag.warn { background: #f6ecd9; color: #8a5a0e } .tag.bad { background: #f6e1df; color: var(--bad) }
-.btn.sec { background: var(--a-soft); color: var(--a) } .btn.sec:hover { background: #dccdea; box-shadow: none }
+.btn.sec { background: var(--a-soft); color: var(--a) } .btn.sec:hover { background: #d9dce1; box-shadow: none }
 .btn.peligro { background: var(--bad) } .btn.peligro:hover { background: #9c2d23; box-shadow: 0 6px 16px rgba(184, 55, 43, .25) }
 .confirmacion { display: flex; gap: 14px; align-items: flex-start; margin: 16px 0 8px }
 .confirmacion p { line-height: 1.5 }
@@ -268,7 +268,7 @@ code { font-size: 12px; background: var(--bg); padding: 2px 6px; border-radius: 
 .chip.chico { padding: 3px 10px; font-size: 12px }
 .chip-icono { display: inline-grid; place-items: center; padding: 7px 10px }
 .chip:hover { border-color: var(--p) }
-.chip[aria-pressed=true] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(36, 76, 165, .22) }
+.chip[aria-pressed=true] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(29, 63, 143, .22) }
 
 /* Tablas */
 table { width: 100%; border-collapse: collapse }
@@ -791,7 +791,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .proyecto-etiqueta > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
 .estado-pendiente { background: #eef0f3; color: #626977 }
 .estado-en_proceso { background: #fff0dc; color: #a6530d }
-.estado-en_pausa { background: #f0e8fb; color: #7541a6 }
+.estado-en_pausa { background: var(--a-soft); color: var(--a) }
 .estado-completado { background: #e1f3e9; color: #23724b }
 .estado-cancelado { background: #fce6e5; color: #ae3430 }
 .prioridad-baja { background: #e5f4f1; color: #286d61 }
@@ -1135,7 +1135,7 @@ p.invitar-linea { display: block }
 .evidencia-archivo.error { border-color: #f0c9c5; background: #fdf3f2 } .evidencia-archivo.error small { color: var(--bad) }
 /* Mi perfil */
 .perfil-pagina { display: flex; flex-direction: column; gap: 18px; width: 100% }
-.perfil-tarjeta { display: flex; align-items: center; gap: 22px; padding: 24px; background: linear-gradient(135deg, var(--p-soft), #fff 60%) }
+.perfil-tarjeta { display: flex; align-items: center; gap: 22px; padding: 24px; background: var(--card) }
 .perfil-foto { position: relative; flex: none }
 .perfil-av { width: 96px; height: 96px; font-size: 32px; background-size: cover; background-position: center; box-shadow: 0 0 0 4px #fff, var(--sombra) }
 .perfil-camara { position: absolute; right: -2px; bottom: -2px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%;
@@ -1293,7 +1293,7 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
 
 .evidencia-hoja .word { zoom: .55; min-height: 0 }
-.evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: linear-gradient(transparent 60%, rgba(22, 26, 75, .12)); cursor: zoom-in; padding: 0 }
+.evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: transparent; cursor: zoom-in; padding: 0 }
 .evidencia-documento-capa span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
   border-radius: 99px; background: rgba(22, 26, 75, .78); color: #fff; font-size: 12.5px; font-weight: 600 }
 .evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }
@@ -1390,4 +1390,134 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
   .consola-dash > .card { min-height: 260px }
   .registro-fila { flex-wrap: wrap }
   .registro-meta { align-items: flex-start; text-align: left; min-width: 0 }
+}
+
+/* Bento grid: rejilla de 12 columnas con mosaicos de distinto tamaño */
+.bento { display: grid; gap: var(--s2); grid-template-columns: repeat(12, minmax(0, 1fr)) }
+.bento > .card { min-width: 0; min-height: 0; overflow: hidden }
+.bento-dashboard { flex: 1 1 0; min-height: 640px; grid-template-rows: 116px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "avance avance avance avance proceso proceso vencer vencer presup presup presup presup"
+    "burn burn burn burn burn burn burn estado estado estado estado estado"
+    "carga carga carga carga carga atencion atencion atencion atencion atencion atencion atencion" }
+.b-avance { grid-area: avance } .b-proceso { grid-area: proceso } .b-vencer { grid-area: vencer } .b-presup { grid-area: presup }
+.b-carga { grid-area: carga } .b-burn { grid-area: burn } .b-estado { grid-area: estado } .b-atencion { grid-area: atencion }
+/* Mosaicos destacados: avance en el azul principal y presupuesto en el gris de acento */
+.kpis-compactas .kpi.b-avance { background: var(--p); border-color: var(--p) }
+.kpis-compactas .kpi.b-presup { background: var(--a); border-color: var(--a) }
+.kpis-compactas .kpi.b-avance::before, .kpis-compactas .kpi.b-presup::before { display: none }
+.kpis-compactas .kpi.b-avance > span, .kpis-compactas .kpi.b-avance b,
+.kpis-compactas .kpi.b-presup > span, .kpis-compactas .kpi.b-presup b { color: #fff }
+.kpis-compactas .kpi.b-presup b.pill-bad { color: #ffb4ac }
+.b-avance .bar { background: rgba(255, 255, 255, .25) }
+.b-avance .bar i { background: #fff }
+@media (min-width: 1201px) {
+  .grid.g4.kpis-compactas { grid-template-columns: 1.5fr 1fr 1fr 1.25fr }
+  .grid.g3.kpis-compactas { grid-template-columns: 1.4fr 1fr 1fr }
+  .proyectos-cards { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--s2) }
+  .proyecto-card:nth-child(5n+1) { grid-column: span 7 }
+  .proyecto-card:nth-child(5n+2) { grid-column: span 5 }
+  .proyecto-card:nth-child(5n+3), .proyecto-card:nth-child(5n+4), .proyecto-card:nth-child(5n) { grid-column: span 4 }
+  /* El último mosaico llena el renglón para no dejar huecos */
+  .proyecto-card:nth-child(5n+1):last-child, .proyecto-card:nth-child(5n+3):last-child { grid-column: span 12 }
+  .proyecto-card:nth-child(5n+4):last-child { grid-column: span 8 }
+}
+@media (max-width: 1200px) {
+  .bento { grid-template-columns: repeat(6, minmax(0, 1fr)) }
+  .bento-dashboard { flex: none; min-height: 0; grid-template-rows: none;
+    grid-template-areas:
+      "avance avance avance presup presup presup"
+      "proceso proceso proceso vencer vencer vencer"
+      "burn burn burn burn burn burn"
+      "carga carga carga estado estado estado"
+      "atencion atencion atencion atencion atencion atencion" }
+  .b-burn { min-height: 300px }
+  .bento-dashboard .recorta { flex: none; overflow: visible }
+}
+@media (max-width: 760px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .bento-dashboard { grid-template-areas: "avance avance" "presup presup" "proceso vencer" "burn burn" "carga carga" "estado estado" "atencion atencion" }
+}
+
+/* ===== Correcciones de responsividad =====
+   Indicadores compactos: la etiqueta y la cifra comparten renglón solo si caben; si no, la cifra baja completa */
+.kpis-compactas .kpi { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; container-type: inline-size }
+.kpis-compactas .kpi > span { flex: 1 1 0; min-width: min-content; max-width: 100% }
+.kpis-compactas .kpi b { flex: 0 1 auto; margin-left: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.kpis-compactas .kpi .bar { flex: 0 0 100% }
+/* Los montos se ajustan al ancho de su tarjeta para no partirse */
+.kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b { font-size: clamp(22px, 12cqi, 34px) }
+@media (max-width: 480px) {
+  .grid.g3.kpis-compactas { grid-template-columns: minmax(0, 1fr) }
+}
+/* Dashboard: la fila de indicadores crece con su contenido (debajo de 1200 px sigue la rejilla móvil) */
+@media (min-width: 1201px) {
+  .bento-dashboard { grid-template-rows: minmax(116px, auto) minmax(0, 1fr) minmax(0, 1fr) }
+}
+@media (max-width: 1200px) {
+  .bento > .card.b-burn { min-height: 300px }
+}
+/* Cabecera y acciones en teléfonos angostos */
+@media (max-width: 900px) {
+  main .top > .row { flex-wrap: wrap; max-width: 100% }
+  .cabecera .menu-movil:hover { background: rgba(255, 255, 255, .14); color: #fff }
+}
+@media (max-width: 360px) {
+  .cabecera { gap: 8px }
+  .titulo-movil { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  .acciones-cabecera { gap: 6px }
+}
+/* Pantallas grandes: la cabecera y el contenido comparten margen y el contenido no se estira sin límite */
+@media (min-width: 1600px) {
+  .cabecera { padding-inline: 48px }
+}
+@media (min-width: 2200px) {
+  main, .cabecera { padding-inline: max(48px, calc((100vw - 272px - 2000px) / 2)) }
+  .bento-dashboard { max-height: 1120px }
+}
+
+/* ===== Correcciones responsivas A-G ===== */
+/* A. Ticket a pantalla completa: queda sobre la cabecera fija para que se pueda cerrar */
+@media (max-width: 900px) {
+  main:has(.ticket) { z-index: 16 }
+}
+/* B. Laptops angostas: el ticket pasa arriba de la tabla para no dejarla sin ancho */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .con-detalle.abierto { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 420px }
+  .con-detalle.abierto > .ticket { order: -1 }
+}
+/* C. Historial del agente: estado y autor se apilan a la derecha para dar ancho al texto */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .peticion-fila { grid-template-columns: minmax(0, 1fr) 180px }
+  .peticion-fila > :first-child { grid-row: 1 / span 2 }
+  .peticion-fila > :nth-child(n+2) { grid-column: 2 }
+}
+/* D. Panel de invitaciones: respeta los márgenes del viewport en teléfonos */
+@media (max-width: 600px) {
+  .top .ancla-notif .panel-notif { width: auto }
+}
+/* E. Carga de trabajo: en pantallas bajas la lista se desplaza en lugar de cortar personas */
+@media (min-width: 1201px) {
+  .b-carga .filas-graf { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin }
+}
+/* F. Agente: el panel lateral cede ancho al chat y el de dispositivos apila su contenido para caber en 240 px */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .agente-area.con-historial { grid-template-columns: 240px minmax(0, 1fr) }
+  .agente-area.con-historial .dispositivo-acciones { grid-template-columns: minmax(0, 1fr) }
+  .agente-area.con-historial .dispositivo-tarjeta { flex-wrap: wrap }
+  .agente-area.con-historial .dispositivo-tarjeta .flex1 { flex: 1 1 calc(100% - 56px) }
+}
+/* G. Detalle de actividad: una sola columna con desplazamiento en laptops angostas */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .panel.panel-actividad { overflow: auto; display: block }
+  .actividad-cuerpo { display: block }
+  .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
+  .actividad-comentarios { border-left: 0; margin-top: 8px }
+}
+
+/* Agente, 901-1200 px: los botones del encabezado bajan de renglón en vez de cruzarse con las acciones de la cabecera */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .ranura-cab { min-width: 0 }
+  .ranura-cab .top { flex-wrap: wrap; row-gap: 8px }
+  .ranura-cab .top > .row { flex-wrap: wrap; min-width: 0; max-width: 100% }
 }

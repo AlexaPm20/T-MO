@@ -30,7 +30,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
 
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#21306D', '#B3413A']
+const COLORES = ['#1D3F8F', '#3A3F47', '#2A8A68', '#B97612', '#21306D', '#B3413A']
 
 // Personas del proyecto activo con su área y su equipo, áreas de trabajo e invitaciones (el líder administra)
 export default function UsuariosEquiposPage() {

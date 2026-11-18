@@ -1,9 +1,9 @@
 // Cómo resolvió el agente cada mensaje (PreguntaAgente.via): etiqueta y color para la consola
 export const VIAS = {
   banco: { etiqueta: 'Banco de respuestas', color: '#2a8a68' },
-  fija: { etiqueta: 'Respuesta incluida', color: '#5A2D7C' },
+  fija: { etiqueta: 'Respuesta incluida', color: '#3A3F47' },
   atajo: { etiqueta: 'Atajo sin IA', color: '#3f7fd1' },
-  herramienta: { etiqueta: 'Consulta con datos', color: '#244CA5' },
+  herramienta: { etiqueta: 'Consulta con datos', color: '#1D3F8F' },
   accion: { etiqueta: 'Acción por confirmar', color: '#21306D' },
   pregunta: { etiqueta: 'Pidió un dato', color: '#8a93b8' },
   ia: { etiqueta: 'Redactó la IA', color: '#b97612' },

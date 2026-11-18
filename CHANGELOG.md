@@ -4,6 +4,15 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.12.2] - 2026-11-18
+
+### Cambios
+- Colores: azul principal un poco más oscuro y sólido, blanco y gris claro como secundarios y gris oscuro como acento, sin degradados.
+- Dashboard y Proyectos en bento grid, con mosaicos de distintos tamaños sobre el diseño claro.
+
+### Correcciones (fix)
+- Responsividad de celular a pantallas 4K: indicadores sin textos encimados, cabecera y botones sin desbordes, tickets, historial y detalle de actividad legibles en anchos intermedios.
+
 ## [0.12.0] - 2026-11-13
 
 ### Cambios
