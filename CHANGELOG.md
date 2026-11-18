@@ -4,13 +4,6 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
-## [0.12.1] - 2026-11-18
-
-### Cambios
-- Nueva paleta con la regla 60/30/10: azul profundo como color principal, gris oscuro como secundario y celeste como acento, con colores sólidos y sin degradados.
-- Dashboard en bento grid, con el avance del proyecto como mosaico principal. Los indicadores y las tarjetas de proyectos también usan mosaicos de distintos tamaños.
-- Los documentos, las vistas previas y el texto con formato se siguen mostrando sobre hoja blanca.
-
 ## [0.12.0] - 2026-11-13
 
 ### Cambios

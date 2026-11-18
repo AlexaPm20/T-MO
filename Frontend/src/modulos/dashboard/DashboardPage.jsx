@@ -43,22 +43,24 @@ export default function DashboardPage() {
     <>
       <Encabezado titulo="Dashboard" sub={sub} />
 
-      <div className="bento bento-dashboard kpis-compactas">
-        <div className="card kpi b-avance">
+      <div className="grid g4 kpis-compactas">
+        <div className="card kpi">
           <span>Avance general</span><b>{avance}%</b>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
         </div>
-        <div className="card kpi b-proceso"><span>En proceso</span><b>{r.en_proceso}</b></div>
-        <div className="card kpi b-vencer" title={`Aviso a ${r.dias_alerta} días`}>
+        <div className="card kpi"><span>En proceso</span><b>{r.en_proceso}</b></div>
+        <div className="card kpi" title={`Aviso a ${r.dias_alerta} días`}>
           <span>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
         </div>
-        <div className="card kpi b-presup">
+        <div className="card kpi">
           <span>Presupuesto disponible</span>
           <b className={disponible < 0 ? 'pill-bad' : ''}>{moneda(disponible)}</b>
         </div>
+      </div>
 
+      <div className="grid g2i llena tablero">
         <CargaTrabajo carga={carga} />
         <PorEstado resumen={r} />
         <Burndown datos={burndown} />

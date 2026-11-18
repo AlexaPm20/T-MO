@@ -9,7 +9,7 @@ import { aIso, deIso, fechaCorta, hoyIso, vence } from '../../utilidades/formato
 const ESTADOS = [
   { clave: 'terminadas', etiqueta: 'Terminada', color: 'var(--ok)' },
   { clave: 'en_proceso', etiqueta: 'En proceso', color: 'var(--p)' },
-  { clave: 'pendientes', etiqueta: 'Pendiente', color: '#8EA0BA' },
+  { clave: 'pendientes', etiqueta: 'Pendiente', color: '#c3c8dd' },
 ]
 
 const Leyenda = ({ items }) => (
@@ -23,7 +23,7 @@ export function CargaTrabajo({ carga }) {
   const total = (c) => c.terminadas + c.en_proceso + c.pendientes
   const mayor = Math.max(1, ...carga.map(total))
   return (
-    <div className="card columna b-carga">
+    <div className="card columna">
       <h2>Carga de trabajo por miembro</h2>
       <Leyenda items={ESTADOS} />
       {carga.length ? (
@@ -55,10 +55,10 @@ export function PorEstado({ resumen: r }) {
   const tramos = ESTADOS.map((e, i) => {
     const inicio = ESTADOS.slice(0, i).reduce((s, x) => s + valores[x.clave], 0) / total * 360
     const fin = inicio + (valores[e.clave] / total) * 360
-    return `${e.color} ${inicio}deg ${Math.max(inicio, fin - 1.5)}deg, var(--gris) ${Math.max(inicio, fin - 1.5)}deg ${fin}deg`
+    return `${e.color} ${inicio}deg ${Math.max(inicio, fin - 1.5)}deg, #fff ${Math.max(inicio, fin - 1.5)}deg ${fin}deg`
   })
   return (
-    <div className="card b-estado">
+    <div className="card">
       <h2>Actividades por estado</h2>
       <div className="row" style={{ gap: 28 }}>
         <div className="dona" role="img" aria-label={ESTADOS.map((e) => `${e.etiqueta}: ${valores[e.clave]}`).join(', ')}
@@ -120,9 +120,9 @@ export function Burndown({ datos }) {
   }
 
   return (
-    <div className="card columna b-burn">
+    <div className="card columna">
       <h2>Burndown: actividades restantes</h2>
-      <Leyenda items={[{ etiqueta: 'Real', color: 'var(--p)' }, { etiqueta: 'Ideal', color: '#8EA0BA' }]} />
+      <Leyenda items={[{ etiqueta: 'Real', color: 'var(--p)' }, { etiqueta: 'Ideal', color: '#c3c8dd' }]} />
       <div className="burndown" ref={ref}>
         {ancho > 0 && total > 0 && (
           <svg width={ancho} height={alto} onMouseMove={mover} onMouseLeave={() => setPunto(null)} role="img"
@@ -138,13 +138,13 @@ export function Burndown({ datos }) {
                 textAnchor={i === 0 ? 'start' : i === marcasX.length - 1 ? 'end' : 'middle'}>{fechaCorta(fecha(d))}</text>
             ))}
             {ultimo >= 0 && <path d={`${linea}L${x(ultimo)},${y(0)}L${x(0)},${y(0)}Z`} fill="var(--p)" opacity=".08" />}
-            <line x1={x(0)} y1={y(total)} x2={x(dias)} y2={y(0)} stroke="#8EA0BA" strokeWidth="2" strokeDasharray="6 5" />
+            <line x1={x(0)} y1={y(total)} x2={x(dias)} y2={y(0)} stroke="#a9b0cc" strokeWidth="2" strokeDasharray="6 5" />
             <path d={linea} fill="none" stroke="var(--p)" strokeWidth="2" strokeLinejoin="round" />
-            {ultimo >= 0 && <circle cx={x(ultimo)} cy={y(restantes[ultimo])} r="4.5" fill="var(--p)" stroke="var(--card)" strokeWidth="2" />}
+            {ultimo >= 0 && <circle cx={x(ultimo)} cy={y(restantes[ultimo])} r="4.5" fill="var(--p)" stroke="#fff" strokeWidth="2" />}
             {punto != null && (
               <>
                 <line x1={x(punto)} x2={x(punto)} y1={m.arr} y2={m.arr + h} stroke="var(--mu)" strokeDasharray="3 3" />
-                <circle cx={x(punto)} cy={y(restantes[punto])} r="5" fill="var(--p)" stroke="var(--card)" strokeWidth="2" />
+                <circle cx={x(punto)} cy={y(restantes[punto])} r="5" fill="var(--p)" stroke="#fff" strokeWidth="2" />
               </>
             )}
             <rect x={m.izq} y={m.arr} width={w} height={h} fill="transparent" />
@@ -164,7 +164,7 @@ export function Burndown({ datos }) {
 }
 
 // Color según los días de retraso
-const severidad = (dias) => (dias >= 5 ? 'var(--bad)' : dias >= 3 ? '#FFA96B' : 'var(--warn)')
+const severidad = (dias) => (dias >= 5 ? 'var(--bad)' : dias >= 3 ? '#d9622b' : 'var(--warn)')
 
 // Actividades vencidas o por vencer y otros pendientes del líder
 export function RequierenAtencion({ porVencer, pendientes }) {
@@ -192,7 +192,7 @@ export function RequierenAtencion({ porVencer, pendientes }) {
     return () => observador.disconnect()
   }, [porVencer])
   return (
-    <div className="card columna b-atencion">
+    <div className="card columna">
       <h2>Requieren atención: días de retraso</h2>
       {pendientes.length > 0 && (
         <div className="row envuelve" style={{ gap: 8, marginBottom: 12 }}>

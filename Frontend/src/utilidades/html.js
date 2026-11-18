@@ -45,9 +45,9 @@ export function exportarPdf(titulo, html) {
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   @page { size: letter; margin: 2cm }
-  body { font: 14px/1.7 'Plus Jakarta Sans', system-ui, sans-serif; color: #14233D; margin: 0 }
-  h3 { font-size: 20px; color: #123A78; margin: 0 0 4px }
-  .sub { color: #55627A } hr { border: 0; border-top: 2px solid #123A78; margin: 12px 0 16px }
+  body { font: 14px/1.7 'Plus Jakarta Sans', system-ui, sans-serif; color: #191338; margin: 0 }
+  h3 { font-size: 20px; color: #244CA5; margin: 0 0 4px }
+  .sub { color: #5f5b78 } hr { border: 0; border-top: 2px solid #244CA5; margin: 12px 0 16px }
   ul, ol { padding-left: 20px } .vacio-campo { color: #aaa }
 </style></head><body>${html}</body></html>`)
   ventana.document.close()
