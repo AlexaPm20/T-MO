@@ -1,7 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Boxes, BrainCircuit, Target } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -12,7 +11,6 @@ import { ANALITICA_ALGORITMOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS } from 
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
-import Indicador from '../../layout/Indicador'
 import Modal from '../../componentes/Modal'
 
 // Utilidades
@@ -81,7 +79,7 @@ export default function Modelos({ inicial, onReentrenar }) {
 
   return (
     <div className="sis-bento sis-bento-llena llena">
-      <form className="card s-8 ana-form" onSubmit={enviar} noValidate>
+      <form className="card s-12 ana-form" onSubmit={enviar} noValidate>
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
           <label>Extracción *
@@ -125,11 +123,6 @@ export default function Modelos({ inicial, onReentrenar }) {
         </div>
       </form>
 
-      <div className="s-4 sis-pila kpis-compactas">
-        <Indicador acento icono={BrainCircuit} titulo="Modelos" valor={isLoading ? '—' : modelos.length} />
-        <Indicador icono={Target} titulo="Supervisados" valor={isLoading ? '—' : modelos.filter((m) => m.tipo === 'supervisado').length} />
-        <Indicador icono={Boxes} titulo="No supervisados" valor={isLoading ? '—' : modelos.filter((m) => m.tipo !== 'supervisado').length} />
-      </div>
 
       <div className="card s-12 columna sis-tabla-mosaico">
         <div className="row entre envuelve" style={{ marginBottom: 12 }}>

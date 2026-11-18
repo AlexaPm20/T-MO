@@ -77,7 +77,7 @@ export default function ActividadesPage() {
       <div className="op-pagina">
       <div className="bento op-kpis kpis-compactas">
         <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>Pendientes</span><b>{cuenta('pendiente')}</b></div>
-        <div className="card kpi b-3 op-dest"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
+        <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
         <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><CheckCircle2 size={20} /></i>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
         <div className={`card kpi b-3${vencidas ? ' sobregiro' : ''}`}><span className="kpi-tit"><i className="kpi-ico"><CalendarX2 size={20} /></i>Vencidas</span><b>{vencidas}</b></div>
       </div>

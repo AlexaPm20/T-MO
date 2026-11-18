@@ -28,9 +28,6 @@
 .kpis-compactas .kpi.sis-kpi > .kpi-tit { font-size: 13px; line-height: 1.25; overflow-wrap: break-word }
 .kpis-compactas .kpi.sis-kpi b { font-size: 28px; text-align: left; overflow-wrap: anywhere; white-space: normal }
 .kpis-compactas .kpi.sis-kpi.sobregiro b { color: var(--bad) }
-.kpis-compactas .kpi.sis-kpi.acento { background: var(--a) }
-.kpis-compactas .kpi.sis-kpi.acento > .kpi-tit, .kpis-compactas .kpi.sis-kpi.acento b { color: #fff }
-.sis-kpi.acento .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
 .dlg .kpis-compactas .kpi:not(.sis-kpi) { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 0; padding: 14px 16px }
 .dlg .kpis-compactas .kpi:not(.sis-kpi) b { font-size: 24px; text-align: left; white-space: normal; overflow-wrap: anywhere }
 .dlg .kpis-compactas .kpi:not(.sis-kpi) > span { font-size: 12px }
@@ -48,27 +45,20 @@
 .sis-pestanas .chip[aria-pressed=true], .sis-pestanas .chip[aria-pressed=true]:hover { background: var(--p); color: #fff }
 @media (max-width: 760px) { .sis-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% } .sis-pestanas .chip { white-space: normal; line-height: 1.25 } }
 
-/* Agente: chat como mosaico principal y accesos a un lado */
+/* Agente: chat como mosaico principal y, a un lado, una fila de accesos compactos sobre el panel elegido (siempre abierto) */
 .agente-bento { flex: 1 1 0; min-height: 500px; display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 340px }
 .agente-lateral { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
-.agente-accesos { flex: 1 1 0; min-height: 0; display: grid; gap: var(--bento); grid-auto-rows: minmax(0, 1fr) }
-.agente-acceso { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 18px; border: 0; border-radius: var(--r);
+.agente-accesos { flex: none; display: grid; gap: var(--bento); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) }
+.agente-acceso { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 10px; border: 0; border-radius: var(--r);
   background: var(--card); color: var(--p); font: inherit; text-align: left; cursor: pointer; transition: background .15s }
-.agente-acceso .kpi-ico { margin-bottom: auto }
-.agente-acceso b { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere }
-.agente-acceso small { color: var(--mu); font-size: 13px; line-height: 1.35 }
+.agente-acceso .kpi-ico { width: 32px; height: 32px; margin: 0 }
+.agente-acceso b { font-size: 12.5px; line-height: 1.25; overflow-wrap: anywhere }
 .agente-acceso:hover { background: var(--p-soft) }
 .agente-acceso[aria-pressed=true] { background: var(--p); color: #fff }
-.agente-acceso[aria-pressed=true] small { color: rgba(255, 255, 255, .78) }
 .agente-acceso[aria-pressed=true] .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
 .agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--a); color: #fff }
-.agente-acceso.con-pendientes:not([aria-pressed=true]) small { color: rgba(255, 255, 255, .78) }
 .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
 .agente-acceso .contador-boton { display: inline-block; background: #fff; color: var(--p) }
-.con-cajon .agente-accesos { flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: auto }
-.con-cajon .agente-acceso { padding: 10px; gap: 6px; justify-content: flex-start }
-.con-cajon .agente-acceso .kpi-ico { width: 32px; height: 32px; margin: 0 }
-.con-cajon .agente-acceso b { font-size: 12.5px } .con-cajon .agente-acceso small { display: none }
 .agente-lateral .cajon { flex: 1 1 0; min-height: 0; animation: none }
 .cajon-cab { padding: 16px 16px 12px; border-bottom: 1px solid var(--ln); gap: 10px; flex-wrap: nowrap; align-items: flex-start }
 .cajon-cab > div { min-width: 0 }
@@ -104,19 +94,15 @@
 @media (max-width: 1000px) {
   .agente-bento { flex: none; min-height: 0; grid-template-columns: minmax(0, 1fr) }
   .agente-lateral { order: -1 }
-  .agente-accesos, .con-cajon .agente-accesos { flex: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-auto-rows: auto }
-  .agente-acceso { padding: 12px; gap: 6px; justify-content: flex-start }
-  .agente-acceso .kpi-ico { width: 32px; height: 32px; margin: 0 }
-  .agente-acceso b { font-size: 13px } .agente-acceso small { display: none }
-  .agente-lateral .cajon { flex: none; max-height: 70svh }
+  .agente-acceso { padding: 12px }
+  .agente-acceso b { font-size: 13px }
+  .agente-lateral .cajon { flex: none; max-height: 55svh }
   .agente-bento .agente-chat { height: 72svh; min-height: 440px }
 }
 @media (max-width: 900px) { .agente-area > .agente-chat { height: 72svh; min-height: 440px } }
-@media (max-width: 440px) {
-  .agente-accesos, .con-cajon .agente-accesos { grid-auto-flow: row; grid-auto-columns: auto }
-  .agente-acceso, .con-cajon .agente-acceso { flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px }
-}
 @media (max-width: 560px) {
+  .agente-accesos { gap: 8px }
+  .agente-acceso { padding: 8px; gap: 4px } .agente-acceso .kpi-ico { width: 28px; height: 28px } .agente-acceso b { font-size: 12px }
   .agente-chat { padding: 14px } .burbuja { max-width: 94% }
   .dispositivo-tarjeta { flex-wrap: wrap } .dispositivo-acciones, .dispositivo-datos { grid-template-columns: minmax(0, 1fr) }
 }
@@ -189,37 +175,6 @@ aside .consola-volver.btn.ghost:hover { background: rgba(255, 255, 255, .12) }
   .registro-fila { display: flex; flex-direction: column; align-items: stretch }
 }
 
-/* Acceso: lienzo blanco con mosaicos de marca */
-.login { display: flex; background: var(--hoja); padding: 24px }
-.login-caja { margin: auto; width: min(1120px, 100%); min-height: min(640px, calc(100svh - 48px)); gap: var(--bento); overflow: visible; background: var(--hoja); border: 0; border-radius: 0;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto }
-.login-caja::after { display: none }
-.login-marca { grid-column: 1; grid-row: 1; margin: 0; padding: 40px; border-radius: var(--r); align-items: flex-start; justify-content: flex-end; text-align: left; gap: 10px; background: var(--side) }
-.login-marca img { width: 240px; margin-bottom: auto }
-.login-marca h2 { font-size: 30px; line-height: 1.15; margin: 24px 0 0; color: #fff }
-.login-marca p { font-size: 15px; max-width: 400px }
-.login-mosaicos { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); list-style: none; margin: 0; padding: 0 }
-.login-mosaicos li { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--r); background: var(--card); color: var(--p); font-weight: 600; font-size: 13px; overflow-wrap: anywhere }
-.login-form { grid-column: 2; grid-row: 1 / -1; min-width: 0; padding: 40px 48px; border: 1px solid var(--ln); border-radius: var(--r); background: var(--hoja) }
-.login-form h1, .login-form.compacto h1 { font-size: 32px; letter-spacing: -.01em }
-.login-form .sub { margin-bottom: 24px; font-size: 14px; text-align: center; max-width: 400px }
-.login-form input, .login-form.compacto input { border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--card); padding: 12px 14px; font-size: 14px }
-.login-form input:focus { border-color: var(--p); background: var(--hoja) }
-.login-form .btn { width: 100%; max-width: 400px; border-radius: var(--r-s); padding: 12px 24px; font-size: 15px; text-align: center; text-decoration: none }
-.login-aviso { background: var(--card); border-radius: var(--r-s) }
-@media (max-width: 900px) {
-  .login { padding: 16px }
-  .login-caja { display: block; min-height: 0; width: min(480px, 100%) }
-  .login-marca, .login-mosaicos { display: none }
-  .login-logo-movil { display: block }
-  .login-form { padding: 32px 20px }
-}
-@media (max-width: 400px) {
-  .login { padding: 0 } .login-caja { width: 100% } .login-form { border: 0; padding: 28px 16px }
-  .login-form h1, .login-form.compacto h1 { font-size: 26px }
-  .login-fila { grid-template-columns: minmax(0, 1fr) }
-}
-
 /* Cabecera y menú */
 .ico-cab { border-radius: var(--r-s) }
 .perfil-cab { border-radius: var(--r-s); padding: 4px 12px 4px 4px }
@@ -290,28 +245,21 @@ aside .who .av { border-radius: 8px }
 
 /* ===== Legibilidad: mosaicos blancos con borde definido, gris claro para apoyos e indicadores del mismo tamaño ===== */
 :root { --card: #FFFFFF; --gris-claro: #EEF1F6; --ln: #D5DBE5; --mu: #4B5563 }
-.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .mod-indicadores > .card, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
+.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
 .columna-actividades { background: var(--gris-claro); border: 0 }
-table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--a) }
+table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--p) }
 .lista-gestion > li { background: var(--gris-claro); border: 0 }
-.kpi-ico { background: var(--gris-claro); color: var(--a) }
+.kpi-ico { background: var(--gris-claro); color: var(--p) }
 
-/* El gris oscuro queda como acento puntual: ningún indicador se rellena con él */
-.kpis-compactas .kpi.op-dest, .kpis-compactas .kpi.sis-kpi.acento, .kpis-compactas .kpi.b-presup,
+/* El aviso de pendientes del agente queda en blanco: el acento no rellena mosaicos */
 .agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--card); border-color: var(--ln); color: var(--p) }
-.kpis-compactas .kpi.op-dest > span, .kpis-compactas .kpi.sis-kpi.acento > .kpi-tit, .kpis-compactas .kpi.b-presup > span { color: var(--mu) }
-.kpis-compactas .kpi.op-dest b, .kpis-compactas .kpi.sis-kpi.acento b, .kpis-compactas .kpi.b-presup b { color: var(--p) }
-.kpis-compactas .kpi.op-dest.sobregiro b, .kpis-compactas .kpi.b-presup b.pill-bad { color: var(--bad) }
-.op-dest .kpi-ico, .sis-kpi.acento .kpi-ico, .b-presup .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--a) }
-.op-kpis .kpi.op-dest.sobregiro .kpi-ico { color: var(--bad) }
+.agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--p) }
 
 /* Todos los indicadores: mismo alto, etiqueta arriba y cifra abajo */
 .kpis-compactas .kpi, .bento.op-kpis.kpis-compactas .kpi, .kpis-compactas .kpi.sis-kpi { display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: space-between; gap: 10px; min-height: 116px; padding: 16px 18px }
 .kpis-compactas .kpi > span, .kpis-compactas .kpi .kpi-tit { flex: none; max-width: 100% }
 .kpis-compactas .kpi b, .bento.op-kpis.kpis-compactas .kpi b, .kpis-compactas .kpi.sis-kpi b, .kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b { flex: none; margin-left: 0; text-align: left; font-size: 30px; line-height: 1.1 }
 .kpis-compactas .kpi .bar { flex: none; margin: 0 }
-.mod-indicadores > .card { grid-template-columns: auto minmax(0, 1fr); align-content: space-between; min-height: 116px; padding: 16px 18px }
-.mod-indicadores b { grid-column: 1 / -1; font-size: 30px; line-height: 1.1 }
 @media (min-width: 1201px) {
   .bento-dashboard { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
@@ -325,8 +273,8 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 
 /* ===== Color sólido: lienzo gris claro, mosaicos blancos, azul del menú en la estructura y gris oscuro solo como acento ===== */
 :root { --fondo: #E9EDF3; --bg: #E9EDF3; --ln: #DDE2EA }
-body, .app, .contenido, main, .login { background: var(--fondo) }
-.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .mod-indicadores > .card, .ico-cab, .perfil-cab { border-color: transparent }
+body, .app, .contenido, main { background: var(--fondo) }
+.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
 .dlg .card, .panel .card { border-color: var(--ln) }
 
 /* Proyectos: filas de tres mosaicos iguales */
@@ -336,8 +284,8 @@ body, .app, .contenido, main, .login { background: var(--fondo) }
 @media (max-width: 760px) { .proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: minmax(0, 1fr) } }
 
 /* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
-.kpi-ico, .op-dest .kpi-ico, .sis-kpi.acento .kpi-ico, .b-presup .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p); color: #fff }
-.op-kpis .kpi.sobregiro .kpi-ico, .op-kpis .kpi.op-dest.sobregiro .kpi-ico { background: var(--bad); color: #fff }
+.kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p); color: #fff }
+.op-kpis .kpi.sobregiro .kpi-ico { background: var(--bad); color: #fff }
 /* Tablas: encabezado limpio con texto azul en mayúsculas y línea inferior, sin relleno */
 table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th {
   background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
@@ -352,7 +300,6 @@ tr.clic:hover { background: var(--gris-claro) }
 .dlg-cab .cerrar { background: rgba(255, 255, 255, .14); border: 0; color: #fff }
 .dlg-cab .cerrar:hover { background: rgba(255, 255, 255, .26) }
 
-/* Gris oscuro: acciones secundarias y contadores */
 .btn.sec { background: var(--a); color: #fff }
 .btn.sec:hover { background: #2B3038; color: #fff }
 .columna-cab .tag, .columna-cab > span:last-child { background: var(--a); color: #fff }
@@ -364,3 +311,11 @@ tr.clic:hover { background: var(--gris-claro) }
 .op-cal .cal button.dia.off { background: var(--gris-claro); border-color: #DDE2EA }
 .op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
 .op-cal .cal button.dia.today { background: var(--p-soft); border: 2px solid var(--p) }
+
+/* Acceso: conserva el diseño original (panel de marca curvo, campos redondos y degradados) con su paleta propia */
+.login { --p: #244CA5; --p-dark: #21306D; --p-soft: #e4e9f6; --side: #161A4B; --a: #5A2D7C; --a-soft: #ece4f3;
+  --bg: #f0f1f7; --card: #fff; --tx: #191338; --mu: #5f5b78; --ln: #d9dbe8; --r: 16px; --r-s: 10px;
+  background: var(--bg); color: var(--tx) }
+.login h1, .login h2 { letter-spacing: normal }
+.login-marca h2 { color: inherit }
+.login .btn:hover { box-shadow: 0 6px 16px rgba(36, 76, 165, .25) }

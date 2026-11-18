@@ -1,7 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { DatabaseZap, Rows3 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -15,7 +14,6 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
-import Indicador from '../../layout/Indicador'
 import SelectorFecha from '../../componentes/SelectorFecha'
 import Modal from '../../componentes/Modal'
 
@@ -69,7 +67,7 @@ export default function Extracciones({ onEntrenar }) {
 
   return (
     <div className="sis-bento sis-bento-llena llena">
-      <form className="card s-8 ana-form" onSubmit={enviar} noValidate>
+      <form className="card s-12 ana-form" onSubmit={enviar} noValidate>
         <h2>Nueva extracción</h2>
         <p className="sub" style={{ marginTop: -8 }}>
           Toma las actividades que iniciaron en el periodo, las prepara para los modelos y las divide en entrenamiento y prueba.
@@ -95,10 +93,6 @@ export default function Extracciones({ onEntrenar }) {
         </div>
       </form>
 
-      <div className="s-4 sis-pila kpis-compactas">
-        <Indicador acento icono={DatabaseZap} titulo="Extracciones" valor={isLoading ? '—' : extracciones.length} />
-        <Indicador icono={Rows3} titulo="Registros" valor={isLoading ? '—' : extracciones.reduce((s, x) => s + x.cantidad_registros, 0)} />
-      </div>
 
       <div className="card s-12 columna sis-tabla-mosaico">
         <h2>Extracciones realizadas</h2>

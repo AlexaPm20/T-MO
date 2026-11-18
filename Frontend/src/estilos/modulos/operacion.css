@@ -17,11 +17,6 @@
 .bento.op-kpis.kpis-compactas .kpi .bar { flex: none; margin: 0; height: 6px; background: var(--ln) }
 .op-kpis .kpi.sobregiro .kpi-ico { color: var(--bad) }
 .bento.op-kpis.op-kpis-dinero.kpis-compactas .kpi b { font-size: clamp(24px, 2.3vw, 32px); overflow-wrap: anywhere; white-space: normal }
-.kpis-compactas .kpi.op-dest { background: var(--a) }
-.kpis-compactas .kpi.op-dest > span, .kpis-compactas .kpi.op-dest b { color: #fff }
-.op-dest .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
-.kpis-compactas .kpi.op-dest.sobregiro b { color: #ffb4ac }
-.op-kpis .kpi.op-dest.sobregiro .kpi-ico { color: #ffb4ac }
 
 /* Barra de filtros como mosaico */
 .card.op-barra { flex: none; margin: 0; padding: 12px }
@@ -41,29 +36,11 @@
 .tarjeta-actividad:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
 .tarjeta-responsable { overflow-wrap: anywhere }
 
-/* Detalle de actividad: mosaicos sobre la hoja blanca */
-.panel.panel-actividad { border-width: 0 0 0 1px; border-radius: 0 }
-.panel-actividad h2.titulo { min-width: 0; overflow-wrap: anywhere }
-.actividad-cuerpo { gap: var(--bento); margin-top: 12px }
-.datos-actividad { gap: var(--bento) }
-.datos-actividad > div { min-width: 0; padding: 14px 16px; background: var(--card); border: 0; border-radius: var(--r-s) }
-.datos-actividad dt { color: var(--mu) }
-.datos-actividad dd { color: var(--p); overflow-wrap: anywhere }
-.panel-actividad .actividad-comentarios { padding: 20px; background: var(--card); border: 0; border-radius: var(--r) }
-.panel-actividad .actividad-comentarios > .detalle-actividad-sub { margin: 0 0 12px }
-.entrega { margin-top: var(--bento); padding: 20px }
-.entrega-cab { gap: 8px; flex-wrap: wrap }
-.entrega-cab h3 { font-size: 15px }
-.archivos-entrega li { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.archivos-entrega li.borrador { background: var(--hoja); border: 1px dashed var(--ln) }
-.archivos-entrega li.error { background: #fdf3f2; border: 0 }
-.archivos-entrega .archivo-texto { min-width: 0; overflow-wrap: anywhere }
-.entrega-enlace { background: var(--hoja); border: 0; border-radius: var(--r-s) }
+/* Detalle de actividad: en modulos/detalle-actividad.css */
 
 /* Comentarios */
 .comentarios { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
 .comentarios .cm { margin: 0; padding: 12px; background: var(--card); border-radius: var(--r-s) }
-.actividad-comentarios .cm { background: var(--hoja) }
 .cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
 .cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
 .cm-quien b { font-weight: 600; color: var(--p) }
@@ -88,6 +65,8 @@
 .op-cal .cal button.dia.today > b { color: #fff }
 .op-cal-nota { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px }
 .op-cal-nota svg { flex: none }
+/* Escritorio: la rejilla del mes (con la fila LUN–DOM, que vive dentro) deja un margen lateral moderado para que los días no luzcan tan rectangulares; el alto no cambia */
+@media (min-width: 901px) { .op-cal .cal { margin-inline: clamp(0px, 6%, 88px) } }
 .card.op-aviso { flex: none }
 .op-aviso h2 { margin: 0 0 8px }
 .op-lista > * { min-width: 0; padding: 12px 0 }
@@ -147,14 +126,9 @@
 .btn-icono-ticket { background: var(--hoja); border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: none }
 .ticket-estado { color: var(--p) }
 
-/* El detalle de actividad pasa a una columna antes de que sus datos se aprieten */
 @media (max-width: 1200px) {
   .op-kpis-dinero > .kpi { grid-column: span 6 }
   .op-kpis-dinero > .kpi:last-child { grid-column: 1 / -1 }
-  .actividad-cuerpo { display: block; overflow-y: auto; scrollbar-width: thin }
-  .actividad-principal, .panel-actividad .actividad-comentarios { overflow: visible }
-  .actividad-principal { padding-right: 0 }
-  .panel-actividad .actividad-comentarios { margin-top: var(--bento) }
   /* Con el ticket abierto la tabla no cabe al lado: el ticket toma el ancho del contenido */
   .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
   .con-detalle.abierto > .card.columna { display: none }
@@ -170,7 +144,6 @@
 @media (max-width: 900px) {
   .op-cal .cal { min-height: 0 }
   .con-detalle.abierto > .card.columna { display: flex }
-  .actividad-cuerpo { overflow: visible }
 }
 @media (max-width: 760px) {
   .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
@@ -188,9 +161,6 @@
   /* El mes ocupa su renglón para que las flechas no lo tapen */
   .op-cal > .chips .mes { order: -1; flex: 1 1 100%; text-align: left }
   .frm.frm-incidente.op-form > * { grid-column: 1 / -1 }
-  .datos-actividad { gap: 8px }
-  .entrega, .panel-actividad .actividad-comentarios { padding: 14px }
-  .archivos-entrega li { gap: 8px; padding: 10px }
   .op-evento-sub, .op-evento-acciones { margin-left: 0 }
   .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
 }

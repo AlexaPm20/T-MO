@@ -75,7 +75,7 @@ export default function PresupuestoPage() {
             <span className="kpi-tit"><i className="kpi-ico"><TrendingUp size={20} /></i>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
           </div>
-          <div className={`card kpi b-4 op-dest${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
+          <div className={`card kpi b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
             <span className="kpi-tit"><i className="kpi-ico"><PiggyBank size={20} /></i>{Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'}</span><b>{r ? moneda(r.disponible) : '—'}</b>
           </div>
         </div>

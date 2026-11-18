@@ -1,0 +1,86 @@
+/* Detalle de actividad: ventana a la derecha del tamaño de su contenido, con cabecera azul y bloques blancos sobre gris claro.
+   Columna izquierda: resumen (etiquetas, descripción, datos, estado y acciones) y «Tu trabajo»; columna derecha: comentarios.
+   Todo va acotado a .panel-actividad para no tocar otros paneles, tickets ni comentarios de otros módulos. */
+
+/* Ventana: abarca todo el contenido (a la derecha del menú) con un margen de 16px en cada borde */
+.panel.panel-actividad { inset: 16px 16px 16px calc(272px + 16px); width: auto; max-height: none;
+  display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; background: var(--gris-claro);
+  border: 1px solid #C5CFDD; border-radius: var(--r); box-shadow: none; animation: entrar-panel .18s ease-out }
+@media (prefers-reduced-motion: reduce) { .panel.panel-actividad { animation: none } }
+
+/* Cabecera azul como la de las ventanas, con el título en blanco */
+.panel-actividad > .row:first-child { flex: none; gap: 12px; padding: 14px 16px 14px 20px; background: var(--p); align-items: center }
+.panel-actividad > .row:first-child .titulo { margin: 0; min-width: 0; font-size: 17px; color: #fff; overflow-wrap: anywhere }
+.panel-actividad > .row:first-child > .btn.ghost { flex: none; background: rgba(255, 255, 255, .14); border: 0; color: #fff }
+.panel-actividad > .row:first-child > .btn.ghost:hover { background: rgba(255, 255, 255, .26) }
+/* Mientras carga o si falla */
+.panel-actividad > p { margin: 0; padding: 20px }
+
+/* Cuerpo: dos columnas que se desplazan por separado */
+.panel-actividad .actividad-cuerpo { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 16px;
+  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
+.panel-actividad .actividad-principal { display: flex; flex-direction: column; gap: var(--bento); min-height: 0; padding: 0;
+  overflow: auto; scrollbar-width: thin }
+
+/* Bloques: mosaicos blancos con borde fino */
+.panel-actividad .actividad-bloque, .panel-actividad .entrega { margin: 0; padding: 18px 20px; background: var(--card);
+  border: 1px solid var(--ln); border-radius: var(--r); box-shadow: none }
+
+/* Resumen */
+.panel-actividad .detalle-actividad-tags { margin: 0; gap: 8px; align-items: center }
+.panel-actividad .detalle-actividad-texto { margin: 12px 0 0; line-height: 1.5; color: var(--cuerpo) }
+.panel-actividad .datos-actividad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 0 }
+.panel-actividad .datos-actividad > div { min-width: 0; padding: 10px 12px; background: var(--gris-claro); border: 0; border-radius: var(--r-s) }
+.panel-actividad .datos-actividad dt { display: flex; align-items: center; gap: 6px; color: var(--mu); font-size: 11px; font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase }
+.panel-actividad .datos-actividad dt svg { flex: none; color: var(--p) }
+.panel-actividad .datos-actividad dd { margin: 4px 0 0; font-size: 14.5px; font-weight: 600; color: var(--p); overflow-wrap: anywhere }
+.panel-actividad .datos-actividad dd.pill-bad { color: var(--bad) }
+/* Estado y acciones del líder al pie del resumen, separados por una línea */
+.panel-actividad .estado-actividad { gap: 8px; margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--ln); align-items: center }
+.panel-actividad .estado-actividad:has(> span:first-child:empty:last-child) { display: none }
+.panel-actividad .estado-actividad .btn { display: inline-flex; align-items: center; gap: 6px }
+.panel-actividad .nota-estado { margin: 12px 0 0; font-size: 13px }
+
+/* «Tu trabajo» */
+.panel-actividad .entrega { transition: border-color .15s, background .15s }
+.panel-actividad .entrega.arrastrando { border: 2px dashed var(--p); background: var(--p-soft) }
+.panel-actividad .entrega-cab { gap: 8px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--ln) }
+.panel-actividad .entrega-cab h3 { margin: 0; font-size: 15px }
+.panel-actividad .archivos-entrega li { min-width: 0; background: var(--gris-claro); border: 0; border-radius: var(--r-s) }
+.panel-actividad .archivos-entrega li.borrador { background: var(--card); border: 1px dashed #C5CFDD }
+.panel-actividad .archivos-entrega li.error { background: #fdf3f2; border: 0 }
+.panel-actividad .archivos-entrega .archivo-texto { min-width: 0; overflow-wrap: anywhere }
+.panel-actividad .icono-archivo { background: var(--card) }
+.panel-actividad .entrega-enlace { background: var(--gris-claro); border: 0; border-radius: var(--r-s) }
+/* «Anular entrega» es secundaria: botón del ancho de su texto, a la derecha */
+.panel-actividad .btn.ghost.entrega-boton { display: flex; width: auto; margin: 14px 0 0 auto; padding: 9px 16px }
+
+/* Comentarios: su propio bloque, a la altura de su contenido y con desplazamiento si crece */
+.panel-actividad .actividad-comentarios { align-self: start; max-height: 100%; min-height: 0; display: flex; flex-direction: column;
+  overflow: auto; scrollbar-width: thin }
+.panel-actividad .actividad-comentarios > .detalle-actividad-sub { flex: none; margin: 0 0 12px; padding-bottom: 12px; font-size: 15px;
+  border-bottom: 1px solid var(--ln) }
+.panel-actividad .comentarios .cm { background: var(--gris-claro) }
+.panel-actividad .comentarios .vacio.op-vacio { padding: 20px 12px }
+
+/* 901-1200 px: una sola columna (resumen, entrega y comentarios) que se desplaza completa */
+@media (max-width: 1200px) {
+  .panel-actividad .actividad-cuerpo { display: flex; flex-direction: column; gap: var(--bento); overflow-y: auto; scrollbar-width: thin }
+  .panel-actividad .actividad-principal, .panel-actividad .actividad-comentarios { flex: none; overflow: visible; max-height: none }
+  .panel-actividad .actividad-comentarios { align-self: stretch; margin: 0 }
+}
+
+/* Teléfono y tableta: pantalla completa, el panel entero se desplaza */
+@media (max-width: 900px) {
+  .panel.panel-actividad { inset: 0; width: auto; max-height: none; display: flex; overflow: hidden; border: 0; border-radius: 0 }
+  .panel-actividad .actividad-cuerpo { flex: 1 1 0; display: block; overflow-y: auto; padding: 12px }
+  .panel-actividad .actividad-comentarios { margin-top: var(--bento) }
+  .panel-actividad .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 560px) {
+  .panel-actividad > .row:first-child { padding: 12px 12px 12px 16px }
+  .panel-actividad .actividad-bloque, .panel-actividad .entrega { padding: 14px }
+  .panel-actividad .archivos-entrega li { gap: 8px; padding: 10px }
+  .panel-actividad .btn.ghost.entrega-boton { width: 100%; justify-content: center }
+}

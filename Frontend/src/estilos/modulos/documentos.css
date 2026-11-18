@@ -1,10 +1,6 @@
 /* Estilo minimalista y plano: proyectos, reportes, minutas, usuarios y equipos, invitaciones y perfil */
 
 /* Indicadores de cada módulo: icono en cuadro plano, etiqueta y cifra */
-.mod-indicadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); margin-bottom: var(--bento); flex: none }
-.mod-indicadores > .card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 18px; min-width: 0 }
-.mod-indicadores span { font-size: 13px; font-weight: 500; color: var(--mu); overflow-wrap: anywhere }
-.mod-indicadores b { font-size: 26px; line-height: 1; font-weight: 700; color: var(--p) }
 
 /* Barra de filtros en su propio mosaico */
 .mod-barra { background: var(--card); border-radius: var(--r); padding: 10px 12px; margin-bottom: var(--bento); flex: none }
@@ -26,12 +22,12 @@
   .mod-mosaicos > *, .mod-mosaicos > :nth-child(5n+1), .mod-mosaicos > :nth-child(5n+2),
   .mod-mosaicos > :nth-child(5n+3):nth-last-child(2), .mod-mosaicos > :nth-child(5n+4):last-child { grid-column: 1 / -1 }
 }
-@media (max-width: 560px) {
-  .mod-indicadores { grid-template-columns: minmax(0, 1fr); gap: 8px }
-  .mod-indicadores > .card { padding: 10px 14px }
-  .mod-indicadores .kpi-ico { width: 34px; height: 34px }
-  .mod-indicadores b { font-size: 22px }
-}
+
+/* Reportes y minutas: filas de tarjetas iguales (como Proyectos), alto según su contenido */
+.doc-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); align-content: start; grid-auto-rows: max-content }
+.doc-tarjetas > * { min-width: 0 }
+@media (max-width: 1200px) { .doc-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 760px) { .doc-tarjetas { grid-template-columns: minmax(0, 1fr) } }
 
 /* Estados de contenido: vacío, cargando y error */
 .estado-contenido { background: var(--card); border-radius: var(--r); min-height: 240px; padding: 32px 20px }
@@ -48,7 +44,7 @@
 .proyecto-etiqueta[class*=rol-] { background: var(--p-soft); color: var(--p) }
 .proyecto-card h2 { color: var(--p); font-size: 18px; overflow-wrap: anywhere }
 .proyecto-card .proyecto-datos { border-top: 1px solid var(--ln); padding-top: 14px; margin-top: auto }
-.proyecto-card .proyecto-datos svg { color: var(--a); flex: none }
+.proyecto-card .proyecto-datos svg { color: var(--a-texto); flex: none }
 .proyecto-card .proyecto-datos dd { color: var(--cuerpo); overflow-wrap: anywhere }
 @container (min-width: 500px) { .proyecto-card .proyecto-datos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .proyecto-card-pie { border-top: 0; padding-top: 0; margin-top: 16px; flex-wrap: wrap }
@@ -143,12 +139,19 @@
 .ver-lateral .cm { background: var(--hoja) }
 
 /* Usuarios y equipos */
-.usuarios-rejilla { flex: none; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto; min-height: 0 }
-.usuarios-rejilla > .card { min-width: 0 }
-.usuarios-rejilla > :first-child { grid-column: 1 / -1; grid-row: auto }
-.usuarios-rejilla .tabla.desplaza { flex: none; max-height: none }
-.usuarios-rejilla .lista-gestion.desplaza { flex: none; max-height: 280px }
-@media (max-width: 1100px) { .usuarios-rejilla { grid-template-columns: minmax(0, 1fr) } }
+/* Dos columnas: personas a todo el alto a la izquierda; áreas arriba y equipos abajo a la derecha.
+   Cada lista se desplaza por dentro */
+.usuarios-rejilla { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
+.usuarios-rejilla > .card { min-width: 0; min-height: 0 }
+.usuarios-rejilla > :first-child { grid-column: 1; grid-row: 1 / -1 }
+.usuarios-rejilla .tabla.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto }
+.usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; align-content: start }
+@media (max-width: 1100px) {
+  .usuarios-rejilla { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0 }
+  .usuarios-rejilla > :first-child { grid-row: auto }
+  .usuarios-rejilla .tabla.desplaza { flex: none }
+  .usuarios-rejilla .lista-gestion.desplaza { flex: none; max-height: 280px }
+}
 .lista-gestion > li { background: var(--hoja); border: 0; border-radius: var(--r-s); min-width: 0 }
 .lista-gestion > li > * { min-width: 0; overflow-wrap: anywhere }
 .invitar-linea { background: var(--hoja); border: 1px solid var(--ln) }
@@ -204,3 +207,8 @@
   .perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
   .perfil-proyectos button { flex-wrap: wrap; gap: 8px }
 }
+
+/* Hoja del documento: siempre blanca como papel, con borde sutil sobre el lienzo gris (minutas, reportes, plantillas y vistas previas) */
+.paper { background: #fff; border: 1px solid var(--ln) }
+.paper.paper table :is(th, td) { position: static; background: transparent; box-shadow: none }
+.evidencia-documento { background: #fff; border: 1px solid var(--ln) }

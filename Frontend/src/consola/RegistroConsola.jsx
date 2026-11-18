@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { BookOpenCheck, CircleHelp, GraduationCap, MessagesSquare, Users } from 'lucide-react'
+import { GraduationCap } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -12,7 +12,6 @@ import { CONSOLA_REGISTRO } from '../modulos/api'
 
 // Componentes
 import Encabezado from '../componentes/Encabezado'
-import Indicador from '../layout/Indicador'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
 import FormRespuesta from './FormRespuesta'
@@ -37,12 +36,6 @@ export default function RegistroConsola() {
   return (
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; enséñale lo que no entendió" />
-      <div className="sis-bento kpis-compactas">
-        <Indicador className="s-3" acento icono={MessagesSquare} titulo="Preguntas" valor={preguntas.length} />
-        <Indicador className="s-3" icono={CircleHelp} titulo="No entendidas" valor={preguntas.filter((p) => p.via === 'fuera').length} />
-        <Indicador className="s-3" icono={BookOpenCheck} titulo="En el banco" valor={preguntas.filter((p) => p.en_banco).length} />
-        <Indicador className="s-3" icono={Users} titulo="Personas" valor={data?.usuarios?.length ?? 0} />
-      </div>
 
       <section className="card sis-filtros">
         <div className="filtros-historial">

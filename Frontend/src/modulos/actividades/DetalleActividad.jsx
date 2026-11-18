@@ -79,54 +79,57 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   ]
 
   return (
-    // Ocupa todo el contenido: la actividad (datos, estado y entrega) y los comentarios, cada una con su desplazamiento
+    // Ventana a la derecha: la actividad (resumen y entrega) y los comentarios, cada columna con su desplazamiento
     <Panel titulo={a.titulo} onCerrar={onCerrar} className="panel-actividad">
       <div className="actividad-cuerpo">
         <div className="actividad-principal">
-          <div className="row envuelve detalle-actividad-tags">
-            <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
-            <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
-            {vencida(a) && <span className="tag bad">Vencida</span>}
-            {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
-          </div>
-          {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
+          {/* Resumen: etiquetas, descripción, datos y estado/acciones en un mismo bloque */}
+          <section className="actividad-bloque actividad-resumen" aria-label="Datos de la actividad">
+            <div className="row envuelve detalle-actividad-tags">
+              <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
+              <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
+              {vencida(a) && <span className="tag bad">Vencida</span>}
+              {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
+            </div>
+            {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
 
-          {/* Cada dato es una tarjeta: la etiqueta arriba con su ícono, el valor abajo y resaltado */}
-          <dl className="datos-actividad">
-            {datos.map(([Icono, etiqueta, valor, clase]) => (
-              <div key={etiqueta}>
-                <dt><Icono size={14} aria-hidden="true" />{etiqueta}</dt>
-                <dd className={clase || undefined}>{valor}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <div className="row entre envuelve estado-actividad">
-            {puedeAvanzar && a.estado !== 'terminada' ? (
-              <div className="row" style={{ gap: 8 }}>
-                <span className="etiqueta-estado">Estado</span>
-                <div className="chips" role="group" aria-label="Estado de la actividad">
-                  {['pendiente', 'en_proceso'].map((clave) => (
-                    <button key={clave} className="chip chico" aria-pressed={a.estado === clave} disabled={cambiarEstado.isPending}
-                      onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{ESTADOS_ACTIVIDAD[clave]}</button>
-                  ))}
+            {/* Cada dato es una tarjeta: la etiqueta arriba con su ícono, el valor abajo y resaltado */}
+            <dl className="datos-actividad">
+              {datos.map(([Icono, etiqueta, valor, clase]) => (
+                <div key={etiqueta}>
+                  <dt><Icono size={14} aria-hidden="true" />{etiqueta}</dt>
+                  <dd className={clase || undefined}>{valor}</dd>
                 </div>
-              </div>
-            ) : <span />}
-            {esLider && (
-              <div className="row" style={{ gap: 6 }}>
-                <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
-                <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
-              </div>
-            )}
-          </div>
-          {!puedeAvanzar && <p className="sub nota-estado">Solo el responsable o un líder del proyecto cambian el estado y entregan.</p>}
+              ))}
+            </dl>
+
+            <div className="row entre envuelve estado-actividad">
+              {puedeAvanzar && a.estado !== 'terminada' ? (
+                <div className="row" style={{ gap: 8 }}>
+                  <span className="etiqueta-estado">Estado</span>
+                  <div className="chips" role="group" aria-label="Estado de la actividad">
+                    {['pendiente', 'en_proceso'].map((clave) => (
+                      <button key={clave} className="chip chico" aria-pressed={a.estado === clave} disabled={cambiarEstado.isPending}
+                        onClick={() => a.estado !== clave && cambiarEstado.mutate(clave)}>{ESTADOS_ACTIVIDAD[clave]}</button>
+                    ))}
+                  </div>
+                </div>
+              ) : <span />}
+              {esLider && (
+                <div className="row" style={{ gap: 6 }}>
+                  <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
+                  <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+                </div>
+              )}
+            </div>
+            {!puedeAvanzar && <p className="sub nota-estado">Solo el responsable o un líder del proyecto cambian el estado y entregan.</p>}
+          </section>
 
           <Entrega actividad={a} usuario={usuario} esLider={esLider} puedeAvanzar={puedeAvanzar} nombre={nombre}
             onCambio={refrescar} />
         </div>
 
-        <section className="actividad-comentarios" aria-label="Comentarios">
+        <section className="actividad-bloque actividad-comentarios" aria-label="Comentarios">
           <h3 className="detalle-actividad-sub op-tit"><MessageSquare size={16} aria-hidden="true" />Comentarios</h3>
           <Comentarios tipo="actividad" id={a.id} nombre={nombre} alCambiar={refrescar} />
         </section>

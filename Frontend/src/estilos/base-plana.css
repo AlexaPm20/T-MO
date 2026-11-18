@@ -4,7 +4,7 @@
    Sin degradados ni sombras: la jerarquía sale del color, el espacio y la tipografía. */
 :root {
   --p: #152C66; --p-dark: #0F2150; --p-soft: #E8ECF4; --side: #152C66;
-  --a: #3A3F47; --a-soft: #E9EBEE;
+  --a: #3A3F47; --a-soft: #E9EBEE; --a-oscuro: #2B3038; --a-texto: #3A3F47; --neutro-soft: #E9EBEE; --neutro: #2B3038;
   --bg: #FFFFFF; --card: #F5F7FA; --hoja: #FFFFFF; --tx: #152C66; --cuerpo: #2B3038; --mu: #5C6470; --ln: #E3E7ED;
   --ok: #1F7A5C; --warn: #9A6210; --bad: #B3362B;
   --r: 16px; --r-s: 10px; --bento: 12px;
@@ -34,7 +34,6 @@ h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 .kpis-compactas .kpi > span { font-size: 13px; font-weight: 500; color: var(--mu) }
 .kpis-compactas .kpi b { color: var(--p); font-weight: 700 }
 .kpi-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hoja); color: var(--p) }
-.kpis-compactas .kpi.b-presup { background: var(--a) }
 
 /* Botones, chips y etiquetas */
 .btn { border-radius: var(--r-s); padding: 9px 16px; font-weight: 600; box-shadow: none }
@@ -50,7 +49,6 @@ h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 .frm input, .frm select, .frm textarea, .campo, .selector-campo, .sel-fecha-campo, .campo-moneda, .filtro.buscar {
   background: var(--hoja); border: 1px solid var(--ln); border-radius: var(--r-s) }
 .frm input:focus, .frm select:focus, .frm textarea:focus, .campo:focus, .selector-campo:focus-visible, .campo-moneda:focus-within, .filtro.buscar:focus-within { border-color: var(--p) }
-.login-form input { background: var(--card); border-radius: var(--r-s) }
 select, .filtro select:not(.campo) { border-radius: var(--r-s) }
 
 /* Tablas */
@@ -59,7 +57,7 @@ th { font-size: 12px; font-weight: 600; color: var(--mu); background: transparen
 tr.clic:hover { background: var(--hoja) }
 
 /* Acciones: modales, paneles, avisos y listas flotantes sobre hoja blanca */
-.modal { background: rgba(21, 44, 102, .35); backdrop-filter: none }
+.modal { background: rgba(21, 44, 102, .35); backdrop-filter: blur(3px) }
 .dlg, .panel, .panel-notif, .selector-panel, .sel-fecha-panel, .agente-autocompletar { background: var(--hoja); border: 1px solid var(--ln); box-shadow: none; border-radius: var(--r) }
 .dlg .card, .panel .card { background: var(--card) }
 .toast { background: var(--p); border-radius: var(--r-s); box-shadow: none }
@@ -73,12 +71,9 @@ aside nav a[aria-current=page] { box-shadow: none }
 .ico-cab:hover, .perfil-cab:hover { background: var(--p-soft); box-shadow: none }
 .cal { border: 0; box-shadow: none; border-radius: var(--r); background: var(--ln) }
 .cal .h { background: var(--p) }
-.login-caja { box-shadow: none; border: 1px solid var(--ln) }
-.login { background: var(--hoja) }
 
 /* Título del indicador con su icono */
 .kpi-tit { display: flex; align-items: center; gap: 10px; min-width: 0 }
 .kpi-ico { font-style: normal }
-.b-avance .kpi-ico, .b-presup .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
 .who .btn, .who .btn.ghost { background: none; color: #fff; border: 1px solid rgba(255, 255, 255, .4) }
 .who .btn:hover, .who .btn.ghost:hover { background: rgba(255, 255, 255, .12) }

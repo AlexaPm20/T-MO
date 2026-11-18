@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CircleCheck, Eye, FolderKanban, ListTodo, LogOut, Pencil, Plus, Search, UserCheck, Wallet } from 'lucide-react'
+import { CalendarDays, CircleCheck, Eye, LogOut, Pencil, Plus, Search, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -74,14 +74,6 @@ export default function ProyectosPage() {
         <span>Tienes {invitaciones.length === 1 ? 'una invitación pendiente' : `${invitaciones.length} invitaciones pendientes`}
           {' '}a {invitaciones.map((i, n) => <span key={i.id ?? n}>{n ? ', ' : ''}<b className="resalte">{i.proyecto_nombre}</b></span>)}.</span>
         <Link className="btn sec" to="/invitaciones">Ver invitaciones</Link>
-      </div>
-    )}
-
-    {!cargando && proyectos.length > 0 && (
-      <div className="mod-indicadores">
-        <div className="card"><i className="kpi-ico"><FolderKanban size={20} /></i><span>Proyectos</span><b>{proyectos.length}</b></div>
-        <div className="card"><i className="kpi-ico"><UserCheck size={20} /></i><span>Lidero</span><b>{proyectos.filter((p) => p.mi_rol === 'lider').length}</b></div>
-        <div className="card"><i className="kpi-ico"><ListTodo size={20} /></i><span>{ESTADOS_PROYECTO.en_proceso}</span><b>{proyectos.filter((p) => p.estado === 'en_proceso').length}</b></div>
       </div>
     )}
 

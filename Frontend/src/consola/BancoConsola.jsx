@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpenText, CircleCheck, Library, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -13,7 +13,6 @@ import { CONSOLA_BANCO, CONSOLA_INCLUIDAS, CONSOLA_RESPUESTA } from '../modulos/
 import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
 import Encabezado from '../componentes/Encabezado'
-import Indicador from '../layout/Indicador'
 import FormRespuesta from './FormRespuesta'
 
 // Utilidades
@@ -54,12 +53,6 @@ export default function BancoConsola() {
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva respuesta</button>
       </Encabezado>
 
-      <div className="sis-bento kpis-compactas">
-        <Indicador className="s-3" acento icono={BookOpenText} titulo="Personalizadas" valor={banco.length} />
-        <Indicador className="s-3" icono={CircleCheck} titulo="Activas" valor={banco.filter((r) => r.activa).length} />
-        <Indicador className="s-3" icono={Library} titulo="Incluidas" valor={incluidas.length} />
-        <Indicador className="s-3" icono={Repeat} titulo="Usos" valor={banco.reduce((s, r) => s + r.usos, 0)} />
-      </div>
 
       <section className="card columna llena sis-tabla-mosaico">
         <div className="row entre envuelve" style={{ gap: 10 }}>

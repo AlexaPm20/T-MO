@@ -1,7 +1,7 @@
 /* Guía de estilo del prototipo (SRS §3.1) */
 :root {
   --p: #1D3F8F; --p-dark: #172F6E; --p-soft: #e4e8f2; --side: #152C66;
-  --a: #3A3F47; --a-soft: #e7e9ec;
+  --a: #3A3F47; --a-soft: #e7e9ec; --a-oscuro: #2B3038; --a-texto: #3A3F47; --neutro-soft: #E9EBEE; --neutro: #2B3038;
   --bg: #f2f3f5; --card: #fff; --tx: #1f2329; --mu: #5c6069; --ln: #dcdfe4;
   --ok: #2a8a68; --warn: #b97612; --bad: #b8372b;
   --r: 16px; --r-s: 10px; --s1: 8px; --s2: 16px; --s3: 24px;
@@ -12,7 +12,7 @@
 * { box-sizing: border-box; margin: 0 }
 body { font: 14px/1.5 var(--font); color: var(--tx); background: var(--bg) }
 button, input, select { font: inherit; color: inherit }
-:focus-visible { outline: 3px solid var(--a); outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--p); outline-offset: 2px }
 a { color: var(--p) }
 
 /* Botones, tarjetas y textos */
@@ -77,9 +77,9 @@ button.ico-cab { cursor: pointer; padding: 0 }
 .notif-icono { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); color: var(--p) }
 .notif-icono.tipo-vencimiento { color: var(--warn) }
 .notif-icono.tipo-incidente { color: var(--bad) }
-.notif-icono.tipo-reunion { color: var(--a) }
+.notif-icono.tipo-reunion { color: var(--a-texto) }
 .notif-icono.tipo-cambio_estado { color: var(--ok) }
-.notif-icono.tipo-invitacion { color: var(--a) }
+.notif-icono.tipo-invitacion { color: var(--a-texto) }
 .notif.nueva .notif-icono { background: #fff }
 .notif-texto { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .notif-texto .sub { margin-top: 2px; font-size: 12px }
@@ -245,7 +245,7 @@ a.btn { text-decoration: none; display: inline-flex; justify-content: center }
 .list > *:last-child { border: 0; padding-bottom: 0 }
 .pill-ok { color: var(--ok) } .pill-warn { color: var(--warn) } .pill-bad { color: var(--bad) }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; flex: none }
-.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--a-soft); color: var(--a); white-space: nowrap }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--neutro-soft); color: var(--neutro); white-space: nowrap }
 .tag.p { background: var(--p-soft); color: var(--p) }
 .tag.ok { background: #e0f1ea; color: var(--ok) } .tag.warn { background: #f6ecd9; color: #8a5a0e } .tag.bad { background: #f6e1df; color: var(--bad) }
 .btn.sec { background: var(--a-soft); color: var(--a) } .btn.sec:hover { background: #d9dce1; box-shadow: none }
@@ -287,7 +287,7 @@ td.centro, th.centro { text-align: center }
 .cal .h { min-height: 0; background: var(--grad); font-weight: 600; color: #fff; text-align: center; padding: 8px }
 .cal button.dia { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; background: #fff; min-height: 0; overflow: hidden; padding: 6px 8px; font-size: 12px; cursor: pointer }
 .cal button.dia:hover { background: var(--p-soft) }
-.cal button.dia:focus-visible { outline: 3px solid var(--a); outline-offset: -3px }
+.cal button.dia:focus-visible { outline: 3px solid var(--p); outline-offset: -3px }
 .cal .off { background: #f6f6f8; color: #aaa }
 .cal .today b { background: var(--p); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-grid; place-items: center }
 .ev { display: block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
@@ -371,11 +371,13 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .gira { animation: gira 1s linear infinite }
 @keyframes gira { to { transform: rotate(360deg) } }
 .word-barra { border-bottom: 1px solid var(--ln); overflow-x: auto }
-.word-hoja { background: var(--bg); overflow: auto; max-height: 75vh; min-height: 320px; padding: 16px }
+.word-hoja { background: #fff; overflow: auto; max-height: 75vh; min-height: 320px; padding: 16px }
 .word-aviso { padding: 12px 16px }
 /* SuperDoc alinea la hoja a la izquierda de su contenedor: se centra como en Word */
 .word-hoja .superdoc { justify-content: center }
 .word-hoja .superdoc__layers { margin-inline: auto }
+/* Cada página del Word es una hoja blanca sobre el marco gris claro */
+.word-hoja .superdoc-page { background-color: #fff !important; box-shadow: 0 0 0 1px var(--ln) }
 /* PDF de un Word (utilidades/word.js): se pagina fuera de la pantalla y solo se imprimen las hojas */
 .word-render { position: fixed; left: 0; top: 0; width: 1100px; height: 100vh; overflow: auto; opacity: 0; pointer-events: none; z-index: -1 }
 .impresion-word { display: none }
@@ -384,7 +386,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   body.imprimiendo-word > :not(.impresion-word) { display: none !important }
   .impresion-word { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact }
   .impresion-word .superdoc, .impresion-word .presentation-editor { display: block; width: auto; height: auto; padding: 0; margin: 0; background: #fff }
-  .impresion-word .superdoc-page { margin: 0 !important; box-shadow: none !important; border: 0 !important; break-after: page; break-inside: avoid }
+  .impresion-word .superdoc-page { background-color: #fff; margin: 0 !important; box-shadow: none !important; border: 0 !important; break-after: page; break-inside: avoid }
   .impresion-word .superdoc-page:last-child { break-after: auto }
 }
 .rte { border: 1px solid var(--ln); border-radius: var(--r-s); margin-top: 6px; background: #fff }
@@ -791,7 +793,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .proyecto-etiqueta > span { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
 .estado-pendiente { background: #eef0f3; color: #626977 }
 .estado-en_proceso { background: #fff0dc; color: #a6530d }
-.estado-en_pausa { background: var(--a-soft); color: var(--a) }
+.estado-en_pausa { background: var(--neutro-soft); color: var(--neutro) }
 .estado-completado { background: #e1f3e9; color: #23724b }
 .estado-cancelado { background: #fce6e5; color: #ae3430 }
 .prioridad-baja { background: #e5f4f1; color: #286d61 }
@@ -854,7 +856,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .proyecto-dato-item, .proyecto-dato-item > div { min-width: 0; overflow-wrap: anywhere }
 .adjunto-detalle { display: flex; align-items: center; gap: 12px; border: 1px solid var(--ln); border-radius: 12px; padding: 13px }
 .adjunto-detalle-icono { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: var(--p-soft); color: var(--p); flex: none }
-.adjunto-detalle-icono.es-enlace { background: var(--a-soft); color: var(--a) }
+.adjunto-detalle-icono.es-enlace { background: var(--a-soft); color: var(--a-texto) }
 .adjunto-detalle-texto { flex: 1; min-width: 0 }
 .adjunto-detalle-texto b { display: block; font-size: 13px; overflow-wrap: anywhere }
 .adjunto-detalle-texto small { display: block; color: var(--mu); font-size: 11px; margin-top: 3px }
@@ -1003,7 +1005,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .icono-archivo.imagen { background: #e0f1ea; color: var(--ok) }
 .icono-archivo.word { background: #e3ecfb; color: #2b5797 }
 .icono-archivo.hoja { background: #e0f1ea; color: #1d6b4f }
-.icono-archivo.enlace { background: var(--a-soft); color: var(--a) }
+.icono-archivo.enlace { background: var(--a-soft); color: var(--a-texto) }
 .btn-icono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none;
   color: var(--mu); cursor: pointer }
 .btn-icono:hover:not(:disabled) { background: #fbeceb; color: var(--bad) }
@@ -1014,7 +1016,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .entrega-nota { margin: 8px 0 0; font-size: 12.5px; text-align: center }
 /* Vista previa de archivos */
 .vista-previa-imagen { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 12px; object-fit: contain }
-.dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 12px; background: var(--bg) }
+.dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
 .vista-previa-sin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 0 }
 @media (max-width: 1200px) {
   .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
@@ -1288,7 +1290,7 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .frm.frm-incidente input:disabled { opacity: 1; color: var(--tx); cursor: not-allowed }
 @media (max-width: 700px) { .frm.frm-incidente > label:not(.w), .frm.frm-incidente > .w2 { grid-column: 1 / -1 } }
 /* Evidencia PDF o Word: vista previa dentro del ticket */
-.evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #f3f4f9 }
+.evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #fff }
 .evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
 .evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
 
@@ -1402,15 +1404,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
     "carga carga carga carga carga atencion atencion atencion atencion atencion atencion atencion" }
 .b-avance { grid-area: avance } .b-proceso { grid-area: proceso } .b-vencer { grid-area: vencer } .b-presup { grid-area: presup }
 .b-carga { grid-area: carga } .b-burn { grid-area: burn } .b-estado { grid-area: estado } .b-atencion { grid-area: atencion }
-/* Mosaicos destacados: avance en el azul principal y presupuesto en el gris de acento */
-.kpis-compactas .kpi.b-avance { background: var(--p); border-color: var(--p) }
-.kpis-compactas .kpi.b-presup { background: var(--a); border-color: var(--a) }
-.kpis-compactas .kpi.b-avance::before, .kpis-compactas .kpi.b-presup::before { display: none }
-.kpis-compactas .kpi.b-avance > span, .kpis-compactas .kpi.b-avance b,
-.kpis-compactas .kpi.b-presup > span, .kpis-compactas .kpi.b-presup b { color: #fff }
-.kpis-compactas .kpi.b-presup b.pill-bad { color: #ffb4ac }
-.b-avance .bar { background: rgba(255, 255, 255, .25) }
-.b-avance .bar i { background: #fff }
 @media (min-width: 1201px) {
   .grid.g4.kpis-compactas { grid-template-columns: 1.5fr 1fr 1fr 1.25fr }
   .grid.g3.kpis-compactas { grid-template-columns: 1.4fr 1fr 1fr }

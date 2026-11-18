@@ -35,7 +35,7 @@ export default function InicioConsola() {
     <>
       {encabezado}
       <div className="grid g4 kpis-compactas">
-        <Indicador acento icono={MessagesSquare} titulo="Preguntas" valor={numero(d.preguntas)} nota={`${numero(d.hoy)} hoy`} />
+        <Indicador icono={MessagesSquare} titulo="Preguntas" valor={numero(d.preguntas)} nota={`${numero(d.hoy)} hoy`} />
         <Indicador className={d.no_entendidas ? 'sobregiro' : ''} icono={CircleHelp} titulo="No entendidas" valor={numero(d.no_entendidas)}
           nota={`${porcentaje(d.no_entendidas, d.preguntas)} % del total`} />
         <Indicador icono={BookOpenText} titulo="Respuestas en el banco" valor={numero(d.banco)} />

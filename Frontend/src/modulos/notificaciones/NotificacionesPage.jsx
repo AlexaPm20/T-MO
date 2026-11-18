@@ -2,7 +2,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Bell, BellDot } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -12,7 +11,6 @@ import { NOTIFICACIONES } from '../api'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
-import Indicador from '../../layout/Indicador'
 
 // Archivos del módulo
 import { TIPOS_NOTIFICACION, useLeer } from './avisos'
@@ -60,10 +58,6 @@ export default function NotificacionesPage() {
         </div>
 
         <div className="notif-lateral">
-          <div className="notif-cifras kpis-compactas">
-            <Indicador acento icono={BellDot} titulo="Sin leer" valor={pendientes} />
-            <Indicador icono={Bell} titulo="Mostradas" valor={visibles.length} />
-          </div>
           <div className="card notif-filtros">
             <div className="chips">
               <button className="chip" aria-pressed={!noLeidas} onClick={() => setNoLeidas(false)}>Todas</button>

@@ -4,6 +4,21 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.14.0] - 2026-11-18
+
+### Cambios
+- Los indicadores quedan solo en Dashboard, Actividades, Presupuesto e Inicio de la consola de Tmo-T AI, todos con fondo blanco; se quitan de Proyectos, Usuarios y equipos, Documentos, Notificaciones, Historial del agente, Analítica, Banco de respuestas y Registro de preguntas.
+- Inicio de sesión, registro y verificación vuelven al diseño original: panel de marca curvo con degradado, campos redondos y su paleta propia.
+- Minutas y reportes en tarjetas iguales como Proyectos: tres por fila en escritorio, dos hasta 1200 px y una en celular.
+- Detalle de actividad a pantalla completa con margen de 16 px: datos en mosaicos dentro de un bloque blanco, «Tu trabajo» y comentarios en sus propias cajas.
+- Usuarios y equipos vuelve a dos columnas: personas a la izquierda a todo el alto; áreas de trabajo y equipos apilados a la derecha.
+- Agente inteligente siempre con los tres accesos compactos y el panel abierto (Historial por defecto).
+- Calendario: la rejilla de días ocupa el ancho de la tarjeta con un margen lateral para que luzcan menos alargados, sin scroll.
+- Vuelve el desenfoque del fondo al abrir una ventana modal.
+
+### Correcciones
+- Las hojas de documentos (minutas, reportes, visor de Word y PDF y evidencias) se ven en blanco; cada hoja de Word con un borde fino.
+
 ## [0.13.3] - 2026-11-18
 
 ### Cambios

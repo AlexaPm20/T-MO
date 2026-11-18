@@ -133,13 +133,6 @@ export default function DocumentosPage({ tipo }) {
         <button className="btn" onClick={nuevo}>{t.nuevo}</button>
       </Encabezado>
 
-      {!isLoading && !error && documentos.length > 0 && (
-        <div className="mod-indicadores">
-          <div className="card"><i className="kpi-ico"><FileText size={20} /></i><span>{t.titulo}</span><b>{documentos.length}</b></div>
-          <div className="card"><i className="kpi-ico"><Eye size={20} /></i><span>Vistas</span><b>{documentos.reduce((total, d) => total + d.vistos_por.length, 0)}</b></div>
-          <div className="card"><i className="kpi-ico"><MessageSquare size={20} /></i><span>Comentarios</span><b>{documentos.reduce((total, d) => total + d.comentarios, 0)}</b></div>
-        </div>
-      )}
 
       <div className="chips mod-barra">
         <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
@@ -193,7 +186,7 @@ export default function DocumentosPage({ tipo }) {
               </div>
             </div>
           ) : (
-            <div className="mod-mosaicos llena desplaza">
+            <div className="doc-tarjetas llena desplaza">
               {documentos.map((d) => (
                 <article className="card doc-mosaico" key={d.id}>
                   <div className="doc-mosaico-cab">
