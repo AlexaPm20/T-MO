@@ -34,7 +34,7 @@ def _canal_izquierdo(origen, destino, pares: int):
 
 @micropython.viper
 def a_estereo(origen, destino, muestras: int):
-    """Copia PCM mono de 16 bits a los dos canales de `destino`, al 50 % del volumen: a más volumen la bocina pide
+    """Copia PCM mono de 16 bits a los dos canales de `destino`, al 37.5 % del volumen: a más volumen la bocina pide
     más corriente de la que llega por USB y el Stick se reiniciaba por caída de voltaje."""
     entrada = ptr16(origen)
     salida = ptr16(destino)
@@ -43,7 +43,7 @@ def a_estereo(origen, destino, muestras: int):
         valor = int(entrada[i])
         if valor > 32767:
             valor -= 65536
-        valor = valor >> 1
+        valor = (valor * 3) >> 3
         salida[i * 2] = valor & 0xFFFF
         salida[i * 2 + 1] = valor & 0xFFFF
         i += 1

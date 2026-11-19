@@ -33,6 +33,7 @@ SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
 ESPERA_CONEXION = 45  # para abrir la conexión segura
+POTENCIA_WIFI_DBM = 11
 INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
 REINTENTO_HORA_MS = 600000
 
@@ -71,6 +72,10 @@ class Puente:
     def __init__(self):
         self.wlan = network.WLAN(network.STA_IF)
         self.wlan.active(True)
+        try:  # menos potencia de transmisión: menos picos de corriente cuando la bocina también suena
+            self.wlan.config(txpower=POTENCIA_WIFI_DBM)
+        except (ValueError, OSError):
+            pass
         self.host = secrets.PUENTE_HOST
         self.local = _servidor_local()
         self.cabeceras = {

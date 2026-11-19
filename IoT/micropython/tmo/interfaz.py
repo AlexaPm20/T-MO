@@ -236,6 +236,7 @@ class Interfaz:
         def seguir():
             return placa.boton_a.value() == 1 and placa.boton_b.value() == 1
 
+        self.pantalla.brillo(BRILLO_BAJO)  # menos consumo mientras suena la bocina
         salida = placa.abrir_bocina()
         try:
             voz.hablar(texto, escribir, seguir)
@@ -243,6 +244,7 @@ class Interfaz:
             placa.cerrar_bocina(salida)
             estereo = None
             gc.collect()
+            self.pantalla.brillo(BRILLO_ACTIVO)
 
     # ── Portal de configuración ──────────────────────────────────────────────────────
     def portal(self):

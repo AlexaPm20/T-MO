@@ -8,6 +8,30 @@ from tmo.puente import ejecutar
 
 INTENTOS_INTERFAZ = "/interfaz_intentos"
 MAX_INTENTOS_INTERFAZ = 3
+ARRANQUES = "/arranques.txt"
+MAX_ARRANQUES = 20
+CAUSAS = {machine.PWRON_RESET: "encendido o caida de voltaje", machine.HARD_RESET: "falla grave",
+          machine.WDT_RESET: "perro guardian", machine.SOFT_RESET: "reinicio por software",
+          machine.DEEPSLEEP_RESET: "despertar"}
+
+
+def anotar_arranque():
+    """Guarda el motivo de cada arranque (los últimos MAX_ARRANQUES) para diagnosticar reinicios sin reproducirlos."""
+    try:
+        try:
+            with open(ARRANQUES) as f:
+                lineas = f.read().splitlines()
+        except OSError:
+            lineas = []
+        causa = machine.reset_cause()
+        lineas.append("%d %s" % (causa, CAUSAS.get(causa, "otra")))
+        with open(ARRANQUES, "w") as f:
+            f.write("\n".join(lineas[-MAX_ARRANQUES:]) + "\n")
+    except OSError:
+        pass
+
+
+anotar_arranque()
 
 
 def iniciar_interfaz():
