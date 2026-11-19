@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import time
+from types import SimpleNamespace
 from contextvars import ContextVar
 
 import httpx
@@ -34,7 +35,7 @@ from basedatos.excepciones import traducir_errores
 
 from . import aprendizaje, banco, guia, palabras_clave, permisos, proveedor_openai, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
-from .interprete import DIAS, normalizar
+from .interprete import DIAS, normalizar, proyectos_abiertos, proyectos_aproximados
 from .models import AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
@@ -585,6 +586,15 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
             argumentos['proyecto'] = proyecto_objetivo.pk
         cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+
+    # Preguntó de qué proyecto y la respuesta se parece a uno solo («de inventario», dictado por voz): sin modelo
+    if pendiente.get('falta') == 'proyecto' and 'proyecto' in tools.TOOLS[pendiente['tool']].propiedades:
+        opciones = [SimpleNamespace(pk=o['id'], nombre=o['texto']) for o in pendiente.get('opciones') or []]
+        candidatos = proyectos_aproximados(mensaje, opciones or proyectos_abiertos(usuario))
+        if len(candidatos) == 1:
+            argumentos = {**pendiente['argumentos'], 'proyecto': candidatos[0].pk}
+            cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
+            return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
 
     if pendiente.get('tool') == 'preparar_asignar_actividad' and pendiente.get('falta') and not re.search(r'[¿?]', mensaje):
         responsable = RESPONSABLE_DICTADO.search(mensaje)

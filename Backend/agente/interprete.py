@@ -116,6 +116,63 @@ def buscar_actividad(texto, proyectos):
     return (empatadas[0], []) if len(empatadas) == 1 else (None, empatadas)
 
 
+# Relleno que suele anteceder al nombre al responder «¿De cuál proyecto?»: «de inventario», «el proyecto Manual»
+RELLENO_PROYECTO = re.compile(r'^(?:(?:de|del|el|la|los|las|en|para|al|a|proyecto)\s+)+')
+# Palabras que no distinguen un nombre de proyecto de otro
+VACIAS_PROYECTO = {'de', 'del', 'el', 'la', 'los', 'las', 'y', 'en', 'para', 'al', 'a', 'proyecto', 'un', 'una'}
+UMBRAL_PROYECTO = 0.72  # parecido mínimo del nombre completo (sin palabras vacías)
+UMBRAL_PALABRA = 0.7    # parecido mínimo de cada palabra significativa con alguna del nombre
+MARGEN_EMPATE = 0.05    # candidatos a menos de esto del mejor se consideran empatados
+
+
+def _sin_relleno(texto):
+    return RELLENO_PROYECTO.sub('', normalizar(texto) + ' ').strip()
+
+
+def _significativas(texto):
+    return [p for p in texto.split() if p not in VACIAS_PROYECTO]
+
+
+def proyectos_aproximados(texto, proyectos):
+    """Proyectos cuyo nombre se parece al texto cuando no hubo coincidencia exacta ni por contención (p. ej. una
+    respuesta dictada por voz). Quita el relleno inicial («de», «el proyecto»…) y prueba, en orden:
+    1. nombre igual al texto limpio;
+    2. nombres que contienen todas sus palabras significativas («inventario» → «App de inventario»);
+    3. parecido aproximado: el nombre sin palabras vacías ≥ UMBRAL_PROYECTO y cada palabra significativa
+       ≥ UMBRAL_PALABRA con alguna del nombre («app alimentario» → «App de inventario», pero no «app ventas»).
+    Regresa la lista de candidatos: uno si es claro, varios si quedan empatados (quien llama pregunta cuál)."""
+    proyectos = list(proyectos)
+    limpio = _sin_relleno(texto)
+    palabras = _significativas(limpio)
+    if not palabras:
+        return []
+    nombres = [(p, normalizar(p.nombre)) for p in proyectos]
+    exactos = [p for p, n in nombres if n == limpio]
+    if exactos:
+        return exactos
+
+    def tiene(palabra, tokens):
+        return any(t == palabra or len(palabra) >= 4 and t.startswith(palabra) for t in tokens)
+
+    por_palabras = [p for p, n in nombres if all(tiene(w, n.split()) for w in palabras)]
+    if por_palabras:
+        return por_palabras
+
+    compacto = ' '.join(palabras)
+    puntajes = []
+    for p, n in nombres:
+        tokens = _significativas(n)
+        if not tokens:
+            continue
+        if not all(max(SequenceMatcher(None, w, t).ratio() for t in tokens) >= UMBRAL_PALABRA for w in palabras):
+            continue
+        puntaje = SequenceMatcher(None, compacto, ' '.join(tokens)).ratio()
+        if puntaje >= UMBRAL_PROYECTO:
+            puntajes.append((puntaje, p))
+    mejor = max((s for s, _ in puntajes), default=0)
+    return [p for s, p in sorted(puntajes, key=lambda x: -x[0]) if s >= mejor - MARGEN_EMPATE]
+
+
 def elegir_proyecto(texto, usuario):
     """Proyecto abierto del usuario nombrado en el texto, o el único que tiene. Regresa (proyecto, mensaje de error)."""
     proyectos = list(proyectos_abiertos(usuario))
@@ -123,6 +180,8 @@ def elegir_proyecto(texto, usuario):
         return None, 'No participas en ningún proyecto abierto.'
     normal = f' {normalizar(texto)} '
     nombrados = [p for p in proyectos if f' {normalizar(p.nombre)} ' in normal]
+    if not nombrados and (m := re.search(r'\b(?:en|del|para) (?:el )?proyecto (.+)$', normal.strip())):
+        nombrados = proyectos_aproximados(m.group(1), proyectos)  # «en el proyecto app alimentario»
     if len(nombrados) == 1:
         return nombrados[0], ''
     if len(proyectos) == 1:

@@ -46,7 +46,7 @@ from usuarios.models import Usuario
 from . import permisos
 
 from . import banco, consultas, puente
-from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos
+from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos, proyectos_aproximados
 from .models import AccionAgente, PeticionAgente
 
 PRIORIDADES = ['baja', 'media', 'alta', 'urgente']
@@ -168,6 +168,13 @@ def llamar(nombre, usuario, argumentos):
     argumentos = {k: v for k, v in (argumentos or {}).items() if v not in (None, '', [])}
     # «_avisado»: el aviso de su rol ya se le dio en un mensaje anterior de esta misma acción
     avisado = argumentos.pop('_avisado', False)
+    # Nombre de proyecto dictado con relleno o mal transcrito («de inventario», «app alimentario»): se cambia por el
+    # nombre real antes de revisar el rol, que solo reconoce nombres exactos o contenidos
+    try:
+        if 'proyecto' in herramienta.propiedades and 'proyecto' in argumentos:
+            argumentos['proyecto'] = _nombre_real_de_proyecto(usuario, argumentos['proyecto'])
+    except FallaTool as falla:
+        return falla.respuesta(), HTTP.get(falla.codigo, 400)
     # Primero el rol: si pertenece a un proyecto y qué rol tiene en él (permisos.py); responde antes de pedir datos
     try:
         aviso = permisos.revisar(usuario, nombre, argumentos)
@@ -387,6 +394,23 @@ def _elegir_por_nombre(texto, objetos, nombre_de):
     return [o for p, o in puntajes if p >= 0.75 and p >= mejor - 0.05]
 
 
+def _nombre_real_de_proyecto(usuario, valor):
+    """Nombre de proyecto que la revisión del rol (permisos.py, que solo reconoce nombres iguales o contenidos) no
+    reconocería, pero que se parece a un solo proyecto abierto del usuario (proyectos_aproximados): regresa el nombre
+    real. Si se parece a varios, pregunta cuál. En cualquier otro caso regresa el valor tal cual (y la revisión del
+    rol responde que no lo encontró, como siempre)."""
+    if not isinstance(valor, str) or _entero(valor) is not None:
+        return valor
+    candidatos = list(proyectos_abiertos(usuario))
+    buscado = normalizar(valor)
+    if not buscado or any(buscado in normalizar(p.nombre) for p in candidatos):
+        return valor
+    encontrados = proyectos_aproximados(valor, candidatos)
+    if len(encontrados) > 1:
+        _ambiguo(encontrados, lambda p: p.nombre, 'proyecto')
+    return encontrados[0].nombre if encontrados else valor
+
+
 def resolver_proyecto(usuario, valor, tool, obligatorio=True, solo_liderados=False):
     """Proyecto abierto del usuario por id o nombre; sin indicar, el único que tiene."""
     candidatos = proyectos_abiertos(usuario)
@@ -407,7 +431,10 @@ def resolver_proyecto(usuario, valor, tool, obligatorio=True, solo_liderados=Fal
         if not proyecto:
             raise FallaTool('no_encontrado', que='ese proyecto entre los tuyos')
         return proyecto
-    encontrados = _elegir_por_nombre(valor, list(candidatos), lambda p: [p.nombre])
+    candidatos = list(candidatos)
+    encontrados = _elegir_por_nombre(valor, candidatos, lambda p: [p.nombre])
+    if not encontrados:  # «de inventario», «app alimentario»: nombre dictado con relleno o mal transcrito
+        encontrados = proyectos_aproximados(str(valor), candidatos)
     if not encontrados:
         raise FallaTool('no_encontrado', que=f'el proyecto «{valor}» entre los tuyos')
     if len(encontrados) > 1:

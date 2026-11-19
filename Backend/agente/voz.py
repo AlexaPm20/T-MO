@@ -22,7 +22,10 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
-from . import conversaciones, puente
+from comun.api import proyectos_visibles
+
+from . import conversaciones, puente, vocabulario
+from .interprete import proyectos_abiertos
 from .models import ConversacionAgente
 from .views import DispositivoView
 
@@ -41,6 +44,20 @@ def conversacion_del_dia(agente):
     except IntegrityError:  # otra petición del mismo Stick la creó al mismo tiempo
         conversacion = ConversacionAgente.objects.get(dispositivo=agente.identificador_dispositivo, dia=hoy)
     return conversacion
+
+
+def proyecto_de_voz(usuario, conversacion):
+    """Proyecto que se da por hecho en la voz: el único proyecto abierto de la cuenta o, si tiene varios, el último del
+    que se habló en la conversación del día (si sigue siendo visible). Sin uno claro, ninguno."""
+    abiertos = list(proyectos_abiertos(usuario).values_list('pk', flat=True)[:2])
+    if len(abiertos) == 1:
+        return abiertos[0]
+    ultimo = conversacion.turnos.order_by('-id').first()
+    actual = ((ultimo.resultado or {}).get('contexto') or {}).get('proyecto_actual') if ultimo else None
+    if isinstance(actual, int) and proyectos_visibles(usuario).filter(pk=actual).exists():
+        return actual
+    return None
+
 
 TIPO_AUDIO = 'application/octet-stream'
 BYTES_POR_SEGUNDO = 32000
@@ -197,8 +214,12 @@ class DispositivoVozView(DispositivoView):
         if not texto:
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
+        # Lo transcrito se corrige con los nombres y palabras de la cuenta; el Stick muestra el texto corregido
+        texto = vocabulario.corregir(texto, request.user)
         conversacion = conversacion_del_dia(request.auth)
-        resultado = conversaciones.responder(request.user, conversacion.pk, texto, None, turnos=TURNOS_VOZ)
+        resultado = conversaciones.responder(request.user, conversacion.pk, texto, None,
+                                             proyecto_activo=proyecto_de_voz(request.user, conversacion),
+                                             turnos=TURNOS_VOZ)
         return Response({'texto': texto, 'respuesta': resultado['respuesta'],
                          'conversacion': (resultado.get('conversacion') or {}).get('id'),
                          'confirmar': bool(resultado.get('accion')), 'codigo': resultado.get('codigo')})
