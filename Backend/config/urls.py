@@ -9,6 +9,7 @@ from actividades.views import ActividadViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
                           DispositivoPuenteTomarView, MiAgenteView,
                           PeticionViewSet, ProbarAgenteView)
+from agente.voz import DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import SubirArchivoView
@@ -62,6 +63,8 @@ urlpatterns = [
     path('api/agente/', include('agente.urls')),
     path('api/dispositivo/conexion/', DispositivoConexionView.as_view(), name='dispositivo-conexion'),
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
+    path('api/dispositivo/voz/', DispositivoVozView.as_view(), name='dispositivo-voz'),
+    path('api/dispositivo/voz/hablar/', DispositivoHablarView.as_view(), name='dispositivo-voz-hablar'),
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),

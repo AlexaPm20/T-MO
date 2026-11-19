@@ -1,0 +1,188 @@
+"""Envía al servidor el audio dictado en el Stick y regresa la respuesta del agente."""
+import json
+import socket
+import ssl
+
+import secrets
+
+from .puente import RAIZ
+
+VOZ_LOCAL = "/voz_local.json"  # solo para pruebas: {"host": "<IP>", "puerto": 8000}
+RUTA = "/api/dispositivo/voz/"
+ESPERA = 75
+BLOQUE = 2048
+
+conversacion = None
+
+
+def _destino_local():
+    try:
+        with open(VOZ_LOCAL) as f:
+            datos = json.load(f)
+        return datos["host"], int(datos.get("puerto", 8000))
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def _abrir(local):
+    host, puerto = local or (secrets.PUENTE_HOST, 443)
+    crudo = socket.socket()
+    crudo.settimeout(ESPERA)
+    try:
+        crudo.connect(socket.getaddrinfo(host, puerto, 0, socket.SOCK_STREAM)[0][-1])
+        if local:
+            return crudo, "%s:%d" % (host, puerto)
+        with open(RAIZ, "rb") as f:
+            raiz = f.read()
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.verify_mode = ssl.CERT_REQUIRED
+        ctx.load_verify_locations(cadata=raiz)
+        return ctx.wrap_socket(crudo, server_hostname=host), host
+    except Exception:
+        crudo.close()
+        raise
+
+
+def _sin_trozos(cuerpo):
+    partes = []
+    while cuerpo:
+        linea, _, resto = cuerpo.partition(b"\r\n")
+        tam = int(linea.split(b";")[0], 16)
+        if tam == 0:
+            break
+        partes.append(resto[:tam])
+        cuerpo = resto[tam + 2:]
+    return b"".join(partes)
+
+
+def _intercambio(audio):
+    conexion, host = _abrir(_destino_local())
+    try:
+        ruta = RUTA + ("?conversacion=%s" % conversacion if conversacion else "")
+        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
+                  "Content-Type: application/octet-stream\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+                  % (ruta, host, secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO, len(audio)))
+        conexion.write(cabeza.encode())
+        vista = memoryview(audio)
+        for i in range(0, len(vista), BLOQUE):
+            conexion.write(vista[i:i + BLOQUE])
+        partes = []
+        while True:
+            try:
+                trozo = conexion.read(BLOQUE)
+            except OSError:
+                if partes:  # el servidor ya cerró la conexión segura
+                    break
+                raise
+            if not trozo:
+                break
+            partes.append(trozo)
+    finally:
+        conexion.close()
+    encabezados, _, cuerpo = b"".join(partes).partition(b"\r\n\r\n")
+    estado = int(encabezados.split(None, 2)[1])
+    if b"chunked" in encabezados.lower():
+        cuerpo = _sin_trozos(cuerpo)
+    return estado, cuerpo
+
+
+def _recibir(conexion):
+    """Entrega el cuerpo de la respuesta conforme llega, con o sin codificación por trozos."""
+    bufer = b""
+    while b"\r\n\r\n" not in bufer:
+        trozo = conexion.read(512)
+        if not trozo:
+            return 0, iter(())
+        bufer += trozo
+    encabezados, _, resto = bufer.partition(b"\r\n\r\n")
+    estado = int(encabezados.split(None, 2)[1])
+    por_trozos = b"chunked" in encabezados.lower()
+
+    def leer():
+        try:
+            return conexion.read(BLOQUE)
+        except OSError:  # el servidor cerró la conexión segura
+            return b""
+
+    def directo():
+        if resto:
+            yield resto
+        while True:
+            trozo = leer()
+            if not trozo:
+                return
+            yield trozo
+
+    def sin_trozos():
+        pendiente = resto
+        while True:
+            while b"\r\n" not in pendiente:
+                trozo = leer()
+                if not trozo:
+                    return
+                pendiente += trozo
+            linea, _, pendiente = pendiente.partition(b"\r\n")
+            tam = int(linea.split(b";")[0], 16)
+            if tam == 0:
+                return
+            while len(pendiente) < tam + 2:
+                trozo = leer()
+                if not trozo:
+                    if pendiente[:tam]:
+                        yield pendiente[:tam]
+                    return
+                pendiente += trozo
+            yield pendiente[:tam]
+            pendiente = pendiente[tam + 2:]
+
+    return estado, (sin_trozos() if por_trozos else directo())
+
+
+def hablar(texto, escribir, seguir):
+    """Pide la respuesta en voz y la pasa a `escribir` conforme llega. Se corta cuando `seguir()` regresa False.
+    Regresa True si terminó de hablar."""
+    conexion = None
+    try:
+        conexion, host = _abrir(_destino_local())
+        datos = json.dumps({"texto": texto}).encode()
+        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
+                  "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+                  % (RUTA + "hablar/", host, secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO, len(datos)))
+        conexion.write(cabeza.encode() + datos)
+        estado, cuerpo = _recibir(conexion)
+        if estado != 200:
+            return False
+        sobrante = b""
+        for trozo in cuerpo:
+            if not seguir():
+                return False
+            trozo = sobrante + trozo
+            par = len(trozo) & ~1  # las muestras son de 2 bytes
+            sobrante = trozo[par:]
+            if par:
+                escribir(trozo[:par])
+        return True
+    except (OSError, ValueError, IndexError):
+        return False
+    finally:
+        if conexion is not None:
+            conexion.close()
+
+
+def enviar(audio):
+    """Regresa {texto, respuesta, confirmar, codigo}. Los fallos de red se devuelven como una respuesta para mostrar."""
+    global conversacion
+    try:
+        estado, cuerpo = _intercambio(audio)
+    except (OSError, ValueError, IndexError):
+        return {"texto": "", "respuesta": "Sin conexion con T-MO. Intenta de nuevo.", "confirmar": False,
+                "codigo": "sin_conexion"}
+    try:
+        datos = json.loads(cuerpo)
+    except ValueError:
+        mensaje = "La voz aun no esta instalada en el servidor." if estado == 404 else "Error del servidor: %d" % estado
+        return {"texto": "", "respuesta": mensaje, "confirmar": False, "codigo": "voz_no_instalada"}
+    if estado == 401:
+        datos["respuesta"] = "El dispositivo no esta autorizado."
+    conversacion = datos.get("conversacion") or conversacion
+    return datos

@@ -1492,3 +1492,160 @@ class PermisosPorRol(ToolsTestCase):
         self.assertIn('no puedes consultar el presupuesto', presupuesto['respuesta'])
         self.assertIn('eres líder', todo['respuesta'])
         self.assertIn('eres miembro', todo['respuesta'])
+
+
+class VozDispositivo(ToolsTestCase):
+    """Audio del Stick: se transcribe aparte y se atiende como un mensaje del chat."""
+    AUDIO = bytes(32000)
+    PREGUNTA = '¿Cuáles son mis proyectos?'
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        from rest_framework.test import APIClient
+
+        cache.clear()
+        agente = Agente.objects.get(pk=1)
+        clave = agente.generar_clave()
+        agente.save(update_fields=['clave_hash'])
+        self.esp = APIClient()
+        self.esp.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
+
+    def enviar(self, audio=None, tipo='application/octet-stream', consulta=''):
+        return self.esp.generic('POST', f'/api/dispositivo/voz/{consulta}', self.AUDIO if audio is None else audio,
+                                content_type=tipo)
+
+    def test_exige_dispositivo(self):
+        from rest_framework.test import APIClient
+
+        r = APIClient().generic('POST', '/api/dispositivo/voz/', self.AUDIO, content_type='application/octet-stream')
+        self.assertEqual(r.status_code, 401)
+
+    def test_valida_formato_y_duracion(self):
+        with mock.patch('agente.voz.transcribir') as transcribir:
+            self.assertEqual(self.enviar(tipo='audio/webm').status_code, 415)
+            self.assertEqual(self.enviar(bytes(100)).status_code, 400)
+            self.assertEqual(self.enviar(bytes(32000 * 9)).status_code, 400)
+            self.assertEqual(self.enviar(bytes(32001)).status_code, 400)
+        transcribir.assert_not_called()
+
+    def test_se_pausa_en_despliegues_y_si_ollama_esta_detenido(self):
+        with mock.patch('agente.voz.transcribir') as transcribir:
+            with mock.patch('agente.puente.pausada', return_value=True):
+                r = self.enviar()
+            self.assertEqual((r.status_code, r.json()['codigo']), (503, 'voz_en_pausa'))
+            with mock.patch.dict('os.environ', {'VOZ_VIGILAR_OLLAMA': '127.0.0.1:1'}):
+                r = self.enviar()
+            self.assertEqual((r.status_code, r.json()['codigo']), (503, 'voz_en_pausa'))
+        transcribir.assert_not_called()
+
+    def test_avisa_si_la_voz_no_esta_instalada(self):
+        with mock.patch.dict('os.environ', {'VOZ_PYTHON': '/no/existe/python'}):
+            r = self.enviar()
+        self.assertEqual((r.status_code, r.json()['codigo']), (503, 'voz_no_instalada'))
+
+    def test_atiende_un_audio_a_la_vez(self):
+        import fcntl
+        import sys
+        from pathlib import Path
+
+        from agente import voz
+
+        with open(voz.CANDADO, 'w') as candado, mock.patch('agente.voz._python_voz', return_value=Path(sys.executable)), \
+                mock.patch('agente.voz.subprocess.run') as proceso:
+            fcntl.flock(candado, fcntl.LOCK_EX)
+            r = self.enviar()
+        self.assertEqual((r.status_code, r.json()['codigo']), (503, 'voz_ocupada'))
+        proceso.assert_not_called()
+
+    def test_un_fallo_del_transcriptor_no_tumba_la_peticion(self):
+        import subprocess
+        import sys
+        from pathlib import Path
+
+        with mock.patch('agente.voz._python_voz', return_value=Path(sys.executable)), \
+                mock.patch('agente.voz.subprocess.run', side_effect=subprocess.TimeoutExpired('python', 60)):
+            r = self.enviar()
+        self.assertEqual((r.status_code, r.json()['codigo']), (503, 'voz_error'))
+
+    def test_sin_voz_no_guarda_conversacion(self):
+        from agente.models import ConversacionAgente
+
+        with mock.patch('agente.voz.transcribir', return_value=''):
+            r = self.enviar()
+        self.assertEqual((r.status_code, r.json()['codigo']), (200, 'sin_voz'))
+        self.assertFalse(ConversacionAgente.objects.exists())
+
+    def test_responde_y_continua_la_misma_conversacion(self):
+        from agente.models import ConversacionAgente
+
+        with mock.patch('agente.voz.transcribir', return_value=self.PREGUNTA):
+            primera = self.enviar().json()
+            segunda = self.enviar(consulta=f'?conversacion={primera["conversacion"]}').json()
+        self.assertEqual(primera['texto'], self.PREGUNTA)
+        self.assertIn('App de inventario', primera['respuesta'])
+        self.assertFalse(primera['confirmar'])
+        self.assertEqual(segunda['conversacion'], primera['conversacion'])
+        conversacion = ConversacionAgente.objects.get(pk=primera['conversacion'])
+        self.assertEqual(conversacion.usuario_id, Agente.objects.get(pk=1).usuario_id)
+        self.assertEqual(conversacion.turnos.count(), 2)
+
+    def test_una_conversacion_eliminada_empieza_otra(self):
+        import uuid
+
+        with mock.patch('agente.voz.transcribir', return_value=self.PREGUNTA):
+            r = self.enviar(consulta=f'?conversacion={uuid.uuid4()}')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertTrue(r.json()['conversacion'])
+
+
+class HablarDispositivo(VozDispositivo):
+    """Respuesta hablada: se genera aparte y se envía al Stick mientras sale."""
+
+    def hablar(self, texto='Tienes dos actividades.'):
+        return self.esp.post('/api/dispositivo/voz/hablar/', {'texto': texto}, format='json')
+
+    def test_quita_marcas_que_no_se_leen(self):
+        from agente.voz import para_hablar
+
+        self.assertEqual(para_hablar('**Objetivos** de «App»\n- uno\n- dos https://x.y/z'), 'Objetivos de App uno dos')
+
+    def test_exige_dispositivo_y_texto(self):
+        from rest_framework.test import APIClient
+
+        self.assertEqual(APIClient().post('/api/dispositivo/voz/hablar/', {'texto': 'hola'}, format='json').status_code,
+                         401)
+        self.assertEqual(self.hablar('  ').status_code, 400)
+
+    def test_se_pausa_y_avisa_si_no_esta_instalada(self):
+        with mock.patch('agente.puente.pausada', return_value=True):
+            self.assertEqual(self.hablar().json()['codigo'], 'voz_en_pausa')
+        with mock.patch.dict('os.environ', {'VOZ_PYTHON': '/no/existe/python'}):
+            self.assertEqual(self.hablar().json()['codigo'], 'voz_no_instalada')
+
+    def test_envia_el_audio_conforme_sale_y_termina_el_proceso(self):
+        import io
+        import sys
+        from pathlib import Path
+
+        proceso = mock.Mock(stdout=io.BytesIO(b'\x01\x00' * 5000), stdin=io.BytesIO())
+        proceso.stdin.close = mock.Mock()
+        with mock.patch('agente.voz._python_voz', return_value=Path(sys.executable)), \
+                mock.patch('agente.voz.subprocess.Popen', return_value=proceso) as popen:
+            r = self.hablar('**Hola** «mundo»')
+            audio = b''.join(r.streaming_content)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(len(audio), 10000)
+        self.assertEqual(popen.call_args.args[0][1].rsplit('/', 1)[-1], 'locutor.py')
+        proceso.kill.assert_called_once()
+
+    def test_no_coincide_con_una_transcripcion(self):
+        import fcntl
+        import sys
+        from pathlib import Path
+
+        from agente import voz
+
+        with open(voz.CANDADO, 'w') as candado, mock.patch('agente.voz._python_voz', return_value=Path(sys.executable)):
+            fcntl.flock(candado, fcntl.LOCK_EX)
+            self.assertEqual(self.hablar().json()['codigo'], 'voz_ocupada')

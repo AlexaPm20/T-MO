@@ -9,6 +9,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Dictado por voz en el chat con el reconocimiento del navegador (Chrome o Edge); al servidor solo llega el texto y las palabras clave de los atajos se atienden al momento, sin IA.
 - La IA del agente se pausa mientras dura un despliegue y el chat sigue en modo limitado.
 - El ESP32 puente puede recibir por USB la red Wi-Fi activa de la laptop con `IoT/sincronizar_wifi.py`.
+- El StickS3 muestra su estado en pantalla, ofrece su propia red de configuración y atiende peticiones por voz: el audio se transcribe en el servidor con un proceso que solo existe mientras dura cada petición.
 - Consultas nuevas del agente: filtros, recuentos y sumas sobre los datos del proyecto, integrantes, invitaciones, objetivos y guías de uso según el rol.
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 

@@ -1,0 +1,3 @@
+# Entorno aparte para la voz del Stick (Backend/.venv-voz). No forma parte de los procesos de gunicorn.
+faster-whisper==1.2.1
+piper-tts==1.3.0

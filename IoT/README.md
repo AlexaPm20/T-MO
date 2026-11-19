@@ -39,6 +39,30 @@ por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.s
 `/wifi_usb.json` y lo reinicia. Solo lo hace si la red cambió. Requiere `mpremote` en el mismo entorno de Python y
 puede correr como servicio de usuario de systemd. La contraseña de esa red queda guardada dentro del ESP.
 
+## Voz
+
+Mantén presionado el botón del pitido, habla hasta 8 segundos y suéltalo. El Stick envía el audio a
+`POST /api/dispositivo/voz/`, el servidor lo transcribe con Whisper `tiny` y lo atiende como un mensaje del chat: las
+acciones piden confirmación («sí» o «no», también por voz). La respuesta aparece en pantalla y el otro botón avanza.
+
+En el servidor, la voz usa un entorno aparte y no cambia los servicios existentes:
+
+```bash
+cd Backend
+python3.12 -m venv .venv-voz
+.venv-voz/bin/python -m pip install -r requirements-voz.txt
+.venv-voz/bin/python agente/transcriptor.py --preparar
+```
+
+`VOZ_VIGILAR_OLLAMA=127.0.0.1:11434` en `Backend/.env` pausa la voz mientras Ollama esté detenido. Para probar la voz
+contra un servidor local, crea `/voz_local.json` en el ESP con `{"host": "<IP de la laptop>", "puerto": 8000}`.
+
+## Pruebas con un servidor local
+
+Con `/servidor_local.json` en el ESP (`{"host": "<IP de la laptop>", "puerto": 8000}`), el puente toma los trabajos de
+ese servidor por HTTP y sigue pidiendo la IA a `PUENTE_HOST` por HTTPS. Mientras tanto, producción queda sin puente.
+Para volver: `mpremote fs rm :/servidor_local.json` y `mpremote reset`.
+
 ## Red y energía
 
 - El ESP solo necesita Wi-Fi con internet: el servidor es público, así que da igual a qué computadora o cargador esté

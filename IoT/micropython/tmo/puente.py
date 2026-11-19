@@ -25,10 +25,23 @@ import ntptime
 
 import secrets
 
-RAIZ = "/tmo/isrg_raiz.pem"
+from . import estado
+
+RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
+SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
+
+
+def _servidor_local():
+    """(host, puerto) del servidor de desarrollo para pruebas. Sin ese archivo, el puente atiende a PUENTE_HOST."""
+    try:
+        with open(SERVIDOR_LOCAL) as f:
+            datos = json.load(f)
+        return datos["host"], int(datos.get("puerto", 8000))
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def _red_usb():
@@ -54,6 +67,7 @@ class Puente:
         self.wlan = network.WLAN(network.STA_IF)
         self.wlan.active(True)
         self.host = secrets.PUENTE_HOST
+        self.local = _servidor_local()
         self.cabeceras = {
             "X-Puente-Clave": secrets.PUENTE_CLAVE,
             "Authorization": "Dispositivo %s:%s" % (secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO),
@@ -219,6 +233,38 @@ class Puente:
                     raise
         return 0, b""
 
+    def _pedir_local(self, metodo, ruta, cuerpo, espera):
+        """Petición HTTP al servidor de desarrollo. La clave del puente solo viaja por HTTPS hacia la IA."""
+        datos = json.dumps(cuerpo).encode() if cuerpo is not None else b""
+        host, puerto = self.local
+        cabeza = ("%s %s HTTP/1.1\r\nHost: %s:%d\r\nUser-Agent: tmo-puente\r\nAuthorization: %s\r\n"
+                  "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+                  % (metodo, ruta, host, puerto, self.cabeceras["Authorization"], len(datos)))
+        s = socket.socket()
+        s.settimeout(espera)
+        try:
+            s.connect(socket.getaddrinfo(host, puerto, 0, socket.SOCK_STREAM)[0][-1])
+            s.sendall(cabeza.encode() + datos)
+            partes = []
+            while True:
+                trozo = s.recv(2048)
+                if not trozo:
+                    break
+                partes.append(trozo)
+        finally:
+            s.close()
+        encabezados, _, respuesta = b"".join(partes).partition(b"\r\n\r\n")
+        try:
+            return int(encabezados.split(None, 2)[1]), respuesta
+        except IndexError:
+            raise ValueError("respuesta incompleta del servidor local")
+
+    def servidor(self, metodo, ruta, cuerpo=None, espera=15):
+        """Cola de trabajos: el servidor de desarrollo si está configurado; si no, PUENTE_HOST."""
+        if self.local:
+            return self._pedir_local(metodo, ruta, cuerpo, espera)
+        return self.pedir(metodo, ruta, cuerpo, espera)
+
     # ── Ciclo ────────────────────────────────────────────────────────────────────────
     def atender(self, trabajo):
         inicio = time.ticks_ms()
@@ -240,7 +286,7 @@ class Puente:
             self.led.value(0)
         print("IA:", time.ticks_diff(time.ticks_ms(), inicio), "ms,", entrada, "+", salida, "tokens",
               "(error: %s)" % error if error else "")
-        self.pedir("POST", "/api/dispositivo/puente/entregar/", {
+        self.servidor("POST", "/api/dispositivo/puente/entregar/", {
             "id": trabajo["id"], "mensaje": mensaje, "error": error,
             "tokens_entrada": entrada, "tokens_salida": salida,
         })
@@ -262,14 +308,16 @@ class Puente:
                 time.sleep(3)
                 continue
             try:
-                estado, cuerpo = self.pedir("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
+                codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 fallos = 0
-                if estado == 200:
+                estado.puente = "Conectado" if codigo in (200, 204) else "Rechazado %d" % codigo
+                if codigo == 200:
                     self.atender(json.loads(cuerpo))
-                elif estado != 204:
-                    print("Servidor:", estado, cuerpo[:120])
+                elif codigo != 204:
+                    print("Servidor:", codigo, cuerpo[:120])
                     time.sleep(5)
             except (OSError, ValueError) as e:
+                estado.puente = "Sin servidor"
                 fallos += 1
                 print("Error de red:", e)
                 time.sleep(min(30, 2 * fallos))
