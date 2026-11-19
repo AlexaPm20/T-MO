@@ -246,9 +246,14 @@ class ConversacionAgente(models.Model):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, related_name='conversaciones_agente')
     titulo = models.CharField(max_length=90)
     actualizada = models.DateTimeField(auto_now=True)
+    # Solo en las conversaciones por voz: el Stick que habló y el día que agrupa lo hablado
+    dispositivo = models.CharField(max_length=64, null=True, blank=True)
+    dia = models.DateField(null=True, blank=True)
 
     class Meta:
         indexes = [models.Index(fields=['usuario', '-actualizada'], name='ix_conversacion_usuario')]
+        constraints = [models.UniqueConstraint(fields=['dispositivo', 'dia'], condition=models.Q(dispositivo__isnull=False),
+                                               name='uq_conversacion_dispositivo_dia')]
 
 
 class TurnoAgente(models.Model):

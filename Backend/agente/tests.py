@@ -1649,3 +1649,36 @@ class HablarDispositivo(VozDispositivo):
         with open(voz.CANDADO, 'w') as candado, mock.patch('agente.voz._python_voz', return_value=Path(sys.executable)):
             fcntl.flock(candado, fcntl.LOCK_EX)
             self.assertEqual(self.hablar().json()['codigo'], 'voz_ocupada')
+
+
+class HistorialVozPorDia(VozDispositivo):
+    """Lo hablado con un Stick se agrupa en una conversación por día."""
+
+    def test_agrupa_por_dia_con_la_fecha_en_el_titulo(self):
+        from datetime import date
+
+        from agente.models import ConversacionAgente
+
+        with mock.patch('agente.voz.transcribir', return_value=self.PREGUNTA):
+            with mock.patch('django.utils.timezone.localdate', return_value=date(2026, 11, 18)):
+                primera = self.enviar().json()
+                segunda = self.enviar(consulta='?conversacion=00000000-0000-0000-0000-000000000000').json()
+            with mock.patch('django.utils.timezone.localdate', return_value=date(2026, 11, 19)):
+                otro_dia = self.enviar().json()
+        self.assertEqual(primera['conversacion'], segunda['conversacion'])
+        self.assertNotEqual(primera['conversacion'], otro_dia['conversacion'])
+        dia = ConversacionAgente.objects.get(pk=primera['conversacion'])
+        self.assertEqual((dia.titulo, dia.turnos.count()), ('Stick · 18 nov 2026', 2))
+        self.assertEqual(ConversacionAgente.objects.get(pk=otro_dia['conversacion']).titulo, 'Stick · 19 nov 2026')
+
+    def test_si_borran_la_del_dia_empieza_otra_y_no_toca_las_escritas(self):
+        from agente.models import ConversacionAgente
+
+        escrita = ConversacionAgente.objects.create(usuario_id=Agente.objects.get(pk=1).usuario_id, titulo='Escrita')
+        with mock.patch('agente.voz.transcribir', return_value=self.PREGUNTA):
+            primera = self.enviar().json()
+            ConversacionAgente.objects.filter(pk=primera['conversacion']).delete()
+            nueva = self.enviar().json()
+        self.assertNotEqual(primera['conversacion'], nueva['conversacion'])
+        escrita.refresh_from_db()
+        self.assertEqual((escrita.dispositivo, escrita.dia, escrita.turnos.count()), (None, None, 0))

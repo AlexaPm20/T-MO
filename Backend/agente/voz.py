@@ -14,14 +14,33 @@ import tempfile
 from pathlib import Path
 
 from django.conf import settings
-from django.http import Http404, StreamingHttpResponse
+from django.db import IntegrityError, transaction
+from django.utils import timezone
+from django.http import StreamingHttpResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.throttling import UserRateThrottle
 
 from . import conversaciones, puente
+from .models import ConversacionAgente
 from .views import DispositivoView
+
+MESES = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
+
+
+def conversacion_del_dia(agente):
+    """Lo hablado con un Stick se agrupa en una conversación por día, con la fecha en el título."""
+    hoy = timezone.localdate()
+    titulo = f'Stick · {hoy.day} {MESES[hoy.month - 1]} {hoy.year}'
+    try:
+        with transaction.atomic():
+            conversacion, _ = ConversacionAgente.objects.get_or_create(
+                dispositivo=agente.identificador_dispositivo, dia=hoy,
+                defaults={'usuario': agente.usuario, 'titulo': titulo})
+    except IntegrityError:  # otra petición del mismo Stick la creó al mismo tiempo
+        conversacion = ConversacionAgente.objects.get(dispositivo=agente.identificador_dispositivo, dia=hoy)
+    return conversacion
 
 TIPO_AUDIO = 'application/octet-stream'
 BYTES_POR_SEGUNDO = 32000
@@ -174,14 +193,11 @@ class DispositivoVozView(DispositivoView):
             texto = transcribir(request.body)
         except VozNoDisponible as error:
             return self._error(error.codigo, error.mensaje, 503)
-        conversacion = request.query_params.get('conversacion') or None
         if not texto:
-            return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': conversacion, 'confirmar': False,
+            return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
-        try:
-            resultado = conversaciones.responder(request.user, conversacion, texto, None)
-        except Http404:  # la eliminaron desde la web: se empieza otra
-            resultado = conversaciones.responder(request.user, None, texto, None)
+        conversacion = conversacion_del_dia(request.auth)
+        resultado = conversaciones.responder(request.user, conversacion.pk, texto, None)
         return Response({'texto': texto, 'respuesta': resultado['respuesta'],
                          'conversacion': (resultado.get('conversacion') or {}).get('id'),
                          'confirmar': bool(resultado.get('accion')), 'codigo': resultado.get('codigo')})

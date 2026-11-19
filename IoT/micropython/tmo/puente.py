@@ -32,6 +32,8 @@ WIFI_USB = "/wifi_usb.json"
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
+INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
+REINTENTO_HORA_MS = 600000
 
 
 def _servidor_local():
@@ -123,13 +125,14 @@ class Puente:
         return False
 
     def hora(self):
-        """El certificado se valida con la fecha: sin hora no se puede usar HTTPS."""
+        """Pone la hora del reloj con el servidor de hora de internet."""
         for _ in range(5):
             try:
                 ntptime.settime()
                 return True
             except OSError:
                 time.sleep(1)
+        print("Hora: sin respuesta del servidor de hora")
         return False
 
     # ── HTTPS ────────────────────────────────────────────────────────────────────────
@@ -296,14 +299,23 @@ class Puente:
         while not self.conectar():
             perro.feed()
             time.sleep(5)
-        while not self.hora():
+        con_hora = False
+        for intento in range(INTENTOS_HORA):  # antes se esperaba la hora sin límite y el puente no arrancaba
             perro.feed()
-            time.sleep(5)
-        print("Puente de Tmo-T AI listo en", self.host)
+            con_hora = self.hora()
+            if con_hora:
+                break
+            if intento < INTENTOS_HORA - 1:
+                time.sleep(5)
+        ultimo_intento_hora = time.ticks_ms()
+        print("Puente de Tmo-T AI listo en", self.host, "" if con_hora else "(sin hora; se reintentará)")
         fallos = 0
         while True:
             perro.feed()
             gc.collect()
+            if not con_hora and time.ticks_diff(time.ticks_ms(), ultimo_intento_hora) > REINTENTO_HORA_MS:
+                con_hora = self.hora()
+                ultimo_intento_hora = time.ticks_ms()
             if not self.conectar():
                 time.sleep(3)
                 continue
