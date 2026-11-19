@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import chat
-from .models import ConversacionAgente
+from .models import ConversacionAgente, PreguntaAgente
 
 
 class ConversacionSerializer(serializers.ModelSerializer):
@@ -56,7 +56,7 @@ class ConversacionDetalleView(APIView):
 
 
 @transaction.atomic
-def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None):
+def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, *, desde_m5=False):
     if not mensaje.strip():
         raise ValidationError({'mensaje': 'Escribe una petición para continuar la conversación.'})
     if identificador is None:
@@ -74,10 +74,14 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None)
             {'role': 'user', 'content': turno.mensaje},
             {'role': 'assistant', 'content': turno.resultado['respuesta'][:600]},
         ])
-    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, historial=historial)
+    canal = PreguntaAgente.Canal.M5 if desde_m5 else PreguntaAgente.Canal.WEB
+    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial,
+                                  solo_lectura=desde_m5)
     proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
     if proyecto or contexto.get('proyecto_actual'):
         resultado['contexto']['proyecto_actual'] = proyecto or contexto['proyecto_actual']
-    conversacion.turnos.create(mensaje=mensaje, resultado=resultado)
+    turno = conversacion.turnos.create(mensaje=mensaje, resultado=resultado)
+    if desde_m5:
+        resultado['turno_id'] = turno.pk
     conversacion.save(update_fields=['actualizada'])
     return {**resultado, 'conversacion': ConversacionSerializer(conversacion).data}

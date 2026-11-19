@@ -34,6 +34,7 @@ def modelo_local():
     return WhisperModel(
         os.getenv('WHISPER_MODELO', 'base'), device='cpu', compute_type='int8',
         cpu_threads=int(os.getenv('WHISPER_HILOS', '2')), num_workers=1,
+        local_files_only=os.getenv('WHISPER_LOCAL_FILES_ONLY') == '1',
     )
 
 
@@ -132,19 +133,23 @@ class TranscribirView(APIView):
     throttle_classes = [VozThrottle]
 
     def post(self, request):
-        if not configurada():
-            raise VozNoDisponible('El transcriptor local aún no está instalado.')
-        datos = AudioSerializer(data=request.data)
-        datos.is_valid(raise_exception=True)
-        audio = datos.validated_data['audio']
-        try:
-            texto = transcribir_local(audio.file)
-        except APIException:
-            raise
-        except Exception as error:
-            registro.warning('Falló el transcriptor local: %s', type(error).__name__)
-            raise VozNoDisponible('El transcriptor local no pudo iniciar o procesar el audio. '
-                                  'Intenta nuevamente o usa el dictado del navegador.') from error
-        if not texto:
-            raise serializers.ValidationError({'audio': 'No se detectó voz. Intenta grabar de nuevo.'})
-        return Response({'texto': texto[:500]})
+        return Response({'texto': transcribir_peticion(request.data)})
+
+
+def transcribir_peticion(entrada):
+    if not configurada():
+        raise VozNoDisponible('El transcriptor local aún no está instalado.')
+    datos = AudioSerializer(data=entrada)
+    datos.is_valid(raise_exception=True)
+    audio = datos.validated_data['audio']
+    try:
+        texto = transcribir_local(audio.file)
+    except APIException:
+        raise
+    except Exception as error:
+        registro.warning('Falló el transcriptor local: %s', type(error).__name__)
+        raise VozNoDisponible('El transcriptor local no pudo iniciar o procesar el audio. '
+                              'Intenta nuevamente o usa el dictado del navegador.') from error
+    if not texto:
+        raise serializers.ValidationError({'audio': 'No se detectó voz. Intenta grabar de nuevo.'})
+    return texto[:500]

@@ -37,18 +37,23 @@ from .models import PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
 canal_web = ContextVar('agente_canal_web', default=False)
+solo_consultas = ContextVar('agente_solo_consultas', default=False)
 
 
 def llamar(nombre, usuario, argumentos):
+    if solo_consultas.get() and (herramienta := tools.TOOLS.get(nombre)) and herramienta.modifica:
+        return tools.FallaTool('sin_permiso', 'Desde el M5StickS3 puedes hacer consultas. Usa T-MO web para realizar cambios.').respuesta(), 403
     ejecutar = mcp_local.llamar if canal_web.get() and nombre in tools.TOOLS else tools.llamar
     return ejecutar(nombre, usuario, argumentos)
 
 
-def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None):
+def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None, *, solo_lectura=False):
     token = canal_web.set(True)
+    modo = solo_consultas.set(solo_lectura)
     try:
         return conversar(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial)
     finally:
+        solo_consultas.reset(modo)
         canal_web.reset(token)
 
 SI = re.compile(r'^(si|sip|claro|confirmo|confirmar|adelante|dale|ok|okay|va|de acuerdo|hazlo|correcto|esta bien|'
@@ -536,6 +541,8 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
         nombres = [n for n in tools.TOOLS if n not in reservadas]
     if proyecto_objetivo:
         nombres = [n for n in nombres if n in tools.TOOLS and 'proyecto' in tools.TOOLS[n].propiedades]
+    if solo_consultas.get():
+        nombres = [n for n in nombres if n in tools.TOOLS and not tools.TOOLS[n].modifica]
     ahora = timezone.localtime()
     sistema = SISTEMA.format(dia=DIAS[ahora.weekday()], fecha=f'{ahora:%Y-%m-%d}', nombre=usuario.nombre_completo,
                              rol=_rol(usuario), fuera=banco.error('fuera_de_alcance'))

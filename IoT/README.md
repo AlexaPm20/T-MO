@@ -1,7 +1,10 @@
-# Puente de Tmo-T AI (ESP32)
+# Dispositivos de Tmo-T AI
 
-El agente Tmo-T AI solo funciona mientras este ESP32 esté conectado: lleva cada petición del agente a la IA local del
-servidor y devuelve la respuesta. Si se apaga o pierde la red, la pantalla del agente queda deshabilitada a los 30 s.
+Para el agente portátil con micrófono y pantalla, usa la [guía de M5StickS3](M5StickS3.md).
+
+## Puente de IA (ESP32)
+
+Este firmware anterior lleva peticiones de la IA al Ollama del servidor cuando se usa el modo puente. El chat web y el M5StickS3 también pueden usar Ollama directo desde Django.
 
 ## Cómo funciona
 

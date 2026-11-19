@@ -5,6 +5,7 @@ from rest_framework.routers import SimpleRouter
 from . import consola
 from .conversaciones import ConversacionDetalleView, ConversacionesView
 from .voz import TranscribirView
+from .firmware import DescargarFirmware
 
 from .tools import TOOLS
 from .views import (CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView, SugerenciasView,
@@ -15,6 +16,7 @@ consola_rutas.register('banco', consola.BancoViewSet, basename='consola-banco')
 consola_rutas.register('registro', consola.RegistroViewSet, basename='consola-registro')
 
 urlpatterns = [
+    path('m5/firmware/', DescargarFirmware.as_view(), name='m5-firmware'),
     path('consola/resumen/', consola.ResumenView.as_view(), name='consola-resumen'),
     path('consola/chat/', consola.ChatConsolaView.as_view(), name='consola-chat'),
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),

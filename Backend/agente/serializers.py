@@ -10,8 +10,8 @@ class AgenteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Agente
         fields = ['id', 'nombre', 'identificador_dispositivo', 'estado_conexion', 'ultima_conexion', 'fecha_registro',
-                  'usuario', 'tiene_clave']
-        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario']
+                  'usuario', 'tiene_clave', 'portatil']
+        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario', 'portatil']
 
     def get_tiene_clave(self, agente) -> bool:
         return bool(agente.clave_hash)

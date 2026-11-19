@@ -1,0 +1,15 @@
+.m5-preparacion { padding: 14px; border: 1px solid var(--ln); border-radius: 14px; margin-bottom: 16px }
+.m5-preparacion h3 { margin: 0 0 6px }
+.m5-preparacion .btn { white-space: normal; text-align: left; max-width: 100% }
+.m5-pasos { padding-left: 24px; margin: 20px 0 }
+.m5-pasos > li { padding-left: 6px; margin-bottom: 22px; overflow-wrap: anywhere }
+.m5-pasos h3 { font-size: 16px; margin: 0 0 8px }
+.m5-pasos p { margin: 8px 0; line-height: 1.6 }
+.m5-url { display: block; padding: 10px; background: var(--bg); border-radius: 8px; overflow-wrap: anywhere; user-select: all }
+.m5-guia code { overflow-wrap: anywhere }
+@media (max-width: 560px) {
+  .m5-preparacion { padding: 10px }
+  .m5-preparacion .row { align-items: stretch }
+  .m5-preparacion .btn { width: 100%; justify-content: center }
+  .m5-pasos { padding-left: 20px }
+}

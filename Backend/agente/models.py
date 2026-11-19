@@ -34,6 +34,9 @@ class Agente(models.Model):
     # Última vez que el ESP pidió trabajo como puente de la IA; sin consultas recientes el agente está inactivo
     ultima_consulta_puente = models.DateTimeField(null=True, blank=True, db_column='ultimaConsultaPuente')
 
+    portatil = models.BooleanField(default=False, db_default=False)
+    conversacion_m5 = models.UUIDField(null=True, blank=True)
+
     class Meta:
         db_table = 'AGENTE'
         constraints = [check_choices('estado_conexion', EstadoConexionAgente, 'ck_agente_estado_conexion')]
@@ -191,6 +194,7 @@ class ViaPregunta(models.TextChoices):
 class CanalPregunta(models.TextChoices):
     WEB = 'web', 'Chat web'
     CONSOLA = 'consola', 'Consola'
+    M5 = 'm5', 'M5StickS3'
 
 
 class RespuestaBanco(models.Model):
@@ -256,3 +260,17 @@ class TurnoAgente(models.Model):
     mensaje = models.CharField(max_length=500)
     resultado = models.JSONField()
     fecha = models.DateTimeField(auto_now_add=True)
+
+
+
+class VinculacionM5(models.Model):
+    identificador = models.CharField(max_length=20)
+    codigo_hash = models.CharField(max_length=64, unique=True)
+    token_hash = models.CharField(max_length=64, unique=True)
+    expira = models.DateTimeField(db_index=True)
+    agente = models.OneToOneField(Agente, models.DB_CASCADE, null=True, related_name='+')
+
+
+class PreferenciaAgente(models.Model):
+    usuario = models.OneToOneField(settings.AUTH_USER_MODEL, models.CASCADE, related_name='+')
+    proyecto = models.ForeignKey('proyectos.Proyecto', models.CASCADE, related_name='+')

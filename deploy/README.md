@@ -90,6 +90,8 @@ Antes de actualizar un servidor existente, confirma que el código ya esté inte
 
 5. **Prueba desde la web pública** con una cuenta real. Selecciona un proyecto, envía por escrito «Cuenta las actividades de prioridad alta del proyecto activo y dame el total por estado», prueba la misma consulta con el micrófono y recarga la conversación para verificar el historial. Si falla, revisa `journalctl -u tmo-gunicorn -n 50 --no-pager` y vuelve a ejecutar `verificar_agente`.
 
+El [M5StickS3 portátil](../IoT/M5StickS3.md) usa esta misma instalación mediante HTTPS. Su guía también describe cómo preparar una red de exposición sin internet.
+
 ## Operación
 
 Todos desde la laptop, en `/var/www/html/Tmo`:

@@ -112,3 +112,6 @@ export const CONSOLA_REGISTRO = (filtros = {}) => {
   const q = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))
   return `agente/consola/registro/${q.size ? `?${q}` : ''}`
 }
+
+export const M5_VINCULAR = 'agente/m5/vincular/'
+export const M5_PROYECTO = 'agente/m5/proyecto/'

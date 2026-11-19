@@ -6,6 +6,7 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet
+from agente.m5 import AudioM5, ConexionM5, EstadoM5, InicioM5, ProyectoM5View, ReclamarM5, VozM5
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
                           DispositivoPuenteTomarView, MiAgenteView,
                           PeticionViewSet, ProbarAgenteView)
@@ -60,6 +61,13 @@ urlpatterns = [
     path('api/agente/clave/', ClaveAgenteView.as_view(), name='agente-clave'),
     path('api/agente/probar/', ProbarAgenteView.as_view(), name='agente-probar'),
     path('api/agente/', include('agente.urls')),
+    path('api/dispositivo/m5/iniciar/', InicioM5.as_view(), name='m5-iniciar'),
+    path('api/dispositivo/m5/estado/', EstadoM5.as_view(), name='m5-estado'),
+    path('api/dispositivo/m5/conexion/', ConexionM5.as_view(), name='m5-conexion'),
+    path('api/dispositivo/m5/voz/', VozM5.as_view(), name='m5-voz'),
+    path('api/dispositivo/m5/audio/<int:turno_id>/', AudioM5.as_view(), name='m5-audio'),
+    path('api/agente/m5/vincular/', ReclamarM5.as_view(), name='m5-vincular'),
+    path('api/agente/m5/proyecto/', ProyectoM5View.as_view(), name='m5-proyecto'),
     path('api/dispositivo/conexion/', DispositivoConexionView.as_view(), name='dispositivo-conexion'),
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),

@@ -85,6 +85,8 @@ class DispositivoView(APIView):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
+        if request.auth.portatil:
+            raise PermissionDenied('Usa las rutas de M5StickS3 para este dispositivo.')
         servicio.marcar_conectado(request.auth)
 
 

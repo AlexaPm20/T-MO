@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CLAVE, MI_AGENTE } from '../api'
+import { AGENTE_CLAVE, M5_VINCULAR, MI_AGENTE } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -21,13 +21,14 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import GuiaM5 from './GuiaM5'
 
 // Dispositivo M5Stack S3 vinculado al usuario
 export function MiDispositivo({ esLider }) {
   const cliente = useQueryClient()
   const [vinculando, setVinculando] = useState(false)
   const [clave, setClave] = useState(null) // se muestra una sola vez
-  const { data: agente, isLoading } = useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE) })
+  const { data: agente, isLoading } = useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE), refetchInterval: 15_000 })
 
   const desvincular = useMutation({
     mutationFn: () => api(MI_AGENTE, { metodo: 'DELETE' }),
@@ -61,6 +62,7 @@ export function MiDispositivo({ esLider }) {
 
   return (
     <div className="dispositivo">
+      <GuiaM5 />
       {isLoading ? <p className="sub">Cargando…</p> : agente ? (
         <>
           <div className={`dispositivo-tarjeta${conectado ? ' conectado' : ''}`}>
@@ -75,26 +77,71 @@ export function MiDispositivo({ esLider }) {
             <div><dt>Última conexión</dt><dd>{agente.ultima_conexion ? fechaHora(agente.ultima_conexion) : 'Nunca'}</dd></div>
             <div><dt>Clave</dt><dd>{agente.tiene_clave ? 'Configurada' : 'Sin clave'}</dd></div>
           </dl>
-          {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no tiene clave: genera una para configurarla en el ESP.</p>}
+          {!agente.portatil && !agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no tiene clave: genera una para configurarla en el ESP.</p>}
           <div className="dispositivo-acciones">
-            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+            {!agente.portatil && <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>}
             <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
           </div>
         </>
       ) : (
         <div className="vacio">
           <span className="dispositivo-icono"><Cpu size={22} /></span>
-          <p>No tienes un dispositivo vinculado.<br />Cada usuario puede vincular un M5Stack S3.</p>
-          <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
+          <p>No tienes un dispositivo vinculado.</p>
+          <button className="btn" onClick={() => setVinculando('m5')}>Vincular M5StickS3</button>
         </div>
       )}
+      {!agente && !isLoading && <button type="button" className="btn ghost" onClick={() => setVinculando('manual')}>Vincular puente anterior</button>}
       <p className="nota dispositivo-nota">
+        El M5StickS3 permite consultar por voz, escuchar la respuesta y leerla en su pantalla. Vincúlalo desde la misma instalación de T-MO que configuraste en el dispositivo.
+      </p>
+      {agente && !agente.portatil && <p className="nota dispositivo-nota">
         El dispositivo solo captura y reproduce audio; la transcripción, la interpretación y la respuesta se procesan en el servidor con los permisos de tu cuenta.
         {!esLider && ' Las acciones cotidianas se ejecutan solas; reasignar trabajo de otra persona espera a que un líder la acepte.'}
-      </p>
-      {vinculando && <FormVincular onCerrar={() => setVinculando(false)} onClave={setClave} />}
+      </p>}
+      {vinculando === 'm5' && <FormCodigoM5 onCerrar={() => setVinculando(false)} />}
+      {vinculando === 'manual' && <FormVincular onCerrar={() => setVinculando(false)} onClave={setClave} />}
       {clave && <ClaveDispositivo clave={clave} identificador={agente?.identificador_dispositivo} onCerrar={() => setClave(null)} />}
     </div>
+  )
+}
+
+function FormCodigoM5({ onCerrar }) {
+  const cliente = useQueryClient()
+  const [codigo, setCodigo] = useState('')
+  const [nombre, setNombre] = useState('Mi M5StickS3')
+  const vincular = useMutation({
+    mutationFn: () => api(M5_VINCULAR, { metodo: 'POST', datos: { codigo, nombre: nombre.trim() } }),
+    onSuccess: (agente) => {
+      cliente.setQueryData(['mi-agente'], agente)
+      cliente.invalidateQueries({ queryKey: ['mi-agente'] })
+      aviso('Dispositivo vinculado. Espera a que el M5 confirme la conexión.')
+      onCerrar()
+    },
+    onError: (e) => aviso(e.message),
+  })
+  return (
+    <Modal titulo="Vincular M5StickS3" ancho={460} onCerrar={onCerrar}>
+      <p className="sub">Pulsa <strong>A</strong> en el M5 y escribe el código de ocho dígitos que aparece en su pantalla. El código vence a los cinco minutos.</p>
+      <details>
+        <summary>Configurar el Wi-Fi por primera vez</summary>
+        <p className="sub">Mantén <strong>B</strong> presionado, conéctate a la red <strong>TMO-…</strong> con la clave de la pantalla y abre <strong>192.168.4.1</strong>. Elige el Wi-Fi e introduce la URL de T-MO o la IP privada de la instalación local.</p>
+      </details>
+      <form className="frm" onSubmit={(e) => { e.preventDefault(); if (!vincular.isPending) vincular.mutate() }}>
+        <label className="w">Código del M5
+          <input autoFocus inputMode="numeric" required pattern="[0-9]{8}" maxLength={8} value={codigo}
+            onChange={(e) => setCodigo(e.target.value.replace(/[^0-9]/g, ''))} />
+        </label>
+        <label className="w">Nombre del dispositivo
+          <input required maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+        </label>
+        <div className="acciones w">
+          <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={vincular.isPending || codigo.length !== 8 || !nombre.trim()}>
+            {vincular.isPending ? 'Vinculando…' : 'Vincular'}
+          </button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 
