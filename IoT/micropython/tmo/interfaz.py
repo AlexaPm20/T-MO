@@ -198,6 +198,7 @@ class Interfaz:
     def conversar(self):
         placa = self.placa
         self.respuesta, self.linea = [], 0
+        gc.collect()  # cada pregunta empieza con la memoria del audio anterior liberada
         self.aviso("Escuchando", "Suelta el boton al terminar", VERDE)
         placa.tono(1200, 90)
         audio = placa.grabar(MAX_VOZ_MS, lambda: placa.boton_a.value() == 0)
@@ -240,7 +241,8 @@ class Interfaz:
             voz.hablar(texto, escribir, seguir)
         finally:
             placa.cerrar_bocina(salida)
-        gc.collect()
+            estereo = None
+            gc.collect()
 
     # ── Portal de configuración ──────────────────────────────────────────────────────
     def portal(self):

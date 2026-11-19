@@ -1,4 +1,5 @@
 """Envía al servidor el audio dictado en el Stick y regresa la respuesta del agente."""
+import gc
 import json
 import select
 import socket
@@ -14,6 +15,8 @@ RUTA = "/api/dispositivo/voz/"
 ESPERA = 75
 BLOQUE = 2048
 PAUSA_ESPERA_MS = 30
+MAX_AUDIO_HABLA = 22050 * 2 * 90  # hasta 90 s de voz (mono, 16 bits), unos 4 MB de la PSRAM
+BLOQUE_REPRODUCIR = 4096
 
 conversacion = None
 
@@ -154,10 +157,10 @@ def _recibir(conexion):
     return estado, (sin_trozos() if por_trozos else directo())
 
 
-def hablar(texto, escribir, seguir):
-    """Pide la respuesta en voz y la pasa a `escribir` conforme llega. Se corta cuando `seguir()` regresa False.
-    Regresa True si terminó de hablar."""
+def _descargar(texto, seguir):
+    """Descarga completa la respuesta en voz. Regresa el audio (bytearray) o None si se interrumpió o falló."""
     conexion = None
+    audio = bytearray()
     try:
         conexion, host, crudo = _abrir(_destino_local())
         datos = json.dumps({"texto": texto}).encode()
@@ -168,22 +171,42 @@ def hablar(texto, escribir, seguir):
         _esperar(crudo)
         estado, cuerpo = _recibir(conexion)
         if estado != 200:
-            return False
-        sobrante = b""
+            return None
         for trozo in cuerpo:
             if not seguir():
-                return False
-            trozo = sobrante + trozo
-            par = len(trozo) & ~1  # las muestras son de 2 bytes
-            sobrante = trozo[par:]
-            if par:
-                escribir(trozo[:par])
-        return True
+                return None
+            audio.extend(trozo)
+            if len(audio) >= MAX_AUDIO_HABLA:
+                break
     except (OSError, ValueError, IndexError):
-        return False
+        if not audio:  # si se cortó a la mitad, se reproduce lo que alcanzó a llegar
+            return None
     finally:
         if conexion is not None:
             conexion.close()
+    return audio
+
+
+def hablar(texto, escribir, seguir):
+    """Descarga completa la respuesta en voz y después la pasa a `escribir`. Así el Wi-Fi ya terminó cuando suena la
+    bocina (juntos piden más corriente de la que llega y el Stick se reiniciaba) y la voz no se corta si la red se
+    atrasa. Se interrumpe cuando `seguir()` regresa False. Regresa True si terminó de hablar. Al salir, el audio se
+    libera de la memoria."""
+    audio = _descargar(texto, seguir)
+    if not audio:
+        gc.collect()
+        return False
+    try:
+        vista = memoryview(audio)
+        fin = len(audio) & ~1  # las muestras son de 2 bytes
+        for inicio in range(0, fin, BLOQUE_REPRODUCIR):
+            if not seguir():
+                return False
+            escribir(vista[inicio:min(inicio + BLOQUE_REPRODUCIR, fin)])
+        return True
+    finally:
+        vista = audio = None
+        gc.collect()
 
 
 def enviar(audio):
