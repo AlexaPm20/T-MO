@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- El StickS3 guarda varias redes Wi-Fi y se conecta a la de mejor señal; la laptop le pasa sus redes guardadas sin las de 5 GHz, que el ESP32-S3 no puede usar, y la red propia del Stick agrega redes sin borrar las anteriores. El puente tiene más margen para abrir la conexión segura.
 - La voz del StickS3 corrige lo transcrito con el vocabulario de cada cuenta (nombres de sus proyectos e integrantes y modismos como «lana» o «quién jala») y usa el proyecto por defecto cuando es claro.
 - El agente reconoce proyectos por nombre aproximado o incompleto («de inventario», «app alimentario») entre los que la cuenta puede ver, también al responder «¿De cuál proyecto?», sin usar la IA.
 - Tmo-T AI responde por palabras clave antes de usar la IA: tolera errores de transcripción de una letra, palabras pegadas y muletillas, y pregunta con opciones cuando hay dos lecturas posibles.

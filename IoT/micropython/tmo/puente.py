@@ -32,6 +32,7 @@ WIFI_USB = "/wifi_usb.json"
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
+ESPERA_CONEXION = 45  # para abrir la conexión segura
 INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
 REINTENTO_HORA_MS = 600000
 
@@ -47,12 +48,14 @@ def _servidor_local():
 
 
 def _red_usb():
-    """Red que dejó la laptop por USB (IoT/sincronizar_wifi.py), o una lista vacía si no hay."""
+    """Redes guardadas en el Stick por la laptop (IoT/sincronizar_wifi.py) o por su red propia. Acepta la lista
+    {"redes": [{ssid, clave}, ...]} y el formato anterior de una sola red {ssid, clave}."""
     try:
         with open(WIFI_USB) as f:
-            red = json.load(f)
-        return [(red["ssid"], red.get("clave") or None)]
-    except (OSError, ValueError, KeyError):
+            datos = json.load(f)
+        redes = datos.get("redes") if "redes" in datos else [datos]
+        return [(r["ssid"], r.get("clave") or None) for r in redes if r.get("ssid")]
+    except (OSError, ValueError, KeyError, AttributeError, TypeError):
         return []
 
 
@@ -140,13 +143,15 @@ class Puente:
     def _abrir(self, espera):
         direccion = socket.getaddrinfo(self.host, 443, 0, socket.SOCK_STREAM)[0][-1]
         crudo = socket.socket()
-        crudo.settimeout(espera)
+        # La entrada pública (Funnel) a veces tarda en el saludo seguro: se le da más margen que a las lecturas
+        crudo.settimeout(max(espera, ESPERA_CONEXION))
         try:
             crudo.connect(direccion)
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
             ctx.verify_mode = ssl.CERT_REQUIRED
             ctx.load_verify_locations(cadata=self.raiz)
             self.sock = ctx.wrap_socket(crudo, server_hostname=self.host)
+            crudo.settimeout(espera)
             self.crudo = crudo
         except Exception:
             crudo.close()

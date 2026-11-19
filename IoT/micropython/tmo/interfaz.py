@@ -19,6 +19,7 @@ from .placa import Placa, a_estereo
 RED_PROPIA = "TMO-StickS3"
 ARCHIVO_CLAVE = "/ap.json"
 WIFI_USB = "/wifi_usb.json"
+MAX_REDES = 10
 PREFIJO_RED_PROPIA = "192.168.4."
 PILA_HILO = 24576  # la conexión segura de la voz necesita más pila
 PAUSA_MS = 50
@@ -267,8 +268,17 @@ class Interfaz:
         if not ssid:
             self._html(cliente, FORMULARIO.format(aviso="Escribe el nombre de la red."))
             return
+        # Se agrega a las redes guardadas (la más reciente primero), sin borrar las que ya conocía
+        try:
+            with open(WIFI_USB) as f:
+                guardado = json.load(f)
+            redes = guardado.get("redes") if "redes" in guardado else [guardado]
+        except (OSError, ValueError, AttributeError):
+            redes = []
+        redes = [{"ssid": ssid, "clave": _decodificar(campos.get("clave", ""))}] + \
+            [r for r in redes if isinstance(r, dict) and r.get("ssid") and r["ssid"] != ssid]
         with open(WIFI_USB, "w") as f:
-            json.dump({"ssid": ssid, "clave": _decodificar(campos.get("clave", ""))}, f)
+            json.dump({"redes": redes[:MAX_REDES]}, f)
         self._html(cliente, "<!doctype html><meta charset=utf-8><p>Guardado. El Stick se reinicia.</p>")
         cliente.close()
         time.sleep_ms(500)

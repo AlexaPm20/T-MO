@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deja en el ESP32 puente la red Wi-Fi a la que está conectada esta laptop.
+"""Deja en el ESP32 puente las redes Wi-Fi guardadas en esta laptop (sin las de 5 GHz, que el ESP32-S3 no usa).
 
 Revisa cada pocos segundos si el ESP está conectado por USB. Solo escribe y reinicia el ESP cuando la red cambió desde
 la última vez, para no interrumpir el puente sin necesidad. La contraseña sale de NetworkManager y nunca se imprime.
@@ -14,6 +14,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -25,6 +26,9 @@ MPREMOTE = str(Path(sys.executable).parent / 'mpremote')
 INTERVALO = 5
 ESPERA_TRAS_FALLO = 30
 SEGURIDAD_CON_CLAVE = {'wpa-psk', 'sae'}
+MHZ_5GHZ = 4900
+MAX_REDES = 10
+NOMBRE_5GHZ = re.compile(r'(?i)5\s*g(hz)?\b|5g|[_-]5$')
 
 
 def nmcli(*argumentos):
@@ -32,22 +36,57 @@ def nmcli(*argumentos):
     return r.stdout.strip() if r.returncode == 0 else ''
 
 
-def red_actual():
-    """(ssid, clave) de la red activa, o None si no hay Wi-Fi o no se puede leer su contraseña."""
-    for linea in nmcli('-t', '-f', 'DEVICE,TYPE,STATE', 'device').splitlines():
-        dispositivo, tipo, estado = linea.split(':')[:3]
-        if tipo != 'wifi' or estado != 'connected':
+def _datos_de(conexion):
+    """(ssid, clave) de un perfil Wi-Fi guardado, o None si no se puede usar (por ejemplo, red empresarial)."""
+    ssid = nmcli('-g', '802-11-wireless.ssid', 'connection', 'show', conexion)
+    if not ssid:
+        return None
+    seguridad = nmcli('-g', '802-11-wireless-security.key-mgmt', 'connection', 'show', conexion)
+    if not seguridad:
+        return ssid, ''
+    if seguridad not in SEGURIDAD_CON_CLAVE:
+        return None
+    clave = nmcli('-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', conexion)
+    return (ssid, clave) if clave else None
+
+
+def bandas_vistas():
+    """{ssid: {True si se ve en 5 GHz o más, False si en 2.4 GHz}} de las redes que la laptop tiene al alcance."""
+    bandas = {}
+    for linea in nmcli('-t', '-f', 'FREQ,SSID', 'device', 'wifi', 'list').splitlines():
+        frecuencia, _, ssid = linea.partition(':')
+        try:
+            mhz = int(frecuencia.split()[0])
+        except (ValueError, IndexError):
             continue
-        conexion = nmcli('-g', 'GENERAL.CONNECTION', 'device', 'show', dispositivo)
-        ssid = nmcli('-g', '802-11-wireless.ssid', 'connection', 'show', conexion)
-        seguridad = nmcli('-g', '802-11-wireless-security.key-mgmt', 'connection', 'show', conexion)
-        if not seguridad:
-            return ssid, ''
-        if seguridad not in SEGURIDAD_CON_CLAVE:
-            return None
-        clave = nmcli('-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', conexion)
-        return (ssid, clave) if clave else None
-    return None
+        if ssid:
+            bandas.setdefault(ssid, set()).add(mhz >= MHZ_5GHZ)
+    return bandas
+
+
+def es_5ghz(ssid, bandas):
+    """El Stick (ESP32-S3) solo usa 2.4 GHz: se descarta la red que solo se ve en 5 GHz, o la que no está al alcance
+    y su nombre indica 5 GHz («Mega_5G», «IZZI-5G», «…_5»)."""
+    vistas = bandas.get(ssid)
+    if vistas:
+        return False not in vistas
+    return bool(NOMBRE_5GHZ.search(ssid))
+
+
+def redes_guardadas():
+    """Redes Wi-Fi guardadas en la laptop que el Stick puede usar: primero la activa y sin las de 5 GHz. El Stick se
+    conecta a la de mejor señal entre las que vea."""
+    activas = {linea.split(':')[0] for linea in nmcli('-t', '-f', 'NAME,TYPE', 'connection', 'show', '--active')
+               .splitlines() if linea.endswith(':802-11-wireless')}
+    perfiles = [linea.rsplit(':', 1)[0] for linea in nmcli('-t', '-f', 'NAME,TYPE', 'connection', 'show').splitlines()
+                if linea.endswith(':802-11-wireless')]
+    bandas, redes, vistas = bandas_vistas(), [], set()
+    for conexion in sorted(perfiles, key=lambda n: n not in activas):
+        datos = _datos_de(conexion)
+        if datos and not es_5ghz(datos[0], bandas) and datos[0] not in vistas:
+            vistas.add(datos[0])
+            redes.append(datos)
+    return redes[:MAX_REDES]
 
 
 def puerto_del_esp():
@@ -60,22 +99,22 @@ def mpremote(puerto, *comando):
 
 
 def sincronizar(forzar=False):
-    """Regresa True si escribió la red en el ESP."""
-    puerto, red = puerto_del_esp(), red_actual()
-    if not puerto or not red:
+    """Regresa True si escribió las redes en el ESP. Solo lo reinicia si la lista de redes cambió."""
+    puerto, redes = puerto_del_esp(), redes_guardadas()
+    if not puerto or not redes:
         return False
-    huella = hashlib.sha256(json.dumps([os.path.basename(puerto), *red]).encode()).hexdigest()
+    huella = hashlib.sha256(json.dumps([os.path.basename(puerto), sorted(redes)]).encode()).hexdigest()
     if not forzar and ESTADO.exists() and ESTADO.read_text() == huella:
         return False
     with tempfile.NamedTemporaryFile('w', suffix='.json') as archivo:  # se crea legible solo para esta cuenta
-        json.dump({'ssid': red[0], 'clave': red[1]}, archivo)
+        json.dump({'redes': [{'ssid': s, 'clave': c} for s, c in redes]}, archivo)
         archivo.flush()
         mpremote(puerto, 'fs', 'cp', archivo.name, ':/wifi_usb.json')
     mpremote(puerto, 'reset')
     ESTADO.parent.mkdir(parents=True, exist_ok=True)
     ESTADO.write_text(huella)
     ESTADO.chmod(0o600)
-    print(f'Wi-Fi del ESP actualizado: {red[0]}', flush=True)
+    print(f'Redes del ESP actualizadas: {len(redes)}', flush=True)
     return True
 
 
