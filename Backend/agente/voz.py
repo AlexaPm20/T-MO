@@ -51,6 +51,7 @@ ESPERA_VIGILANCIA = 0.5
 TRANSCRIPTOR = Path(__file__).with_name('transcriptor.py')
 LOCUTOR = Path(__file__).with_name('locutor.py')
 MAX_HABLA = 2000
+TURNOS_VOZ = 2  # turnos previos que van como historial a la IA: en voz basta lo inmediato y responde más rápido
 BLOQUE_AUDIO = 4096
 CANDADO = Path(tempfile.gettempdir()) / 'tmo-voz.lock'
 SIN_VOZ = 'No te escuché bien. Mantén presionado el botón y vuelve a intentarlo.'
@@ -197,7 +198,7 @@ class DispositivoVozView(DispositivoView):
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
         conversacion = conversacion_del_dia(request.auth)
-        resultado = conversaciones.responder(request.user, conversacion.pk, texto, None)
+        resultado = conversaciones.responder(request.user, conversacion.pk, texto, None, turnos=TURNOS_VOZ)
         return Response({'texto': texto, 'respuesta': resultado['respuesta'],
                          'conversacion': (resultado.get('conversacion') or {}).get('id'),
                          'confirmar': bool(resultado.get('accion')), 'codigo': resultado.get('codigo')})

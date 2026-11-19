@@ -7,7 +7,8 @@
   banco_memoria.yaml (solo lectura).
 - Registro de preguntas: cada mensaje del chat con su respuesta, cómo se resolvió y su calificación; «Enseñar» le
   dice al agente qué función (y con qué opciones) responde esa frase, eligiendo la rama en el catálogo.
-- Aprendizaje: frases aprendidas de los likes, las aclaraciones, lo enseñado en la consola y sus variantes; se pueden desactivar o borrar.
+- Aprendizaje: frases aprendidas de los likes, las aclaraciones, lo enseñado en la consola y sus variantes; se pueden
+  desactivar o borrar. Las variantes que propone la IA llegan «por revisar» (apagadas) y se aprueban una por una.
 """
 from datetime import timedelta
 
@@ -256,18 +257,24 @@ class EnsenarOpcionesView(ConsolaMixin, APIView):
 class AprendizajeSerializer(serializers.ModelSerializer):
     creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
     variantes = serializers.IntegerField(source='total_variantes', read_only=True, default=0)
+    por_revisar = serializers.SerializerMethodField()
 
     class Meta:
         model = AprendizajeAgente
         fields = ['id', 'frase', 'tool', 'tipo', 'origen', 'madre', 'usos', 'activa', 'creada_por_nombre',
-                  'fecha_registro', 'variantes']
+                  'fecha_registro', 'variantes', 'por_revisar']
         read_only_fields = ['id', 'frase', 'tool', 'tipo', 'origen', 'madre', 'usos', 'fecha_registro']
+
+    def get_por_revisar(self, a):
+        """Variante apagada que nadie ha aprobado (la IA las crea apagadas)."""
+        return a.origen == AprendizajeAgente.Origen.VARIANTE and not a.activa
 
 
 class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
                          viewsets.GenericViewSet):
-    """Frases aprendidas; ?q= busca en la frase o la tool y ?origen= filtra. PATCH {activa} y DELETE (borra también
-    sus variantes)."""
+    """Frases aprendidas; ?q= busca en la frase o la tool, ?origen= filtra y ?por_revisar=1 deja solo las variantes
+    por aprobar. PATCH {activa} (aprueba una variante, o apaga una frase con sus variantes) y DELETE (borra también sus
+    variantes)."""
     serializer_class = AprendizajeSerializer
     pagination_class = None
     http_method_names = ['get', 'patch', 'delete', 'head', 'options']
@@ -281,10 +288,12 @@ class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModel
                                        | Q(tool__icontains=q))
         if origen := p.get('origen', '').strip():
             consulta = consulta.filter(origen=origen)
+        if p.get('por_revisar', '').strip().lower() in ('1', 'true', 'si'):
+            consulta = consulta.filter(origen=AprendizajeAgente.Origen.VARIANTE, activa=False)
         return consulta
 
     def perform_update(self, serializer):
         aprendida = serializer.save()
-        # Desactivar o reactivar una frase hace lo mismo con sus variantes
-        if aprendida.madre_id is None:
-            aprendida.variantes.update(activa=aprendida.activa)
+        # Apagar una frase apaga sus variantes; encenderla no las aprueba: cada variante se aprueba sola
+        if aprendida.madre_id is None and not aprendida.activa:
+            aprendida.variantes.update(activa=False)

@@ -5,6 +5,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Tmo-T AI responde por palabras clave antes de usar la IA: tolera errores de transcripción de una letra, palabras pegadas y muletillas, y pregunta con opciones cuando hay dos lecturas posibles.
+- La voz del StickS3 se transcribe con el modelo base, ignora el silencio y descarta transcripciones repetitivas o poco confiables; ya no inventa peticiones con el ruido.
+- Las frases parecidas que genera Ollama quedan «Por revisar» hasta que un administrador las aprueba en la consola.
+- Los atajos y las frases aprendidas coinciden aunque cambien los espacios, y la voz manda menos historial a la IA para responder más rápido.
 - El banco de memoria suma modismos mexicanos y habla coloquial (banco_modismos.yaml): unas 600 frases nuevas para atajos, 22 consultas nuevas, ejemplos para acciones y formas de decir «sí», «no» y «cancela», para que la IA quede como último recurso.
 - El StickS3 deja trabajar al puente mientras espera la respuesta de una petición por voz, para que sus preguntas libres lleguen a la IA a tiempo.
 - Tmo-T AI guarda las conversaciones por cuenta: se pueden retomar, renombrar y eliminar desde el historial del agente.

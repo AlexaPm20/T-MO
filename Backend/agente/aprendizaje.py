@@ -10,7 +10,8 @@
   (ensenar). Las consultas guardan esas opciones; de las acciones solo se aprende la intención.
 - Variantes: en segundo plano, la IA (por el ESP puente) propone otras formas de pedir lo mismo. Solo corre si el
   puente está libre, para no competir con el chat; lo pendiente se reintenta la próxima vez o con
-  `manage.py generar_variantes`.
+  `manage.py generar_variantes`. Las variantes nuevas quedan apagadas, «por revisar», hasta que alguien las aprueba
+  en la consola.
 
 Los permisos no cambian: las tools los vuelven a aplicar con la cuenta de quien pregunta.
 """
@@ -19,7 +20,8 @@ import logging
 import threading
 
 from django.db import close_old_connections, connection, transaction
-from django.db.models import F
+from django.db.models import F, Value
+from django.db.models.functions import Replace
 from django.utils import timezone
 
 from . import puente, tools
@@ -285,11 +287,16 @@ def ensenar(pregunta, tool, argumentos, usuario):
 
 
 def buscar(mensaje):
-    """Frase aprendida activa igual al mensaje (sin acentos ni signos), o None."""
+    """Frase aprendida activa igual al mensaje (sin acentos ni signos), o None. Si no hay una igual, compara sin
+    espacios: «que chambatengo» encuentra «que chamba tengo» y al revés."""
     normal = normalizar(mensaje or '')
     if not normal:
         return None
-    return AprendizajeAgente.objects.filter(frase_normal=normal[:300], activa=True).first()
+    activas = AprendizajeAgente.objects.filter(activa=True)
+    if exacta := activas.filter(frase_normal=normal[:300]).first():
+        return exacta
+    return (activas.annotate(compacta=Replace('frase_normal', Value(' '), Value('')))
+            .filter(compacta=normal.replace(' ', '')).order_by('id').first())
 
 
 def contar_uso(aprendizaje):
@@ -357,10 +364,11 @@ def generar_variantes(aprendizaje):
         for texto, normal in nuevas[:MAX_VARIANTES]:
             if normal in existentes:
                 continue
+            # Queda por revisar: se usa hasta que alguien la aprueba en la consola
             AprendizajeAgente.objects.create(
                 frase=texto, frase_normal=normal, tool=aprendizaje.tool, argumentos=aprendizaje.argumentos,
                 tipo=aprendizaje.tipo, origen=AprendizajeAgente.Origen.VARIANTE, madre=aprendizaje,
-                creada_por=aprendizaje.creada_por, activa=aprendizaje.activa, variantes_generadas=True)
+                creada_por=aprendizaje.creada_por, activa=False, variantes_generadas=True)
             guardadas += 1
         AprendizajeAgente.objects.filter(pk=aprendizaje.pk).update(variantes_generadas=True)
     return guardadas

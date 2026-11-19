@@ -58,9 +58,10 @@ class ConversacionDetalleView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None):
-    """Atiende un mensaje de una conversación guardada. La IA se consulta fuera de toda transacción: el ESP puente lee
-    la cola desde otra conexión y no vería un trabajo sin confirmar."""
+def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None, turnos=6):
+    """Atiende un mensaje de una conversación guardada. `turnos` es cuántos turnos previos van como historial a la IA
+    (la voz manda menos). La IA se consulta fuera de toda transacción: el ESP puente lee la cola desde otra conexión y
+    no vería un trabajo sin confirmar."""
     if not mensaje.strip():
         raise ValidationError({'mensaje': 'Escribe una petición para continuar la conversación.'})
     conversacion = None
@@ -68,7 +69,7 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
     if identificador is not None:
         pk = serializers.UUIDField().run_validation(identificador)
         conversacion = get_object_or_404(ConversacionAgente, pk=pk, usuario=usuario)
-        recientes = list(conversacion.turnos.order_by('-id')[:6])
+        recientes = list(conversacion.turnos.order_by('-id')[:turnos])
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
     if proyecto_activo is not None:
         contexto = {**contexto, 'proyecto_sidebar': serializers.IntegerField(min_value=1).run_validation(proyecto_activo)}

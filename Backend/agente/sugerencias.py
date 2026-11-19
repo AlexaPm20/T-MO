@@ -5,8 +5,8 @@ Todo se resuelve sin modelo:
 - `para_usuario` arma una sola vez la lista completa de sugerencias del usuario: los atajos de su rol más las
   plantillas dinámicas con sus datos. La web la filtra en cada tecla sin pedir nada al servidor, con las `claves` ya
   normalizadas.
-- `atajo_de_texto` reconoce un mensaje escrito igual a un atajo, o que contiene una frase inconfundible, y regresa qué
-  hacer. Así se responde sin llamar a la IA.
+- `atajo_de_texto` reconoce un mensaje escrito igual a un atajo (también sin importar los espacios), o que contiene
+  una frase inconfundible, y regresa qué hacer. Así se responde sin llamar a la IA.
 - `resolver` convierte el id de una sugerencia elegida («vence_semana» o «terminar_actividad:45») en la tool y sus
   argumentos. La tool vuelve a validar los permisos, así que un id manipulado no da más acceso.
 - `siguientes` propone los pasos que suelen seguir después de cada tool.
@@ -162,12 +162,19 @@ def atajo_de_texto(usuario, mensaje, *, exacto=False):
     if not limpio:
         return None
     rol = _rol(usuario)
+    candidatos = []
     for a in banco()['atajos']:
         if not _permitido(a, rol) or _tipo(a) == 'completar':
             continue
         frases = [_limpio(f) for f in (a['texto'], *a.get('frases', []))]
         if limpio in frases or (not exacto and a.get('contiene') and any(re.search(rf'\b{re.escape(f)}\b', limpio) for f in frases)):
             return resolver(usuario, a['id'])
+        candidatos.append((a['id'], frases))
+    # Sin coincidencia exacta, se compara sin espacios: «que chambatengo» es «que chamba tengo»
+    compacto = limpio.replace(' ', '')
+    for id_, frases in candidatos:
+        if any(f.replace(' ', '') == compacto for f in frases):
+            return resolver(usuario, id_)
     return None
 
 

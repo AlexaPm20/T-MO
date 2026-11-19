@@ -816,7 +816,9 @@ class Chat(ToolsTestCase):
             bloques.append(len(connection.atomic_blocks))
             return llamada(herramientas[0]['function']['name'])
 
-        with mock.patch('agente.chat.ollama', side_effect=ia):
+        # Sin palabras clave, para que el mensaje llegue a la IA
+        with mock.patch('agente.chat.ollama', side_effect=ia), \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
             r = self.client.post('/api/agente/chat/', {
                 'mensaje': 'Dime en qué actividades voy atrasado y cómo van', 'conversacion': None,
             }, format='json')
@@ -1710,7 +1712,9 @@ class AprenderConLike(AprendizajeTestCase):
         from .models import AprendizajeAgente, PreguntaAgente
 
         self.entrar(ELIAS)
-        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_reuniones', proyecto=1)):
+        # Sin palabras clave, para que la respuesta salga de la IA y se pueda aprender con el like
+        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_reuniones', proyecto=1)), \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
             c = self.chat(self.FRASE)
         self.assertEqual(c.get('tool'), 'consultar_reuniones', c)
         self.assertIsInstance(c['pregunta'], int)
@@ -1949,10 +1953,14 @@ class VariantesAprendidas(AprendizajeTestCase):
         self.assertTrue(all(v.origen == 'variante' and v.tool == 'consultar_reuniones' for v in variantes))
         self.aprendida.refresh_from_db()
         self.assertTrue(self.aprendida.variantes_generadas)
-        # La variante responde igual que la frase, sin IA
+        # Las variantes nacen por revisar: solo cuentan cuando un administrador las aprueba
+        self.assertFalse(variantes.filter(activa=True).exists())
+        self.assertIsNone(aprendizaje.buscar('que juntas siguen esta quincena'))
+        variantes.update(activa=True)
+        self.assertEqual(aprendizaje.buscar('que juntas siguen esta quincena').madre_id, self.aprendida.pk)
         self.entrar(MAURICIO)
-        with mock.patch('agente.chat.ollama') as ia:
-            self.assertEqual(self.chat('muestrame mis juntas')['tool'], 'consultar_reuniones')
+        with mock.patch('agente.chat.ollama') as ia, mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
+            self.assertEqual(self.chat('¿Qué juntas siguen esta quincena?')['tool'], 'consultar_reuniones')
         ia.assert_not_called()
 
     def test_no_corre_si_el_puente_esta_ocupado_inactivo_o_en_pausa(self):

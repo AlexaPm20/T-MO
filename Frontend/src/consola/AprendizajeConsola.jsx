@@ -26,7 +26,7 @@ const ORIGENES = {
   variante: { etiqueta: 'Variante', clase: '' },
 }
 const TIPOS = { consulta: 'Consulta', intencion: 'Intención' }
-const VACIOS = { q: '', origen: '' }
+const VACIOS = { q: '', origen: '', por_revisar: '' }
 
 // La frase madre puede llegar como id, texto u objeto; se busca en la lista cuando es un id
 const fraseMadre = (madre, lista) => {
@@ -50,7 +50,10 @@ export default function AprendizajeConsola() {
 
   const activar = useMutation({
     mutationFn: ({ id, activa }) => api(CONSOLA_APRENDIDO(id), { metodo: 'PATCH', datos: { activa } }),
-    onSuccess: () => cliente.invalidateQueries({ queryKey: ['consola'] }),
+    onSuccess: (_, { activa, aprobar }) => {
+      cliente.invalidateQueries({ queryKey: ['consola'] })
+      if (activa && aprobar) aviso('Variante aprobada: Tmo-T AI ya la usa')
+    },
     onError: (e) => aviso(e.message),
   })
   const borrar = useMutation({
@@ -77,6 +80,9 @@ export default function AprendizajeConsola() {
             <option value="">Todos los orígenes</option>
             {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
           </Selector>
+          <button type="button" className="chip chico" aria-pressed={!!filtros.por_revisar}
+            title="Variantes que propuso la IA y nadie ha aprobado"
+            onClick={() => setFiltros((f) => ({ ...f, por_revisar: f.por_revisar ? '' : '1' }))}>Por revisar</button>
           {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
           <small className="sub" style={{ marginLeft: 'auto' }}>
             {isLoading ? 'Cargando…' : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
@@ -100,6 +106,7 @@ export default function AprendizajeConsola() {
                     )}
                     <div className="aprendizaje-meta">
                       <span className={`tag ${origen?.clase ?? ''}`}>{origen?.etiqueta ?? a.origen}</span>
+                      {a.por_revisar && <span className="tag warn" title="La propuso la IA; actívala para aprobarla">Por revisar</span>}
                       <span className="tag">{TIPOS[a.tipo] ?? a.tipo}</span>
                       {a.tool && <code title="Herramienta">{a.tool}</code>}
                       <small className="sub">
@@ -109,10 +116,10 @@ export default function AprendizajeConsola() {
                       </small>
                     </div>
                   </div>
-                  <label className="interruptor" title={a.activa ? 'Activa' : 'Apagada'}>
+                  <label className="interruptor" title={a.por_revisar ? 'Activar para aprobar la variante' : a.activa ? 'Activa' : 'Apagada'}>
                     <input type="checkbox" checked={a.activa} disabled={activar.isPending}
-                      onChange={(e) => activar.mutate({ id: a.id, activa: e.target.checked })} />
-                    <span>{a.activa ? 'Activa' : 'Apagada'}</span>
+                      onChange={(e) => activar.mutate({ id: a.id, activa: e.target.checked, aprobar: a.por_revisar })} />
+                    <span>{a.por_revisar ? 'Aprobar' : a.activa ? 'Activa' : 'Apagada'}</span>
                   </label>
                   <span className="acciones-fila">
                     <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} title="Eliminar" disabled={borrar.isPending}
@@ -124,7 +131,8 @@ export default function AprendizajeConsola() {
           </ul>
         ) : (
           <p className="vacio sub" style={{ padding: '40px 0' }}>
-            {hayFiltros ? 'Ninguna frase coincide con los filtros.' : 'Tmo-T AI aún no aprende frases. Califica sus respuestas en el chat o en el registro de preguntas.'}
+            {filtros.por_revisar && !filtros.q && !filtros.origen ? 'No hay variantes por revisar.'
+              : hayFiltros ? 'Ninguna frase coincide con los filtros.' : 'Tmo-T AI aún no aprende frases. Califica sus respuestas en el chat o en el registro de preguntas.'}
           </p>
         )}
       </section>

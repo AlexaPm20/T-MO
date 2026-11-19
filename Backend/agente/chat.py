@@ -32,7 +32,7 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import aprendizaje, banco, guia, permisos, proveedor_openai, puente, sugerencias, tools
+from . import aprendizaje, banco, guia, palabras_clave, permisos, proveedor_openai, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
 from .models import AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
@@ -413,6 +413,8 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     normal = normalizar(mensaje)
     pendiente = contexto.get('pendiente') or {}
     sidebar = contexto.pop('proyecto_sidebar', None)
+    # Opciones de la pregunta anterior por palabras clave: solo valen para este mensaje
+    opciones_clave = contexto.pop('opciones_clave', None)
 
     # Sugerencia elegida en la web: se ejecuta tal cual, sin modelo
     if sugerencia and (hecho := sugerencias.resolver(usuario, sugerencia)):
@@ -599,6 +601,15 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
             and (hecho := sugerencias.atajo_de_texto(usuario, mensaje, exacto=historial is not None))):
         return _atajo(usuario, mensaje, hecho, contexto)
 
+    # Palabras clave (sin IA): consultas claras aunque vengan con errores de transcripción o habla coloquial
+    if not catalogo_amplio and not pendiente and not contexto.get('accion') and not CREAR_ACTIVIDAD.search(normal):
+        proyecto_clave = proyecto_objetivo.pk if proyecto_objetivo else (proyecto_mencionado(usuario, normal) or sidebar)
+        elegida = palabras_clave.elegir(normal, opciones_clave) if isinstance(opciones_clave, list) else None
+        interpretado = ((elegida['tool'], elegida['argumentos']) if elegida
+                        else palabras_clave.interpretar(normal, usuario, proyecto=proyecto_clave))
+        if interpretado:
+            return _por_palabras_clave(usuario, mensaje, interpretado, contexto, proyecto_clave)
+
     sugeridas = [pendiente['tool']] if pendiente else _tools_para(mensaje)
     nombres = sugeridas
     if catalogo_amplio and not pendiente:
@@ -700,6 +711,34 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
         texto = banco.error('fuera_de_alcance')
     _registrar(usuario, mensaje, texto, None, tokens)
     return _respuesta(texto, contexto, tokens)
+
+
+# Tools que requieren un proyecto: sin proyecto activo usan el último del que se habló
+PROYECTO_OBLIGATORIO = {'listar_integrantes', 'consultar_presupuesto', 'consultar_dashboard', 'listar_plantillas'}
+
+
+def _por_palabras_clave(usuario, mensaje, interpretado, contexto, proyecto):
+    """Responde una consulta reconocida por palabras clave (vía atajo, 0 tokens) o pregunta cuál de las lecturas
+    quiso decir; las opciones quedan como sugerencias y en el contexto para elegirlas sin IA."""
+    if isinstance(interpretado, dict):
+        opciones = [{k: o[k] for k in ('texto', 'tool', 'argumentos', 'claves') if k in o}
+                    for o in interpretado['opciones']]
+        texto = f'{interpretado["pregunta"]} Di ' + ' o '.join(f'«{o["texto"]}»' for o in opciones) + '.'
+        # El id no es de un atajo: la web manda el texto de la opción y se elige con «opciones_clave»
+        sugeridas = [{'id': f'opcion_clave:{i}', 'texto': o['texto'], 'modo': 'enviar'} for i, o in enumerate(opciones, 1)]
+        return _respuesta(texto, {**contexto, 'opciones_clave': opciones}, codigo='ambiguo', sugerencias=sugeridas)
+    nombre, argumentos = interpretado
+    argumentos = dict(argumentos)
+    herramienta = tools.TOOLS[nombre]
+    proyecto = proyecto or (contexto.get('proyecto_actual') if nombre in PROYECTO_OBLIGATORIO else None)
+    if proyecto and 'proyecto' in herramienta.propiedades and nombre != 'listar_mis_invitaciones':
+        argumentos.setdefault('proyecto', proyecto)
+    atajo = palabras_clave.atajo_de(usuario, nombre, {k: v for k, v in argumentos.items() if k != 'proyecto'})
+    cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+    resultado = _de_tool(nombre, argumentos, cuerpo, contexto)
+    if cuerpo.get('ok'):
+        _registrar(usuario, mensaje, cuerpo['mensaje'], nombre, (0, 0))
+    return {**resultado, 'atajo': atajo or 'palabras_clave'}
 
 
 def _parece_apoyo(normal):
