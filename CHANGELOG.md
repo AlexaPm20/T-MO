@@ -27,6 +27,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- Una pregunta del agente que queda sin responder vence a los 5 minutos, y una petición nueva reconocible (frase aprendida, atajo o palabras clave) la descarta; antes todo lo siguiente se tomaba como su respuesta. El proyecto se encuentra también dentro de una frase larga, y lo enseñado con errores de transcripción coincide de forma aproximada.
 - Sin el ESP32 puente conectado, el chat web sigue abierto y atiende sin IA las consultas conocidas, guías y atajos.
 - La caja del chat admite varias líneas con Shift+Enter.
 

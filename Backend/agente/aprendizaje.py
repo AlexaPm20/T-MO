@@ -18,6 +18,7 @@ Los permisos no cambian: las tools los vuelven a aplicar con la cuenta de quien 
 import json
 import logging
 import threading
+from difflib import SequenceMatcher
 
 from django.db import close_old_connections, connection, transaction
 from django.db.models import F, Value
@@ -286,6 +287,14 @@ def ensenar(pregunta, tool, argumentos, usuario):
     return {'aprendido': resumen(aprendido), 'mensaje': mensaje}
 
 
+# Coincidencia aproximada con lo aprendido (errores de transcripción en lo enseñado)
+UMBRAL_APROXIMADA = 0.85
+MARGEN_APROXIMADA = 0.03
+MIN_LARGO_APROXIMADA = 12
+MAX_DIFERENCIA_LARGO = 0.3
+PALABRAS_VACIAS = {'la', 'el', 'los', 'las', 'de', 'del', 'que', 'a', 'al', 'en', 'un', 'una', 'y'}
+
+
 def buscar(mensaje):
     """Frase aprendida activa igual al mensaje (sin acentos ni signos), o None. Si no hay una igual, compara sin
     espacios: «que chambatengo» encuentra «que chamba tengo» y al revés."""
@@ -295,8 +304,39 @@ def buscar(mensaje):
     activas = AprendizajeAgente.objects.filter(activa=True)
     if exacta := activas.filter(frase_normal=normal[:300]).first():
         return exacta
-    return (activas.annotate(compacta=Replace('frase_normal', Value(' '), Value('')))
-            .filter(compacta=normal.replace(' ', '')).order_by('id').first())
+    if compacta := (activas.annotate(compacta=Replace('frase_normal', Value(' '), Value('')))
+                    .filter(compacta=normal.replace(' ', '')).order_by('id').first()):
+        return compacta
+    return _aproximada(normal, activas)
+
+
+def _mismas_palabras(a, b):
+    """Un error de transcripción cambia letras, no agrega ideas: misma cantidad de palabras, o una de diferencia si
+    la que sobra es vacía («cuanta lana» / «cuanta la lana»). «que chamba tengo hoy» no es «que chamba tengo»."""
+    pa, pb = a.split(), b.split()
+    if len(pa) == len(pb):
+        return True
+    largo, corto = (pa, pb) if len(pa) > len(pb) else (pb, pa)
+    if len(largo) - len(corto) != 1:
+        return False
+    sobrante = next((i for i, (x, y) in enumerate(zip(largo, corto + [''])) if x != y), len(corto))
+    return largo[sobrante] in PALABRAS_VACIAS and largo[:sobrante] + largo[sobrante + 1:] == corto
+
+
+def _aproximada(normal, activas):
+    """Frase aprendida muy parecida al mensaje (por ejemplo, la enseñada con un error de transcripción: «cuantar la
+    lana nos queda» y «cuanta la lana nos queda»). Solo si hay una clara: si dos con distinta tool quedan cerca, ninguna."""
+    if len(normal) < MIN_LARGO_APROXIMADA:
+        return None
+    puntajes = sorted(((SequenceMatcher(None, normal, a.frase_normal).ratio(), a) for a in activas
+                       if abs(len(a.frase_normal) - len(normal)) <= len(normal) * MAX_DIFERENCIA_LARGO
+                       and _mismas_palabras(normal, a.frase_normal)),
+                      key=lambda x: -x[0])
+    if not puntajes or puntajes[0][0] < UMBRAL_APROXIMADA:
+        return None
+    mejor, aprendida = puntajes[0]
+    rivales = [a for p, a in puntajes[1:] if mejor - p < MARGEN_APROXIMADA and a.tool != aprendida.tool]
+    return None if rivales else aprendida
 
 
 def contar_uso(aprendizaje):

@@ -75,6 +75,9 @@ PUEDO = re.compile(r'^(yo )?(puedo|podria|se puede|me dejas|me permites|tengo pe
 A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fecha_pasada', 'conflicto_horario',
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
+# Preguntas pendientes cuya respuesta es un texto libre: una petición nueva no las descarta
+TEXTO_LIBRE = {'titulo', 'descripcion', 'mensaje', 'asunto', 'nombre', 'texto', 'comentario', 'motivo', 'contenido',
+               'objetivos', 'respuesta', 'notas', 'detalle'}
 CREACION_ACTIVIDAD = re.compile(r'\b(crea|cree|creo|crear|creame|creeme|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|'
                                r'hacerme|realiza|realizar|genera|generar|propon|proponer)\b'
                                r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b|\bquiero (?:una |un )(?:actividad|tarea)\b')
@@ -409,6 +412,32 @@ def _consulta_breve(usuario, normal, proyecto_objetivo, sidebar):
     return 'leer_avisos', {}
 
 
+def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
+    """El mensaje contesta la pregunta pendiente: es una de sus opciones o nombra el proyecto que se pidió."""
+    opciones = pendiente.get('opciones') or []
+    if any(normalizar(o['texto']) == normal for o in opciones):
+        return True
+    if pendiente.get('falta') != 'proyecto':
+        return False
+    candidatos = [SimpleNamespace(pk=o['id'], nombre=o['texto']) for o in opciones] or proyectos_abiertos(usuario)
+    return bool(proyectos_aproximados(mensaje, candidatos) or proyecto_mencionado(usuario, normal))
+
+
+def _es_peticion_nueva(usuario, mensaje, normal, pendiente):
+    """El mensaje es otra petición reconocible (frase aprendida, atajo o palabras clave) y no la respuesta a la pregunta
+    pendiente. Si la pregunta espera un texto libre (título, mensaje…), nunca se descarta."""
+    if pendiente.get('falta') in TEXTO_LIBRE or SI.match(normal) or NO.match(normal) or SALUDO.fullmatch(normal):
+        return False
+    if _responde_al_pendiente(usuario, mensaje, normal, pendiente):
+        return False
+    if aprendizaje.buscar(mensaje) or sugerencias.atajo_de_texto(usuario, mensaje, exacto=True):
+        return True
+    # En una acción a medias la respuesta puede nombrar cosas («las plantillas de minuta»): las palabras clave solo
+    # descartan preguntas de consultas
+    herramienta = tools.TOOLS.get(pendiente.get('tool'))
+    return bool(herramienta and not herramienta.modifica and palabras_clave.interpretar(normal, usuario))
+
+
 def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     mensaje = (mensaje or '').strip()
     normal = normalizar(mensaje)
@@ -436,6 +465,10 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
         contexto.pop('accion', None)
         texto = banco.respuesta_fija('cancelar') if pendiente or not rechaza else 'Entendido. ¿Qué quieres consultar?'
         return _respuesta(texto, contexto)
+    # Una petición nueva gana a una pregunta que quedó sin responder: si no, todo se tomaría como su respuesta
+    if pendiente and _es_peticion_nueva(usuario, mensaje, normal, pendiente):
+        contexto.pop('pendiente', None)
+        pendiente = {}
     if canal_web.get() and normal == 'que pasa':
         return _respuesta('¿Quieres saber qué está pasando en tu proyecto o tienes otra pregunta?', contexto)
     if REPITE.match(normal) and contexto.get('ultima'):
@@ -590,9 +623,12 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     # Preguntó de qué proyecto y la respuesta se parece a uno solo («de inventario», dictado por voz): sin modelo
     if pendiente.get('falta') == 'proyecto' and 'proyecto' in tools.TOOLS[pendiente['tool']].propiedades:
         opciones = [SimpleNamespace(pk=o['id'], nombre=o['texto']) for o in pendiente.get('opciones') or []]
-        candidatos = proyectos_aproximados(mensaje, opciones or proyectos_abiertos(usuario))
+        candidatos = [p.pk for p in proyectos_aproximados(mensaje, opciones or proyectos_abiertos(usuario))]
+        # «también presupuesto App de inventario»: el nombre viene dentro de una frase más larga
+        if not candidatos and (mencionado := proyecto_mencionado(usuario, normal)):
+            candidatos = [mencionado] if not opciones or mencionado in {o.pk for o in opciones} else []
         if len(candidatos) == 1:
-            argumentos = {**pendiente['argumentos'], 'proyecto': candidatos[0].pk}
+            argumentos = {**pendiente['argumentos'], 'proyecto': candidatos[0]}
             cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
             return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
 

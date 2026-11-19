@@ -1,8 +1,10 @@
 import json
+from datetime import timedelta
 
 from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +13,8 @@ from rest_framework.views import APIView
 
 from . import chat
 from .models import ConversacionAgente
+
+VENCE_PENDIENTE = timedelta(minutes=5)
 
 
 class ConversacionSerializer(serializers.ModelSerializer):
@@ -71,6 +75,9 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
         conversacion = get_object_or_404(ConversacionAgente, pk=pk, usuario=usuario)
         recientes = list(conversacion.turnos.order_by('-id')[:turnos])
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
+    if recientes and timezone.now() - recientes[0].fecha > VENCE_PENDIENTE:
+        # Una pregunta o una acción que quedó sin responder ya no se toma como contexto: la petición empieza limpia
+        contexto = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion', 'opciones_clave')}
     if proyecto_activo is not None:
         contexto = {**contexto, 'proyecto_sidebar': serializers.IntegerField(min_value=1).run_validation(proyecto_activo)}
     historial = []
