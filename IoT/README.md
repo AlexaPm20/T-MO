@@ -33,6 +33,12 @@ Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
 En el servidor, `IA_PUENTE_DISPOSITIVOS` puede limitar qué dispositivos sirven de puente (identificadores separados
 por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.sh` para que Caddy tome la clave nueva.
 
+## Wi-Fi de la laptop
+
+`sincronizar_wifi.py` vigila el USB y, cuando el ESP está conectado, le copia la red Wi-Fi activa de la laptop en
+`/wifi_usb.json` y lo reinicia. Solo lo hace si la red cambió. Requiere `mpremote` en el mismo entorno de Python y
+puede correr como servicio de usuario de systemd. La contraseña de esa red queda guardada dentro del ESP.
+
 ## Red y energía
 
 - El ESP solo necesita Wi-Fi con internet: el servidor es público, así que da igual a qué computadora o cargador esté

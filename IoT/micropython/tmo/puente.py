@@ -26,13 +26,24 @@ import ntptime
 import secrets
 
 RAIZ = "/tmo/isrg_raiz.pem"
+WIFI_USB = "/wifi_usb.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
 
 
+def _red_usb():
+    """Red que dejó la laptop por USB (IoT/sincronizar_wifi.py), o una lista vacía si no hay."""
+    try:
+        with open(WIFI_USB) as f:
+            red = json.load(f)
+        return [(red["ssid"], red.get("clave") or None)]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 def _redes():
-    """Redes conocidas, en orden: REDES = [(ssid, clave), ...] y la de WIFI_SSID."""
-    redes = list(getattr(secrets, "REDES", []))
+    """Redes conocidas, en orden: la de la laptop, REDES = [(ssid, clave), ...] y la de WIFI_SSID."""
+    redes = _red_usb() + list(getattr(secrets, "REDES", []))
     if getattr(secrets, "WIFI_SSID", None):
         redes.append((secrets.WIFI_SSID, secrets.WIFI_PASSWORD))
     return redes
