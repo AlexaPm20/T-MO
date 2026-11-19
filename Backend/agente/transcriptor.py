@@ -8,6 +8,10 @@ import json
 import os
 import resource
 import sys
+from pathlib import Path
+
+# El modelo se guarda dentro de T-MO, no en la caché compartida de la cuenta, para no cruzarse con otros proyectos
+os.environ['HF_HOME'] = str(Path(__file__).resolve().parent.parent / 'voces' / 'hf')
 
 MODELO = 'tiny'
 HILOS = 2
