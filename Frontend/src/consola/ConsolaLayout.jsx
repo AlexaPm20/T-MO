@@ -1,7 +1,7 @@
 // Librerías
 import { useState } from 'react'
 import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare } from 'lucide-react'
+import { ArrowLeft, BookOpenText, Brain, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -20,6 +20,7 @@ const SECCIONES = [
   { ruta: 'chat', etiqueta: 'Chat', icono: MessagesSquare },
   { ruta: 'banco', etiqueta: 'Banco de respuestas', icono: BookOpenText },
   { ruta: 'registro', etiqueta: 'Registro de preguntas', icono: ListChecks },
+  { ruta: 'aprendizaje', etiqueta: 'Aprendizaje', icono: Brain },
 ]
 
 // Consola de Tmo-T AI (/consola): menú propio y contenido; solo para quien administra el agente

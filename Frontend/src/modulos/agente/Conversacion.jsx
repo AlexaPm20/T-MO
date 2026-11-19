@@ -17,6 +17,7 @@ import { filtrar, inicio, palabraClave } from './sugerencias'
 import { VIAS } from './vias'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 import Microfono from './Microfono'
+import Calificar from './Calificar'
 import './voz.css'
 
 // Área central: la conversación con Tmo-T AI. Al abrirla, el agente da el resumen de pendientes y avisos. El
@@ -29,6 +30,9 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   const [dictando, setDictando] = useState(false)
   const [nuevos, setMensajes] = useState([])
   const contexto = useRef({})
+  // Pregunta con «Mala respuesta» cuya aclaración se pidió: solo el siguiente mensaje la lleva en «aclara»
+  const aclara = useRef(null)
+  const [aclarando, setAclarando] = useState(false)
   const conversacion = useRef(idInicial)
   const persistente = ruta === AGENTE_CHAT && usuarioId != null
   const { data: guardada, isPending: cargandoChat, isError: falloChat, refetch: cargarChat } = useQuery({
@@ -53,16 +57,23 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
 
   const enviar = useMutation({
     // pedido: texto, o {mensaje, sugerencia} cuando se eligió una sugerencia (se atiende sin IA)
-    mutationFn: (pedido) => api(ruta, {
-      metodo: 'POST', datos: {
-        ...(typeof pedido === 'string' ? { mensaje: pedido } : pedido),
-        ...(persistente && pedido
-          ? { conversacion: conversacion.current, proyecto_activo: proyecto?.id ?? null }
-          : { contexto: contexto.current }),
-      },
-    }),
+    mutationFn: (pedido) => {
+      const visible = typeof pedido === 'string' ? pedido : pedido.mensaje
+      const aclarada = visible ? aclara.current : null
+      if (aclarada) aclara.current = null
+      return api(ruta, {
+        metodo: 'POST', datos: {
+          ...(typeof pedido === 'string' ? { mensaje: pedido } : pedido),
+          ...(persistente && pedido
+            ? { conversacion: conversacion.current, proyecto_activo: proyecto?.id ?? null }
+            : { contexto: contexto.current }),
+          ...(aclarada ? { aclara: aclarada } : {}),
+        },
+      })
+    },
     onMutate: (pedido) => {
       const visible = typeof pedido === 'string' ? pedido : pedido.mensaje
+      if (visible) setAclarando(false)
       if (visible) setMensajes((m) => [...m.map(sinBotones), { de: 'yo', texto: visible }])
       if (visible) setTexto('')
       setMarcada(-1)
@@ -154,6 +165,14 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
       e.preventDefault(); setTexto(coinciden[marcada].texto); setMarcada(-1)
     } else if (e.key === 'Escape') setMarcada(-1)
   }
+  // «Mala respuesta» con aclaración: el agente la pide y el siguiente mensaje se manda como aclaración
+  const alCalificar = (pregunta) => (r, valor) => {
+    if (valor !== 'dislike' || !r.aclarar) return
+    aclara.current = pregunta
+    setAclarando(true)
+    setMensajes((m) => [...m.map(sinBotones), { de: 'agente', texto: r.aclarar }])
+    requestAnimationFrame(() => caja.current?.focus())
+  }
   const soloResumen = mensajes.length <= 1
   const ultima = mensajes.length - 1
 
@@ -188,6 +207,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
                 {VIAS[m.via]?.etiqueta ?? m.via}{m.tokens?.salida ? ` · ${m.tokens.entrada + m.tokens.salida} tokens` : ''}
               </span>
             )}
+            {m.de === 'agente' && m.pregunta != null && <Calificar pregunta={m.pregunta} onCalificado={alCalificar(m.pregunta)} />}
             {m.enlaces?.length > 0 && (
               <div className="row envuelve agente-botones" aria-label="Ir a la actividad">
                 {m.enlaces.map((e) => (
@@ -235,7 +255,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             ))}
           </ul>
         )}
-        <textarea ref={caja} rows={1} value={texto} maxLength={500} autoFocus={!persistente} placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
+        <textarea ref={caja} rows={1} value={texto} maxLength={500} autoFocus={!persistente} placeholder={!activo ? 'Agente no disponible' : aclarando ? 'Escribe tu aclaración…' : 'Escribe tu petición…'}
           aria-label="Petición al agente" disabled={!activo || dictando} role="combobox" aria-expanded={coinciden.length > 0}
           aria-controls="agente-sugerencias" aria-autocomplete="list"
           aria-activedescendant={marcada >= 0 ? `sugerencia-${marcada}` : undefined}
@@ -257,7 +277,7 @@ const sinBotones = (m) => (m.accion || m.opciones ? { ...m, accion: undefined, o
 
 const mensajeAgente = (r) => ({
   de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias,
-  enlaces: r.datos?.enlaces, via: r.via, tool: r.tool, tokens: r.tokens,
+  enlaces: r.datos?.enlaces, via: r.via, tool: r.tool, tokens: r.tokens, pregunta: r.pregunta ?? null,
 })
 
 const TIPO_SUGERENCIA = { consulta: 'Consulta', accion: 'Pide confirmar', respuesta: 'Respuesta', completar: 'Completa la frase' }

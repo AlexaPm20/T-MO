@@ -19,6 +19,7 @@ from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
 from . import banco
+from .interprete import normalizar
 from .models import AccionAgente, Agente, PeticionAgente, TrabajoPuente
 from .tools import TOOLS
 
@@ -1682,3 +1683,309 @@ class HistorialVozPorDia(VozDispositivo):
         self.assertNotEqual(primera['conversacion'], nueva['conversacion'])
         escrita.refresh_from_db()
         self.assertEqual((escrita.dispositivo, escrita.dia, escrita.turnos.count()), (None, None, 0))
+
+
+class AprendizajeTestCase(ToolsTestCase):
+    """Base de las pruebas del aprendizaje por calificaciones (like / dislike)."""
+
+    def setUp(self):
+        super().setUp()
+        self.disparar = self.enterContext(mock.patch('agente.aprendizaje.disparar_variantes'))
+
+    def chat(self, mensaje, contexto=None, **extra):
+        r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}, **extra}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def calificar(self, pregunta, valor, estado=200):
+        r = self.client.post('/api/agente/calificar/', {'pregunta': pregunta, 'valor': valor}, format='json')
+        self.assertEqual(r.status_code, estado, r.content)
+        return r.json()
+
+
+class AprenderConLike(AprendizajeTestCase):
+    FRASE = '¿Qué reuniones tengo la próxima semana?'
+
+    def test_like_de_consulta_aprende_sin_proyecto_y_responde_sin_ia_respetando_permisos(self):
+        from .models import AprendizajeAgente, PreguntaAgente
+
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_reuniones', proyecto=1)):
+            c = self.chat(self.FRASE)
+        self.assertEqual(c.get('tool'), 'consultar_reuniones', c)
+        self.assertIsInstance(c['pregunta'], int)
+        self.assertNotIn('argumentos', c)
+        self.assertEqual(PreguntaAgente.objects.get(pk=c['pregunta']).argumentos, {'proyecto': 1})
+
+        r = self.calificar(c['pregunta'], 'like')
+        self.assertEqual((r['calificacion'], r['aclarar']), ('like', None))
+        self.assertEqual({k: r['aprendido'][k] for k in ('frase', 'tool', 'tipo')},
+                         {'frase': self.FRASE, 'tool': 'consultar_reuniones', 'tipo': 'consulta'})
+        aprendida = AprendizajeAgente.objects.get()
+        self.assertEqual((aprendida.argumentos, aprendida.origen, aprendida.creada_por_id), ({}, 'like', ELIAS))
+        self.assertEqual(PreguntaAgente.objects.get(pk=c['pregunta']).calificacion, 'like')
+        self.disparar.assert_called_once()
+
+        # Otra cuenta, sin IA y con su propio proyecto activo; la tool vuelve a revisar los permisos
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            propio = self.client.post('/api/agente/chat/', {'mensaje': 'que reuniones tengo la proxima semana',
+                                                            'conversacion': None, 'proyecto_activo': 1},
+                                      format='json').json()
+            ajeno = self.client.post('/api/agente/chat/', {'mensaje': self.FRASE, 'conversacion': None,
+                                                           'proyecto_activo': 2}, format='json').json()
+        ia.assert_not_called()
+        self.assertEqual((propio['tool'], propio['tokens']), ('consultar_reuniones', {'entrada': 0, 'salida': 0}))
+        self.assertNotIn('codigo', propio)
+        self.assertIn(ajeno['codigo'], ('sin_permiso', 'no_encontrado'))
+        self.assertNotIn('datos', ajeno)
+        self.assertEqual(PreguntaAgente.objects.get(pk=propio['pregunta']).via, 'aprendida')
+        self.assertEqual(AprendizajeAgente.objects.get().usos, 2)
+
+    def test_like_de_accion_aprende_la_intencion_y_despues_pide_los_datos_con_confirmacion(self):
+        from .models import AprendizajeAgente
+
+        self.entrar(MAURICIO)
+        frase = 'Pon en proceso las plantillas de minuta'
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
+                                                                   estado='en_proceso')):
+            c = self.chat(frase)
+        self.assertIn('accion', c)
+        r = self.calificar(c['pregunta'], 'like')
+        self.assertEqual(r['aprendido']['tipo'], 'intencion')
+        self.assertIsNone(AprendizajeAgente.objects.get().argumentos)
+
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat(frase)
+        ia.assert_not_called()
+        self.assertEqual(c['codigo'], 'datos_faltantes')
+        self.assertEqual(c['contexto']['pendiente']['tool'], 'preparar_estado_actividad')
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
+                                                                   estado='en_proceso')):
+            c = self.chat('las plantillas de minuta, en proceso', c['contexto'])
+        self.assertIn('accion', c)
+        self.assertEqual(Actividad.objects.get(pk=6).estado, 'pendiente')  # nada cambia sin el «sí»
+
+    def test_like_sin_tool_no_aprende(self):
+        from .models import AprendizajeAgente
+
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': 'París.'}, 50, 5)):
+            c = self.chat('¿Cuál es la capital de Francia?')
+        r = self.calificar(c['pregunta'], 'like')
+        self.assertIsNone(r['aprendido'])
+        self.assertIn('no hay nada que aprender', r['mensaje'])
+        self.assertFalse(AprendizajeAgente.objects.exists())
+        self.disparar.assert_not_called()
+
+    def test_confirmar_una_accion_no_se_aprende(self):
+        from .models import AprendizajeAgente
+
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
+                                                                   estado='en_proceso')):
+            c = self.chat('Pon en proceso las plantillas de minuta')
+        si = self.chat('sí', c['contexto'])
+        self.assertIsNone(self.calificar(si['pregunta'], 'like')['aprendido'])
+        self.assertFalse(AprendizajeAgente.objects.exists())
+
+    def test_el_campo_pregunta_va_en_la_respuesta_y_en_los_turnos_guardados(self):
+        self.entrar(ELIAS)
+        self.assertIsNone(self.chat('')['pregunta'])  # el resumen al abrir no se registra
+        r = self.client.post('/api/agente/chat/', {'mensaje': '¿Cuáles son mis proyectos?', 'conversacion': None},
+                             format='json').json()
+        self.assertIsInstance(r['pregunta'], int)
+        detalle = self.client.get(f'/api/agente/conversaciones/{r["conversacion"]["id"]}/').json()
+        self.assertEqual(detalle['turnos'][0]['resultado']['pregunta'], r['pregunta'])
+        consola = self.client.post('/api/agente/consola/chat/', {'mensaje': '¿Cuáles son mis proyectos?'}, format='json')
+        self.assertEqual(consola.status_code, 403)
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.entrar(ELIAS)
+        consola = self.client.post('/api/agente/consola/chat/', {'mensaje': '¿Cuáles son mis proyectos?'}, format='json')
+        self.assertIsInstance(consola.json()['pregunta'], int)
+
+
+class AprenderConDislike(AprendizajeTestCase):
+    def test_dislike_pide_aclarar(self):
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5)):
+            c = self.chat('qué onda con lo mío')
+        r = self.calificar(c['pregunta'], 'dislike')
+        self.assertEqual(r['calificacion'], 'dislike')
+        self.assertIsNone(r['aprendido'])
+        self.assertEqual(r['aclarar'], '¿Qué querías decir con «qué onda con lo mío»? Escríbelo de otra forma y lo aprenderé.')
+
+    def test_aclaracion_que_se_resuelve_aprende_la_frase_original(self):
+        from .models import AprendizajeAgente, PreguntaAgente
+
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5)):
+            original = self.chat('qué onda con lo mío')
+        self.calificar(original['pregunta'], 'dislike')
+        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_vencimientos', dias=7)):
+            c = self.chat('¿Qué vence esta semana para Luis y para mí?', aclara=original['pregunta'])
+        self.assertEqual(c['tool'], 'consultar_vencimientos')
+        self.assertEqual(c['aprendido']['frase'], 'qué onda con lo mío')
+        aprendida = AprendizajeAgente.objects.get()
+        self.assertEqual((aprendida.origen, aprendida.tool, aprendida.argumentos),
+                         ('aclaracion', 'consultar_vencimientos', {'dias': 7}))
+        self.assertEqual(PreguntaAgente.objects.get(pk=c['pregunta']).aclara_id, original['pregunta'])
+        with mock.patch('agente.chat.ollama') as ia:
+            otra = self.chat('Que onda con lo mio')
+        ia.assert_not_called()
+        self.assertEqual(otra['tool'], 'consultar_vencimientos')
+        self.assertEqual(PreguntaAgente.objects.get(pk=otra['pregunta']).via, 'aprendida')
+
+    def test_aclara_de_otra_cuenta_se_ignora(self):
+        from .models import AprendizajeAgente
+
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5)):
+            original = self.chat('qué onda con lo mío')
+        self.calificar(original['pregunta'], 'dislike')
+        self.entrar(LUIS)
+        with mock.patch('agente.chat.ollama', return_value=llamada('consultar_vencimientos', dias=7)):
+            c = self.chat('¿Qué vence esta semana para Alexa y para mí?', aclara=original['pregunta'])
+        self.assertNotIn('aprendido', c)
+        self.assertFalse(AprendizajeAgente.objects.exists())
+
+    def test_dislike_a_una_frase_aprendida_la_desactiva(self):
+        from .models import AprendizajeAgente
+
+        AprendizajeAgente.objects.create(frase='mis juntas', frase_normal='mis juntas', tool='consultar_reuniones',
+                                         argumentos={}, tipo='consulta', origen='like')
+        self.entrar(MAURICIO)
+        c = self.chat('Mis juntas')
+        self.calificar(c['pregunta'], 'dislike')
+        self.assertFalse(AprendizajeAgente.objects.get().activa)
+
+    def test_solo_el_duenio_o_quien_administra_el_agente_califica(self):
+        self.entrar(MAURICIO)
+        c = self.chat('¿Cuáles son mis proyectos?')
+        self.entrar(LUIS)
+        self.calificar(c['pregunta'], 'like', estado=404)
+        self.calificar(999999, 'like', estado=404)
+        self.calificar(c['pregunta'], 'meh', estado=400)
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.entrar(ELIAS)
+        self.assertEqual(self.calificar(c['pregunta'], 'dislike')['calificacion'], 'dislike')
+        # Recalificar sobrescribe
+        self.entrar(MAURICIO)
+        self.assertEqual(self.calificar(c['pregunta'], 'like')['calificacion'], 'like')
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.entrar(ELIAS)
+        registro = self.client.get('/api/agente/consola/registro/').json()['preguntas']
+        self.assertEqual(next(p for p in registro if p['id'] == c['pregunta'])['calificacion'], 'like')
+
+
+class ConsolaAprendizaje(AprendizajeTestCase):
+    def setUp(self):
+        super().setUp()
+        from .models import AprendizajeAgente
+
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.madre = AprendizajeAgente.objects.create(
+            frase='Mis juntas', frase_normal='mis juntas', tool='consultar_reuniones', argumentos={}, tipo='consulta',
+            origen='like', creada_por_id=ELIAS, variantes_generadas=True)
+        for frase in ('mis reuniones próximas', 'qué juntas tengo'):
+            AprendizajeAgente.objects.create(frase=frase, frase_normal=normalizar(frase), tool='consultar_reuniones',
+                                             argumentos={}, tipo='consulta', origen='variante', madre=self.madre,
+                                             variantes_generadas=True)
+
+    def test_lista_desactiva_y_borra_con_sus_variantes(self):
+        from .models import AprendizajeAgente
+
+        ruta = '/api/agente/consola/aprendizaje/'
+        self.entrar(LUIS)
+        self.assertEqual(self.client.get(ruta).status_code, 403)
+        self.entrar(ELIAS)
+        lista = self.client.get(ruta).json()
+        self.assertEqual(len(lista), 3)
+        fila = next(f for f in lista if f['id'] == self.madre.pk)
+        self.assertEqual({k: fila[k] for k in ('frase', 'tool', 'tipo', 'origen', 'madre', 'usos', 'activa', 'variantes')},
+                         {'frase': 'Mis juntas', 'tool': 'consultar_reuniones', 'tipo': 'consulta', 'origen': 'like',
+                          'madre': None, 'usos': 0, 'activa': True, 'variantes': 2})
+        self.assertEqual(fila['creada_por_nombre'], Usuario.objects.get(pk=ELIAS).nombre_completo)
+        self.assertIn('fecha_registro', fila)
+        self.assertEqual(len(self.client.get(ruta + '?origen=variante').json()), 2)
+        self.assertEqual(len(self.client.get(ruta + '?q=proximas').json()), 1)
+
+        r = self.client.patch(f'{ruta}{self.madre.pk}/', {'activa': False}, format='json')
+        self.assertEqual((r.status_code, r.json()['activa']), (200, False))
+        self.assertFalse(AprendizajeAgente.objects.filter(activa=True).exists())
+        self.assertEqual(self.client.put(f'{ruta}{self.madre.pk}/', {'activa': True}, format='json').status_code, 405)
+
+        self.assertEqual(self.client.delete(f'{ruta}{self.madre.pk}/').status_code, 204)
+        self.assertFalse(AprendizajeAgente.objects.exists())
+
+
+class VariantesAprendidas(AprendizajeTestCase):
+    def setUp(self):
+        super().setUp()
+        from .models import AprendizajeAgente
+
+        self.aprendida = AprendizajeAgente.objects.create(
+            frase='Mis juntas', frase_normal='mis juntas', tool='consultar_reuniones', argumentos={}, tipo='consulta',
+            origen='like')
+        AprendizajeAgente.objects.create(frase='ya existe', frase_normal='ya existe', tool='leer_avisos',
+                                         argumentos={}, tipo='consulta', origen='like', variantes_generadas=True)
+
+    def test_genera_variantes_con_el_puente_y_descarta_las_invalidas(self):
+        from . import aprendizaje
+        from .models import AprendizajeAgente
+
+        atajo = banco.banco()['atajos'][0]['texto']
+        propuestas = ['¿Qué juntas vienen?', 'ab', 'x' * 121, 'Ya existe', atajo, 'que juntas vienen',
+                      'Muéstrame mis juntas', 'Mis juntas']
+        respuesta = ({'role': 'assistant', 'content': json.dumps(propuestas)}, 40, 30)
+        with mock.patch('agente.aprendizaje.puente.pedir', return_value=respuesta) as pedir:
+            hechos = aprendizaje.procesar_pendientes()
+        cuerpo = pedir.call_args[0][0]
+        self.assertEqual(cuerpo['format'], {'type': 'array', 'items': {'type': 'string'}})
+        self.assertEqual(cuerpo['messages'][-1]['content'], 'Mis juntas')
+        self.assertEqual(hechos, [(self.aprendida, 2)])
+        variantes = AprendizajeAgente.objects.filter(madre=self.aprendida)
+        self.assertEqual(set(variantes.values_list('frase', flat=True)), {'¿Qué juntas vienen?', 'Muéstrame mis juntas'})
+        self.assertTrue(all(v.origen == 'variante' and v.tool == 'consultar_reuniones' for v in variantes))
+        self.aprendida.refresh_from_db()
+        self.assertTrue(self.aprendida.variantes_generadas)
+        # La variante responde igual que la frase, sin IA
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            self.assertEqual(self.chat('muestrame mis juntas')['tool'], 'consultar_reuniones')
+        ia.assert_not_called()
+
+    def test_no_corre_si_el_puente_esta_ocupado_inactivo_o_en_pausa(self):
+        from . import aprendizaje
+
+        TrabajoPuente.objects.create(cuerpo={}, vence=timezone.now() + timedelta(seconds=60))
+        with mock.patch('agente.aprendizaje.puente.pedir') as pedir:
+            self.assertEqual(aprendizaje.procesar_pendientes(), [(self.aprendida, None)])
+            TrabajoPuente.objects.all().delete()
+            with mock.patch('agente.puente.pausada', return_value=True):
+                self.assertIsNone(aprendizaje.generar_variantes(self.aprendida))
+            self.puente_vivo(False)
+            self.assertIsNone(aprendizaje.generar_variantes(self.aprendida))
+        pedir.assert_not_called()
+        self.aprendida.refresh_from_db()
+        self.assertFalse(self.aprendida.variantes_generadas)
+
+    def test_si_la_ia_falla_queda_pendiente(self):
+        from . import aprendizaje
+        from .puente import IANoDisponible
+
+        with mock.patch('agente.aprendizaje.puente.pedir', side_effect=IANoDisponible('cola llena')):
+            self.assertEqual(aprendizaje.procesar_pendientes(), [(self.aprendida, None)])
+        self.aprendida.refresh_from_db()
+        self.assertFalse(self.aprendida.variantes_generadas)
+
+    def test_comando_generar_variantes(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        salida = StringIO()
+        respuesta = ({'role': 'assistant', 'content': json.dumps(['¿Qué juntas vienen?'])}, 1, 1)
+        with mock.patch('agente.aprendizaje.puente.pedir', return_value=respuesta):
+            call_command('generar_variantes', stdout=salida)
+        self.assertIn('1 variantes nuevas', salida.getvalue())

@@ -11,9 +11,9 @@ from rest_framework.views import APIView
 from comun.api import proyectos_liderados
 from proyectos.models import ProyectoMiembro
 
-from . import banco, chat, puente, servicio, sugerencias, tools
+from . import aprendizaje, banco, chat, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
-from .models import Agente, PeticionAgente
+from .models import Agente, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
                           ResolverSerializer, RespuestaAgenteSerializer)
 
@@ -233,6 +233,8 @@ class ChatView(APIView):
                                              help_text='ID del chat guardado. Envía null para iniciar uno.'),
         'proyecto_activo': serializers.IntegerField(required=False, allow_null=True, min_value=1),
         'sugerencia': serializers.CharField(required=False, help_text='Id de la sugerencia elegida (GET sugerencias/)'),
+        'aclara': serializers.IntegerField(required=False, allow_null=True,
+                                           help_text='Id de la pregunta con dislike que este mensaje aclara'),
     }), responses=inline_serializer('RespuestaChat', {
         'respuesta': serializers.CharField(), 'contexto': serializers.JSONField(),
         'tokens': serializers.DictField(child=serializers.IntegerField()),
@@ -241,16 +243,53 @@ class ChatView(APIView):
         'accion': serializers.DictField(required=False), 'datos': serializers.JSONField(required=False),
         'sugerencias': serializers.ListField(child=serializers.DictField(), required=False,
                                              help_text='Siguientes pasos: {id, texto, modo}'),
+        'pregunta': serializers.IntegerField(allow_null=True, help_text='Id del mensaje registrado, para calificarlo'),
     }))
     def post(self, request):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
         sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
+        aclara = aclara_de(request.data)
         if 'conversacion' in request.data:
             from .conversaciones import responder
             return Response(responder(request.user, request.data['conversacion'], mensaje, sugerencia,
-                                      request.data.get('proyecto_activo')))
-        return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia))
+                                      request.data.get('proyecto_activo'), aclara=aclara))
+        return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
+                                           aclara=aclara))
+
+
+def aclara_de(datos):
+    """Id opcional de la pregunta con dislike que el mensaje aclara."""
+    if datos.get('aclara') in (None, ''):
+        return None
+    try:
+        return serializers.IntegerField(min_value=1).run_validation(datos['aclara'])
+    except ValidationError:
+        raise ValidationError({'aclara': 'Id de pregunta inválido.'}) from None
+
+
+class CalificarSerializer(serializers.Serializer):
+    pregunta = serializers.IntegerField(min_value=1)
+    valor = serializers.ChoiceField(PreguntaAgente.Calificacion.values)
+
+
+class CalificarView(APIView):
+    """Like o dislike a una respuesta del chat. Con like aprende la frase si salió de una consulta o acción; con dislike
+    pide que se diga de otra forma (el siguiente mensaje llega con «aclara»). Recalificar sobrescribe."""
+
+    @extend_schema(tags=['agente-tools'], request=CalificarSerializer, responses=inline_serializer('Calificacion', {
+        'calificacion': serializers.CharField(), 'aprendido': serializers.DictField(allow_null=True),
+        'aclarar': serializers.CharField(allow_null=True), 'mensaje': serializers.CharField()}))
+    def post(self, request):
+        datos = CalificarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        preguntas = PreguntaAgente.objects.select_related('aclara', 'usuario')
+        if not request.user.admin_agente:
+            preguntas = preguntas.filter(usuario=request.user)
+        pregunta = preguntas.filter(pk=datos.validated_data['pregunta']).first()
+        if pregunta is None:
+            raise NotFound('No encontré ese mensaje del chat.')
+        return Response(aprendizaje.calificar(pregunta, datos.validated_data['valor'], request.user))
 
 
 class SugerenciasView(APIView):

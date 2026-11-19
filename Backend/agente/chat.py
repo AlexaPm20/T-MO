@@ -8,6 +8,8 @@ redacta la respuesta: se contesta con el «mensaje» que devuelve la tool. Lo qu
 - «sí» a una pregunta de continuar (reasignar, función distinta): se repite la tool con ese permiso.
 - «repite» y «¿qué puedes hacer?»: respuesta fija del banco de memoria.
 - Un mensaje igual a una pregunta del banco de respuestas de la consola (RespuestaBanco): su respuesta tal cual.
+- Un mensaje igual a una frase aprendida de los likes (aprendizaje.py): consulta con sus argumentos e intención con
+  la tool sin datos, para que pregunte lo que falta.
 - Una sugerencia elegida, o un mensaje igual a un atajo del banco: su tool con argumentos fijos o su respuesta fija
   (sugerencias.py). Cada respuesta trae «sugerencias» con los siguientes pasos más comunes.
 
@@ -30,19 +32,20 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import banco, guia, permisos, proveedor_openai, puente, sugerencias, tools
+from . import aprendizaje, banco, guia, permisos, proveedor_openai, puente, sugerencias, tools
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar
-from .models import PeticionAgente, PreguntaAgente, RespuestaBanco
+from .models import AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
 canal_web = ContextVar('agente_canal_web', default=False)
 
 
-def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None):
+def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None,
+                  aclara=None):
     token = canal_web.set(True)
     try:
-        return conversar(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial)
+        return conversar(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial, aclara=aclara)
     finally:
         canal_web.reset(token)
 
@@ -169,8 +172,14 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
             'tool': nombre, 'argumentos': argumentos, 'falta': falta,
             'opciones': [{'id': o['id'], 'texto': o['texto']} for o in cuerpo.get('opciones') or []] if falta else None,
             'continuar': (cuerpo.get('datos') or {}).get('campo_para_continuar')}.items() if v not in (None, [])}
-    return _respuesta(cuerpo['mensaje'], contexto, tokens, tool=nombre, codigo=cuerpo.get('codigo'),
-                      opciones=cuerpo.get('opciones'), accion=cuerpo.get('accion'), datos=cuerpo.get('datos'))
+    resultado = _respuesta(cuerpo['mensaje'], contexto, tokens, tool=nombre, codigo=cuerpo.get('codigo'),
+                           opciones=cuerpo.get('opciones'), accion=cuerpo.get('accion'), datos=cuerpo.get('datos'))
+    # Para el registro y el aprendizaje (conversar las quita antes de responder)
+    resultado['argumentos'] = aprendizaje.argumentos_publicos(argumentos)
+    # En acciones basta con reconocer la intención: si la tool pidió un dato, entendió qué se quería hacer
+    intencion = nombre in tools.TOOLS and tools.TOOLS[nombre].modifica and cuerpo.get('codigo') == 'datos_faltantes'
+    resultado['tool_ok'] = bool(cuerpo.get('ok') or intencion)
+    return resultado
 
 
 def _registrar(usuario, mensaje, respuesta, tool, tokens):
@@ -182,18 +191,49 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
-def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None):
+def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None,
+              aclara=None):
     """Atiende un mensaje del chat (o la sugerencia elegida) con los permisos del usuario.
-    Regresa {respuesta, contexto, tokens, sugerencias, …}."""
+    «aclara»: id de una pregunta suya con dislike que este mensaje explica de otra forma; si se resuelve con una tool,
+    se aprende la frase original. Regresa {respuesta, contexto, tokens, sugerencias, pregunta, …}."""
     inicio = time.monotonic()
+    contexto = dict(contexto or {})
+    a_medias = bool(contexto.get('pendiente') or contexto.get('accion'))
+    original = _por_aclarar(usuario, aclara)
     if not canal_web.get() and not puente.activo():
         resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
     else:
-        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, dict(contexto or {}), sugerencia, historial))
+        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, contexto, sugerencia, historial))
     resultado['via'] = via_de(resultado)
-    _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio)
+    argumentos = resultado.pop('argumentos', None)
+    # Se puede aprender si una tool respondió bien a un mensaje escrito que no completaba una acción a medias
+    aprendible = bool(resultado.pop('tool_ok', False) and resultado.get('tool') and (mensaje or '').strip()
+                      and not a_medias)
+    pregunta = _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio,
+                       argumentos=argumentos if aprendible else None, aclara=original)
+    resultado['pregunta'] = pregunta.pk if pregunta else None
+    if original and pregunta and aprendible:
+        try:
+            aprendido = aprendizaje.de_pregunta(pregunta, AprendizajeAgente.Origen.ACLARACION, frase=original.mensaje)
+        except Exception:  # aprender nunca debe tumbar el chat
+            registro.exception('No se pudo aprender la aclaración')
+            aprendido = None
+        if aprendido:
+            resultado['aprendido'] = aprendizaje.resumen(aprendido)
+            aprendizaje.disparar_variantes()
     resultado.pop('respuesta_banco', None)
+    resultado.pop('aprendida', None)
     return resultado
+
+
+def _por_aclarar(usuario, aclara):
+    """Pregunta del mismo usuario con dislike que el mensaje aclara, o None."""
+    try:
+        pk = int(aclara)
+    except (TypeError, ValueError):
+        return None
+    return PreguntaAgente.objects.filter(pk=pk, usuario=usuario,
+                                         calificacion=PreguntaAgente.Calificacion.DISLIKE).first()
 
 
 def via_de(resultado):
@@ -206,6 +246,8 @@ def via_de(resultado):
         return Via.SIN_IA
     if resultado.get('respuesta_banco'):
         return Via.BANCO
+    if resultado.get('aprendida') and not resultado.get('accion') and codigo not in A_MEDIAS:
+        return Via.APRENDIDA
     if resultado.get('accion'):
         return Via.ACCION
     if codigo in A_MEDIAS:
@@ -221,19 +263,22 @@ def via_de(resultado):
     return Via.FIJA
 
 
-def _anotar(usuario, mensaje, resultado, canal, inicio):
-    """Guarda el mensaje en el registro de la consola; el resumen al abrir el chat (mensaje vacío) no cuenta."""
+def _anotar(usuario, mensaje, resultado, canal, inicio, argumentos=None, aclara=None):
+    """Guarda el mensaje en el registro de la consola y lo regresa; el resumen al abrir el chat (mensaje vacío) no
+    cuenta. «argumentos» solo llega si la frase se puede aprender con un like."""
     if not (mensaje or '').strip():
-        return
+        return None
     tokens = resultado.get('tokens') or {}
     try:
-        PreguntaAgente.objects.create(
+        return PreguntaAgente.objects.create(
             usuario=usuario, mensaje=mensaje.strip()[:500], respuesta=resultado.get('respuesta') or '',
             via=resultado['via'], tool=resultado.get('tool'), canal=canal,
             tokens_entrada=tokens.get('entrada') or 0, tokens_salida=tokens.get('salida') or 0,
-            milisegundos=int((time.monotonic() - inicio) * 1000), respuesta_banco_id=resultado.get('respuesta_banco'))
+            milisegundos=int((time.monotonic() - inicio) * 1000), respuesta_banco_id=resultado.get('respuesta_banco'),
+            argumentos=argumentos, aclara=aclara)
     except Exception:  # el registro nunca debe tumbar el chat
         registro.exception('No se pudo registrar la pregunta del agente')
+        return None
 
 
 def respuesta_del_banco(mensaje):
@@ -264,6 +309,25 @@ def _atajo(usuario, mensaje, hecho, contexto):
     if not tools.TOOLS[nombre].modifica and cuerpo.get('ok'):
         _registrar(usuario, mensaje, cuerpo['mensaje'], nombre, (0, 0))
     return {**resultado, **({'atajo': hecho['atajo']} if hecho.get('atajo') else {})}
+
+
+def _de_aprendida(usuario, mensaje, aprendida, contexto, proyecto):
+    """Consulta: la tool con sus argumentos. Intención: la tool sin datos, para que pregunte lo que falta y prepare la
+    acción con confirmación. En ambos casos con el proyecto activo si la tool lo admite; la tool aplica los permisos."""
+    herramienta = tools.TOOLS[aprendida.tool]
+    aprendizaje.contar_uso(aprendida)
+    consulta = aprendida.tipo == AprendizajeAgente.Tipo.CONSULTA
+    argumentos = dict(aprendida.argumentos or {}) if consulta else {}
+    if proyecto and 'proyecto' in herramienta.propiedades:
+        argumentos['proyecto'] = proyecto
+    cuerpo, _ = tools.llamar(aprendida.tool, usuario, argumentos)
+    sin_pendiente = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
+    resultado = _de_tool(aprendida.tool, argumentos, cuerpo, sin_pendiente)
+    if consulta:
+        if cuerpo.get('ok'):
+            _registrar(usuario, mensaje, cuerpo['mensaje'], aprendida.tool, (0, 0))
+        resultado['aprendida'] = True
+    return resultado
 
 
 def proyecto_mencionado(usuario, normal):
@@ -445,6 +509,10 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     if not pendiente and (fija := respuesta_del_banco(mensaje)):
         RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
         return _respuesta(fija.respuesta, {}, respuesta_banco=fija.pk)
+    # Frase aprendida de un like o de una aclaración: sin IA (no cuando se espera un dato o un «sí»)
+    if (not pendiente and not contexto.get('accion') and (aprendida := aprendizaje.buscar(mensaje))
+            and aprendida.tool in tools.TOOLS):
+        return _de_aprendida(usuario, mensaje, aprendida, contexto, proyecto_objetivo.pk if proyecto_objetivo else sidebar)
     if SALUDO.fullmatch(normal):
         opciones = pendiente.get('opciones')
         pregunta = contexto.get('ultima') if pendiente else None

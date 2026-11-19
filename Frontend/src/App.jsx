@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
 import Registro from './auth/Registro'
 import Verificar from './auth/Verificar'
+import AprendizajeConsola from './consola/AprendizajeConsola'
 import BancoConsola from './consola/BancoConsola'
 import ChatConsola from './consola/ChatConsola'
 import ConsolaLayout from './consola/ConsolaLayout'
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="chat" element={<ChatConsola />} />
         <Route path="banco" element={<BancoConsola />} />
         <Route path="registro" element={<RegistroConsola />} />
+        <Route path="aprendizaje" element={<AprendizajeConsola />} />
       </Route>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />

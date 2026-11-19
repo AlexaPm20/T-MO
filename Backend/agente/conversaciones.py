@@ -58,7 +58,7 @@ class ConversacionDetalleView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None):
+def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None):
     """Atiende un mensaje de una conversación guardada. La IA se consulta fuera de toda transacción: el ESP puente lee
     la cola desde otra conexión y no vería un trabajo sin confirmar."""
     if not mensaje.strip():
@@ -78,7 +78,7 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None)
             {'role': 'user', 'content': turno.mensaje},
             {'role': 'assistant', 'content': turno.resultado['respuesta'][:600]},
         ])
-    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, historial=historial)
+    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, historial=historial, aclara=aclara)
     proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
     if proyecto or contexto.get('proyecto_actual'):
         resultado['contexto']['proyecto_actual'] = proyecto or contexto['proyecto_actual']

@@ -186,6 +186,13 @@ class ViaPregunta(models.TextChoices):
     FUERA = 'fuera', 'No entendida'
     SIN_IA = 'sin_ia', 'IA no disponible'
     INACTIVO = 'inactivo', 'Agente inactivo'
+    APRENDIDA = 'aprendida', 'Frase aprendida'
+
+
+class CalificacionPregunta(models.TextChoices):
+    """Calificación que el usuario le dio a la respuesta del agente."""
+    LIKE = 'like', 'Me gusta'
+    DISLIKE = 'dislike', 'No me gusta'
 
 
 class CanalPregunta(models.TextChoices):
@@ -218,6 +225,7 @@ class PreguntaAgente(models.Model):
     """Cada mensaje del chat con su respuesta y cómo se resolvió (para el dashboard y el registro de la consola)."""
     Via = ViaPregunta
     Canal = CanalPregunta
+    Calificacion = CalificacionPregunta
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.CASCADE, db_column='usuarioId',
                                 related_name='preguntas_agente')
@@ -231,14 +239,69 @@ class PreguntaAgente(models.Model):
     milisegundos = models.PositiveIntegerField(default=0, db_default=0)
     respuesta_banco = models.ForeignKey(RespuestaBanco, models.SET_NULL, null=True, blank=True,
                                         db_column='respuestaBancoId', related_name='preguntas')
+    calificacion = models.CharField(max_length=10, choices=CalificacionPregunta, null=True, blank=True)
+    # Argumentos con los que se ejecutó la tool (sin claves privadas «_…»). Solo se guardan si la tool respondió bien
+    # y el mensaje no completaba una acción a medias: así se sabe si la frase se puede aprender con un like.
+    argumentos = models.JSONField(null=True, blank=True)
+    # Mensaje con dislike que esta pregunta aclara («¿qué querías decir?»)
+    aclara = models.ForeignKey('self', models.SET_NULL, null=True, blank=True, db_column='aclaraId',
+                               related_name='aclaraciones')
 
     class Meta:
         db_table = 'PREGUNTA_AGENTE'
         ordering = ['-fecha_registro']
         constraints = [check_choices('via', ViaPregunta, 'ck_pregunta_agente_via'),
-                       check_choices('canal', CanalPregunta, 'ck_pregunta_agente_canal')]
+                       check_choices('canal', CanalPregunta, 'ck_pregunta_agente_canal'),
+                       check_choices('calificacion', CalificacionPregunta, 'ck_pregunta_agente_calificacion')]
         indexes = [models.Index(fields=['-fecha_registro'], name='ix_pregunta_agente_fecha'),
                    models.Index(fields=['via', '-fecha_registro'], name='ix_pregunta_agente_via')]
+
+
+class TipoAprendizaje(models.TextChoices):
+    CONSULTA = 'consulta', 'Consulta'
+    INTENCION = 'intencion', 'Intención'
+
+
+class OrigenAprendizaje(models.TextChoices):
+    LIKE = 'like', 'Like'
+    ACLARACION = 'aclaracion', 'Aclaración'
+    VARIANTE = 'variante', 'Variante'
+
+
+class AprendizajeAgente(models.Model):
+    """Frase que el agente aprendió de un like, de una aclaración tras un dislike o como variante generada por la IA.
+    Consulta: ejecuta la tool con sus argumentos (sin proyecto: se usa el activo). Intención: llama la tool sin datos
+    para que pregunte lo que falta y pida confirmación."""
+    Tipo = TipoAprendizaje
+    Origen = OrigenAprendizaje
+    frase = models.CharField(max_length=300)
+    frase_normal = models.CharField(max_length=300, unique=True, db_column='fraseNormal')
+    tool = models.CharField(max_length=60)
+    argumentos = models.JSONField(null=True, blank=True)
+    tipo = models.CharField(max_length=10, choices=Tipo)
+    origen = models.CharField(max_length=12, choices=Origen)
+    # Las variantes apuntan a la frase de la que salieron; al borrar la frase se borran sus variantes
+    madre = models.ForeignKey('self', models.CASCADE, null=True, blank=True, db_column='madreId',
+                              related_name='variantes')
+    pregunta = models.ForeignKey(PreguntaAgente, models.SET_NULL, null=True, blank=True, db_column='preguntaId',
+                                 related_name='aprendizajes')
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True,
+                                   db_column='creadaPorId', related_name='+')
+    usos = models.PositiveIntegerField(default=0, db_default=0)
+    activa = models.BooleanField(default=True, db_default=True)
+    variantes_generadas = models.BooleanField(default=False, db_default=False, db_column='variantesGeneradas')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+
+    class Meta:
+        db_table = 'APRENDIZAJE_AGENTE'
+        ordering = ['-fecha_registro']
+        constraints = [check_choices('tipo', TipoAprendizaje, 'ck_aprendizaje_agente_tipo'),
+                       check_choices('origen', OrigenAprendizaje, 'ck_aprendizaje_agente_origen')]
+        indexes = [models.Index(fields=['variantes_generadas'], name='ix_aprendizaje_pendiente',
+                                condition=Q(variantes_generadas=False))]
+
+    def __str__(self):
+        return self.frase
 
 
 class ConversacionAgente(models.Model):

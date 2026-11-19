@@ -154,6 +154,8 @@ SPECTACULAR_SETTINGS = {
         'EstadoUsuarioEnum': 'usuarios.models.EstadoUsuario',
         'TipoPlantillaEnum': 'documentos.models.TipoPlantillaDocumento',
         'TipoPeticionEnum': 'agente.models.TipoPeticionAgente',
+        'TipoAprendizajeEnum': 'agente.models.TipoAprendizaje',
+        'OrigenAprendizajeEnum': 'agente.models.OrigenAprendizaje',
         'PrioridadEnum': 'comun.modelos.Prioridad',
     },
     'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],

@@ -1,0 +1,132 @@
+// Librerías
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CornerDownRight, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+
+// Conexión con el backend (API)
+import { api } from '../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE } from '../modulos/api'
+
+// Componentes
+import { aviso } from '../componentes/aviso'
+import { confirmar } from '../componentes/confirmar'
+import Encabezado from '../componentes/Encabezado'
+import Selector from '../componentes/Selector'
+import '../modulos/agente/calificacion.css'
+
+// Utilidades
+import { fechaCorta } from '../utilidades/formato'
+
+const ORIGENES = {
+  like: { etiqueta: 'Buena respuesta', clase: 'ok' },
+  aclaracion: { etiqueta: 'Aclaración', clase: 'warn' },
+  variante: { etiqueta: 'Variante', clase: '' },
+}
+const TIPOS = { consulta: 'Consulta', intencion: 'Intención' }
+const VACIOS = { q: '', origen: '' }
+
+// La frase madre puede llegar como id, texto u objeto; se busca en la lista cuando es un id
+const fraseMadre = (madre, lista) => {
+  if (madre == null) return null
+  if (typeof madre === 'object') return madre.frase ?? null
+  if (typeof madre === 'number') return lista.find((a) => a.id === madre)?.frase ?? `#${madre}`
+  return String(madre)
+}
+const cuantas = (variantes) => (Array.isArray(variantes) ? variantes.length : Number(variantes) || 0)
+
+// Aprendizaje: frases que Tmo-T AI aprendió de las calificaciones (likes, aclaraciones y sus variantes)
+export default function AprendizajeConsola() {
+  const cliente = useQueryClient()
+  const [filtros, setFiltros] = useState(VACIOS)
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['consola', 'aprendizaje', filtros], queryFn: () => api(CONSOLA_APRENDIZAJE(filtros)), placeholderData: (previo) => previo,
+  })
+  const lista = Array.isArray(data) ? data : data?.results ?? []
+  const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
+  const hayFiltros = Object.values(filtros).some(Boolean)
+
+  const activar = useMutation({
+    mutationFn: ({ id, activa }) => api(CONSOLA_APRENDIDO(id), { metodo: 'PATCH', datos: { activa } }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['consola'] }),
+    onError: (e) => aviso(e.message),
+  })
+  const borrar = useMutation({
+    mutationFn: (a) => api(CONSOLA_APRENDIDO(a.id), { metodo: 'DELETE' }),
+    onSuccess: () => { cliente.invalidateQueries({ queryKey: ['consola'] }); aviso('Frase eliminada') },
+    onError: (e) => aviso(e.message),
+  })
+  const pedirBorrar = async (a) => {
+    const n = cuantas(a.variantes)
+    const extra = n ? ` También se borrarán ${n === 1 ? 'su variante' : `sus ${n} variantes`}.` : ''
+    if (await confirmar({ titulo: 'Eliminar frase aprendida', mensaje: `¿Eliminar «${a.frase}»? Tmo-T AI dejará de usarla.${extra}`,
+      aceptar: 'Eliminar', peligro: true })) borrar.mutate(a)
+  }
+
+  return (
+    <>
+      <Encabezado titulo="Aprendizaje" sub="Frases que Tmo-T AI aprendió de las respuestas bien calificadas y de las aclaraciones" />
+
+      <section className="card columna llena sis-tabla-mosaico">
+        <div className="aprendizaje-filtros">
+          <input className="campo consola-buscar" type="search" value={filtros.q} placeholder="Buscar frase o herramienta…"
+            aria-label="Buscar" onChange={cambiar('q')} />
+          <Selector className="campo" value={filtros.origen} aria-label="Origen" onChange={cambiar('origen')}>
+            <option value="">Todos los orígenes</option>
+            {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
+          </Selector>
+          {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
+          <small className="sub" style={{ marginLeft: 'auto' }}>
+            {isLoading ? 'Cargando…' : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
+          </small>
+        </div>
+
+        {error ? <p className="error">{error.message}</p> : isLoading ? null : lista.length ? (
+          <ul className="consola-lista aprendizaje desplaza">
+            {lista.map((a) => {
+              const origen = ORIGENES[a.origen]
+              const madre = a.origen === 'variante' ? fraseMadre(a.madre, lista) : null
+              const n = cuantas(a.variantes)
+              return (
+                <li key={a.id} className={a.activa ? '' : 'apagada'}>
+                  <div className="flex1">
+                    <b className="aprendizaje-frase">{a.frase}</b>
+                    {madre && (
+                      <small className="sub" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4 }}>
+                        <CornerDownRight size={13} aria-hidden="true" /> Variante de «{madre}»
+                      </small>
+                    )}
+                    <div className="aprendizaje-meta">
+                      <span className={`tag ${origen?.clase ?? ''}`}>{origen?.etiqueta ?? a.origen}</span>
+                      <span className="tag">{TIPOS[a.tipo] ?? a.tipo}</span>
+                      {a.tool && <code title="Herramienta">{a.tool}</code>}
+                      <small className="sub">
+                        {a.usos} {a.usos === 1 ? 'uso' : 'usos'}
+                        {n > 0 && ` · ${n === 1 ? '1 variante' : `${n} variantes`}`}
+                        {' · '}{a.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(a.fecha_registro)}
+                      </small>
+                    </div>
+                  </div>
+                  <label className="interruptor" title={a.activa ? 'Activa' : 'Apagada'}>
+                    <input type="checkbox" checked={a.activa} disabled={activar.isPending}
+                      onChange={(e) => activar.mutate({ id: a.id, activa: e.target.checked })} />
+                    <span>{a.activa ? 'Activa' : 'Apagada'}</span>
+                  </label>
+                  <span className="acciones-fila">
+                    <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} title="Eliminar" disabled={borrar.isPending}
+                      onClick={() => pedirBorrar(a)}><Trash2 size={15} /></button>
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+          <p className="vacio sub" style={{ padding: '40px 0' }}>
+            {hayFiltros ? 'Ninguna frase coincide con los filtros.' : 'Tmo-T AI aún no aprende frases. Califica sus respuestas en el chat o en el registro de preguntas.'}
+          </p>
+        )}
+      </section>
+    </>
+  )
+}

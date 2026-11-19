@@ -14,6 +14,7 @@ import { CONSOLA_REGISTRO } from '../modulos/api'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
+import Calificar from '../modulos/agente/Calificar'
 import FormRespuesta from './FormRespuesta'
 
 // Utilidades
@@ -35,7 +36,7 @@ export default function RegistroConsola() {
 
   return (
     <>
-      <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; enséñale lo que no entendió" />
+      <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
 
       <section className="card sis-filtros">
         <div className="filtros-historial">
@@ -76,6 +77,7 @@ export default function RegistroConsola() {
                   {p.tool && <small className="sub">{p.tool}</small>}
                   <small className="sub">{p.usuario_nombre} · {fechaHora(p.fecha_registro)}</small>
                   <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? ` · ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ' · consola' : ''}</small>
+                  <Calificar key={`${p.id}-${p.calificacion ?? ''}`} pregunta={p.id} valor={p.calificacion ?? null} />
                 </div>
                 {p.en_banco ? <span className="tag ok">En el banco</span> : (
                   <button className="btn ghost chico" title="Crear la respuesta correcta en el banco"

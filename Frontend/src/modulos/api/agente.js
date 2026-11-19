@@ -64,6 +64,14 @@ export const AGENTE_CHAT = 'agente/chat/'
 export const AGENTE_SUGERENCIAS = 'agente/sugerencias/'
 
 /**
+ * POST · Califica una respuesta del agente ({ pregunta, valor: 'like' | 'dislike' } →
+ * { calificacion, aprendido: {id, frase, tool, tipo} | null, aclarar, mensaje }). Con «aclarar», el siguiente mensaje
+ * del chat se manda con «aclara: <pregunta>» para que el agente aprenda de la aclaración.
+ * Módulo: Agente · Parte: botones «Buena respuesta» / «Mala respuesta» del chat y registro de la consola.
+ */
+export const AGENTE_CALIFICAR = 'agente/calificar/'
+
+/**
  * GET · Catálogo de tools del agente en formato de function calling. POST tools/<nombre>/ ejecuta una tool y
  * acciones/<id>/confirmar/ o cancelar/ cierran una acción preparada (ver docs/agent-tools.md).
  * Módulo: Agente · Parte: no se usa desde la pantalla; lo usa el chat del backend y servirá para la voz.
@@ -111,3 +119,16 @@ export const CONSOLA_REGISTRO = (filtros = {}) => {
   const q = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))
   return `agente/consola/registro/${q.size ? `?${q}` : ''}`
 }
+
+/**
+ * GET · Lo que Tmo-T AI aprendió de las calificaciones [{id, frase, tool, tipo, origen, madre, usos, activa,
+ * creada_por_nombre, fecha_registro, variantes}]; filtros q (texto) y origen (like, aclaracion o variante).
+ * Módulo: Consola · Parte: Aprendizaje.
+ */
+export const CONSOLA_APRENDIZAJE = (filtros = {}) => {
+  const q = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v))
+  return `agente/consola/aprendizaje/${q.size ? `?${q}` : ''}`
+}
+
+/** PATCH {activa} / DELETE (borra también sus variantes) · Una frase aprendida. Módulo: Consola · Parte: Aprendizaje. */
+export const CONSOLA_APRENDIDO = (id) => `agente/consola/aprendizaje/${id}/`

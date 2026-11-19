@@ -5,8 +5,9 @@
 - Chat: el mismo agente, con los permisos de quien prueba; sus mensajes quedan en el registro con canal «consola».
 - Banco de respuestas: respuestas fijas (RespuestaBanco) que el agente devuelve tal cual, sin IA, y las incluidas en
   banco_memoria.yaml (solo lectura).
-- Registro de preguntas: cada mensaje del chat con su respuesta y cómo se resolvió; «Enseñar» crea la respuesta en el
-  banco.
+- Registro de preguntas: cada mensaje del chat con su respuesta, cómo se resolvió y su calificación; «Enseñar» crea
+  la respuesta en el banco.
+- Aprendizaje: frases aprendidas de los likes, las aclaraciones y sus variantes; se pueden desactivar o borrar.
 """
 from datetime import timedelta
 
@@ -20,7 +21,7 @@ from rest_framework.views import APIView
 
 from . import banco, chat, puente
 from .interprete import normalizar
-from .models import PreguntaAgente, RespuestaBanco
+from .models import AprendizajeAgente, PreguntaAgente, RespuestaBanco
 
 DIAS_GRAFICA = 14
 DIAS_RESUMEN = 30
@@ -102,8 +103,9 @@ class ChatConsolaView(ConsolaMixin, APIView):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
         sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
+        from .views import aclara_de
         return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
-                                       canal=PreguntaAgente.Canal.CONSOLA))
+                                           canal=PreguntaAgente.Canal.CONSOLA, aclara=aclara_de(request.data)))
 
 
 # Mensajes que el chat atiende antes del banco o que piden una acción: una respuesta fija los taparía
@@ -189,7 +191,7 @@ class PreguntaSerializer(serializers.ModelSerializer):
     class Meta:
         model = PreguntaAgente
         fields = ['id', 'fecha_registro', 'usuario', 'usuario_nombre', 'mensaje', 'respuesta', 'via', 'via_etiqueta',
-                  'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'en_banco']
+                  'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'en_banco', 'calificacion']
 
     def get_en_banco(self, p):
         return normalizar(p.mensaje) in self.context.get('en_banco', set())
@@ -229,3 +231,40 @@ class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewS
                          'usuarios': [{'id': u['usuario'], 'nombre': f"{u['usuario__nombre_pila']} {u['usuario__pri_ape']}"}
                                       for u in usuarios],
                          'vias': [{'via': v, 'etiqueta': e} for v, e in PreguntaAgente.Via.choices]})
+
+
+class AprendizajeSerializer(serializers.ModelSerializer):
+    creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
+    variantes = serializers.IntegerField(source='total_variantes', read_only=True, default=0)
+
+    class Meta:
+        model = AprendizajeAgente
+        fields = ['id', 'frase', 'tool', 'tipo', 'origen', 'madre', 'usos', 'activa', 'creada_por_nombre',
+                  'fecha_registro', 'variantes']
+        read_only_fields = ['id', 'frase', 'tool', 'tipo', 'origen', 'madre', 'usos', 'fecha_registro']
+
+
+class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
+                         viewsets.GenericViewSet):
+    """Frases aprendidas; ?q= busca en la frase o la tool y ?origen= filtra. PATCH {activa} y DELETE (borra también
+    sus variantes)."""
+    serializer_class = AprendizajeSerializer
+    pagination_class = None
+    http_method_names = ['get', 'patch', 'delete', 'head', 'options']
+
+    def get_queryset(self):
+        p = self.request.query_params
+        consulta = (AprendizajeAgente.objects.select_related('creada_por')
+                    .annotate(total_variantes=Count('variantes')).order_by('-fecha_registro', '-id'))
+        if q := p.get('q', '').strip():
+            consulta = consulta.filter(Q(frase__icontains=q) | Q(frase_normal__icontains=normalizar(q))
+                                       | Q(tool__icontains=q))
+        if origen := p.get('origen', '').strip():
+            consulta = consulta.filter(origen=origen)
+        return consulta
+
+    def perform_update(self, serializer):
+        aprendida = serializer.save()
+        # Desactivar o reactivar una frase hace lo mismo con sus variantes
+        if aprendida.madre_id is None:
+            aprendida.variantes.update(activa=aprendida.activa)

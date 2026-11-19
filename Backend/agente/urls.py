@@ -6,12 +6,13 @@ from . import consola
 from .conversaciones import ConversacionDetalleView, ConversacionesView
 
 from .tools import TOOLS
-from .views import (CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView, SugerenciasView,
-                    vista_de_tool)
+from .views import (CalificarView, CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView,
+                    SugerenciasView, vista_de_tool)
 
 consola_rutas = SimpleRouter()
 consola_rutas.register('banco', consola.BancoViewSet, basename='consola-banco')
 consola_rutas.register('registro', consola.RegistroViewSet, basename='consola-registro')
+consola_rutas.register('aprendizaje', consola.AprendizajeViewSet, basename='consola-aprendizaje')
 
 urlpatterns = [
     path('consola/resumen/', consola.ResumenView.as_view(), name='consola-resumen'),
@@ -19,6 +20,7 @@ urlpatterns = [
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
     path('consola/', include(consola_rutas.urls)),
     path('chat/', ChatView.as_view(), name='agente-chat'),
+    path('calificar/', CalificarView.as_view(), name='agente-calificar'),
     path('conversaciones/', ConversacionesView.as_view(), name='agente-conversaciones'),
     path('conversaciones/<uuid:pk>/', ConversacionDetalleView.as_view(), name='agente-conversacion'),
     path('sugerencias/', SugerenciasView.as_view(), name='agente-sugerencias'),

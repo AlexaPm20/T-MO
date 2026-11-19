@@ -1,0 +1,36 @@
+/* Calificar respuestas del agente (like / dislike) */
+.agente-calificar { display: inline-flex; gap: 2px; align-self: flex-start; margin-top: 2px }
+.agente-calificar button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--mu);
+  background: transparent;
+  cursor: pointer;
+}
+.agente-calificar button:hover:not(:disabled) { color: var(--p); background: var(--p-soft) }
+.agente-calificar button:disabled { cursor: progress; opacity: .6 }
+.agente-calificar button:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+.agente-calificar button.like[aria-pressed='true'] { color: var(--ok); background: #e6f2ed; border-color: #bfdccf }
+.agente-calificar button.dislike[aria-pressed='true'] { color: var(--bad); background: #fbeceb; border-color: #efc9c5 }
+.registro-meta .agente-calificar { align-self: flex-end }
+
+/* Aprendizaje de la consola */
+.aprendizaje-filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.aprendizaje-filtros .campo { margin: 0 }
+.aprendizaje-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px }
+.aprendizaje-meta small { margin: 0 }
+.aprendizaje-meta code { font-size: 12px; overflow-wrap: anywhere }
+.aprendizaje-frase { overflow-wrap: anywhere }
+
+@media (max-width: 900px) {
+  .registro-meta .agente-calificar { align-self: flex-start }
+}
+@media (max-width: 600px) {
+  .aprendizaje-filtros > * { flex: 1 1 100%; max-width: none }
+  .consola-lista.aprendizaje > li { flex-wrap: wrap }
+}

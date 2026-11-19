@@ -2,6 +2,7 @@
 export const VIAS = {
   banco: { etiqueta: 'Banco de respuestas', color: '#2a8a68' },
   fija: { etiqueta: 'Respuesta incluida', color: '#5A2D7C' },
+  aprendida: { etiqueta: 'Aprendida', color: '#0f766e' },
   atajo: { etiqueta: 'Atajo sin IA', color: '#3f7fd1' },
   herramienta: { etiqueta: 'Consulta con datos', color: '#244CA5' },
   accion: { etiqueta: 'Acción por confirmar', color: '#21306D' },
