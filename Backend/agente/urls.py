@@ -3,6 +3,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from . import consola
+from .conversaciones import ConversacionDetalleView, ConversacionesView
 
 from .tools import TOOLS
 from .views import (CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView, SugerenciasView,
@@ -18,6 +19,8 @@ urlpatterns = [
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
     path('consola/', include(consola_rutas.urls)),
     path('chat/', ChatView.as_view(), name='agente-chat'),
+    path('conversaciones/', ConversacionesView.as_view(), name='agente-conversaciones'),
+    path('conversaciones/<uuid:pk>/', ConversacionDetalleView.as_view(), name='agente-conversacion'),
     path('sugerencias/', SugerenciasView.as_view(), name='agente-sugerencias'),
     path('tools/', CatalogoToolsView.as_view(), name='agente-tools'),
     *[path(f'tools/{nombre}/', vista_de_tool(herramienta), name=f'agente-tool-{nombre}')

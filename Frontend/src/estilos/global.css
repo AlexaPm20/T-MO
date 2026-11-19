@@ -964,9 +964,23 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .burbuja.pensando { flex-direction: row; gap: 4px } .burbuja.pensando span { width: 6px; height: 6px; border-radius: 50%; background: var(--mu); animation: parpadeo 1s infinite alternate }
 .burbuja.pensando span:nth-child(2) { animation-delay: .2s } .burbuja.pensando span:nth-child(3) { animation-delay: .4s }
 @keyframes parpadeo { from { opacity: .25 } }
-.agente-entrada { display: flex; gap: 8px; background: #fff; border: 1px solid var(--ln); border-radius: 99px; padding: 6px 6px 6px 18px; box-shadow: var(--sombra); position: relative; flex: none; margin-bottom: 4px }
-.agente-entrada input { flex: 1; border: 0; outline: 0; background: none; min-width: 0 }
-.agente-entrada .btn { width: 40px; height: 40px; padding: 0; display: grid; place-items: center }
+.agente-entrada { display: flex; align-items: flex-end; gap: 8px; background: #fff; border: 1px solid var(--ln); border-radius: 22px; padding: 6px 6px 6px 16px; box-shadow: var(--sombra); position: relative; flex: none; margin-bottom: 4px }
+.agente-entrada textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: min(144px, 30dvh);
+  padding: 9px 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  line-height: 22px;
+  resize: none;
+  overflow-y: auto;
+}
+.agente-entrada:focus-within { border-color: var(--p) }
+.agente-entrada .btn { flex: none; width: 40px; height: 40px; padding: 0; display: grid; place-items: center }
 .agente-sugerencias { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
 .agente-autocompletar { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); margin: 0; padding: 6px; list-style: none; background: var(--card); border: 1px solid var(--ln); border-radius: 14px; box-shadow: var(--sombra); z-index: 5; max-height: 260px; overflow-y: auto }
 .agente-autocompletar li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer }

@@ -1,33 +1,113 @@
 // Librerías
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cpu, Gauge, History, ShieldAlert } from 'lucide-react'
+import { Cpu, Ellipsis, Gauge, History, MessageSquare, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { PETICIONES } from '../api'
+import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, PETICIONES } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
-import { Peticion, PeticionPendiente, useEsLider } from './comun'
+import Modal from '../../componentes/Modal'
+import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
+import { PeticionPendiente, useEsLider } from './comun'
 import Conversacion from './Conversacion'
 import { MiDispositivo } from './Dispositivo'
-
-const RECIENTES = 8
+import './conversaciones.css'
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
 export default function AgentePage() {
   const { usuario } = useSesion()
+  return <VistaAgente key={usuario.id} usuario={usuario} />
+}
+
+function VistaAgente({ usuario }) {
   const esLider = useEsLider()
+  const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
   const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
+  const [editando, setEditando] = useState(null)
+  const clave = `tmo.agente.conversacion.${usuario.id}`
+  const [chat, setChat] = useState(() => {
+    try {
+      const id = localStorage.getItem(clave)
+      return id === null ? null : { idInicial: id || null, idActivo: id || null, vista: 0 }
+    } catch {
+      return null
+    }
+  })
+  const listaChats = ['agente-conversaciones', usuario.id]
+  const historial = useQuery({
+    queryKey: listaChats, queryFn: () => api(AGENTE_CONVERSACIONES),
+  })
+  if (chat === null && !historial.isPending) {
+    const id = historial.data?.[0]?.id ?? null
+    setChat({ idInicial: id, idActivo: id, vista: 0 })
+  }
+  useEffect(() => {
+    if (!chat) return
+    try {
+      localStorage.setItem(clave, chat.idActivo ?? '')
+    } catch {
+      // Con el almacenamiento bloqueado, la selección dura mientras esté abierta la vista.
+    }
+  }, [chat, clave])
+
+  const abrirChat = (id) => {
+    setChat((previo) => id && previo?.idActivo === id
+      ? previo
+      : { idInicial: id, idActivo: id, vista: (previo?.vista ?? 0) + 1 })
+  }
+  const guardarChat = (id) => {
+    const vista = chat.vista
+    setChat((previo) => previo?.vista === vista && previo.idActivo !== id ? { ...previo, idActivo: id } : previo)
+  }
+
+  const tituloChat = useMutation({
+    mutationFn: ({ id, titulo }) => api(AGENTE_CONVERSACION(id), { metodo: 'PATCH', datos: { titulo } }),
+    onSuccess: async (actualizada) => {
+      await cliente.cancelQueries({ queryKey: listaChats })
+      cliente.setQueryData(listaChats, (lista) => lista?.map((p) => p.id === actualizada.id ? actualizada : p))
+      cliente.setQueryData(['agente-conversacion', usuario.id, actualizada.id],
+        (detalle) => detalle ? { ...detalle, titulo: actualizada.titulo } : detalle)
+      cliente.invalidateQueries({ queryKey: listaChats })
+      setEditando(null)
+      aviso('Nombre de la conversación actualizado')
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const eliminarChat = useMutation({
+    mutationFn: (id) => api(AGENTE_CONVERSACION(id), { metodo: 'DELETE' }),
+    onSuccess: async (_, id) => {
+      await cliente.cancelQueries({ queryKey: listaChats })
+      const restantes = cliente.setQueryData(listaChats, (lista = []) => lista.filter((p) => p.id !== id))
+      setChat((previo) => {
+        if (previo?.idActivo !== id) return previo
+        const siguiente = restantes[0]?.id ?? null
+        return { idInicial: siguiente, idActivo: siguiente, vista: previo.vista + 1 }
+      })
+      cliente.removeQueries({ queryKey: ['agente-conversacion', usuario.id, id], exact: true })
+      cliente.invalidateQueries({ queryKey: listaChats })
+      aviso('Conversación eliminada')
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const solicitarEliminar = async (p) => {
+    if (await confirmar({
+      titulo: 'Eliminar conversación',
+      mensaje: `¿Eliminar «${p.titulo}» y sus mensajes? Esta acción es permanente.`,
+      aceptar: 'Eliminar', peligro: true,
+    })) eliminarChat.mutate(p.id)
+  }
 
   const { data: pendientes = [] } = useQuery({
     queryKey: ['peticiones', { estado: 'pendiente' }], queryFn: () => api(PETICIONES({ estado: 'pendiente' })), enabled: esLider,
@@ -36,14 +116,18 @@ export default function AgentePage() {
   const porAprobar = pendientes.filter((p) => p.usuario !== usuario.id)
 
   return (
-    <>
+    <div className="agente-pagina">
       <Encabezado titulo={esLider ? 'Agente inteligente' : 'Mi agente'}>
         {usuario.admin_agente && <Link className="btn ghost" to="/consola" title="Dashboard, banco de respuestas y registro de preguntas"><Gauge size={16} /> Consola</Link>}
+        <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>
       </Encabezado>
 
       {/* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */}
       <div className="agente-bento">
-        <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre} />
+        {chat ? (
+          <Conversacion key={chat.vista} nombre={usuario.nombre_pila ?? usuario.nombre}
+            usuarioId={usuario.id} idInicial={chat.idInicial} onGuardar={guardarChat} />
+        ) : <p className="sub agente-cargando" role="status">Abriendo conversación…</p>}
         <div className="agente-lateral">
           <div className="agente-accesos">
             <button className="agente-acceso" aria-pressed={panel === 'historial'} onClick={() => setPanel('historial')}>
@@ -59,34 +143,105 @@ export default function AgentePage() {
               </button>
             )}
           </div>
-          {panel === 'historial' && <PanelHistorial esLider={esLider} usuarioId={usuario.id} />}
+          {panel === 'historial' && <PanelHistorial consulta={historial} idActivo={chat?.idActivo} onAbrir={abrirChat}
+            onEditar={setEditando} onEliminar={solicitarEliminar} ocupado={eliminarChat.isPending || tituloChat.isPending} />}
           {panel === 'dispositivos' && <PanelDispositivos esLider={esLider} />}
           {panel === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} />}
         </div>
       </div>
-    </>
+      {editando && <EditarConversacion conversacion={editando} guardando={tituloChat.isPending}
+        onGuardar={(titulo) => tituloChat.mutate({ id: editando.id, titulo })}
+        onCerrar={() => { if (!tituloChat.isPending) setEditando(null) }} />}
+    </div>
   )
 }
 
-// Panel lateral (dentro del contenido) con las peticiones más recientes y el enlace al historial completo
-function PanelHistorial({ esLider, usuarioId }) {
-  const { data: recientes = [], isLoading, error } = useQuery({
-    queryKey: ['peticiones', { limite: RECIENTES }], queryFn: () => api(PETICIONES({ limite: RECIENTES })),
-  })
+// Panel lateral (dentro del contenido) con las conversaciones guardadas y el enlace al registro de peticiones
+function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocupado }) {
+  useEffect(() => {
+    const cerrarMenu = () => document.querySelector('.chat-menu:popover-open')?.hidePopover()
+    document.addEventListener('scroll', cerrarMenu, true)
+    window.addEventListener('resize', cerrarMenu)
+    return () => {
+      document.removeEventListener('scroll', cerrarMenu, true)
+      window.removeEventListener('resize', cerrarMenu)
+    }
+  }, [])
+  const { data: recientes = [], isLoading, error } = consulta
   return (
-    <section className="cajon" aria-label="Historial reciente">
+    <section className="cajon cajon-historial" aria-label="Historial de conversaciones">
       <div className="row entre cajon-cab">
-        <div><h2 className="titulo">Historial</h2><p className="sub">Tus peticiones más recientes{esLider ? ' y las de tu equipo' : ''}</p></div>
+        <div>
+          <h2 className="titulo">Historial de conversaciones</h2>
+          <p className="sub">Retoma tus chats cuando quieras.</p>
+        </div>
       </div>
       <div className="cajon-cuerpo">
         {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : recientes.length ? (
           <ul className="peticiones">
-            {recientes.map((p) => <Peticion key={p.id} peticion={p} compacta conUsuario={p.usuario !== usuarioId} />)}
+            {recientes.map((p) => (
+              <FilaConversacion key={p.id} conversacion={p} activa={p.id === idActivo} ocupado={ocupado}
+                onAbrir={onAbrir} onEditar={onEditar} onEliminar={onEliminar} />
+            ))}
           </ul>
-        ) : <p className="vacio" style={{ padding: '28px 0' }}>Aún no hay peticiones.</p>}
+        ) : <p className="vacio" style={{ padding: '28px 0' }}>Envía un mensaje para guardar tu primera conversación.</p>}
       </div>
-      <Link className="cajon-pie" to="/agente/historial">Ver historial completo</Link>
+      <Link className="cajon-pie" to="/agente/historial">Ver registro de peticiones</Link>
     </section>
+  )
+}
+
+function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, onEliminar }) {
+  const { id, titulo, actualizada } = conversacion
+  const menu = useRef(null)
+  const menuId = `acciones-chat-${id}`
+  const colocar = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const arriba = innerHeight - rect.bottom < 110
+    Object.assign(menu.current.style, {
+      right: `${Math.max(8, innerWidth - rect.right)}px`,
+      top: arriba ? 'auto' : `${rect.bottom + 4}px`,
+      bottom: arriba ? `${innerHeight - rect.top + 4}px` : 'auto',
+    })
+  }
+  const elegir = (accion) => {
+    menu.current.hidePopover()
+    accion(conversacion)
+  }
+
+  return (
+    <li className="chat-fila">
+      <button type="button" className="chat-guardado" aria-current={activa ? 'true' : undefined} onClick={() => onAbrir(id)}>
+        <MessageSquare size={16} aria-hidden="true" />
+        <span>{titulo}<small>{new Date(actualizada).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</small></span>
+      </button>
+      <button type="button" className="btn ghost chat-menu-boton" aria-label={`Opciones de ${titulo}`}
+        title="Opciones de conversación" popoverTarget={menuId} onClick={colocar} disabled={ocupado}><Ellipsis size={18} /></button>
+      <div ref={menu} id={menuId} popover="auto" className="chat-menu" aria-label={`Acciones para ${titulo}`}>
+        <button type="button" onClick={() => elegir(onEditar)}><Pencil size={15} /> Editar</button>
+        <button type="button" onClick={() => elegir(onEliminar)}><Trash2 size={15} /> Eliminar</button>
+      </div>
+    </li>
+  )
+}
+
+function EditarConversacion({ conversacion, guardando, onGuardar, onCerrar }) {
+  const [titulo, setTitulo] = useState(conversacion.titulo)
+  return (
+    <Modal titulo="Editar conversación" ancho={420} onCerrar={onCerrar}>
+      <form className="frm" onSubmit={(e) => {
+        e.preventDefault()
+        if (!guardando && titulo.trim()) onGuardar(titulo.trim())
+      }}>
+        <label className="w">Nombre de la conversación
+          <input autoFocus required maxLength={90} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+        </label>
+        <div className="acciones w">
+          <button type="button" className="btn ghost" disabled={guardando} onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={guardando || !titulo.trim()}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

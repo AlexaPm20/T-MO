@@ -10,8 +10,8 @@ const suscribir = (aviso) => {
 }
 
 // Nodo de la ranura; en teléfono no hay ranura y el título queda en la página
-export function useRanuraCabecera() {
+export function useRanuraCabecera(enMovil = false) {
   const ranura = useContext(RanuraCabecera)
   const esEscritorio = useSyncExternalStore(suscribir, () => escritorio.matches)
-  return esEscritorio ? ranura : null
+  return esEscritorio || enMovil ? ranura : null
 }

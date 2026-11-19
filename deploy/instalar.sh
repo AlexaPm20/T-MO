@@ -8,6 +8,10 @@ raiz="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 usuario="$(id -un)"
 paso() { printf '\n== %s\n' "$1"; }
 
+# Mientras dura la instalación, Tmo-T AI no manda trabajo a la IA y el chat atiende en modo limitado
+touch "$raiz/Backend/.ia_pausada"
+trap 'rm -f "$raiz/Backend/.ia_pausada"' EXIT
+
 [[ -f "$raiz/Backend/.env" ]] || { echo "Falta Backend/.env: corre bash deploy/configurar_env.sh"; exit 1; }
 if grep -qE '^VITE_API_URL=.+' "$raiz/Frontend/.env" 2>/dev/null; then
   echo "Frontend/.env tiene VITE_API_URL con valor; en el servidor debe ir vacío (mismo origen)."; exit 1

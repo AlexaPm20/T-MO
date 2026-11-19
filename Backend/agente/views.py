@@ -222,13 +222,16 @@ class ChatView(APIView):
     responde el resumen de pendientes y avisos (al abrir el chat). Con «sugerencia» ejecuta esa sugerencia sin IA."""
 
     @extend_schema(tags=['agente-tools'], responses=inline_serializer('EstadoChat', {'activo': serializers.BooleanField()}),
-                   description='Si el agente puede atender: hay un ESP puente consultando.')
+                   description='Disponibilidad del agente web.')
     def get(self, request):
-        return Response({'activo': puente.activo()})
+        return Response({'activo': True})
 
     @extend_schema(tags=['agente-tools'], request=inline_serializer('MensajeChat', {
         'mensaje': serializers.CharField(max_length=500, allow_blank=True, required=False),
         'contexto': serializers.JSONField(required=False, help_text='El «contexto» de la respuesta anterior'),
+        'conversacion': serializers.UUIDField(required=False, allow_null=True,
+                                             help_text='ID del chat guardado. Envía null para iniciar uno.'),
+        'proyecto_activo': serializers.IntegerField(required=False, allow_null=True, min_value=1),
         'sugerencia': serializers.CharField(required=False, help_text='Id de la sugerencia elegida (GET sugerencias/)'),
     }), responses=inline_serializer('RespuestaChat', {
         'respuesta': serializers.CharField(), 'contexto': serializers.JSONField(),
@@ -243,7 +246,11 @@ class ChatView(APIView):
         mensaje = str(request.data.get('mensaje') or '')[:500]
         contexto = request.data.get('contexto')
         sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
-        return Response(chat.conversar(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia))
+        if 'conversacion' in request.data:
+            from .conversaciones import responder
+            return Response(responder(request.user, request.data['conversacion'], mensaje, sugerencia,
+                                      request.data.get('proyecto_activo')))
+        return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia))
 
 
 class SugerenciasView(APIView):
@@ -257,7 +264,7 @@ class SugerenciasView(APIView):
                            'tipo': serializers.ChoiceField(['consulta', 'accion', 'respuesta', 'completar']),
                            'claves': serializers.CharField()}))}))
     def get(self, request):
-        lista = sugerencias.para_usuario(request.user) if puente.activo() else []
+        lista = sugerencias.para_usuario(request.user)
         return Response({'version': banco.banco()['version'], 'sugerencias': lista})
 
 

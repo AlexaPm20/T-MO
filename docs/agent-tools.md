@@ -22,12 +22,14 @@ Todas usan el JWT de la sesión (`Authorization: Bearer <access>`).
 | `POST /api/agente/tools/<nombre>/` | Ejecuta una tool; el cuerpo son sus argumentos. |
 | `POST /api/agente/acciones/<id>/confirmar/` | Ejecuta una acción preparada (equivale a la tool `confirmar_accion`). |
 | `POST /api/agente/acciones/<id>/cancelar/` | Descarta una acción preparada (equivale a `cancelar_accion`). |
-| `GET /api/agente/chat/` | `{activo}`: si hay un ESP puente conectado. |
+| `GET /api/agente/chat/` | `{activo}`: el chat web siempre está disponible; sin puente atiende en modo limitado. |
 | `GET /api/agente/sugerencias/` | Todas las sugerencias del usuario para filtrarlas en la web mientras escribe (ver «Atajos y sugerencias»). |
-| `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). |
+| `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). Con `conversacion` (UUID o `null`) guarda el turno en el historial. |
+| `GET /api/agente/conversaciones/` | Conversaciones guardadas de la cuenta. |
+| `GET`, `PATCH`, `DELETE /api/agente/conversaciones/<id>/` | Lee los turnos, cambia el título o elimina una conversación propia. |
 
-Sin un ESP puente vivo, las tools, confirmar, cancelar y el chat responden `agente_inactivo` (503). El catálogo sí se
-puede leer.
+Sin un ESP puente vivo, las tools, confirmar y cancelar responden `agente_inactivo` (503). El catálogo sí se puede
+leer y el chat web sigue atendiendo sin IA las consultas conocidas, guías y atajos.
 
 ## Formato de respuesta
 
@@ -159,11 +161,12 @@ se atiende **sin modelo** (0 tokens, sin pasar por el ESP), así que responde al
 `GET /api/agente/sugerencias/` regresa `{version, sugerencias: [{id, texto, modo, tipo, claves}]}`. La web la pide una
 vez por conversación y la filtra en cada tecla en el navegador: las `claves` ya vienen normalizadas, así que escribir
 no hace ninguna petición. Al elegir una sugerencia, la web manda `POST /api/agente/chat/` con `{mensaje, sugerencia:
-id}`. Sin un ESP puente vivo, la lista viene vacía.
+id}`.
 
 ### Puente (ESP32) e IA local (Ollama)
 
-El agente **solo funciona con un ESP32 puente vivo**. El servidor nunca llama a Ollama directamente:
+La IA del agente llega por un **ESP32 puente vivo**. Mientras `IA_OLLAMA_URL` esté vacía, el servidor no llama a Ollama
+directamente:
 
 1. El chat (o la minuta) deja la petición en la cola `PUENTE_TRABAJO` y espera hasta `IA_ESPERA_SEGUNDOS`.
 2. El ESP consulta `GET /api/dispositivo/puente/tomar/` (espera larga de hasta 15 s). Recibe `{id, ruta, cuerpo}`
@@ -188,9 +191,17 @@ Variables en `Backend/.env`:
 | `IA_CONTEXTO` | `1024` | `num_ctx`. Con la instancia compartida conviene el mismo modelo y contexto que el otro agente para que Ollama no recargue. |
 | `IA_HILOS` | `3` | `num_thread`, para que el servidor siga atendiendo mientras la IA trabaja. |
 | `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta; si se pasa, «No puedo procesar tu petición en este momento…». |
+| `IA_OLLAMA_URL` | vacía | Opcional. Conecta el chat web directo a Ollama, sin el puente. Con la instancia compartida obliga a recargar el modelo si difiere del otro agente. |
+| `IA_MODELO_WEB`, `IA_CONTEXTO_WEB`, `IA_OLLAMA_KEEP_ALIVE` | `IA_MODELO`, `8192`, `10m` | Modelo, contexto y retención de la conexión directa. |
+| `IA_PROVEEDOR_WEB`, `OPENAI_API_KEY`, `OPENAI_AGENTE_MODELO` | vacías | Opcional. Con `IA_PROVEEDOR_WEB=openai` y sin `IA_OLLAMA_URL`, el chat web envía los mensajes y datos consultados a OpenAI. |
 
-Con el puente vivo, si la IA no responde, el chat atiende sin IA las consultas que no necesitan datos (p. ej. «léeme
-mis avisos») y avisa en lo demás.
+Si la IA no responde o no hay puente, el chat web atiende sin IA las consultas conocidas, guías y atajos, y avisa en
+lo demás. Esto incluye cuando el vigilante del host detiene Ollama durante un build. `deploy/instalar.sh` crea
+`Backend/.ia_pausada` mientras dura el despliegue para no mandar trabajo a la IA; la marca se ignora pasados 30 minutos.
+
+El dictado por voz usa el reconocimiento del navegador: el servidor solo recibe el texto. Si lo dictado contiene la
+frase de un atajo, con hasta tres palabras más, se atiende de inmediato y sin IA; las acciones siguen pidiendo
+confirmación. Lo demás queda en la caja para revisarlo antes de enviar.
 
 ## Permisos por rol (`agente/permisos.py`)
 

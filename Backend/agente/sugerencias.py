@@ -155,7 +155,7 @@ def resolver(usuario, id_):
     return {'tool': dato['tool'], 'argumentos': dict(dato.get('argumentos') or {}), 'atajo': nombre}
 
 
-def atajo_de_texto(usuario, mensaje):
+def atajo_de_texto(usuario, mensaje, *, exacto=False):
     """El mensaje escrito es un atajo (igual a su texto o a una frase, sin cortesías) o contiene una frase
     inconfundible de una respuesta fija. Regresa lo mismo que `resolver`, o None."""
     limpio = _limpio(mensaje)
@@ -166,7 +166,7 @@ def atajo_de_texto(usuario, mensaje):
         if not _permitido(a, rol) or _tipo(a) == 'completar':
             continue
         frases = [_limpio(f) for f in (a['texto'], *a.get('frases', []))]
-        if limpio in frases or (a.get('contiene') and any(re.search(rf'\b{re.escape(f)}\b', limpio) for f in frases)):
+        if limpio in frases or (not exacto and a.get('contiene') and any(re.search(rf'\b{re.escape(f)}\b', limpio) for f in frases)):
             return resolver(usuario, a['id'])
     return None
 

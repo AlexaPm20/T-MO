@@ -4,6 +4,17 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+### Agregado
+- Tmo-T AI guarda las conversaciones por cuenta: se pueden retomar, renombrar y eliminar desde el historial del agente.
+- Dictado por voz en el chat con el reconocimiento del navegador (Chrome o Edge); al servidor solo llega el texto y las palabras clave de los atajos se atienden al momento, sin IA.
+- La IA del agente se pausa mientras dura un despliegue y el chat sigue en modo limitado.
+- Consultas nuevas del agente: filtros, recuentos y sumas sobre los datos del proyecto, integrantes, invitaciones, objetivos y guías de uso según el rol.
+- Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
+
+### Cambios
+- Sin el ESP32 puente conectado, el chat web sigue abierto y atiende sin IA las consultas conocidas, guías y atajos.
+- La caja del chat admite varias líneas con Shift+Enter.
+
 ## [0.15.1] - 2026-11-18
 
 ### Cambios

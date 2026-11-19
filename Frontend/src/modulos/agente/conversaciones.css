@@ -1,0 +1,82 @@
+.chat-guardado {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--tx);
+  font: inherit;
+  cursor: pointer;
+}
+.chat-guardado:hover, .chat-guardado[aria-current="true"] { background: var(--p-soft) }
+.chat-guardado svg { flex: none; margin-top: 2px; color: var(--p) }
+.chat-guardado span { min-width: 0; overflow-wrap: anywhere }
+.chat-guardado small { display: block; margin-top: 3px; color: var(--mu) }
+
+/* La página conserva el mosaico del agente y ocupa el espacio disponible debajo de la cabecera. */
+.agente-pagina {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+.agente-pagina .agente-chat { min-width: 0 }
+.agente-pagina .agente-hilo { scroll-behavior: auto; overscroll-behavior-y: contain }
+.agente-pagina .agente-cargando { align-self: center; justify-self: center }
+.agente-pagina .burbuja { overflow-wrap: anywhere }
+.agente-pagina .agente-botones { flex-wrap: wrap }
+.agente-pagina .agente-botones .chip,
+.agente-pagina .agente-sugerencias .chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+.agente-pagina .cajon-cuerpo { overscroll-behavior-y: contain }
+.agente-pagina .agente-entrada textarea { min-width: 0 }
+
+@media (max-width: 900px) {
+  .agente-pagina { flex: none }
+  .agente-pagina .agente-entrada textarea { font-size: 16px }
+}
+
+.chat-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  padding-right: 4px;
+}
+.chat-fila + .chat-fila { margin-top: 8px }
+.chat-fila:hover, .chat-fila:has([aria-current]) { background: var(--p-soft) }
+.chat-fila .chat-guardado { border: 0; background: transparent }
+.chat-fila .chat-menu-boton { justify-content: center; padding: 5px 5px }
+.chat-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 4px;
+  min-width: 132px;
+  border: 1px solid var(--ln);
+  border-radius: var(--r-s);
+  color: var(--tx);
+  background: var(--card);
+  box-shadow: var(--sombra);
+}
+.chat-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.chat-menu button:is(:hover, :focus-visible) { background: var(--p-soft) }
+.chat-menu button:last-child { color: var(--bad) }

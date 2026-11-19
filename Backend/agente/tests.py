@@ -28,6 +28,7 @@ ELIAS, LUIS, ALEXA, MAURICIO = 1, 2, 3, 4
 class ToolsTestCase(ApiTestCase):
     def setUp(self):
         super().setUp()
+        self.enterContext(mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': ''}))
         self.puente_vivo()
 
     def puente_vivo(self, vivo=True):
@@ -723,12 +724,328 @@ class Chat(ToolsTestCase):
         self.assertEqual(r.status_code, 200)
         return r.json()
 
+    def test_objetivos_del_proyecto_activo_sin_ia(self):
+        from proyectos.models import Proyecto
+
+        Proyecto.objects.filter(pk=1).update(objetivos='<p>Entregar el prototipo</p><ul><li>Validar inventario</li></ul>')
+        self.entrar(MAURICIO)
+        self.puente_vivo(False)
+        ruta = '/api/agente/chat/'
+        r = self.client.post(ruta, {
+            'mensaje': '¿Qué objetivos tiene mi proyecto?', 'conversacion': None, 'proyecto_activo': 1,
+        }, format='json').json()
+        self.assertEqual(r['tool'], 'buscar_proyecto')
+        self.assertEqual(r['datos']['objetivos'], 'Entregar el prototipo\nValidar inventario')
+        ajeno = self.client.post(ruta, {
+            'mensaje': '¿Qué objetivos tiene mi proyecto?', 'conversacion': None, 'proyecto_activo': 2,
+        }, format='json').json()
+        self.assertNotIn('datos', ajeno)
+
+    def test_consulta_flexible_agrupa_actividades_y_filtra_proyectos_visibles(self):
+        from comun.api import proyectos_visibles
+
+        self.entrar(MAURICIO)
+        actividades = Actividad.objects.filter(proyecto__in=proyectos_visibles(Usuario.objects.get(pk=MAURICIO)))
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': 'openai', 'OPENAI_API_KEY': 'prueba'}):
+            with mock.patch('agente.proveedor_openai.interpretar', return_value=llamada(
+                'consultar_datos', recurso='actividades', operacion='contar', agrupar_por='proyecto',
+            )):
+                respuesta = self.client.post('/api/agente/chat/', {
+                    'mensaje': 'Agrupa por proyecto cuántas actividades tengo visibles.',
+                    'conversacion': None,
+                }, format='json').json()
+        self.assertEqual(respuesta['tool'], 'consultar_datos')
+        self.assertGreater(actividades.count(), 0)
+        self.assertEqual(respuesta['datos']['total'], actividades.count())
+        self.assertEqual({fila['proyecto'] for fila in respuesta['datos']['grupos']},
+                         set(actividades.values_list('proyecto__nombre', flat=True)))
+
+    def test_consulta_flexible_de_gastos_exige_lider_del_proyecto(self):
+        self.entrar(MAURICIO)
+        estado, resultado = self.tool('consultar_datos', recurso='gastos', operacion='sumar', proyecto=1)
+        self.assertEqual((estado, resultado['codigo']), (403, 'sin_permiso'))
+        self.assertNotIn('datos', resultado)
+
+    def test_consulta_flexible_rechaza_filtros_no_admitidos(self):
+        self.entrar(ELIAS)
+        estado, resultado = self.tool('consultar_datos', recurso='minutas', estados=['abierto'])
+        self.assertEqual((estado, resultado['codigo']), (400, 'invalido'))
+
     def test_al_abrir_responde_el_resumen_sin_ia(self):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama') as ia:
             c = self.chat()
         ia.assert_not_called()
         self.assertEqual(c['tool'], 'resumen_inicio')
+
+    def test_reanudar_conversacion_recuerda_el_proyecto_y_es_privada(self):
+        self.puente_vivo(False)
+        self.entrar(ELIAS)
+        mensaje = '¿Quién es estamos en este proyecto? El proyecto llamado App de inventario'
+        inicio = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'conversacion': None}, format='json')
+        self.assertEqual(inicio.status_code, 200, inicio.data)
+        self.assertEqual(inicio.json()['tool'], 'listar_integrantes')
+        self.assertEqual(inicio.json()['contexto']['proyecto_actual'], 1)
+        pk = inicio.json()['conversacion']['id']
+        ruta = f'/api/agente/conversaciones/{pk}/'
+        detalle = self.client.get(ruta).json()
+        self.assertEqual(detalle['turnos'][0]['mensaje'], mensaje)
+        siguiente = self.client.post('/api/agente/chat/', {
+            'mensaje': '¿Quiénes estamos en este proyecto?', 'conversacion': pk,
+            'contexto': {'proyecto_actual': 2},
+        }, format='json')
+        self.assertEqual(siguiente.json()['datos']['proyecto_id'], 1)
+        self.assertEqual(len(self.client.get(ruta).json()['turnos']), 2)
+        self.entrar(MAURICIO)
+        self.assertEqual(self.client.get(ruta).status_code, 404)
+        self.assertEqual(self.client.get('/api/agente/conversaciones/').json(), [])
+        self.assertEqual(self.client.post('/api/agente/chat/', {
+            'mensaje': '¿Quiénes estamos?', 'conversacion': pk,
+        }, format='json').status_code, 404)
+
+    def test_conversacion_consulta_la_ia_fuera_de_transaccion(self):
+        # El ESP puente toma el trabajo desde otra conexión: dentro de una transacción nunca lo vería
+        from django.db import connection
+
+        self.entrar(ELIAS)
+        base = len(connection.atomic_blocks)
+        bloques = []
+
+        def ia(_mensajes, herramientas):
+            bloques.append(len(connection.atomic_blocks))
+            return llamada(herramientas[0]['function']['name'])
+
+        with mock.patch('agente.chat.ollama', side_effect=ia):
+            r = self.client.post('/api/agente/chat/', {
+                'mensaje': 'Dime en qué actividades voy atrasado y cómo van', 'conversacion': None,
+            }, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(bloques, [base])
+
+    def test_en_pausa_por_despliegue_no_encola_y_el_chat_sigue_sin_ia(self):
+        from agente import puente
+        from agente.models import TrabajoPuente
+
+        self.entrar(ELIAS)
+        with mock.patch('agente.puente.pausada', return_value=True):
+            with self.assertRaises(puente.IANoDisponible):
+                puente.pedir({})
+            r = self.client.post('/api/agente/chat/', {
+                'mensaje': 'Dime en qué actividades voy atrasado y cómo van', 'conversacion': None,
+            }, format='json')
+            directo = self.client.post('/api/agente/chat/', {'mensaje': '¿Cuáles son mis proyectos?'}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(TrabajoPuente.objects.count(), 0)
+        self.assertEqual(directo.json()['tool'], 'listar_mis_proyectos')
+
+    def test_marca_de_pausa_vence_si_queda_olvidada(self):
+        import os
+        import tempfile
+        import time
+        from pathlib import Path
+
+        from django.test import override_settings
+
+        from agente import puente
+
+        with tempfile.TemporaryDirectory() as carpeta, override_settings(BASE_DIR=Path(carpeta)):
+            self.assertFalse(puente.pausada())
+            marca = Path(carpeta) / puente.ARCHIVO_PAUSA
+            marca.touch()
+            self.assertTrue(puente.pausada())
+            antigua = time.time() - puente.PAUSA_MAXIMA - 1
+            os.utime(marca, (antigua, antigua))
+            self.assertFalse(puente.pausada())
+
+    def test_conversacion_guarda_respuestas_con_fechas_e_importes(self):
+        from datetime import date
+        from decimal import Decimal
+
+        self.entrar(ELIAS)
+        resultado = {'respuesta': 'Listo', 'contexto': {}, 'datos': {'fecha': date(2026, 11, 18), 'monto': Decimal('10.50')}}
+        with mock.patch('agente.chat.conversar_web', return_value=resultado):
+            r = self.client.post('/api/agente/chat/', {'mensaje': 'Gastos', 'conversacion': None}, format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        detalle = self.client.get(f'/api/agente/conversaciones/{r.json()["conversacion"]["id"]}/').json()
+        self.assertEqual(detalle['turnos'][0]['resultado']['datos'], {'fecha': '2026-11-18', 'monto': '10.50'})
+
+    def test_conversacion_no_contesta_con_vencimientos_a_una_pregunta_sin_ia(self):
+        self.puente_vivo(False)
+        self.entrar(ELIAS)
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': ''}):
+            respuesta = self.client.post('/api/agente/chat/', {
+                'mensaje': 'Compara la relevancia de los hitos que vencen con el presupuesto',
+                'conversacion': None,
+            }, format='json')
+        self.assertEqual(respuesta.json()['codigo'], 'ia_no_disponible')
+        self.assertNotEqual(respuesta.json().get('tool'), 'consultar_vencimientos')
+
+    def test_el_proyecto_activo_del_sidebar_prevalece_sobre_el_historial(self):
+        self.entrar(LUIS)
+        anterior = self.client.post('/api/agente/chat/', {
+            'mensaje': '¿Quiénes participan en App de inventario?', 'conversacion': None,
+        }, format='json').json()
+        self.assertEqual(anterior['datos']['proyecto_id'], 1)
+        respuesta = self.client.post('/api/agente/chat/', {
+            'mensaje': '¿Quiénes estamos en el proyecto activo?',
+            'conversacion': anterior['conversacion']['id'], 'proyecto_activo': 3,
+        }, format='json').json()
+        self.assertEqual(respuesta['datos']['proyecto_id'], 3)
+
+    def test_crear_actividad_en_proyecto_activo_explica_el_permiso_sin_ia(self):
+        self.entrar(MAURICIO)
+        self.puente_vivo(False)
+        with mock.patch('agente.chat.ollama') as ia:
+            respuesta = self.client.post('/api/agente/chat/', {
+                'mensaje': 'Realiza una actividad en el proyecto que está activo, la actividad se llama prueba',
+                'conversacion': None, 'proyecto_activo': 1,
+            }, format='json').json()
+        ia.assert_not_called()
+        self.assertEqual(respuesta['codigo'], 'sin_permiso')
+        self.assertIn('eres miembro', respuesta['respuesta'])
+        self.assertIn('propuesta', respuesta['respuesta'])
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_dictado_de_creacion_sin_mencionar_proyecto_activo(self):
+        self.entrar(MAURICIO)
+        self.puente_vivo(False)
+        for texto in ('creo una actividad llamada Prueba transcripcion',
+                      'Crea una actividad llamada Pueva Transcripción.',
+                      'Cree una actividad llamada Pueva Transcripción.'):
+            with self.subTest(texto=texto), mock.patch('agente.chat.ollama') as ia:
+                respuesta = self.client.post('/api/agente/chat/', {
+                    'mensaje': texto, 'conversacion': None, 'proyecto_activo': 1,
+                }, format='json').json()
+                ia.assert_not_called()
+                self.assertEqual(respuesta['codigo'], 'sin_permiso')
+                self.assertIn('Solo un líder de ese proyecto puede crear actividades', respuesta['respuesta'])
+                self.assertNotIn('sugerencias', respuesta)
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_preguntar_a_quien_asignar_conserva_la_actividad_sin_ia(self):
+        self.entrar(ELIAS)
+        self.puente_vivo(False)
+        ruta = '/api/agente/chat/'
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': ''}):
+            inicio = self.client.post(ruta, {
+                'mensaje': 'Cree a una actividad llamada Prueba transcripción.',
+                'conversacion': None, 'proyecto_activo': 1,
+            }, format='json').json()
+            pk = inicio['conversacion']['id']
+            respuesta = self.client.post(ruta, {
+                'mensaje': '¿A quién se lo puedo asignar?',
+                'conversacion': pk, 'proyecto_activo': 1,
+            }, format='json').json()
+            self.assertEqual(respuesta['contexto']['pendiente']['falta'], 'responsable')
+            self.assertEqual(respuesta['contexto']['pendiente']['argumentos']['proyecto'], 1)
+            self.assertEqual(respuesta['contexto']['pendiente']['argumentos']['titulo'], 'Prueba transcripción')
+            self.assertIn(MAURICIO, {o['id'] for o in respuesta['opciones']})
+            siguiente = self.client.post(ruta, {
+                'mensaje': respuesta['opciones'][0]['texto'], 'conversacion': pk, 'proyecto_activo': 1,
+            }, format='json').json()
+        self.assertEqual(siguiente['contexto']['pendiente']['falta'], 'fecha_limite')
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_guia_para_invitar_al_proyecto_activo_funciona_sin_openai(self):
+        self.puente_vivo(False)
+        for usuario, esperado in ((ELIAS, 'Enviar invitación'), (MAURICIO, 'Solo un líder del proyecto')):
+            with self.subTest(usuario=usuario), mock.patch('agente.proveedor_openai.interpretar') as ia:
+                self.entrar(usuario)
+                r = self.client.post('/api/agente/chat/', {
+                    'mensaje': 'como puede invitar a más miembros a este proyecto',
+                    'conversacion': None, 'proyecto_activo': 1,
+                }, format='json').json()
+                ia.assert_not_called()
+                self.assertIn(esperado, r['respuesta'])
+        self.assertEqual(r['codigo'], 'sin_permiso')
+
+    def test_proyecto_activo_ajeno_no_se_consulta(self):
+        self.entrar(MAURICIO)
+        respuesta = self.client.post('/api/agente/chat/', {
+            'mensaje': '¿Quiénes participan en el proyecto activo?',
+            'conversacion': None, 'proyecto_activo': 2,
+        }, format='json').json()
+        self.assertEqual(respuesta['codigo'], 'sin_permiso')
+        self.assertNotIn('datos', respuesta)
+
+    def test_guia_de_reportes_calendario_y_avisos_sin_modelo(self):
+        self.entrar(MAURICIO)
+        self.puente_vivo(False)
+        ejemplos = (
+            ('¿Cómo puedo crear un reporte?', 'Nuevo reporte'),
+            ('¿Cómo agendo una reunión en el calendario?', 'Enviar propuesta'),
+            ('¿Cómo reviso las notificaciones de un proyecto?', 'Marcar todas como leídas'),
+            ('¿Cómo acepto una invitación?', 'correo invitado'),
+        )
+        for pregunta, esperado in ejemplos:
+            with self.subTest(pregunta=pregunta), mock.patch('agente.proveedor_openai.interpretar') as ia:
+                r = self.client.post('/api/agente/chat/', {
+                    'mensaje': pregunta, 'conversacion': None, 'proyecto_activo': 1,
+                }, format='json').json()
+                self.assertIn(esperado, r['respuesta'])
+                self.assertNotIn('accion', r)
+                ia.assert_not_called()
+
+    def test_dictado_con_futuro_y_responsable_avanza_aun_si_openai_falla(self):
+        from .puente import IANoDisponible
+
+        self.entrar(ELIAS)
+        self.puente_vivo(False)
+        ruta = '/api/agente/chat/'
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': 'openai', 'OPENAI_API_KEY': 'prueba'}):
+            with mock.patch('agente.proveedor_openai.interpretar', side_effect=IANoDisponible('sin saldo')):
+                inicio = self.client.post(ruta, {
+                    'mensaje': 'Realiza una actividad y asignasela a Mauricio, la actividad se llamará prueba transcripciono.',
+                    'conversacion': None, 'proyecto_activo': 1,
+                }, format='json').json()
+                pk = inicio['conversacion']['id']
+                pendiente = inicio['contexto']['pendiente']
+                self.assertEqual(pendiente['falta'], 'fecha_limite')
+                self.assertEqual(pendiente['argumentos']['titulo'], 'prueba transcripciono')
+                siguiente = self.client.post(ruta, {'mensaje': 'mañana', 'conversacion': pk}, format='json').json()
+                self.assertEqual(siguiente['contexto']['pendiente']['falta'], 'prioridad')
+                saludo = self.client.post(ruta, {'mensaje': 'Hola', 'conversacion': pk}, format='json').json()
+                self.assertTrue(saludo['respuesta'].startswith('¡Hola!'))
+                self.assertEqual(saludo['contexto']['pendiente']['falta'], 'prioridad')
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_repara_responsable_dictado_y_pide_corregir_anio_pasado(self):
+        self.entrar(ELIAS)
+        self.puente_vivo(False)
+        ruta = '/api/agente/chat/'
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': ''}):
+            inicio = self.client.post(ruta, {
+                'mensaje': 'Quiero una actividad llamada Prueba.',
+                'conversacion': None, 'proyecto_activo': 1,
+            }, format='json').json()
+            pk = inicio['conversacion']['id']
+
+            def decir(mensaje):
+                return self.client.post(ruta, {'mensaje': mensaje, 'conversacion': pk}, format='json').json()
+
+            incorrecto = decir('Persona inexistente')
+            self.assertEqual(incorrecto['contexto']['pendiente']['falta'], 'responsable')
+            self.assertNotIn('responsable', incorrecto['contexto']['pendiente']['argumentos'])
+            responsable = decir('Asignas la A Mauricio')
+            self.assertEqual(responsable['contexto']['pendiente']['falta'], 'fecha_limite')
+            vencida = decir('para el 16 de noviembre de el 2016.')
+            self.assertEqual(vencida['codigo'], 'fecha_pasada')
+            self.assertEqual(vencida['contexto']['pendiente']['falta'], 'fecha_limite')
+            self.assertNotIn('fecha_limite', vencida['contexto']['pendiente']['argumentos'])
+            corregida = decir(self.manana())
+            self.assertEqual(corregida['contexto']['pendiente']['falta'], 'prioridad')
+        self.assertFalse(AccionAgente.objects.exists())
+
+    def test_lider_puede_iniciar_creacion_en_proyecto_activo_sin_ia(self):
+        self.entrar(ELIAS)
+        self.puente_vivo(False)
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': '', 'IA_PROVEEDOR_WEB': ''}):
+            respuesta = self.client.post('/api/agente/chat/', {
+                'mensaje': 'Realiza una actividad en el proyecto activo. La actividad se llama Prueba.',
+                'conversacion': None, 'proyecto_activo': 3,
+            }, format='json').json()
+        self.assertEqual(respuesta['codigo'], 'datos_faltantes')
+        self.assertEqual(respuesta['contexto']['pendiente']['argumentos'], {'proyecto': 3, 'titulo': 'Prueba'})
 
     def test_consulta_con_ia_manda_solo_la_tool_de_la_intencion_y_registra_tokens(self):
         self.entrar(MAURICIO)
@@ -870,14 +1187,36 @@ class Puente(ToolsTestCase):
         cliente.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
         return cliente
 
-    def test_sin_puente_vivo_el_agente_no_atiende(self):
+    def test_sin_puente_vivo_el_chat_web_puede_consultar(self):
         self.puente_vivo(False)
         self.entrar(MAURICIO)
         estado, c = self.tool('consultar_actividades')
         self.assertEqual((estado, c['codigo']), (503, 'agente_inactivo'))
         r = self.client.post('/api/agente/chat/', {'mensaje': ''}, format='json').json()
-        self.assertEqual(r['codigo'], 'agente_inactivo')
-        self.assertFalse(self.client.get('/api/agente/chat/').json()['activo'])
+        self.assertEqual(r['tool'], 'resumen_inicio')
+        self.assertTrue(self.client.get('/api/agente/chat/').json()['activo'])
+
+    def test_listar_proyectos_por_mcp_respeta_la_cuenta(self):
+        self.puente_vivo(False)
+        self.entrar(MAURICIO)
+        r = self.client.post('/api/agente/chat/', {'mensaje': '¿Cuáles son mis proyectos?'}, format='json').json()
+        self.assertEqual(r['tool'], 'listar_mis_proyectos')
+        self.assertEqual([p['id'] for p in r['datos']['proyectos']], [1])
+        self.entrar(ELIAS)
+        r = self.client.post('/api/agente/chat/', {'mensaje': '¿Cuáles son mis proyectos?'}, format='json').json()
+        self.assertIn(2, [p['id'] for p in r['datos']['proyectos']])
+
+    def test_pregunta_libre_elige_una_herramienta_sin_atajo(self):
+        self.puente_vivo(False)
+        self.entrar(MAURICIO)
+        with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': 'http://127.0.0.1:11434'}), mock.patch(
+            'agente.chat.ollama_directo', return_value=llamada('listar_mis_proyectos')
+        ) as ia:
+            r = self.client.post('/api/agente/chat/', {'mensaje': 'Ponme al tanto de los frentes que comparto con el equipo'}, format='json')
+        disponibles = {t['function']['name'] for t in ia.call_args.args[1]}
+        self.assertIn('listar_mis_proyectos', disponibles)
+        self.assertNotIn('confirmar_accion', disponibles)
+        self.assertEqual([p['id'] for p in r.json()['datos']['proyectos']], [1])
 
     def test_tomar_marca_vivo_y_sin_trabajo_responde_204(self):
         self.puente_vivo(False)
@@ -958,10 +1297,10 @@ class Sugerencias(ToolsTestCase):
         self.assertEqual((vence['modo'], vence['tipo']), ('enviar', 'consulta'))
         self.assertIn('que vence pronto', vence['claves'])  # normalizadas para filtrar en la web
 
-    def test_sin_puente_no_hay_sugerencias(self):
+    def test_sin_puente_el_chat_web_conserva_las_sugerencias(self):
         self.puente_vivo(False)
         self.entrar(MAURICIO)
-        self.assertEqual(self.ids(), set())
+        self.assertIn('mis_actividades', self.ids())
 
     def test_sugerencia_elegida_se_atiende_sin_ia_y_se_registra(self):
         self.entrar(MAURICIO)
@@ -1011,12 +1350,14 @@ class Sugerencias(ToolsTestCase):
             self.chat('haz un reporte de avance con la plantilla por defecto')
         ia.assert_called_once()
 
-    def test_con_tool_a_medias_el_texto_no_se_toma_como_atajo(self):
+    def test_consulta_breve_de_avisos_cierra_la_accion_a_medias(self):
         self.entrar(MAURICIO)
         contexto = {'pendiente': {'tool': 'preparar_incidente', 'argumentos': {}}}
-        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 10, 1)) as ia:
-            self.chat('mis avisos', contexto)
-        ia.assert_called_once()
+        with mock.patch('agente.chat.ollama') as ia:
+            respuesta = self.chat('mis avisos', contexto)
+        ia.assert_not_called()
+        self.assertEqual(respuesta['tool'], 'leer_avisos')
+        self.assertNotIn('pendiente', respuesta['contexto'])
 
     def test_siguientes_del_banco(self):
         self.entrar(MAURICIO)

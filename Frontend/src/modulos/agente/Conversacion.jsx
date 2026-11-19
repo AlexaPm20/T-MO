@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ArrowUp, ArrowUpRight, Bot } from 'lucide-react'
 
@@ -8,50 +8,76 @@ import { ArrowUp, ArrowUpRight, Bot } from 'lucide-react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CHAT, AGENTE_SUGERENCIAS } from '../api'
+import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS } from '../api'
 
 // Componentes
 import Resaltado from '../../componentes/Resaltado'
 import { refrescarTrasAgente } from './comun'
-import { filtrar, inicio } from './sugerencias'
+import { filtrar, inicio, palabraClave } from './sugerencias'
 import { VIAS } from './vias'
+import { useProyectoActivo } from '../../layout/proyectoActivo'
+import Microfono from './Microfono'
+import './voz.css'
 
 // Área central: la conversación con Tmo-T AI. Al abrirla, el agente da el resumen de pendientes y avisos. El
 // «contexto» que regresa cada respuesta (tool a medias, acción por confirmar) se manda con el siguiente mensaje.
-export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = false }) {
+export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = false, usuarioId, idInicial = null, onGuardar }) {
   const cliente = useQueryClient()
+  const proyecto = useProyectoActivo()?.proyecto
   const navegar = useNavigate()
   const [texto, setTexto] = useState('')
-  const [mensajes, setMensajes] = useState([])
+  const [dictando, setDictando] = useState(false)
+  const [nuevos, setMensajes] = useState([])
   const contexto = useRef({})
-  const final = useRef(null)
+  const conversacion = useRef(idInicial)
+  const persistente = ruta === AGENTE_CHAT && usuarioId != null
+  const { data: guardada, isPending: cargandoChat, isError: falloChat, refetch: cargarChat } = useQuery({
+    queryKey: ['agente-conversacion', usuarioId, idInicial], queryFn: () => api(AGENTE_CONVERSACION(idInicial)),
+    enabled: Boolean(persistente && idInicial), staleTime: Infinity,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
+  })
+  const historial = (guardada?.turnos ?? []).flatMap((turno) => [
+    { de: 'yo', texto: turno.mensaje }, mensajeAgente(turno.resultado),
+  ])
+  const mensajes = [...historial.map((m, i) => !nuevos.length && i === historial.length - 1 ? m : sinBotones(m)), ...nuevos]
+  const hilo = useRef(null)
   const caja = useRef(null)
   const [marcada, setMarcada] = useState(-1) // sugerencia resaltada con las flechas
 
-  // Sin el ESP puente conectado el agente no atiende: se revisa cada 15 s
-  const { data: estado } = useQuery({ queryKey: ['agente-activo'], queryFn: () => api(ruta), refetchInterval: 15000 })
-  const activo = estado?.activo ?? false
+  const { data: estado, isPending: consultandoEstado, isError: falloEstado, refetch: consultarEstado } = useQuery({ queryKey: ['agente-activo', ruta], queryFn: () => api(ruta), refetchInterval: 15000 })
+  const activo = Boolean(estado?.activo && (!idInicial || guardada))
   // Todas las sugerencias del usuario (atajos y sus datos) en una sola petición; se filtran aquí en cada tecla
   const { data: banco } = useQuery({ queryKey: ['agente-sugerencias'], queryFn: () => api(AGENTE_SUGERENCIAS), enabled: activo, staleTime: 60000 })
   const todas = banco?.sugerencias ?? []
-  const coinciden = activo ? filtrar(todas, texto) : []
+  const coinciden = activo && !dictando && !texto.includes('\n') ? filtrar(todas, texto) : []
 
   const enviar = useMutation({
     // pedido: texto, o {mensaje, sugerencia} cuando se eligió una sugerencia (se atiende sin IA)
     mutationFn: (pedido) => api(ruta, {
-      metodo: 'POST', datos: { ...(typeof pedido === 'string' ? { mensaje: pedido } : pedido), contexto: contexto.current },
+      metodo: 'POST', datos: {
+        ...(typeof pedido === 'string' ? { mensaje: pedido } : pedido),
+        ...(persistente && pedido
+          ? { conversacion: conversacion.current, proyecto_activo: proyecto?.id ?? null }
+          : { contexto: contexto.current }),
+      },
     }),
     onMutate: (pedido) => {
       const visible = typeof pedido === 'string' ? pedido : pedido.mensaje
       if (visible) setMensajes((m) => [...m.map(sinBotones), { de: 'yo', texto: visible }])
-      setTexto('')
+      if (visible) setTexto('')
       setMarcada(-1)
     },
     onSuccess: (r) => {
       if (r.codigo === 'agente_inactivo') { cliente.invalidateQueries({ queryKey: ['agente-activo'] }); return }
       contexto.current = r.contexto ?? {}
-      setMensajes((m) => [...m, { de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias,
-        enlaces: r.datos?.enlaces, via: r.via, tool: r.tool, tokens: r.tokens }])
+      setMensajes((m) => [...m, mensajeAgente(r)])
+      if (r.conversacion) {
+        conversacion.current = r.conversacion.id
+        onGuardar?.(r.conversacion.id)
+        cliente.invalidateQueries({ queryKey: ['agente-conversaciones', usuarioId] })
+        // Conserva el hilo renderizado y fuerza una lectura nueva cuando se vuelva a abrir.
+        cliente.invalidateQueries({ queryKey: ['agente-conversacion', usuarioId, r.conversacion.id], refetchType: 'none' })
+      }
       if (r.tool === 'confirmar_accion' || r.tool === 'marcar_avisos_leidos') refrescarTrasAgente(cliente)
       if (r.tool === 'confirmar_accion') cliente.invalidateQueries({ queryKey: ['agente-sugerencias'] })
     },
@@ -62,34 +88,70 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   const { mutate } = enviar
   const saludado = useRef(false)
   useEffect(() => {
-    if (saludado.current || !activo) return
+    if (saludado.current || !activo || idInicial) return
     saludado.current = true
     mutate('')
-  }, [mutate, activo])
-  // Solo se desplaza la conversación (no la página): la caja de texto queda siempre abajo
-  useEffect(() => {
-    const hilo = final.current?.parentElement
-    if (hilo) hilo.scrollTo({ top: hilo.scrollHeight, behavior: 'smooth' })
-  }, [mensajes.length, enviar.isPending])
+  }, [mutate, activo, idInicial])
+  // Ubica el último mensaje antes de pintar el hilo para que los mensajes anteriores no desfilen al abrirlo.
+  useLayoutEffect(() => {
+    const lista = hilo.current
+    if (lista) lista.scrollTop = lista.scrollHeight
+  }, [mensajes.length, enviar.isPending, guardada])
 
-  const pedir = (valor) => { const t = valor.trim(); if (t && activo && !enviar.isPending) enviar.mutate(t) }
+  useLayoutEffect(() => {
+    const campo = caja.current
+    const ajustar = () => {
+      campo.style.height = 'auto'
+      campo.style.height = `${campo.scrollHeight}px`
+    }
+    ajustar()
+    let ancho = campo.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (campo.clientWidth === ancho) return
+      ajustar()
+      ancho = campo.clientWidth
+    })
+    observer.observe(campo)
+    return () => observer.disconnect()
+  }, [texto])
+
+  const pedir = (valor) => { const t = valor.trim(); if (t && activo && !dictando && !enviar.isPending) enviar.mutate(t) }
   // «enviar» se manda tal cual (sin IA); «completar» llena la caja para que el usuario termine la frase
   const elegir = (s) => {
-    if (!activo || enviar.isPending) return
+    if (!activo || dictando || enviar.isPending) return
     if (s.modo === 'completar') { setTexto(s.texto); setMarcada(-1); caja.current?.focus(); return }
     enviar.mutate({ mensaje: s.texto, sugerencia: s.id })
   }
+  // Una palabra clave dictada se atiende de inmediato y sin IA; lo demás queda en la caja para revisarlo antes de enviar
+  const alDictar = (transcripcion) => {
+    const ultimo = mensajes.at(-1)
+    const enEspera = ultimo?.accion || ultimo?.opciones || contexto.current.pendiente || contexto.current.accion
+    const clave = activo && !texto.trim() && !enEspera && !enviar.isPending ? palabraClave(todas, transcripcion) : null
+    if (clave) {
+      enviar.mutate({ mensaje: transcripcion, sugerencia: clave.id })
+      return
+    }
+    setTexto((previo) => [previo.trim(), transcripcion].filter(Boolean).join(' ').slice(0, 500))
+    setMarcada(-1)
+    requestAnimationFrame(() => caja.current?.focus())
+  }
   const teclas = (e) => {
-    if (!coinciden.length) return
+    if (e.nativeEvent.isComposing) return
+    if (e.key === 'Enter') {
+      if (e.shiftKey) return
+      e.preventDefault()
+      if (marcada >= 0 && coinciden[marcada]) elegir(coinciden[marcada])
+      else pedir(texto)
+      return
+    }
+    if (!coinciden.length || e.shiftKey) return
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       const paso = e.key === 'ArrowDown' ? 1 : -1
       // Recorre -1 (la caja) → 0 … n-1 → -1
       setMarcada((i) => { const n = i + paso; return n >= coinciden.length ? -1 : n < -1 ? coinciden.length - 1 : n })
-    } else if (e.key === 'Enter' && marcada >= 0 && coinciden[marcada]) {
-      e.preventDefault(); elegir(coinciden[marcada])
-    } else if (e.key === 'Tab' && coinciden[Math.max(marcada, 0)]) {
-      e.preventDefault(); setTexto(coinciden[Math.max(marcada, 0)].texto); setMarcada(-1)
+    } else if (e.key === 'Tab' && marcada >= 0 && coinciden[marcada]) {
+      e.preventDefault(); setTexto(coinciden[marcada].texto); setMarcada(-1)
     } else if (e.key === 'Escape') setMarcada(-1)
   }
   const soloResumen = mensajes.length <= 1
@@ -104,15 +166,23 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
           <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
         </div>
       </div>
-      {estado && !activo && (
+      {consultandoEstado && <p className="sub" role="status">Comprobando la conexión con el agente…</p>}
+      {idInicial && cargandoChat && <p className="sub" role="status">Abriendo conversación…</p>}
+      {idInicial && falloChat && (
+        <p className="sub" role="alert">No se pudo abrir la conversación. <button type="button" className="chip chico" onClick={() => cargarChat()}>Reintentar</button></p>
+      )}
+      {falloEstado && (
+        <p className="sub" role="alert">No se pudo consultar el agente. <button type="button" className="chip chico" onClick={() => consultarEstado()}>Reintentar</button></p>
+      )}
+      {estado && !estado.activo && (
         <p className="agente-inactivo" role="status">
-          Tmo-T AI no está disponible porque su dispositivo puente no está conectado. En cuanto se conecte podrás usarlo.
+          Tmo-T AI no está disponible en este momento.
         </p>
       )}
-      <ol className="agente-hilo" aria-live="polite">
+      <ol ref={hilo} className="agente-hilo" aria-live="polite" aria-busy={Boolean(idInicial && cargandoChat)}>
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}`}>
-            <p><Resaltado texto={m.texto} /></p>
+            <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>
             {mostrarVia && m.via && (
               <span className="via-chat" title={m.tool ? `Herramienta: ${m.tool}` : undefined}>
                 {VIAS[m.via]?.etiqueta ?? m.via}{m.tokens?.salida ? ` · ${m.tokens.entrada + m.tokens.salida} tokens` : ''}
@@ -151,7 +221,6 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
           </li>
         ))}
         {enviar.isPending && <li className="burbuja agente pensando"><span /><span /><span /></li>}
-        <li ref={final} aria-hidden="true" />
       </ol>
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
@@ -166,12 +235,13 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             ))}
           </ul>
         )}
-        <input ref={caja} value={texto} maxLength={500} autoFocus placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
-          aria-label="Petición al agente" disabled={!activo} role="combobox" aria-expanded={coinciden.length > 0}
+        <textarea ref={caja} rows={1} value={texto} maxLength={500} autoFocus={!persistente} placeholder={activo ? 'Escribe tu petición…' : 'Agente no disponible'}
+          aria-label="Petición al agente" disabled={!activo || dictando} role="combobox" aria-expanded={coinciden.length > 0}
           aria-controls="agente-sugerencias" aria-autocomplete="list"
           aria-activedescendant={marcada >= 0 ? `sugerencia-${marcada}` : undefined}
           onKeyDown={teclas} onChange={(e) => { setTexto(e.target.value); setMarcada(-1) }} />
-        <button className="btn" aria-label="Enviar" disabled={!activo || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
+        <Microfono bloqueo={!activo ? 'El agente aún no está disponible. Comprueba que la web esté conectada al backend actualizado.' : ''} onOcupado={setDictando} onTexto={alDictar} />
+        <button className="btn" aria-label="Enviar" disabled={!activo || dictando || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
       {soloResumen && activo && !texto && (
         <div className="agente-sugerencias">
@@ -184,5 +254,10 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
 
 // Los botones de confirmar u opciones solo sirven en la última respuesta
 const sinBotones = (m) => (m.accion || m.opciones ? { ...m, accion: undefined, opciones: undefined } : m)
+
+const mensajeAgente = (r) => ({
+  de: 'agente', texto: r.respuesta, accion: r.accion, opciones: r.opciones, sugerencias: r.sugerencias,
+  enlaces: r.datos?.enlaces, via: r.via, tool: r.tool, tokens: r.tokens,
+})
 
 const TIPO_SUGERENCIA = { consulta: 'Consulta', accion: 'Pide confirmar', respuesta: 'Respuesta', completar: 'Completa la frase' }

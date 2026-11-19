@@ -19,6 +19,8 @@ ACTIVO_SEGUNDOS = 30  # sin consultas en este tiempo, el puente está caído
 ESPERA_TOMAR = 15  # espera larga del ESP (el hilo de gunicorn queda ocupado mientras tanto)
 INTERVALO = 0.3  # cada cuánto se revisa la cola o la respuesta
 MAX_EN_COLA = 4  # con más peticiones esperando, el agente responde que está ocupado
+ARCHIVO_PAUSA = '.ia_pausada'  # la crea deploy/instalar.sh mientras dura el despliegue
+PAUSA_MAXIMA = 1800
 
 
 class AgenteInactivo(Exception):
@@ -58,8 +60,18 @@ def cuerpo(mensajes, herramientas=None, formato=None, num_predict=200):
     return datos
 
 
+def pausada():
+    """Un despliegue en curso dejó la marca de pausa. Si quedó olvidada, deja de contar tras PAUSA_MAXIMA segundos."""
+    try:
+        return time.time() - (settings.BASE_DIR / ARCHIVO_PAUSA).stat().st_mtime < PAUSA_MAXIMA
+    except OSError:
+        return False
+
+
 def pedir(cuerpo_ollama, espera=None):
     """Pone la petición en la cola y espera la respuesta del ESP. Regresa (mensaje, tokens_entrada, tokens_salida)."""
+    if pausada():
+        raise IANoDisponible('IA en pausa por despliegue')
     if not activo():
         raise AgenteInactivo()
     ahora = timezone.now()
