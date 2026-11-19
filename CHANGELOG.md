@@ -5,11 +5,14 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- El banco de memoria suma modismos mexicanos y habla coloquial (banco_modismos.yaml): unas 600 frases nuevas para atajos, 22 consultas nuevas, ejemplos para acciones y formas de decir «sí», «no» y «cancela», para que la IA quede como último recurso.
+- El StickS3 deja trabajar al puente mientras espera la respuesta de una petición por voz, para que sus preguntas libres lleguen a la IA a tiempo.
 - Tmo-T AI guarda las conversaciones por cuenta: se pueden retomar, renombrar y eliminar desde el historial del agente.
 - Dictado por voz en el chat con el reconocimiento del navegador (Chrome o Edge); al servidor solo llega el texto y las palabras clave de los atajos se atienden al momento, sin IA.
 - La IA del agente se pausa mientras dura un despliegue y el chat sigue en modo limitado.
 - El ESP32 puente puede recibir por USB la red Wi-Fi activa de la laptop con `IoT/sincronizar_wifi.py`.
 - Tmo-T AI aprende de las calificaciones: cada like en el chat o en la consola guarda la frase como atajo para todos (en acciones solo la intención, que sigue pidiendo confirmación); cada dislike pregunta qué se quería decir y aprende de la aclaración. Ollama genera frases parecidas cuando el puente está libre y la consola tiene una sección «Aprendizaje» para revisar y borrar lo aprendido.
+- En el registro de preguntas de la consola, «Enseñar» le indica a Tmo-T AI con qué función responder una pregunta: se elige la rama (actividades, proyectos, reuniones, documentos…), la función y sus opciones; las acciones solo aprenden la intención. La respuesta fija del banco pasa al botón «Respuesta fija».
 - Lo hablado con cada StickS3 se agrupa en el historial del agente en una conversación por día, con la fecha en el título.
 - El puente del StickS3 empieza a atender aunque no obtenga la hora de internet, y la vuelve a pedir más tarde.
 - El StickS3 muestra su estado en pantalla, ofrece su propia red de configuración y atiende peticiones por voz: el audio se transcribe en el servidor con un proceso que solo existe mientras dura cada petición.

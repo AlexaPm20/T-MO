@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap } from 'lucide-react'
+import { GraduationCap, MessageSquarePlus } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -15,18 +15,24 @@ import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
 import Calificar from '../modulos/agente/Calificar'
+import FormEnsenar from './FormEnsenar'
 import FormRespuesta from './FormRespuesta'
 
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
 
 const VACIOS = { via: '', canal: '', usuario: '', q: '', desde: '', hasta: '' }
+// Filas donde conviene enseñarle: no la entendió, no había IA o la calificaron mal
+const POR_ENSENAR = new Set(['fuera', 'sin_ia'])
+const porEnsenar = (p) => POR_ENSENAR.has(p.via) || p.calificacion === 'dislike'
 
-// Registro de preguntas: cada mensaje del chat con su respuesta y cómo se resolvió; «Enseñar» crea la respuesta en el banco
+// Registro de preguntas: cada mensaje del chat con su respuesta y cómo se resolvió. «Enseñar» le dice al agente qué
+// función responde la pregunta; «Respuesta fija» crea la respuesta en el banco
 export default function RegistroConsola() {
   const [params] = useSearchParams()
   const [filtros, setFiltros] = useState(() => ({ ...VACIOS, via: params.get('via') ?? '' }))
   const [ensenando, setEnsenando] = useState(null)
+  const [fijando, setFijando] = useState(null)
   const { data, isLoading, error } = useQuery({
     queryKey: ['consola', 'registro', filtros], queryFn: () => api(CONSOLA_REGISTRO(filtros)), placeholderData: (previo) => previo,
   })
@@ -79,18 +85,25 @@ export default function RegistroConsola() {
                   <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? ` · ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ' · consola' : ''}</small>
                   <Calificar key={`${p.id}-${p.calificacion ?? ''}`} pregunta={p.id} valor={p.calificacion ?? null} />
                 </div>
-                {p.en_banco ? <span className="tag ok">En el banco</span> : (
-                  <button className="btn ghost chico" title="Crear la respuesta correcta en el banco"
-                    onClick={() => setEnsenando({ pregunta: p.mensaje, respuesta: p.via === 'fuera' ? '' : p.respuesta })}>
+                <div className="registro-acciones">
+                  <button className={`btn chico${porEnsenar(p) ? '' : ' ghost'}`} title="Elegir la función con la que Tmo-T AI debe responder esta pregunta"
+                    onClick={() => setEnsenando(p)}>
                     <GraduationCap size={15} /> Enseñar
                   </button>
-                )}
+                  {p.en_banco ? <span className="tag ok">En el banco</span> : (
+                    <button className="btn ghost chico" title="Crear la respuesta correcta en el banco"
+                      onClick={() => setFijando({ pregunta: p.mensaje, respuesta: p.via === 'fuera' ? '' : p.respuesta })}>
+                      <MessageSquarePlus size={15} /> Respuesta fija
+                    </button>
+                  )}
+                </div>
               </li>
             ))}
           </ul>
         ) : !isLoading && <p className="vacio" style={{ padding: '32px 0' }}>{hayFiltros ? 'Ninguna pregunta coincide con los filtros.' : 'Aún no hay preguntas registradas.'}</p>}
       </section>
-      {ensenando && <FormRespuesta inicial={ensenando} onCerrar={() => setEnsenando(null)} />}
+      {ensenando && <FormEnsenar pregunta={ensenando} onCerrar={() => setEnsenando(null)} />}
+      {fijando && <FormRespuesta inicial={fijando} onCerrar={() => setFijando(null)} />}
     </>
   )
 }

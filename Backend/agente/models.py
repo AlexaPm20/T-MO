@@ -266,10 +266,12 @@ class OrigenAprendizaje(models.TextChoices):
     LIKE = 'like', 'Like'
     ACLARACION = 'aclaracion', 'Aclaración'
     VARIANTE = 'variante', 'Variante'
+    CONSOLA = 'consola', 'Consola'
 
 
 class AprendizajeAgente(models.Model):
-    """Frase que el agente aprendió de un like, de una aclaración tras un dislike o como variante generada por la IA.
+    """Frase que el agente aprendió de un like, de una aclaración tras un dislike, de lo que enseñó un administrador
+    desde la consola o como variante generada por la IA.
     Consulta: ejecuta la tool con sus argumentos (sin proyecto: se usa el activo). Intención: llama la tool sin datos
     para que pregunte lo que falta y pida confirmación."""
     Tipo = TipoAprendizaje

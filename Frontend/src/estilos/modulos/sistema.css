@@ -166,12 +166,31 @@
 .consola-sin-acceso h2 { margin: 6px 0 0 }
 .registro-meta small { overflow-wrap: anywhere }
 .registro-fila > .tag { justify-self: start; align-self: start; width: fit-content }
+.registro-acciones { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0 }
+.registro-acciones .btn, .registro-acciones .tag { display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.ensenar-frase { padding: 10px 12px; border-radius: var(--r-s); background: var(--hoja); overflow-wrap: anywhere }
+.ensenar-frase p { margin: 2px 0 }
+.ensenar-paso { margin: 16px 0 8px; font-weight: 600 }
+.ensenar-ramas { margin-bottom: 0 }
+.ensenar-tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto }
+.ensenar-tool { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--ln);
+  border-radius: var(--r-s); background: var(--card); color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+.ensenar-tool:hover { border-color: var(--p) }
+.ensenar-tool[aria-checked=true] { border-color: var(--p); background: var(--p-soft) }
+.ensenar-tool code { font-weight: 600; color: var(--p) }
+.ensenar-tool .sub { font-size: 12.5px; overflow-wrap: anywhere }
+.ensenar-tool .tag { white-space: normal }
+.ensenar-argumentos { margin-top: 0 }
+.ensenar-argumentos label small { display: block; margin-top: 4px; font-weight: 400; font-size: 11.5px }
 @media (max-width: 760px) {
   .consola-lista > li { flex-wrap: wrap }
   .consola-lista > li > .flex1 { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere }
   .consola-buscar { max-width: none; width: 100% }
   .registro-fila { display: flex; flex-direction: column; align-items: stretch }
+  .registro-acciones { flex-direction: row; flex-wrap: wrap }
+  .ensenar-ramas.sis-pestanas { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
+@media (max-width: 560px) { .ensenar-argumentos { grid-template-columns: minmax(0, 1fr) } }
 
 .cargando { background: var(--hoja); color: var(--p); font-weight: 600 }
 

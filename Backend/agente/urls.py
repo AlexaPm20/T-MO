@@ -18,6 +18,7 @@ urlpatterns = [
     path('consola/resumen/', consola.ResumenView.as_view(), name='consola-resumen'),
     path('consola/chat/', consola.ChatConsolaView.as_view(), name='consola-chat'),
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
+    path('consola/ensenar/opciones/', consola.EnsenarOpcionesView.as_view(), name='consola-ensenar-opciones'),
     path('consola/', include(consola_rutas.urls)),
     path('chat/', ChatView.as_view(), name='agente-chat'),
     path('calificar/', CalificarView.as_view(), name='agente-calificar'),

@@ -121,8 +121,23 @@ export const CONSOLA_REGISTRO = (filtros = {}) => {
 }
 
 /**
- * GET · Lo que Tmo-T AI aprendió de las calificaciones [{id, frase, tool, tipo, origen, madre, usos, activa,
- * creada_por_nombre, fecha_registro, variantes}]; filtros q (texto) y origen (like, aclaracion o variante).
+ * GET · Catálogo para enseñar, agrupado por rama: [{rama, tools: [{nombre, descripcion, modifica,
+ * argumentos: [{nombre, tipo: 'texto' | 'numero' | 'booleano' | 'lista', opciones: [] | null, descripcion}]}]}].
+ * Las acciones (modifica) no traen argumentos: de ellas solo se aprende la intención. Nunca trae «proyecto».
+ * Módulo: Consola · Parte: modal «Enseñar» del registro de preguntas.
+ */
+export const CONSOLA_ENSENAR_OPCIONES = 'agente/consola/ensenar/opciones/'
+
+/**
+ * POST {tool, argumentos} · El agente aprende que la frase de esa pregunta del registro se responde con la tool
+ * (consulta con esos argumentos, o intención si la tool modifica datos) → {aprendido: {id, frase, tool, tipo}, mensaje}.
+ * Módulo: Consola · Parte: botón «Enseñar» del modal del registro de preguntas.
+ */
+export const CONSOLA_ENSENAR = (id) => `agente/consola/registro/${id}/ensenar/`
+
+/**
+ * GET · Lo que Tmo-T AI aprendió de las calificaciones y de la consola [{id, frase, tool, tipo, origen, madre, usos,
+ * activa, creada_por_nombre, fecha_registro, variantes}]; filtros q (texto) y origen (like, aclaracion, consola o variante).
  * Módulo: Consola · Parte: Aprendizaje.
  */
 export const CONSOLA_APRENDIZAJE = (filtros = {}) => {

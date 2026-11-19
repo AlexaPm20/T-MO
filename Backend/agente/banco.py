@@ -7,6 +7,8 @@ import yaml
 from .interprete import normalizar
 
 ARCHIVO = Path(__file__).with_name('banco_memoria.yaml')
+# Formas coloquiales de pedir lo mismo (modismos, voz transcrita): se suman al banco al cargarlo
+MODISMOS = Path(__file__).with_name('banco_modismos.yaml')
 SECCIONES = ['reglas', 'valores', 'intenciones', 'preguntas_frecuentes', 'permisos', 'errores', 'atajos', 'dinamicas',
              'siguientes']
 # Palabras que no ayudan a distinguir una intención
@@ -16,7 +18,29 @@ VACIAS = {'el', 'la', 'los', 'las', 'de', 'del', 'a', 'al', 'que', 'me', 'mi', '
 
 @cache
 def banco():
-    return yaml.safe_load(ARCHIVO.read_text(encoding='utf-8'))
+    datos = yaml.safe_load(ARCHIVO.read_text(encoding='utf-8'))
+    if MODISMOS.exists():
+        _sumar_modismos(datos, yaml.safe_load(MODISMOS.read_text(encoding='utf-8')) or {})
+    return datos
+
+
+def _sumar_modismos(datos, extra):
+    """Agrega las frases coloquiales a los atajos e intenciones existentes, los atajos nuevos y las palabras de
+    confirmación, negación y cancelación (en datos['modismos'])."""
+    atajos = {a['id']: a for a in datos['atajos']}
+    for id_, frases in (extra.get('atajos_frases') or {}).items():
+        if id_ in atajos:
+            actuales = atajos[id_].setdefault('frases', [])
+            actuales.extend(f for f in frases if f not in actuales)
+    for nuevo in extra.get('atajos_nuevos') or []:
+        if nuevo['id'] not in atajos:
+            datos['atajos'].append(nuevo)
+            atajos[nuevo['id']] = nuevo
+    for nombre, frases in (extra.get('intenciones_frases') or {}).items():
+        if nombre in datos['intenciones']:
+            actuales = datos['intenciones'][nombre].setdefault('frases', [])
+            actuales.extend(f for f in frases if f not in actuales)
+    datos['modismos'] = {clave: list(extra.get(clave) or []) for clave in ('confirmar', 'negar', 'cancelar')}
 
 
 def intencion_de_tool(tool):

@@ -1,7 +1,9 @@
 """Envía al servidor el audio dictado en el Stick y regresa la respuesta del agente."""
 import json
+import select
 import socket
 import ssl
+import time
 
 import secrets
 
@@ -11,8 +13,21 @@ VOZ_LOCAL = "/voz_local.json"  # solo para pruebas: {"host": "<IP>", "puerto": 8
 RUTA = "/api/dispositivo/voz/"
 ESPERA = 75
 BLOQUE = 2048
+PAUSA_ESPERA_MS = 30
 
 conversacion = None
+
+
+def _esperar(crudo):
+    """Espera a que llegue la respuesta durmiendo a ratos. Una lectura bloqueante no suelta el turno y el puente,
+    que corre en el otro hilo, no podría llevar a la IA la pregunta que este mismo Stick acaba de hacer."""
+    sondeo = select.poll()
+    sondeo.register(crudo, select.POLLIN)
+    fin = time.ticks_add(time.ticks_ms(), ESPERA * 1000)
+    while not sondeo.poll(0):
+        if time.ticks_diff(fin, time.ticks_ms()) <= 0:
+            raise OSError("sin respuesta del servidor")
+        time.sleep_ms(PAUSA_ESPERA_MS)
 
 
 def _destino_local():
@@ -31,13 +46,13 @@ def _abrir(local):
     try:
         crudo.connect(socket.getaddrinfo(host, puerto, 0, socket.SOCK_STREAM)[0][-1])
         if local:
-            return crudo, "%s:%d" % (host, puerto)
+            return crudo, "%s:%d" % (host, puerto), crudo
         with open(RAIZ, "rb") as f:
             raiz = f.read()
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.verify_mode = ssl.CERT_REQUIRED
         ctx.load_verify_locations(cadata=raiz)
-        return ctx.wrap_socket(crudo, server_hostname=host), host
+        return ctx.wrap_socket(crudo, server_hostname=host), host, crudo
     except Exception:
         crudo.close()
         raise
@@ -56,7 +71,7 @@ def _sin_trozos(cuerpo):
 
 
 def _intercambio(audio):
-    conexion, host = _abrir(_destino_local())
+    conexion, host, crudo = _abrir(_destino_local())
     try:
         ruta = RUTA + ("?conversacion=%s" % conversacion if conversacion else "")
         cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
@@ -66,6 +81,7 @@ def _intercambio(audio):
         vista = memoryview(audio)
         for i in range(0, len(vista), BLOQUE):
             conexion.write(vista[i:i + BLOQUE])
+        _esperar(crudo)
         partes = []
         while True:
             try:
@@ -143,12 +159,13 @@ def hablar(texto, escribir, seguir):
     Regresa True si terminó de hablar."""
     conexion = None
     try:
-        conexion, host = _abrir(_destino_local())
+        conexion, host, crudo = _abrir(_destino_local())
         datos = json.dumps({"texto": texto}).encode()
         cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
                   "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
                   % (RUTA + "hablar/", host, secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO, len(datos)))
         conexion.write(cabeza.encode() + datos)
+        _esperar(crudo)
         estado, cuerpo = _recibir(conexion)
         if estado != 200:
             return False

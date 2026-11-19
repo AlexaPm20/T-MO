@@ -6,6 +6,8 @@
   falta y pida confirmación.
 - Dislike: se pide al usuario que lo diga de otra forma. Ese siguiente mensaje llega con «aclara»; si se resuelve con
   una tool que responde bien, se aprende la frase original.
+- Consola: quien administra el agente le enseña una pregunta del registro eligiendo la rama, la tool y sus opciones
+  (ensenar). Las consultas guardan esas opciones; de las acciones solo se aprende la intención.
 - Variantes: en segundo plano, la IA (por el ESP puente) propone otras formas de pedir lo mismo. Solo corre si el
   puente está libre, para no competir con el chat; lo pendiente se reintenta la próxima vez o con
   `manage.py generar_variantes`.
@@ -23,13 +25,15 @@ from django.utils import timezone
 from . import puente, tools
 from .banco import banco
 from .interprete import normalizar
-from .models import AprendizajeAgente, CalificacionPregunta, PreguntaAgente, TrabajoPuente
+from .models import AprendizajeAgente, CalificacionPregunta, OrigenAprendizaje, PreguntaAgente, TrabajoPuente
 from .puente import AgenteInactivo, IANoDisponible
 
 registro = logging.getLogger(__name__)
 
-# Tools que nunca se aprenden: responden a un «sí» / «no» o al resumen de inicio
-NO_APRENDIBLES = {'confirmar_accion', 'cancelar_accion', 'resumen_inicio'}
+# Tools que nunca se aprenden: responden a un «sí» / «no»
+NO_APRENDIBLES = {'confirmar_accion', 'cancelar_accion'}
+# El resumen de inicio se llama solo al abrir el chat: no se aprende de un like, pero sí se puede enseñar en la consola
+SOLO_CONSOLA = {'resumen_inicio'}
 MAX_VARIANTES = 5
 MIN_VARIANTE, MAX_VARIANTE = 3, 120
 PENDIENTES_POR_VEZ = 3
@@ -51,7 +55,9 @@ def _reservada(normal):
     return any(p.match(normal) for p in (chat.SI, chat.NO, chat.CANCELA, chat.REPITE))
 
 
-def aprendible(tool, normal):
+def aprendible(tool, normal, origen=None):
+    if tool in SOLO_CONSOLA and origen != OrigenAprendizaje.CONSOLA:
+        return False
     return (tool in tools.TOOLS and tool not in NO_APRENDIBLES and len(normal) >= MIN_VARIANTE
             and not _reservada(normal))
 
@@ -60,7 +66,7 @@ def aprender(frase, tool, argumentos, origen, pregunta=None, creada_por=None):
     """Guarda (o actualiza) la frase aprendida. Regresa el AprendizajeAgente o None si no se puede aprender."""
     frase = ' '.join((frase or '').split())[:300]
     normal = normalizar(frase)[:300]
-    if not aprendible(tool, normal):
+    if not aprendible(tool, normal, origen):
         return None
     modifica = tools.TOOLS[tool].modifica
     tipo = AprendizajeAgente.Tipo.INTENCION if modifica else AprendizajeAgente.Tipo.CONSULTA
@@ -124,6 +130,158 @@ def calificar(pregunta, valor, usuario):
         mensaje = 'Gracias por tu calificación. Esta respuesta no salió de una consulta o acción, así que no hay nada que aprender.'
     return {'calificacion': valor, 'aprendido': resumen(aprendido) if aprendido else None, 'aclarar': None,
             'mensaje': mensaje}
+
+
+# ===================== Enseñar desde la consola =====================
+
+# Ramas para enseñar, en este orden; cada tool está en una sola. Las acciones que no tengan rama propia van a
+# «Automatizar procesos» y las consultas sin rama a «Otras». Las ramas vacías no se muestran.
+AUTOMATIZAR, OTRAS = 'Automatizar procesos', 'Otras'
+# Las consultas se agrupan por tema; todas las acciones que cambian datos van juntas en «Automatizar procesos»
+RAMAS = {
+    'Actividades': ['consultar_actividades', 'consultar_vencimientos', 'buscar_actividad'],
+    'Proyectos y equipo': ['listar_mis_proyectos', 'buscar_proyecto', 'listar_integrantes', 'buscar_miembro',
+                           'listar_mis_invitaciones', 'consultar_dashboard', 'consultar_presupuesto'],
+    'Reuniones': ['consultar_reuniones'],
+    'Documentos': ['listar_plantillas', 'consultar_datos'],
+    'Avisos': ['leer_avisos'],
+    'Resumen y ayuda': ['resumen_inicio'],
+    AUTOMATIZAR: ['preparar_asignar_actividad', 'preparar_estado_actividad', 'preparar_reunion', 'preparar_aviso',
+                  'preparar_reporte', 'preparar_minuta', 'preparar_incidente', 'preparar_estado_incidente',
+                  'marcar_avisos_leidos'],
+    OTRAS: [],
+}
+# Tools internas del agente o que responden a un «sí» / «no»: no se enseñan
+NO_ENSENABLES = NO_APRENDIBLES | {'consultar_banco_memoria'}
+MAX_TEXTO_ARGUMENTO = 200
+
+
+class EnsenanzaInvalida(ValueError):
+    """Tool o argumentos que no se pueden enseñar; el mensaje es apto para el usuario."""
+
+
+def _tipo(esquema):
+    tipo = esquema.get('type')
+    if tipo == 'array' or (isinstance(tipo, list) and 'array' in tipo):
+        return 'lista'
+    if isinstance(tipo, list):  # id o nombre
+        return 'texto'
+    return {'integer': 'numero', 'number': 'numero', 'boolean': 'booleano', 'string': 'texto'}.get(tipo)
+
+
+def _argumentos_ensenables(herramienta):
+    """{nombre: esquema} de los argumentos que se pueden enseñar: ninguno en las acciones, nunca el proyecto."""
+    if herramienta.modifica:
+        return {}
+    return {k: v for k, v in herramienta.propiedades.items() if k != 'proyecto' and _tipo(v)}
+
+
+def ensenables():
+    return {nombre: t for nombre, t in tools.TOOLS.items() if nombre not in NO_ENSENABLES}
+
+
+def rama_de(herramienta):
+    if herramienta.modifica:
+        return AUTOMATIZAR
+    return next((r for r, nombres in RAMAS.items() if herramienta.nombre in nombres), OTRAS)
+
+
+def catalogo_ensenar():
+    """[{rama, tools: [{nombre, descripcion, modifica, argumentos: [{nombre, tipo, opciones, descripcion}]}]}]."""
+    por_rama = {rama: [] for rama in RAMAS}
+    for herramienta in ensenables().values():
+        por_rama[rama_de(herramienta)].append({
+            'nombre': herramienta.nombre, 'descripcion': herramienta.descripcion, 'modifica': herramienta.modifica,
+            'argumentos': [{'nombre': k, 'tipo': _tipo(v), 'opciones': v.get('enum') or v.get('items', {}).get('enum'),
+                            'descripcion': v.get('description', '')}
+                           for k, v in _argumentos_ensenables(herramienta).items()]})
+    orden = {nombre: i for nombres in RAMAS.values() for i, nombre in enumerate(nombres)}
+    return [{'rama': rama, 'tools': sorted(lista, key=lambda t: orden.get(t['nombre'], len(orden)))}
+            for rama, lista in por_rama.items() if lista]
+
+
+def _entero(valor, nombre, esquema):
+    if isinstance(valor, str) and valor.strip().lstrip('-').isdigit():
+        valor = int(valor.strip())
+    if isinstance(valor, bool) or not isinstance(valor, int):
+        raise EnsenanzaInvalida(f'«{nombre}» debe ser un número entero.')
+    if valor < esquema.get('minimum', 1) or ('maximum' in esquema and valor > esquema['maximum']):
+        raise EnsenanzaInvalida(f'«{nombre}» está fuera del rango permitido.')
+    return valor
+
+
+def _texto(valor, nombre):
+    if isinstance(valor, bool) or not isinstance(valor, (str, int)):
+        raise EnsenanzaInvalida(f'«{nombre}» debe ser un texto.')
+    valor = ' '.join(str(valor).split())
+    if len(valor) > MAX_TEXTO_ARGUMENTO:
+        raise EnsenanzaInvalida(f'«{nombre}» es demasiado largo.')
+    return valor
+
+
+def _valor(valor, nombre, esquema):
+    tipo, opciones = _tipo(esquema), esquema.get('enum')
+    if tipo == 'lista':
+        items = esquema.get('items', {})
+        if isinstance(valor, str):
+            valor = [v for v in (x.strip() for x in valor.split(',')) if v]
+        if not isinstance(valor, list):
+            raise EnsenanzaInvalida(f'«{nombre}» debe ser una lista.')
+        return [_valor(v, nombre, items) for v in valor if v not in ('', None)] or None
+    if tipo == 'booleano':
+        if not isinstance(valor, bool):
+            raise EnsenanzaInvalida(f'«{nombre}» debe ser sí o no.')
+    elif tipo == 'numero':
+        valor = _entero(valor, nombre, esquema)
+    elif esquema.get('type') == 'string' or opciones:
+        valor = _texto(valor, nombre)
+    else:  # id o nombre
+        valor = valor if isinstance(valor, int) and not isinstance(valor, bool) else _texto(valor, nombre)
+    if opciones and valor not in opciones:
+        raise EnsenanzaInvalida(f'«{valor}» no es una opción de «{nombre}»: usa {", ".join(map(str, opciones))}.')
+    return valor
+
+
+def validar_ensenanza(tool, argumentos):
+    """Revisa que la tool se pueda enseñar y que los argumentos sean de su esquema. Regresa (Tool, argumentos limpios);
+    descarta el proyecto, las claves privadas («_…») y los valores vacíos. Lanza EnsenanzaInvalida."""
+    herramienta = ensenables().get(tool) if isinstance(tool, str) else None
+    if herramienta is None:
+        raise EnsenanzaInvalida('Elige una función del catálogo para enseñar.')
+    if argumentos is None:
+        argumentos = {}
+    if not isinstance(argumentos, dict):
+        raise EnsenanzaInvalida('Los argumentos deben ser un objeto.')
+    permitidos = _argumentos_ensenables(herramienta)
+    limpios = {}
+    for nombre, valor in argumentos.items():
+        nombre = str(nombre)
+        if nombre == 'proyecto' or nombre.startswith('_') or valor in ('', None, []):
+            continue
+        if herramienta.modifica:
+            raise EnsenanzaInvalida('De las acciones solo se aprende la intención: no lleva opciones.')
+        if nombre not in permitidos:
+            raise EnsenanzaInvalida(f'«{nombre}» no es una opción de {herramienta.nombre}.')
+        valor = _valor(valor, nombre, permitidos[nombre])
+        if valor is not None:
+            limpios[nombre] = valor
+    return herramienta, limpios
+
+
+def ensenar(pregunta, tool, argumentos, usuario):
+    """Aprende la frase de la pregunta del registro con la tool y opciones elegidas en la consola. Regresa la respuesta
+    de la API; lanza EnsenanzaInvalida."""
+    herramienta, argumentos = validar_ensenanza(tool, argumentos)
+    aprendido = aprender(pregunta.mensaje, herramienta.nombre, argumentos, OrigenAprendizaje.CONSOLA, pregunta, usuario)
+    if aprendido is None:
+        raise EnsenanzaInvalida('Esa frase no se puede enseñar: es muy corta o confirma, cancela o repite en el chat.')
+    disparar_variantes()
+    if aprendido.tipo == AprendizajeAgente.Tipo.CONSULTA:
+        mensaje = f'Listo. Cuando pregunten «{aprendido.frase}», Tmo-T AI usará {herramienta.nombre} sin IA.'
+    else:
+        mensaje = (f'Listo. «{aprendido.frase}» quedó como intención de {herramienta.nombre}: preguntará los datos que '
+                   'falten y siempre pedirá confirmación.')
+    return {'aprendido': resumen(aprendido), 'mensaje': mensaje}
 
 
 def buscar(mensaje):

@@ -22,6 +22,7 @@ import { fechaCorta } from '../utilidades/formato'
 const ORIGENES = {
   like: { etiqueta: 'Buena respuesta', clase: 'ok' },
   aclaracion: { etiqueta: 'Aclaración', clase: 'warn' },
+  consola: { etiqueta: 'Consola', clase: 'ok' },
   variante: { etiqueta: 'Variante', clase: '' },
 }
 const TIPOS = { consulta: 'Consulta', intencion: 'Intención' }

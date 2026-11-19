@@ -1,0 +1,1019 @@
+# Formas coloquiales de pedir lo mismo (modismos mexicanos y voz transcrita). banco.py las suma a
+# banco_memoria.yaml al cargarlo: frases de atajos (normalizadas), atajos nuevos, frases de intenciones y
+# palabras de confirmación, negación y cancelación.
+atajos_frases:
+  resumen:
+  - alguna novedad
+  - buen dia
+  - buenas buenas
+  - buenas noches
+  - buenas tardes
+  - como andas
+  - como ando hoy
+  - como esta mi dia
+  - como estas
+  - como pinta el dia
+  - como viene mi dia
+  - dame el resumen
+  - dame mis pendientes
+  - dame un resumen
+  - empecemos el dia
+  - hazme un resumen
+  - hola asistente
+  - hola buenas noches
+  - hola buenas tardes
+  - hola buenos dias
+  - hola que tal
+  - holaa
+  - holi
+  - mi resumen del dia
+  - muy buenos dias
+  - ponme al dia
+  - ponme al tanto
+  - que hay
+  - que hay de nuevo hoy
+  - que hay hoy
+  - que hay para hoy
+  - que hay que hacer hoy
+  - que hubo
+  - que me perdi
+  - que novedades hay
+  - que onda
+  - que paso
+  - que pendientes hay
+  - que pendientes tengo
+  - que rollo
+  - que tal
+  - que tengo hoy
+  - que tengo para hoy
+  - que transa
+  - quihubo
+  - quiubo
+  - quiubole
+  - resumeme el dia
+  - resumen de hoy
+  - resumen del dia
+  - resumen rapido
+  - saludos
+  mis_actividades:
+  - actividades sin terminar
+  - como van mis actividades
+  - como van mis tareas
+  - cuales son mis actividades
+  - cuales son mis pendientes
+  - cuales son mis tareas
+  - cuanta chamba tengo
+  - dime mis actividades
+  - dime mis tareas
+  - ensename mis tareas
+  - lista de mis actividades
+  - lista de mis tareas
+  - mis actividades abiertas
+  - mis actividades asignadas
+  - mis actividades pendientes
+  - mis tareas abiertas
+  - mis tareas asignadas
+  - mis tareas pendientes
+  - muestrame mis actividades
+  - muestrame mis tareas
+  - que actividades me quedan
+  - que actividades tengo asignadas
+  - que actividades tengo pendientes
+  - que chamba tengo
+  - que debo hacer
+  - que me asignaron
+  - que me falta
+  - que me falta hacer
+  - que me falta por hacer
+  - que me queda por hacer
+  - que me toca
+  - que me toca hacer
+  - que onda con mis actividades
+  - que onda con mis tareas
+  - que tareas me quedan
+  - que tareas tengo pendientes
+  - que tengo asignado
+  - que tengo pendiente hoy
+  - que tengo por hacer
+  - que tengo sin terminar
+  - que traigo pendiente
+  - tengo algo pendiente
+  - tengo pendientes
+  - ver mis actividades
+  - ver mis tareas
+  en_proceso:
+  - actividades en curso
+  - en que ando
+  - en que estoy ahorita
+  - mis actividades en proceso
+  - mis tareas en proceso
+  - que actividades estan en proceso
+  - que ando haciendo
+  - que deje a medias
+  - que estoy haciendo
+  - que tareas estan en proceso
+  - que tengo a medias
+  - que tengo comenzado
+  - que tengo empezado
+  - que tengo en curso
+  - que tengo iniciado
+  - que traigo en proceso
+  - que traigo entre manos
+  - tareas en proceso
+  terminadas:
+  - actividades completadas
+  - actividades terminadas
+  - cuantas he terminado
+  - lo que ya termine
+  - mis tareas completadas
+  - mis tareas terminadas
+  - que he acabado
+  - que he completado
+  - que he hecho
+  - que tareas ya termine
+  - que tengo listo
+  - que tengo terminado
+  - que ya acabe
+  - que ya entregue
+  - que ya hice
+  - que ya saque
+  - que ya termine
+  - tareas terminadas
+  vence_semana:
+  - cuando vencen mis actividades
+  - cuando vencen mis tareas
+  - fechas de entrega
+  - mis entregas
+  - mis entregas de la semana
+  - mis fechas de entrega
+  - pendientes de la semana
+  - proximas entregas
+  - proximos vencimientos
+  - que entregas tengo
+  - que entrego esta semana
+  - que esta por vencer
+  - que fechas limite tengo
+  - que se me vence
+  - que se vence esta semana
+  - que se vence pronto
+  - que tengo para esta semana
+  - que tengo para la semana
+  - que tengo que entregar
+  - que tengo que entregar esta semana
+  - que tengo que entregar pronto
+  - que vence en estos dias
+  - que vence en la semana
+  retrasado:
+  - actividades atrasadas
+  - atrasos del proyecto
+  - estamos atrasados
+  - hay algo atrasado
+  - hay algo vencido
+  - hay retrasos
+  - que esta atrasado
+  - que esta fuera de tiempo
+  - que se atraso
+  - que se paso de fecha
+  - que tenemos atrasado
+  - que va atrasado
+  - que ya vencio
+  - quien esta atrasado
+  - quien tiene tareas atrasadas
+  - quien va atrasado
+  - retrasos del proyecto
+  - tareas atrasadas
+  - tareas retrasadas
+  - tareas vencidas
+  - vamos atrasados
+  avisos:
+  - algun aviso nuevo
+  - alguna notificacion nueva
+  - avisos nuevos
+  - avisos sin leer
+  - checa mis avisos
+  - checa mis notificaciones
+  - hay avisos nuevos
+  - lee mis avisos
+  - lee mis notificaciones
+  - leeme los avisos
+  - leeme mis notificaciones
+  - me llego algun aviso
+  - muestrame mis avisos
+  - notificaciones nuevas
+  - notificaciones sin leer
+  - que avisos hay
+  - que dicen mis avisos
+  - que me avisaron
+  - que notificaciones tengo
+  - revisa mis avisos
+  - tengo avisos nuevos
+  - tengo mensajes nuevos
+  - tengo notificaciones nuevas
+  - ver mis avisos
+  - ver mis notificaciones
+  marcar_leidos:
+  - marca las notificaciones como leidas
+  - marca los avisos como leidos
+  - marca todos como leidos
+  - marcalas como leidas
+  - ya las lei
+  - ya las vi
+  - ya los vi
+  avance:
+  - abre el dashboard
+  - carga de trabajo
+  - carga de trabajo del equipo
+  - como anda el proyecto
+  - como esta el proyecto
+  - como va el avance
+  - como va el equipo
+  - como va el progreso
+  - como va mi avance
+  - como vamos
+  - como vamos con el proyecto
+  - como vamos en el proyecto
+  - cuanto avance llevamos
+  - cuanto he avanzado
+  - cuanto hemos avanzado
+  - estado del proyecto
+  - indicadores del proyecto
+  - mi porcentaje de avance
+  - muestrame el dashboard
+  - porcentaje de avance
+  - progreso del proyecto
+  - que onda con el proyecto
+  - que porcentaje llevamos
+  - que tan avanzado va el proyecto
+  - que tanto llevamos
+  - quien tiene mas carga
+  - quien tiene mas trabajo
+  - quien trae mas chamba
+  - vamos bien con el proyecto
+  - ver el dashboard
+  reuniones_hoy:
+  - a que hora es la junta de hoy
+  - a que hora es la reunion de hoy
+  - hay alguna junta hoy
+  - hay junta hoy
+  - hay meet hoy
+  - hay reunion hoy
+  - hoy hay junta
+  - hoy tengo reunion
+  - juntas de hoy
+  - me toca junta hoy
+  - nos juntamos hoy
+  - que juntas tengo hoy
+  - que reuniones hay hoy
+  - reuniones para hoy
+  - tengo algo agendado hoy
+  - tengo junta hoy
+  - tengo llamada hoy
+  reuniones_manana:
+  - a que hora es la junta de manana
+  - hay junta manana
+  - hay reunion manana
+  - juntas de manana
+  - manana hay junta
+  - manana tengo reunion
+  - me toca junta manana
+  - nos juntamos manana
+  - que juntas tengo manana
+  - que reuniones hay manana
+  - que reuniones tengo manana
+  - reuniones para manana
+  - tengo algo agendado manana
+  - tengo junta manana
+  reuniones_semana:
+  - cuando es la proxima junta
+  - cuando es la proxima reunion
+  - cuando es la siguiente junta
+  - cuando hay junta
+  - cuando hay reunion
+  - cuando me toca junta
+  - cuando nos juntamos
+  - cuando nos reunimos
+  - hay juntas pronto
+  - juntas agendadas
+  - juntas de la semana
+  - mi agenda de reuniones
+  - mis juntas
+  - proxima junta
+  - proximas juntas
+  - que juntas hay esta semana
+  - que juntas tengo
+  - que juntas vienen
+  - que reuniones hay esta semana
+  - que reuniones vienen
+  - reuniones agendadas
+  - reuniones de esta semana
+  - siguiente reunion
+  - tengo juntas esta semana
+  - tengo reuniones esta semana
+  presupuesto:
+  - como andamos de dinero
+  - como andamos de lana
+  - como vamos de presupuesto
+  - cuanta feria queda
+  - cuanta lana hay
+  - cuanta lana nos queda
+  - cuanta lana queda
+  - cuanto dinero hay
+  - cuanto dinero nos queda
+  - cuanto feria nos queda
+  - cuanto hay de presupuesto
+  - cuanto hemos gastado
+  - cuanto llevamos gastado
+  - cuanto nos queda de presupuesto
+  - cuanto nos sobra
+  - cuanto presupuesto hay
+  - cuanto presupuesto llevamos usado
+  - cuanto presupuesto tenemos
+  - cuanto se ha gastado
+  - estado del presupuesto
+  - nos alcanza el presupuesto
+  - presupuesto del proyecto
+  - presupuesto disponible
+  - saldo del proyecto
+  plantillas_reporte:
+  - cuales plantillas de reporte hay
+  - formatos de reporte
+  - muestrame las plantillas de reporte
+  - plantillas de reportes
+  - plantillas para reportes
+  - que formatos de reporte hay
+  - ver plantillas de reporte
+  plantillas_minuta:
+  - cuales plantillas de minuta hay
+  - formatos de minuta
+  - muestrame las plantillas de minuta
+  - plantillas de minutas
+  - plantillas para minutas
+  - que formatos de minuta hay
+  - ver plantillas de minuta
+atajos_nuevos:
+- id: mis_retrasadas
+  texto: ¿Voy atrasado en algo?
+  tool: consultar_vencimientos
+  argumentos:
+    alcance: mias
+  frases:
+  - ando atrasada
+  - ando atrasado
+  - estoy atrasada
+  - estoy atrasado
+  - me atrase en algo
+  - mis actividades atrasadas
+  - mis actividades retrasadas
+  - mis actividades vencidas
+  - mis tareas atrasadas
+  - mis tareas vencidas
+  - que entregas debo
+  - que estoy debiendo
+  - que se me esta pasando
+  - que se me fue
+  - que se me paso
+  - que tengo atrasado
+  - que tengo retrasado
+  - que tengo vencido
+  - se me fue algo
+  - se me paso algo
+  - tengo algo atrasado
+  - tengo algo retrasado
+  - tengo algo vencido
+  - tengo retrasos
+  - voy atrasada
+  - voy atrasado
+  - ya se me vencio algo
+- id: vence_hoy
+  texto: ¿Qué vence hoy?
+  tool: consultar_vencimientos
+  argumentos:
+    dias: 0
+  frases:
+  - entregas de hoy
+  - que entrego hoy
+  - que hay que entregar hoy
+  - que se me vence hoy
+  - que se vence hoy
+  - que tengo para entregar hoy
+  - que tengo que entregar hoy
+  - tengo entregas hoy
+  - vence algo hoy
+  - vencimientos de hoy
+- id: vence_manana
+  texto: ¿Qué vence hoy o mañana?
+  tool: consultar_vencimientos
+  argumentos:
+    dias: 1
+  frases:
+  - entregas de manana
+  - que entrego manana
+  - que hay que entregar manana
+  - que se me vence manana
+  - que se vence manana
+  - que tengo que entregar manana
+  - que vence manana
+  - tengo entregas manana
+  - vence algo manana
+  - vencimientos de manana
+- id: sin_empezar
+  texto: ¿Qué no he empezado?
+  tool: consultar_actividades
+  argumentos:
+    estado: pendiente
+  frases:
+  - actividades en estado pendiente
+  - actividades por empezar
+  - actividades sin empezar
+  - actividades sin iniciar
+  - que me falta empezar
+  - que no he arrancado
+  - que no he comenzado
+  - que no he iniciado
+  - que no he tocado
+  - que tengo sin empezar
+  - que tengo sin iniciar
+  - que tengo sin tocar
+  - tareas en estado pendiente
+  - tareas por empezar
+  - tareas sin empezar
+  - tareas sin iniciar
+- id: actividades_equipo
+  texto: ¿Qué actividades tiene mi equipo?
+  tool: consultar_actividades
+  roles:
+  - lider
+  argumentos:
+    alcance: liderados
+  frases:
+  - actividades de mi equipo
+  - actividades del equipo
+  - en que anda el equipo
+  - en que anda mi equipo
+  - en que esta trabajando el equipo
+  - pendientes del equipo
+  - que esta haciendo el equipo
+  - que esta haciendo mi equipo
+  - que le falta al equipo
+  - que tiene asignado el equipo
+  - que tiene mi equipo
+  - tareas de mi equipo
+  - tareas del equipo
+- id: vence_semana_proyecto
+  texto: ¿Qué vence esta semana en el proyecto?
+  tool: consultar_vencimientos
+  argumentos:
+    alcance: proyecto
+    semana: true
+  frases:
+  - entregas del equipo
+  - entregas del proyecto esta semana
+  - que entrega el equipo esta semana
+  - que le vence al equipo
+  - que vence en el proyecto
+  - vencimientos del equipo
+  - vencimientos del proyecto
+- id: reuniones_pasado_manana
+  texto: ¿Tengo reuniones pasado mañana?
+  tool: consultar_reuniones
+  argumentos:
+    desde: pasado manana
+  frases:
+  - hay junta pasado manana
+  - hay reunion pasado manana
+  - juntas de pasado manana
+  - reuniones de pasado manana
+  - tengo junta pasado manana
+  - tengo reuniones pasado manana
+- id: mis_proyectos
+  texto: ¿En qué proyectos estoy?
+  tool: listar_mis_proyectos
+  frases:
+  - a que proyectos pertenezco
+  - cuales son mis proyectos
+  - cuantos proyectos tengo
+  - en cuales proyectos estoy
+  - en que proyectos ando
+  - en que proyectos estoy
+  - en que proyectos jalo
+  - en que proyectos participo
+  - en que proyectos trabajo
+  - lista de mis proyectos
+  - mis proyectos
+  - mis proyectos activos
+  - que proyectos tengo
+  - ver mis proyectos
+- id: objetivos_proyecto
+  texto: ¿Cuáles son los objetivos del proyecto?
+  tool: buscar_proyecto
+  argumentos:
+    campo: objetivos
+  frases:
+  - cual es el objetivo del proyecto
+  - cual es el proposito del proyecto
+  - cual es la meta del proyecto
+  - cuales son los objetivos
+  - cuales son los objetivos del proyecto
+  - metas del proyecto
+  - objetivos del proyecto
+  - para que es el proyecto
+  - proposito del proyecto
+  - que busca el proyecto
+  - que objetivos tiene el proyecto
+  - que queremos lograr
+- id: descripcion_proyecto
+  texto: ¿De qué trata el proyecto?
+  tool: buscar_proyecto
+  argumentos:
+    campo: descripcion
+  frases:
+  - cual es la descripcion del proyecto
+  - de que es el proyecto
+  - de que se trata el proyecto
+  - de que trata el proyecto
+  - de que va el proyecto
+  - describeme el proyecto
+  - descripcion del proyecto
+  - en que consiste el proyecto
+  - explicame el proyecto
+  - que es el proyecto
+  - que hace el proyecto
+- id: integrantes
+  texto: ¿Quiénes están en el proyecto?
+  tool: listar_integrantes
+  frases:
+  - con quien trabajo
+  - cuantos somos en el equipo
+  - integrantes del equipo
+  - integrantes del proyecto
+  - lista del equipo
+  - miembros del equipo
+  - miembros del proyecto
+  - mis companeros de equipo
+  - quien es el lider
+  - quien es el lider del proyecto
+  - quien es la banda del proyecto
+  - quien esta en el equipo
+  - quien esta en el proyecto
+  - quien forma el equipo
+  - quien jala en el proyecto
+  - quien mas esta en el proyecto
+  - quienes estan en el equipo
+  - quienes estan en el proyecto
+  - quienes jalan en el proyecto
+  - quienes participan
+  - quienes participan en el proyecto
+  - quienes somos en el equipo
+  - quienes son los integrantes
+  - quienes son los miembros
+  - quienes son mis companeros
+- id: invitaciones
+  texto: ¿Tengo invitaciones pendientes?
+  tool: listar_mis_invitaciones
+  frases:
+  - hay invitaciones para mi
+  - invitaciones pendientes
+  - me han invitado a un proyecto
+  - me invitaron a algun proyecto
+  - me llego una invitacion
+  - mis invitaciones
+  - que invitaciones tengo
+  - tengo alguna invitacion
+  - tengo invitaciones
+  - tengo invitaciones pendientes
+- id: incidentes_abiertos
+  texto: ¿Qué incidentes siguen abiertos?
+  tool: consultar_datos
+  argumentos:
+    recurso: incidentes
+    operacion: listar
+    estados:
+    - abierto
+    - en_atencion
+  frases:
+  - hay algun incidente
+  - hay broncas abiertas
+  - hay incidentes
+  - hay incidentes abiertos
+  - incidentes abiertos
+  - incidentes pendientes
+  - incidentes sin resolver
+  - lista de incidentes
+  - problemas abiertos
+  - problemas sin resolver
+  - que broncas hay
+  - que bugs hay
+  - que esta fallando
+  - que fallas hay
+  - que incidentes estan en atencion
+  - que incidentes hay
+  - que incidentes siguen abiertos
+  - que problemas hay
+  - que problemas hay abiertos
+  - ver incidentes
+- id: incidentes_urgentes
+  texto: ¿Hay incidentes urgentes?
+  tool: consultar_datos
+  argumentos:
+    recurso: incidentes
+    operacion: listar
+    estados:
+    - abierto
+    - en_atencion
+    prioridades:
+    - alta
+    - urgente
+  frases:
+  - hay algo urgente que resolver
+  - hay broncas urgentes
+  - hay incidentes urgentes
+  - hay problemas urgentes
+  - incidentes criticos
+  - incidentes de prioridad alta
+  - incidentes graves
+  - incidentes urgentes
+  - problemas urgentes
+  - que incidentes son urgentes
+- id: incidentes_resueltos
+  texto: ¿Qué incidentes ya se resolvieron?
+  tool: consultar_datos
+  argumentos:
+    recurso: incidentes
+    operacion: listar
+    estados:
+    - resuelto
+  frases:
+  - incidentes cerrados
+  - incidentes resueltos
+  - problemas resueltos
+  - que broncas ya se arreglaron
+  - que incidentes se resolvieron
+  - que incidentes ya se resolvieron
+  - que problemas ya se resolvieron
+- id: conteo_incidentes
+  texto: ¿Cuántos incidentes hay por estado?
+  tool: consultar_datos
+  argumentos:
+    recurso: incidentes
+    operacion: contar
+    agrupar_por: estado
+  frases:
+  - conteo de incidentes
+  - cuantos incidentes abiertos hay
+  - cuantos incidentes hay
+  - cuantos incidentes tenemos
+  - cuantos problemas hay
+  - incidentes por estado
+  - numero de incidentes
+- id: ver_minutas
+  texto: ¿Qué minutas hay?
+  tool: consultar_datos
+  argumentos:
+    recurso: minutas
+    operacion: listar
+  frases:
+  - actas de las juntas
+  - cuales minutas hay
+  - hay minutas
+  - lista de minutas
+  - minutas de las juntas
+  - minutas de las reuniones
+  - minutas guardadas
+  - mis minutas
+  - muestrame las minutas
+  - que minutas hay
+  - que minutas se han hecho
+  - ultimas minutas
+  - ver las minutas
+  - ver minutas
+- id: ver_reportes
+  texto: ¿Qué reportes hay?
+  tool: consultar_datos
+  argumentos:
+    recurso: reportes
+    operacion: listar
+  frases:
+  - cuales reportes hay
+  - hay reportes
+  - lista de reportes
+  - mis reportes
+  - muestrame los reportes
+  - que reportes hay
+  - que reportes se han hecho
+  - reportes del proyecto
+  - reportes entregados
+  - reportes guardados
+  - ultimos reportes
+  - ver los reportes
+  - ver reportes
+- id: cuantos_reportes
+  texto: ¿Cuántos reportes llevamos?
+  tool: consultar_datos
+  argumentos:
+    recurso: reportes
+    operacion: contar
+  frases:
+  - cuantos reportes hay
+  - cuantos reportes llevamos
+  - cuantos reportes se han hecho
+  - numero de reportes
+- id: cuantas_minutas
+  texto: ¿Cuántas minutas llevamos?
+  tool: consultar_datos
+  argumentos:
+    recurso: minutas
+    operacion: contar
+  frases:
+  - cuantas minutas hay
+  - cuantas minutas llevamos
+  - cuantas minutas se han hecho
+  - numero de minutas
+- id: ver_gastos
+  texto: ¿En qué se ha gastado?
+  tool: consultar_datos
+  roles:
+  - lider
+  argumentos:
+    recurso: gastos
+    operacion: listar
+  frases:
+  - en que gastamos
+  - en que se fue la lana
+  - en que se gasto el dinero
+  - en que se ha gastado
+  - en que se ha ido la lana
+  - gastos del proyecto
+  - gastos registrados
+  - lista de gastos
+  - muestrame los gastos
+  - que gastos hay
+  - ultimos gastos
+  - ver gastos
+  - ver los gastos
+- id: gastos_por_categoria
+  texto: ¿Cuánto se ha gastado por categoría?
+  tool: consultar_datos
+  roles:
+  - lider
+  argumentos:
+    recurso: gastos
+    operacion: sumar
+    agrupar_por: categoria
+  frases:
+  - cuanto llevamos por categoria
+  - cuanto se gasto por categoria
+  - desglose de gastos
+  - en que categoria se gasta mas
+  - en que se gasta mas
+  - gasto por rubro
+  - gastos por categoria
+  - que es lo que mas se gasta
+  - total de gastos por categoria
+intenciones_frases:
+  asignar_actividad:
+  - Ponle una tarea a Mauricio para el viernes.
+  - Échale la tarea del login a Luis.
+  - Pásale la actividad del tablero a Elías.
+  - Que Luis se encargue de las pruebas, ponle fecha para el lunes.
+  - Encárgale a Mauricio lo de la base de datos.
+  - Dale chamba a Luis con el reporte de ventas.
+  - Apúntame una actividad nueva para el equipo de backend.
+  - Mejor que la haga Elías, reasígnala.
+  - Cámbiale el responsable a la tarea del login.
+  - Quítasela a Luis y pásasela a Mauricio.
+  - Ocupo una actividad nueva para el diseño del menú.
+  - Crea la tarea de revisar el servidor, que sea urgente.
+  - Agrégale una tarea a Mauricio para mañana, prioridad alta.
+  - Hazme una actividad que se llame «Documentar la API».
+  - Que alguien de frontend le eche un ojo al formulario, para el jueves.
+  - Propón una actividad para revisar los permisos.
+  estado_actividad:
+  - Ya quedó la tarea del login.
+  - Ya la terminé, márcala como terminada.
+  - Ya acabé con el tablero.
+  - Ya está lista la actividad de las pruebas.
+  - Ponla como terminada.
+  - Dale por terminada la tarea del reporte.
+  - Ya le estoy entrando a la tarea del login.
+  - Empieza la actividad de la base de datos.
+  - Ponme en proceso lo del formulario.
+  - Ya arranqué con el diseño del menú.
+  - Regrésala a pendiente, todavía no la empiezo.
+  - Pásala a en proceso.
+  - Ciérrame la tarea del servidor, ya quedó.
+  - Ya la entregué, ponla como terminada.
+  enviar_aviso:
+  - Avísale a Luis que la junta se movió.
+  - Dile a Mauricio que ya se venció la entrega.
+  - Mándale un mensaje a Elías de que ocupo los datos.
+  - Échale un correo a Luis con lo de la entrega.
+  - Avísales a todos que mañana no hay servicio.
+  - Pásale el recado a Mauricio de que lo busco.
+  - Mándale un aviso urgente a Luis, se cayó el servidor.
+  - Escríbele a Elías por correo que revise su tarea.
+  - Notifícale a Mauricio que ya quedó el tablero.
+  - Mándale aviso y correo a Luis de que la entrega es hoy.
+  - Recuérdale a Elías que tiene pendiente el reporte.
+  agendar_reunion:
+  - Agéndame una junta el jueves a las 4.
+  - Ármame una reunión con todo el equipo mañana a las 10.
+  - Ponme una junta virtual el lunes a las 9.
+  - Cuadra una reunión con Luis y Mauricio para el viernes.
+  - Hay que juntarnos el miércoles a las 5, agéndala.
+  - Programa una junta presencial para mañana temprano.
+  - Aparta una reunión el martes a las 11 con el equipo.
+  - Méteme una junta por Meet el jueves a las 3.
+  - Propón una reunión de seguimiento para el viernes.
+  - Ocupo una junta con Elías hoy en la tarde.
+  - Organiza una reunión de equipo para la próxima semana.
+  crear_reporte:
+  - Ármame el reporte de avance.
+  - Ocupo hacer el reporte de la semana.
+  - Hazme un reporte con la plantilla de siempre.
+  - Échame la mano con el reporte del equipo.
+  - Saca un reporte de cómo vamos.
+  - Llena el reporte semanal.
+  - Vamos a hacer el reporte de avance del equipo de backend.
+  - Hazme el reporte semanal.
+  - Necesito entregar un reporte de avance.
+  - Ármame un reporte del equipo.
+  crear_minuta:
+  - Ármame la minuta de la junta de hoy.
+  - Hazme la minuta de la reunión de ayer.
+  - Ocupo levantar la minuta de la junta.
+  - Apunta los acuerdos de la reunión en una minuta.
+  - Hay que sacar la minuta de la junta de seguimiento.
+  - Pasa en limpio lo que vimos en la junta.
+  - Hazme la minuta de la junta de hoy.
+  - Levanta el acta de la reunión.
+  - Quiero pasar en limpio lo que vimos en la junta.
+  registrar_incidente:
+  - Se descompuso el servidor.
+  - Se cayó la página y no carga.
+  - Truena el login cuando le doy entrar.
+  - No jala el formulario de registro.
+  - Algo anda mal con la base de datos, repórtalo.
+  - Levanta un incidente en la tarea del login.
+  - Hay un error en el tablero, regístralo.
+  - Se trabó la aplicación al subir el archivo.
+  - Ya no sirve el botón de guardar.
+  - Abre un reporte de falla en la actividad de pruebas.
+  - Se cayó el servidor, quiero reportarlo.
+  - Tengo una bronca con la base de datos.
+  - Algo está fallando en el login, regístralo.
+  - Levanta un incidente, por favor.
+  - Hay un bug en la pantalla de pagos.
+  - Quiero dar de alta una falla.
+  estado_incidente:
+  - Ya quedó lo del servidor, cierra el incidente.
+  - Ya se arregló el login, márcalo como resuelto.
+  - Ya le estamos echando un ojo al incidente del tablero.
+  - Pon en atención la falla de la base de datos.
+  - Vuelve a abrir el incidente del servidor, otra vez falla.
+  - Ya quedó lo del servidor, márcalo como resuelto.
+  - Pon en atención la falla del login.
+  - Cierra el incidente de la base de datos.
+  - Ya se arregló la bronca del correo.
+  resumen_inicio:
+  - ¿Qué hay para hoy?
+  - Ponme al tanto.
+  - ¿Qué onda, qué hay de nuevo?
+  - Buenas tardes, ¿qué tengo?
+  - ¿Cómo pinta mi día?
+  - Dame un resumen rápido de lo mío.
+  - ¿Qué me perdí?
+  - ¿Tengo algo pendiente hoy?
+  - Buenos días, ¿qué traigo pendiente?
+  consultar_actividades:
+  - ¿Qué me falta por hacer?
+  - ¿Qué onda con mis tareas?
+  - ¿Qué tareas me quedan?
+  - ¿En qué ando ahorita?
+  - ¿Qué tengo a medias?
+  - ¿Qué tengo en curso?
+  - ¿Qué actividades ya terminé?
+  - ¿Qué no he empezado?
+  - ¿Qué está haciendo mi equipo?
+  - ¿Qué actividades tiene pendientes mi equipo?
+  - ¿Qué chamba tengo?
+  consultar_vencimientos:
+  - ¿Ando atrasado?
+  - ¿Qué se me está pasando?
+  - ¿Qué tengo que entregar?
+  - ¿Qué tengo que entregar mañana?
+  - ¿Qué vence en los próximos tres días?
+  - ¿Se me pasó alguna fecha de entrega?
+  - ¿Quién va atrasado en el proyecto?
+  - ¿Qué vence hoy?
+  - ¿Cuándo se vencen mis tareas?
+  - ¿Qué entregas tengo esta semana?
+  leer_avisos:
+  - ¿Me llegó algún aviso?
+  - Checa mis notificaciones.
+  - ¿Hay algo nuevo en mis avisos?
+  - ¿Qué me avisaron?
+  - Revisa si tengo notificaciones.
+  consultar_dashboard:
+  - ¿Cómo vamos con el proyecto?
+  - ¿Qué tanto llevamos de avance?
+  - ¿Qué onda con el proyecto?
+  - Enséñame el dashboard.
+  - ¿Quién trae más chamba?
+  - ¿Vamos bien con el proyecto?
+  - ¿Cuánto he avanzado yo?
+  consultar_reuniones:
+  - ¿Cuándo me toca junta?
+  - ¿Hay junta hoy?
+  - ¿A qué hora es la junta de mañana?
+  - ¿Tenemos reunión el viernes?
+  - ¿Qué juntas tengo la próxima semana?
+  - ¿Nos vamos a juntar esta semana?
+  - ¿La reunión de hoy es virtual o presencial?
+  - ¿Cuándo nos reunimos con el equipo?
+  - ¿Tengo algo agendado el lunes?
+  - ¿Qué reuniones hay del 10 al 15?
+  listar_plantillas:
+  - ¿Qué formatos de reporte tenemos?
+  - ¿Cuáles plantillas de minuta hay?
+  - Enséñame las plantillas disponibles.
+  - ¿Cuál es la plantilla por defecto del equipo?
+  - ¿Con qué plantilla hago el reporte?
+  - ¿Hay algún formato para la minuta?
+  consultar_presupuesto:
+  - ¿Cuánta lana nos queda?
+  - ¿Cómo andamos de dinero?
+  - ¿Cuánto hemos gastado del presupuesto?
+  - ¿Nos alcanza el presupuesto?
+  - ¿En qué se nos está yendo la lana?
+  - ¿Qué porcentaje del presupuesto llevamos?
+  - ¿Cuánto dinero tenemos disponible en el proyecto?
+  - ¿Cuánta feria nos sobra?
+confirmar:
+- afirmativo
+- aja
+- andale
+- arre
+- asi es
+- chido
+- confirmado
+- de una
+- eso es
+- eso mero
+- exacto
+- excelente
+- hecho
+- jalo
+- listo
+- obvio
+- okey
+- oki
+- orale
+- perfecto
+- por supuesto
+- procede
+- sale
+- simon
+- simona
+- sipi
+- sobres
+- vale
+- ya estas
+- 'yes'
+negar:
+- ahorita no
+- asi no
+- aun no
+- de ninguna manera
+- esta mal
+- incorrecto
+- mejor despues
+- mejor luego
+- mejor otro dia
+- nambre
+- nanai
+- negativo
+- nel
+- nelson
+- ni de chiste
+- ni loco
+- nones
+- nopi
+- para nada
+- tampoco
+- todavia no
+cancelar:
+- aborta
+- anula
+- anulalo
+- cancelala
+- cancelalos
+- deja eso
+- descarta
+- descartalo
+- detente
+- mejor no lo hagas
+- mejor olvidalo
+- olvidate
+- paralo
+- ya no lo hagas
+- ya no quiero

@@ -1935,7 +1935,7 @@ class VariantesAprendidas(AprendizajeTestCase):
         from .models import AprendizajeAgente
 
         atajo = banco.banco()['atajos'][0]['texto']
-        propuestas = ['¿Qué juntas vienen?', 'ab', 'x' * 121, 'Ya existe', atajo, 'que juntas vienen',
+        propuestas = ['¿Qué juntas siguen esta quincena?', 'ab', 'x' * 121, 'Ya existe', atajo, 'que juntas siguen esta quincena',
                       'Muéstrame mis juntas', 'Mis juntas']
         respuesta = ({'role': 'assistant', 'content': json.dumps(propuestas)}, 40, 30)
         with mock.patch('agente.aprendizaje.puente.pedir', return_value=respuesta) as pedir:
@@ -1945,7 +1945,7 @@ class VariantesAprendidas(AprendizajeTestCase):
         self.assertEqual(cuerpo['messages'][-1]['content'], 'Mis juntas')
         self.assertEqual(hechos, [(self.aprendida, 2)])
         variantes = AprendizajeAgente.objects.filter(madre=self.aprendida)
-        self.assertEqual(set(variantes.values_list('frase', flat=True)), {'¿Qué juntas vienen?', 'Muéstrame mis juntas'})
+        self.assertEqual(set(variantes.values_list('frase', flat=True)), {'¿Qué juntas siguen esta quincena?', 'Muéstrame mis juntas'})
         self.assertTrue(all(v.origen == 'variante' and v.tool == 'consultar_reuniones' for v in variantes))
         self.aprendida.refresh_from_db()
         self.assertTrue(self.aprendida.variantes_generadas)
@@ -1985,7 +1985,136 @@ class VariantesAprendidas(AprendizajeTestCase):
         from django.core.management import call_command
 
         salida = StringIO()
-        respuesta = ({'role': 'assistant', 'content': json.dumps(['¿Qué juntas vienen?'])}, 1, 1)
+        respuesta = ({'role': 'assistant', 'content': json.dumps(['¿Qué juntas siguen esta quincena?'])}, 1, 1)
         with mock.patch('agente.aprendizaje.puente.pedir', return_value=respuesta):
             call_command('generar_variantes', stdout=salida)
         self.assertIn('1 variantes nuevas', salida.getvalue())
+
+
+class EnsenarDesdeConsola(AprendizajeTestCase):
+    OPCIONES = '/api/agente/consola/ensenar/opciones/'
+
+    def setUp(self):
+        super().setUp()
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 50, 5)):
+            self.pregunta = self.chat('qué onda con lo mío')['pregunta']
+        self.entrar(ELIAS)
+
+    def ensenar(self, tool, _http=200, pregunta=None, **argumentos):
+        r = self.client.post(f'/api/agente/consola/registro/{pregunta or self.pregunta}/ensenar/',
+                             {'tool': tool, 'argumentos': argumentos}, format='json')
+        self.assertEqual(r.status_code, _http, r.content)
+        return r.json()
+
+    def test_opciones_agrupadas_por_rama_sin_internas_ni_proyecto(self):
+        ramas = self.client.get(self.OPCIONES).json()
+        nombres = [r['rama'] for r in ramas]
+        self.assertEqual(nombres[:3], ['Actividades', 'Proyectos y equipo', 'Reuniones'])
+        todas = [t for r in ramas for t in r['tools']]
+        vistas = [t['nombre'] for t in todas]
+        self.assertEqual(len(vistas), len(set(vistas)))
+        for interna in ('confirmar_accion', 'cancelar_accion', 'consultar_banco_memoria'):
+            self.assertNotIn(interna, vistas)
+        self.assertIn('resumen_inicio', vistas)
+        for t in todas:
+            self.assertNotIn('proyecto', [a['nombre'] for a in t['argumentos']])
+            if t['modifica']:
+                self.assertEqual(t['argumentos'], [], t['nombre'])
+        actividades = next(t for t in todas if t['nombre'] == 'consultar_actividades')
+        estado = next(a for a in actividades['argumentos'] if a['nombre'] == 'estado')
+        self.assertEqual((estado['tipo'], estado['opciones']), ('texto', ['pendiente', 'en_proceso', 'terminada']))
+        limite = next(a for a in actividades['argumentos'] if a['nombre'] == 'limite')
+        self.assertEqual((limite['tipo'], limite['opciones']), ('numero', None))
+        self.assertEqual(set(actividades), {'nombre', 'descripcion', 'modifica', 'argumentos'})
+
+    def test_ensenar_consulta_con_argumentos_y_el_chat_la_responde_sin_ia(self):
+        from .models import AprendizajeAgente, PreguntaAgente
+
+        r = self.ensenar('consultar_actividades', estado='pendiente', alcance='mias', limite='3', proyecto=2,
+                         _avisado=True, miembro='')
+        self.assertEqual({k: r['aprendido'][k] for k in ('frase', 'tool', 'tipo')},
+                         {'frase': 'qué onda con lo mío', 'tool': 'consultar_actividades', 'tipo': 'consulta'})
+        self.assertIn('mensaje', r)
+        aprendida = AprendizajeAgente.objects.get()
+        self.assertEqual((aprendida.argumentos, aprendida.origen, aprendida.creada_por_id, aprendida.activa),
+                         ({'estado': 'pendiente', 'alcance': 'mias', 'limite': 3}, 'consola', ELIAS, True))
+        self.disparar.assert_called_once()
+
+        self.entrar(MAURICIO)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('Que onda con lo mio')
+        ia.assert_not_called()
+        self.assertEqual(c['tool'], 'consultar_actividades')
+        self.assertEqual(PreguntaAgente.objects.get(pk=c['pregunta']).via, 'aprendida')
+
+        # Enseñar otra vez la misma frase la actualiza
+        self.entrar(ELIAS)
+        self.ensenar('consultar_vencimientos', semana=True)
+        aprendida = AprendizajeAgente.objects.get()
+        self.assertEqual((aprendida.tool, aprendida.argumentos), ('consultar_vencimientos', {'semana': True}))
+
+    def test_ensenar_accion_guarda_solo_la_intencion(self):
+        from .models import AprendizajeAgente
+
+        r = self.ensenar('preparar_estado_actividad')
+        self.assertEqual(r['aprendido']['tipo'], 'intencion')
+        aprendida = AprendizajeAgente.objects.get()
+        self.assertEqual((aprendida.tool, aprendida.argumentos, aprendida.origen),
+                         ('preparar_estado_actividad', None, 'consola'))
+        self.assertEqual(self.client.get('/api/agente/consola/aprendizaje/?origen=consola').json()[0]['id'],
+                         aprendida.pk)
+
+    def test_argumentos_o_tools_invalidos_dan_400(self):
+        from .models import AprendizajeAgente
+
+        self.ensenar('consultar_actividades', 400, estado='archivada')
+        self.ensenar('consultar_actividades', 400, color='rojo')
+        self.ensenar('consultar_actividades', 400, limite='muchos')
+        self.ensenar('consultar_vencimientos', 400, semana='quizá')
+        self.ensenar('preparar_estado_actividad', 400, estado='terminada')
+        self.ensenar('confirmar_accion', 400)
+        self.ensenar('consultar_banco_memoria', 400)
+        self.ensenar('no_existe', 400)
+        r = self.client.post(f'/api/agente/consola/registro/{self.pregunta}/ensenar/',
+                             {'tool': 'consultar_actividades', 'argumentos': ['x']}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.ensenar('consultar_actividades', 404, pregunta=999999)
+        self.assertFalse(AprendizajeAgente.objects.exists())
+
+    def test_solo_quien_administra_el_agente(self):
+        self.entrar(LUIS)
+        self.assertEqual(self.client.get(self.OPCIONES).status_code, 403)
+        self.ensenar('consultar_actividades', 403)
+
+
+class BancoModismos(ToolsTestCase):
+    """Formas coloquiales del banco ampliado: se atienden sin IA."""
+
+    def preguntar(self, mensaje, **extra):
+        with mock.patch('agente.chat.ollama') as ia:
+            r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, **extra}, format='json')
+        ia.assert_not_called()
+        return r.json()
+
+    def test_tengo_pendientes_responde_mis_actividades_sin_ia(self):
+        self.entrar(ELIAS)
+        for mensaje in ('Tengo pendientes.', '¿Qué chamba tengo?', 'Tengo pendientes'):
+            with self.subTest(mensaje=mensaje):
+                self.assertEqual(self.preguntar(mensaje)['tool'], 'consultar_actividades')
+        self.assertEqual(self.preguntar('Tengo pendientes.', conversacion=None)['tool'], 'consultar_actividades')
+
+    def test_atajos_nuevos_del_banco_ampliado(self):
+        self.entrar(ELIAS)
+        self.assertEqual(self.preguntar('¿Quién jala en el proyecto?')['tool'], 'listar_integrantes')
+        self.assertEqual(self.preguntar('¿Ando atrasado?')['tool'], 'consultar_vencimientos')
+
+    def test_modismos_de_confirmar_y_negar(self):
+        from agente import chat
+
+        for palabra in ('simon', 'orale', 'sale'):
+            self.assertTrue(chat.SI.match(palabra), palabra)
+        for palabra in ('nel', 'ahorita no'):
+            self.assertTrue(chat.NO.match(palabra), palabra)
+        self.assertFalse(chat.SI.match('saludos a todos'))

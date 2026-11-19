@@ -49,10 +49,17 @@ def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=Pregun
     finally:
         canal_web.reset(token)
 
-SI = re.compile(r'^(si|sip|claro|confirmo|confirmar|adelante|dale|ok|okay|va|de acuerdo|hazlo|correcto|esta bien|'
-                r'por favor|si por favor|si claro|envialo|mandalo|agendala|asignala|registralo|guardalo|proponla)\b')
-NO = re.compile(r'^(no|nop|cancela|cancelar|cancelalo|olvidalo|mejor no|dejalo)\b')
-CANCELA = re.compile(r'^(cancela|cancelar|cancelalo|olvidalo|dejalo)\b')
+def _al_inicio(base, modismo):
+    """Regex de palabras al inicio del mensaje: las fijas más los modismos del banco (banco_modismos.yaml)."""
+    palabras = base + [re.escape(p) for p in banco.banco().get('modismos', {}).get(modismo, []) if p]
+    return re.compile(r'^(' + '|'.join(sorted(set(palabras), key=len, reverse=True)) + r')\b')
+
+
+SI = _al_inicio(['si', 'sip', 'claro', 'confirmo', 'confirmar', 'adelante', 'dale', 'ok', 'okay', 'va', 'de acuerdo',
+                 'hazlo', 'correcto', 'esta bien', 'por favor', 'si por favor', 'si claro', 'envialo', 'mandalo',
+                 'agendala', 'asignala', 'registralo', 'guardalo', 'proponla'], 'confirmar')
+NO = _al_inicio(['no', 'nop', 'cancela', 'cancelar', 'cancelalo', 'olvidalo', 'mejor no', 'dejalo'], 'negar')
+CANCELA = _al_inicio(['cancela', 'cancelar', 'cancelalo', 'olvidalo', 'dejalo'], 'cancelar')
 RECHAZA_ACCION = re.compile(
     r'^(?:(?:yo )?no quiero (?:hacer|crear|generar|registrar|asignar|reasignar|agendar|programar|publicar|enviar|guardar)\b'
     r'|(?:ninguno |ninguna )?(?:yo )?no (?:estoy preguntando eso|pregunte eso|pedi eso|solicite eso)\b)'

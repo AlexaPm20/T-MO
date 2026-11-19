@@ -5,21 +5,23 @@
 - Chat: el mismo agente, con los permisos de quien prueba; sus mensajes quedan en el registro con canal «consola».
 - Banco de respuestas: respuestas fijas (RespuestaBanco) que el agente devuelve tal cual, sin IA, y las incluidas en
   banco_memoria.yaml (solo lectura).
-- Registro de preguntas: cada mensaje del chat con su respuesta, cómo se resolvió y su calificación; «Enseñar» crea
-  la respuesta en el banco.
-- Aprendizaje: frases aprendidas de los likes, las aclaraciones y sus variantes; se pueden desactivar o borrar.
+- Registro de preguntas: cada mensaje del chat con su respuesta, cómo se resolvió y su calificación; «Enseñar» le
+  dice al agente qué función (y con qué opciones) responde esa frase, eligiendo la rama en el catálogo.
+- Aprendizaje: frases aprendidas de los likes, las aclaraciones, lo enseñado en la consola y sus variantes; se pueden desactivar o borrar.
 """
 from datetime import timedelta
 
 from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
-from rest_framework import mixins, serializers, viewsets
+from django.shortcuts import get_object_or_404
+from rest_framework import mixins, serializers, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import banco, chat, puente
+from . import aprendizaje, banco, chat, puente
 from .interprete import normalizar
 from .models import AprendizajeAgente, PreguntaAgente, RespuestaBanco
 
@@ -201,6 +203,7 @@ class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewS
     """Registro de preguntas, de la más reciente; filtros ?via=, ?canal=, ?usuario=, ?q=, ?desde=, ?hasta=."""
     serializer_class = PreguntaSerializer
     pagination_class = None
+    lookup_value_regex = r'\d+'
 
     def get_queryset(self):
         p = self.request.query_params
@@ -231,6 +234,23 @@ class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewS
                          'usuarios': [{'id': u['usuario'], 'nombre': f"{u['usuario__nombre_pila']} {u['usuario__pri_ape']}"}
                                       for u in usuarios],
                          'vias': [{'via': v, 'etiqueta': e} for v, e in PreguntaAgente.Via.choices]})
+
+    @action(detail=True, methods=['post'])
+    def ensenar(self, request, pk=None):
+        """{tool, argumentos}: el agente aprende que la frase de esta pregunta se responde con esa tool."""
+        pregunta = get_object_or_404(PreguntaAgente, pk=pk)
+        datos = request.data if isinstance(request.data, dict) else {}
+        try:
+            return Response(aprendizaje.ensenar(pregunta, datos.get('tool'), datos.get('argumentos'), request.user))
+        except aprendizaje.EnsenanzaInvalida as error:
+            return Response({'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class EnsenarOpcionesView(ConsolaMixin, APIView):
+    """Catálogo de funciones para enseñar, agrupado por rama."""
+
+    def get(self, request):
+        return Response(aprendizaje.catalogo_ensenar())
 
 
 class AprendizajeSerializer(serializers.ModelSerializer):
