@@ -13,7 +13,8 @@ from pathlib import Path
 
 VOZ = os.getenv('VOZ_HABLA_MODELO', 'es_MX-claude-high')
 CARPETA = Path(__file__).resolve().parent.parent / 'voces'
-ORIGEN = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/{hablante}/{calidad}/{voz}{extension}'
+# La ruta sale del nombre de la voz: es_MX-claude-high → es/es_MX/claude/high, es_ES-davefx-medium → es/es_ES/davefx/medium
+ORIGEN = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/{familia}/{idioma}/{hablante}/{calidad}/{voz}{extension}'
 
 
 def ceder_recursos():
@@ -28,12 +29,13 @@ def ceder_recursos():
 
 def descargar():
     CARPETA.mkdir(exist_ok=True)
-    _, hablante, calidad = VOZ.split('-')
+    idioma, hablante, calidad = VOZ.split('-')
     for extension in ('.onnx', '.onnx.json'):
         destino = CARPETA / (VOZ + extension)
         if not destino.exists():
             temporal = destino.with_suffix(destino.suffix + '.parcial')
-            urllib.request.urlretrieve(ORIGEN.format(hablante=hablante, calidad=calidad, voz=VOZ, extension=extension),
+            urllib.request.urlretrieve(ORIGEN.format(familia=idioma.split('_')[0], idioma=idioma, hablante=hablante,
+                                                     calidad=calidad, voz=VOZ, extension=extension),
                                        temporal)
             temporal.rename(destino)
 
