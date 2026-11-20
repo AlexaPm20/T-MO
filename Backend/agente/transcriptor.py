@@ -24,7 +24,7 @@ GANANCIA = 0.9
 
 OPCIONES_TRANSCRIPCION = {
     'language': 'es',
-    'beam_size': 5,
+    'beam_size': 1,  # búsqueda directa: cerca de un segundo menos que la cuidadosa, casi la misma precisión
     'condition_on_previous_text': False,
     'temperature': (0.0, 0.2, 0.4),
     'vad_filter': True,

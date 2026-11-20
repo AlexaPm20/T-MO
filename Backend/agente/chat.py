@@ -75,6 +75,7 @@ PUEDO = re.compile(r'^(yo )?(puedo|podria|se puede|me dejas|me permites|tengo pe
 A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fecha_pasada', 'conflicto_horario',
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
+MAX_HISTORIAL_IA = 200  # caracteres por mensaje previo que se mandan a la IA local
 # Preguntas pendientes cuya respuesta es un texto libre: una petición nueva no las descarta
 TEXTO_LIBRE = {'titulo', 'descripcion', 'mensaje', 'asunto', 'nombre', 'texto', 'comentario', 'motivo', 'contenido',
                'objetivos', 'respuesta', 'notas', 'detalle'}
@@ -412,6 +413,13 @@ def _consulta_breve(usuario, normal, proyecto_objetivo, sidebar):
     return 'leer_avisos', {}
 
 
+def _historial_corto(historial):
+    """Para la IA local (modelo pequeño en CPU) solo el último turno, recortado: cada palabra de más alarga la espera y
+    casi no le ayuda a entender."""
+    ultimos = list(historial or [])[-2:]
+    return [{**m, 'content': m['content'][:MAX_HISTORIAL_IA]} for m in ultimos]
+
+
 def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
     """El mensaje contesta la pregunta pendiente: es una de sus opciones o nombra el proyecto que se pidió."""
     opciones = pendiente.get('opciones') or []
@@ -693,7 +701,8 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     try:
         if canal_web.get() and proveedor is ollama and not puente.activo():
             return _sin_ia(usuario, mensaje, [] if historial is not None else sugeridas, contexto)
-        respuesta, entrada, salida = proveedor([{'role': 'system', 'content': sistema}, *(historial or []),
+        previos = _historial_corto(historial) if proveedor is ollama else (historial or [])
+        respuesta, entrada, salida = proveedor([{'role': 'system', 'content': sistema}, *previos,
                                                {'role': 'user', 'content': mensaje}], _esquemas(nombres))
     except AgenteInactivo:
         if creacion_activa:
