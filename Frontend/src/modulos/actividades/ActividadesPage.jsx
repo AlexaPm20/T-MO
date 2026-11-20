@@ -19,6 +19,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import Encabezado from '../../componentes/Encabezado'
+import Selector from '../../componentes/Selector'
 import DetalleActividad from './DetalleActividad'
 import FormActividad from './FormActividad'
 import { CLASE_PRIORIDAD, vencida } from './comun'
@@ -96,6 +97,13 @@ export default function ActividadesPage() {
   return (
     <>
       <Encabezado titulo="Actividades" sub={`Tablero de trabajo · ${proyecto.nombre}`}>
+        {/* Todas o solo las mías, junto a «Nueva actividad»; con una actividad abierta no aplica */}
+        {!abierta && (
+          <div className="selector-vista selector-alcance" role="group" aria-label="Alcance">
+            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas <span className="cuenta">{actividades.length}</span></button>
+            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades <span className="cuenta">{mias}</span></button>
+          </div>
+        )}
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
       </Encabezado>
 
@@ -107,21 +115,23 @@ export default function ActividadesPage() {
         ) : (<>
         {/* Sin indicadores aparte: los contadores van en los filtros para dejarle el espacio a la vista */}
         <div className="card chips op-barra">
-          <div className="selector-vista" role="group" aria-label="Alcance">
-            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas <span className="cuenta">{actividades.length}</span></button>
-            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades <span className="cuenta">{mias}</span></button>
+          <div className="selector-vista filtro-estados" role="group" aria-label="Estado">
+            {opcionesEstado.map(([clave, etiqueta]) => {
+              const n = porEstado(clave)
+              return (
+                <button key={clave} className={`chip${clave === 'vencidas' && n ? ' alerta' : ''}`} aria-pressed={estado === clave}
+                  onClick={() => setEstado(clave)}>{etiqueta} <span className="cuenta">{n}</span></button>
+              )
+            })}
           </div>
-          <label className={`filtro filtro-conteo${estado === 'vencidas' && porEstado('vencidas') ? ' alerta' : ''}`}>Estado
-            <select value={estado} onChange={(e) => setEstado(e.target.value)}>
-              {opcionesEstado.map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta} · {porEstado(clave)}</option>)}
-            </select>
-          </label>
-          <label className="filtro filtro-conteo">Prioridad
-            <select value={prioridad} onChange={(e) => setPrioridad(e.target.value)}>
-              <option value="">Todas · {porPrioridad('')}</option>
-              {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => <option key={clave} value={clave}>{p.etiqueta} · {porPrioridad(clave)}</option>)}
-            </select>
-          </label>
+          <div className="filtro-prioridad">
+            <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
+              <option value="">Prioridad: todas · {porPrioridad('')}</option>
+              {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
+                <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} · {porPrioridad(clave)}</option>
+              ))}
+            </Selector>
+          </div>
           <span className="flex1" />
           <label className="filtro buscar"><Search size={16} aria-hidden="true" />
             <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}

@@ -174,3 +174,12 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .proyecto-card:hover { transform: translateY(-3px); background: var(--card); border-color: color-mix(in srgb, var(--p) 30%, var(--ln));
   box-shadow: 0 10px 24px rgba(22, 26, 75, .08) }
 @media (prefers-reduced-motion: reduce) { .proyecto-card { transition: none } .proyecto-card:hover { transform: none } }
+
+/* Interruptor: opciones dentro de una pista redondeada, como un switch; la elegida conserva el color del módulo */
+.interruptor { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--ln);
+  border-radius: 99px; background: var(--gris-claro) }
+.interruptor .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 14px; color: var(--mu); box-shadow: none }
+.interruptor .chip.chip-icono { padding: 6px 10px }
+.interruptor .chip:hover:not([aria-pressed=true]) { color: var(--p) }
+.interruptor .chip[aria-pressed=true] { background: var(--p); color: #fff; box-shadow: none }
+.interruptor .chip:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }

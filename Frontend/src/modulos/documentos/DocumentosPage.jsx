@@ -135,13 +135,17 @@ export default function DocumentosPage({ tipo }) {
 
 
       <div className="chips mod-barra">
-        <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
-        <button className="chip" aria-pressed={mios} onClick={() => setMios(true)}>{t.mios}</button>
+        <div className="interruptor" role="group" aria-label="De quién">
+          <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
+          <button className="chip" aria-pressed={mios} onClick={() => setMios(true)}>{t.mios}</button>
+        </div>
         <span className="flex1" />
+        <div className="interruptor" role="group" aria-label="Vista">
         {[['tarjetas', LayoutGrid, 'Ver como tarjetas'], ['lista', List, 'Ver como lista']].map(([clave, Icono, texto]) => (
           <button key={clave} className="chip chip-icono" aria-pressed={vista === clave} aria-label={texto} title={texto}
             onClick={() => { setVista(clave); guardarVista(tipo, clave) }}><Icono size={16} /></button>
         ))}
+        </div>
       </div>
 
       {error ? <EstadoContenido error titulo={error.message} />

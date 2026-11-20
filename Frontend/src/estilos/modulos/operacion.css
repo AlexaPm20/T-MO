@@ -248,9 +248,17 @@ button.crono-nombre:hover strong { color: var(--p) }
 }
 
 /* Filtros con contador (reemplazan los indicadores de Actividades) */
-.op-barra .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
+.op-barra .cuenta, .selector-alcance .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
   color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
-.op-barra .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
-.filtro-conteo { margin: 0; font-weight: 600 }
-.filtro-conteo select { font: inherit; font-weight: 600; cursor: pointer }
-.filtro-conteo.alerta select { border-color: var(--bad); color: var(--bad) }
+.op-barra .chip[aria-pressed=true] .cuenta, .selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
+.filtro-estados .chip { white-space: nowrap }
+.filtro-estados .chip.alerta { color: var(--bad) }
+.filtro-estados .chip.alerta .cuenta { background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad) }
+.filtro-prioridad { min-width: 190px }
+.filtro-prioridad .selector-campo { font-weight: 600; color: var(--tx); background: var(--gris-claro); border-color: var(--ln) }
+.selector-alcance { flex: none; background: var(--gris-claro) }
+.selector-alcance .chip { white-space: nowrap }
+/* Como un switch: la elegida es una pastilla blanca con sombra ligera, sin competir con «Nueva actividad» */
+.selector-alcance .chip[aria-pressed=true] { background: var(--card); color: var(--p); box-shadow: 0 1px 4px rgba(22, 26, 75, .14) }
+.selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
+@media (max-width: 560px) { .selector-alcance .chip { padding: 6px 10px; font-size: 13px } }

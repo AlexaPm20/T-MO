@@ -28,6 +28,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- Filtros tipo switch: en Actividades, «Todas / Mis actividades» va junto a «Nueva actividad», el estado queda en botones fijos con contador y la prioridad en un menú con el diseño de la app; Incidentes, Reportes y Minutas usan el mismo switch
 - Actividades deja más espacio a la vista: los indicadores pasan a contadores dentro de los filtros, y el estado y la prioridad se eligen en menús desplegables
 - El detalle de una actividad ocupa el espacio del contenido sin recuadro de ventana, con «Volver a actividades» arriba
 - En Tmo-T AI solo un líder crea, asigna o reasigna actividades: al pedirlo, el agente ofrece únicamente los proyectos que la cuenta lidera; un miembro ya no puede proponerlas y se le dice en qué proyectos sí puede, o que no lidera ninguno

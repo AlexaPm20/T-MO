@@ -71,6 +71,7 @@ export default function IncidentesPage() {
 
       <div className="op-pagina">
       <div className="card chips op-barra">
+        <div className="interruptor" role="group" aria-label="Estado">
         {[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => {
           const Icono = ICONO_ESTADO[clave] ?? Layers
           return (
@@ -79,6 +80,7 @@ export default function IncidentesPage() {
           </button>
           )
         })}
+        </div>
         <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setFiltro(archivados ? '' : 'archivados'); setViendo(null) }}>
           <Archive size={14} /> Archivados
         </button>
