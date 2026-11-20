@@ -4,10 +4,10 @@ Antes de preparar una acción (o una consulta solo de líder), el agente revisa 
 proyecto abierto y qué rol tiene en él, y responde de inmediato lo que puede o no hacer, sin pedir datos de más:
 
 - Sin proyectos: no puede hacer nada que dependa de un proyecto.
-- Solo líder (cambiar el estado de un incidente, consultar el presupuesto): si en ese proyecto (o en todos los suyos) es
-  miembro, se le dice que no puede.
-- Líder directo, miembro propone (asignar actividades, agendar reuniones): el miembro sí puede, pero se le avisa desde
-  el principio que quedará como propuesta para que el líder la apruebe.
+- Solo líder (crear o asignar actividades, cambiar el estado de un incidente, consultar el presupuesto): si en ese
+  proyecto (o en todos los suyos) es miembro, se le dice que no puede y en cuáles sí.
+- Líder directo, miembro propone (agendar reuniones): el miembro sí puede, pero se le avisa desde el principio que
+  quedará como propuesta para que el líder la apruebe.
 - Cambiar el estado de una actividad: el miembro solo las suyas; se le avisa desde el principio.
 
 Las tools y la base de datos siguen validando todo al ejecutar; esto solo adelanta la respuesta.
@@ -27,7 +27,7 @@ class Regla:
 
 
 REGLAS = {
-    'preparar_asignar_actividad': Regla('asignar o reasignar actividades', 'propone'),
+    'preparar_asignar_actividad': Regla('crear, asignar o reasignar actividades', 'no'),
     'preparar_reunion': Regla('agendar reuniones', 'propone'),
     'preparar_estado_actividad': Regla('cambiar el estado de actividades', 'suyas'),
     'preparar_estado_incidente': Regla('cambiar el estado de un incidente', 'no'),
@@ -120,8 +120,11 @@ def revisar(usuario, tool, argumentos):
         return None
     donde = _lista(miembro_en)
     if regla.miembro == 'no':
+        liderados = [p.nombre for p, r in roles if r == 'lider']
+        if not liderados:
+            raise SinPermiso('sin_permiso', f'Solo un líder puede {regla.accion}, y no lideras ningún proyecto.')
         raise SinPermiso('sin_permiso', f'En {donde} tienes rol de miembro y solo el líder del proyecto puede '
-                                        f'{regla.accion}.')
+                                        f'{regla.accion}. Puedes hacerlo en {_lista(liderados)}.')
     if regla.miembro == 'propone':
         return (f'En {donde} eres miembro, así que no puedes {regla.accion} directamente: lo dejaré como propuesta '
                 'para que el líder la apruebe.')
@@ -156,9 +159,9 @@ def capacidades(usuario):
         else:
             partes.append(f'En {_lista(nombres)} eres miembro: puedo consultar tus actividades, vencimientos y '
                           'reuniones; cambiar el estado de tus actividades, enviar avisos urgentes, crear reportes y '
-                          'minutas y registrar incidentes. También puedes proponer actividades y proponer reuniones para '
-                          'que el líder las apruebe, pero no consultar el presupuesto ni cambiar el estado de los '
-                          'incidentes.')
+                          'minutas y registrar incidentes. También puedes proponer reuniones para que el líder las '
+                          'apruebe, pero no crear ni asignar actividades, consultar el presupuesto ni cambiar el estado de '
+                          'los incidentes.')
     return ' '.join(partes)
 
 

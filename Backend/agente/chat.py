@@ -535,12 +535,13 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     creacion_activa = bool(proyecto_objetivo and crear)
     if creacion_activa:
         lider = usuario.es_lider_de(proyecto_objetivo)
-        propuesta = bool(re.search(r'\b(propon|proponer|propuesta)\b', normal))
-        if not lider and (not propuesta or PUEDO.match(normal)):
+        if not lider:
+            liderados = list(tools.proyectos_liderados(usuario).values_list('nombre', flat=True))
+            otros = (f' Puedes crear actividades en {", ".join(f"«{n}»" for n in liderados)}.' if liderados
+                     else ' No lideras ningún proyecto.')
             return _respuesta(
-                f'Sin permisos. En «{proyecto_objetivo.nombre}» eres miembro. Solo un líder de ese proyecto puede crear actividades '
-                'directamente. Puedes pedir que se prepare una propuesta para que un líder la apruebe.',
-                {'proyecto_actual': proyecto_objetivo.pk}, codigo='sin_permiso',
+                f'Sin permisos. En «{proyecto_objetivo.nombre}» eres miembro y solo un líder puede crear actividades.'
+                + otros, {'proyecto_actual': proyecto_objetivo.pk}, codigo='sin_permiso',
             )
         if PUEDO.match(normal):
             return _respuesta(f'Sí. Eres líder de «{proyecto_objetivo.nombre}» y puedes crear actividades allí.', contexto)

@@ -1047,7 +1047,7 @@ def _responsable_actividad(valor, proyecto, tool, excluir=None):
 
 @tool('preparar_asignar_actividad',
       'Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + '
-      'reasignar=true). Si el usuario no es líder queda como propuesta. Requiere confirmar_accion.',
+      'reasignar=true). Solo un líder, en los proyectos que lidera. Requiere confirmar_accion.',
       {'proyecto': {'type': ['integer', 'string']},
        'actividad': {'type': ['integer', 'string'], 'description': 'Solo para reasignar una existente'},
        'titulo': {'type': 'string'}, 'descripcion': {'type': 'string'},
@@ -1056,14 +1056,18 @@ def _responsable_actividad(valor, proyecto, tool, excluir=None):
        'fecha_limite': {'type': 'string'}, 'prioridad': {'type': 'string', 'enum': PRIORIDADES},
        'funcion': {'type': ['integer', 'string'], 'description': 'Por defecto, la del responsable'},
        'reasignar': {'type': 'boolean'}, 'ignorar_funcion': {'type': 'boolean'}},
-      modifica=True, roles='lider; miembro solo propone', tipo=PeticionAgente.Tipo.CREAR_ACTIVIDAD)
+      modifica=True, roles='lider', tipo=PeticionAgente.Tipo.CREAR_ACTIVIDAD)
 def preparar_asignar_actividad(usuario, a):
     nombre_tool = 'preparar_asignar_actividad'
     hoy = _hoy()
     if 'actividad' in a:
-        alcance = [resolver_proyecto(usuario, a['proyecto'], nombre_tool)] if 'proyecto' in a else proyectos_abiertos(usuario)
+        # Reasignar también es solo de líder: se busca la actividad únicamente en los proyectos que lidera
+        alcance = ([resolver_proyecto(usuario, a['proyecto'], nombre_tool, solo_liderados=True)] if 'proyecto' in a
+                   else proyectos_abiertos(usuario).filter(pk__in=proyectos_liderados(usuario).values('pk')))
         actividad = resolver_actividad(a['actividad'], alcance, incluir_terminadas=False)
         proyecto = actividad.proyecto
+        if not usuario.es_lider_de(proyecto):
+            raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» no eres líder: solo un líder puede reasignar actividades.')
         if 'responsable' not in a:
             _pedir_responsable(nombre_tool, proyecto, excluir=actividad.responsable_id)
         persona = _responsable_actividad(a['responsable'], proyecto, nombre_tool, actividad.responsable_id)
@@ -1079,7 +1083,10 @@ def preparar_asignar_actividad(usuario, a):
         return Preparacion(resumen, {'modo': 'reasignar', 'actividad': actividad.pk, 'responsable': persona.pk},
                            propuesta)
 
-    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    # Solo un líder crea actividades: las opciones son únicamente los proyectos que lidera
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool, solo_liderados=True)
+    if not usuario.es_lider_de(proyecto):
+        raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» no eres líder: solo un líder puede crear actividades.')
     if 'titulo' not in a:
         faltan(nombre_tool, 'titulo')
     if 'responsable' not in a:
