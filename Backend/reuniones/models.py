@@ -71,8 +71,8 @@ class PuntoRecordatorio(models.TextChoices):
 class RecordatorioReunion(models.Model):
     """Marca de que un recordatorio de reunión ya se envió (no debe repetirse).
 
-    No se planifican fechas: el comando `enviar_recordatorios` consulta las reuniones aprobadas y
-    considera enviados los puntos (1 día, 1 hora y 15 min antes) cuya hora ya pasó. Al editar una
+    No se planifican fechas: el vigilante `enviar_recordatorios` calcula de las reuniones aprobadas el
+    próximo punto (1 día, 1 hora y 15 min antes) sin marca y la guarda al enviarlo. Al editar una
     reunión se borran sus marcas para que los recordatorios salgan de nuevo con la nueva fecha.
     """
 

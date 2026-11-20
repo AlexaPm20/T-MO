@@ -2,37 +2,48 @@ from datetime import date, time, timedelta
 
 from django.core import mail
 from django.core.management import call_command
-from django.test import RequestFactory, TestCase
+import time as reloj
+
+from django.test import RequestFactory, TestCase, TransactionTestCase
 from django.utils import timezone
 
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
 
+from usuarios.models import Usuario
+
+from .google import inicio
+from .management.commands.enviar_recordatorios import escuchar, esperar
 from .models import Reunion, RecordatorioReunion, UsuarioReunion
+from .recordatorios import Aviso, enviar, enviar_vencidos, pendientes, proximo_vencimiento
 from .serializers import ReunionSerializer
 
 
-class ConReunion(TestCase):
-    """Base de pruebas con los datos de prueba y utilidades de reuniones."""
-    @classmethod
-    def setUpTestData(cls):
-        datos_prueba.cargar()
+class Base:
+    """Utilidades de reuniones para las pruebas."""
 
-    def _reunion(self, dentro_de, virtual=True, participantes=(2,), aprobada=True):
-        """Reunión creada por el usuario 1 con participantes; `dentro_de` es cuándo empieza."""
+    def _reunion(self, dentro_de, virtual=True, participantes=(2,), aprobada=True, creador=1):
+        """Reunión creada por `creador` (1 = líder) con participantes; `dentro_de` es cuándo empieza."""
         empieza = timezone.localtime(timezone.now()) + dentro_de
         reunion = Reunion.objects.create(titulo='Revisión de avances', fecha=empieza.date(), hora=empieza.time(),
                                          modalidad='virtual' if virtual else 'presencial', proyecto_id=1,
-                                         creado_por_id=1)
+                                         creado_por_id=creador)
         if aprobada:  # como lo haría el trigger de SQL si el creador es líder
             Reunion.objects.filter(id=reunion.id).update(estado=Reunion.Estado.APROBADA)
             reunion.refresh_from_db(fields=['estado'])
         UsuarioReunion.objects.bulk_create([UsuarioReunion(reunion=reunion, usuario_id=u)
-                                            for u in dict.fromkeys([1, *participantes])])
+                                            for u in dict.fromkeys([creador, *participantes])])
         return reunion
 
     def _recordatorios(self, reunion):
-        call_command('enviar_recordatorios', stdout=__import__('io').StringIO())
+        call_command('enviar_recordatorios', una_vez=True, stdout=__import__('io').StringIO())
+
+
+class ConReunion(Base, TestCase):
+    """Base de pruebas con los datos de prueba y utilidades de reuniones."""
+    @classmethod
+    def setUpTestData(cls):
+        datos_prueba.cargar()
 
 
 class Recordatorios(ConReunion):
@@ -91,3 +102,88 @@ class Edicion(ConReunion):
         reunion.refresh_from_db()
         self.assertEqual(reunion.enlace, 'https://meet.google.com/abc-defg-hij')
         self.assertTrue(Notificacion.objects.filter(mensaje__icontains='link de videollamada').exists())
+
+
+class Vigilante(ConReunion):
+    """Cálculo del próximo aviso y revalidación antes de enviar."""
+
+    def setUp(self):
+        Reunion.objects.all().delete()  # solo cuentan las reuniones de cada prueba
+
+    def test_proximo_vencimiento_es_el_aviso_mas_cercano(self):
+        lejana = self._reunion(timedelta(days=3))
+        cercana = self._reunion(timedelta(days=2))
+        proximo = proximo_vencimiento()
+        self.assertEqual((proximo.reunion_id, proximo.tipo), (cercana.id, '1dia'))
+        self.assertEqual(proximo.toca, inicio(cercana) - timedelta(days=1))
+        self.assertGreater(min(a.toca for a in pendientes() if a.reunion_id == lejana.id), proximo.toca)
+
+    def test_tras_enviar_lo_vencido_sigue_el_siguiente_punto(self):
+        reunion = self._reunion(timedelta(hours=2))  # el de 1 día ya tocó; el de 1 hora toca en 1 hora
+        self.assertEqual([a.tipo for a in enviar_vencidos()], ['1dia'])
+        proximo = proximo_vencimiento()
+        self.assertEqual((proximo.tipo, proximo.toca), ('1hora', inicio(reunion) - timedelta(hours=1)))
+
+    def test_sin_reuniones_no_hay_proximo(self):
+        self.assertIsNone(proximo_vencimiento())
+
+    def test_no_reenvia_el_mismo_aviso(self):
+        reunion = self._reunion(timedelta(minutes=10), participantes=(2, 3))
+        aviso = Aviso(reunion.id, '15min', inicio(reunion) - timedelta(minutes=15))
+        antes = Notificacion.objects.count()
+        self.assertTrue(enviar(aviso))
+        self.assertFalse(enviar(aviso))  # la marca ya existe
+        self.assertEqual(Notificacion.objects.count() - antes, 3)
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertEqual(RecordatorioReunion.objects.filter(reunion=reunion, tipo='15min').count(), 1)
+
+    def test_revalida_y_descarta_reunion_reprogramada_o_borrada(self):
+        reunion = self._reunion(timedelta(minutes=10))
+        aviso = proximo_vencimiento()
+        nueva = timezone.localtime(timezone.now()) + timedelta(days=3)
+        Reunion.objects.filter(id=reunion.id).update(fecha=nueva.date(), hora=nueva.time())
+        self.assertFalse(enviar(aviso))  # ya no toca: se movió a dentro de 3 días
+        Reunion.objects.filter(id=reunion.id).delete()
+        self.assertFalse(enviar(aviso))  # cancelada
+        self.assertFalse(RecordatorioReunion.objects.exists())
+
+    def test_revalida_y_descarta_reunion_no_aprobada(self):
+        reunion = self._reunion(timedelta(minutes=10), aprobada=False, creador=2)  # miembro: queda propuesta
+        self.assertEqual(reunion.estado, Reunion.Estado.PROPUESTA)
+        self.assertFalse(enviar(Aviso(reunion.id, '15min', inicio(reunion) - timedelta(minutes=15))))
+        self.assertEqual(pendientes(), [])
+
+    def test_no_avisa_a_participantes_inactivos(self):
+        reunion = self._reunion(timedelta(minutes=10), participantes=(2, 3))
+        Usuario.objects.filter(id=3).update(estado=Usuario.Estado.INACTIVO)
+        enviar_vencidos()
+        self.assertFalse(Notificacion.objects.filter(usuario_id=3, enlace=f'/calendario?reunion={reunion.id}').exists())
+        self.assertEqual(sorted({m.to[0] for m in mail.outbox}), ['elias@ut-tijuana.edu.mx', 'luis@ut-tijuana.edu.mx'])
+
+
+class Notify(Base, TransactionTestCase):
+    """Los triggers despiertan al vigilante por LISTEN/NOTIFY (necesita transacciones confirmadas)."""
+
+    def setUp(self):
+        datos_prueba.cargar()
+        self.escucha = escuchar()
+
+    def tearDown(self):
+        self.escucha.close()
+
+    def test_el_notify_despierta_al_vigilante(self):
+        empezo = reloj.monotonic()
+        reunion = self._reunion(timedelta(days=2))
+        self.assertIn(f'reunion:{reunion.id}', esperar(self.escucha, 10))
+        self.assertLess(reloj.monotonic() - empezo, 5)  # despertó por el aviso, no por la espera de 10 s
+        self.assertEqual(esperar(self.escucha, 0.2), [])  # sin cambios no hay nada
+
+        Reunion.objects.filter(id=reunion.id).update(titulo='Otro título')  # no mueve horarios: no despierta
+        self.assertEqual(esperar(self.escucha, 0.3), [])
+        Reunion.objects.filter(id=reunion.id).update(hora=time(9, 30))
+        self.assertIn(f'reunion:{reunion.id}', esperar(self.escucha, 10))
+
+        RecordatorioReunion.objects.create(reunion=reunion, tipo='1dia')  # enviar no se despierta a sí mismo
+        self.assertEqual(esperar(self.escucha, 0.3), [])
+        reunion.recordatorios.all().delete()  # editar la reunión borra marcas: despierta
+        self.assertIn('marcas', esperar(self.escucha, 10))

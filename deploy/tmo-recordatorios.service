@@ -1,9 +1,24 @@
 [Unit]
-Description=TMO - recordatorios de reuniones (1 día, 1 hora y 15 minutos antes)
+Description=TMO - vigilante de recordatorios de reuniones (1 día, 1 hora y 15 minutos antes)
+Wants=docker.service
+After=network-online.target docker.service
 
 [Service]
-Type=oneshot
+Type=simple
 User=__USUARIO__
 WorkingDirectory=__RAIZ__/Backend
+# Proceso persistente: duerme hasta el próximo aviso o hasta un NOTIFY de la base (tope de 15 min)
 ExecStart=__RAIZ__/Backend/.venv/bin/python manage.py enviar_recordatorios
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=10
+KillSignal=SIGTERM
+TimeoutStopSec=20
 UMask=0022
+Nice=10
+CPUWeight=20
+IOWeight=20
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

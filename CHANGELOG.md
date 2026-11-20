@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Los recordatorios de reuniones son un vigilante: el servicio `tmo-recordatorios` arranca una vez, duerme hasta el próximo aviso y lo despiertan los triggers de PostgreSQL (LISTEN/NOTIFY) cuando una reunión se crea, borra, reprograma, aprueba o rechaza. Antes de enviar vuelve a validar la reunión y la marca de enviado, solo avisa a participantes activos y revisa como mucho cada 15 minutos por si se perdió un aviso. Sustituye al timer que arrancaba Django cada minuto; `manage.py enviar_recordatorios --una-vez` hace una sola pasada para pruebas.
 - Tmo-T AI usa qwen3:4b-instruct con contexto de 2048 y 3 hilos, igual que el otro servicio del Ollama local compartido. A los modelos que razonan (qwen3 híbrido) se les pide responder sin pensar y se quita el bloque `<think>` de la respuesta; la espera de la conexión directa se configura con `IA_ESPERA_WEB`.
 - Actividades tiene cuatro vistas: tablero, lista ordenable, por responsable (carga y avance de cada integrante) y cronograma con barras del inicio a la fecha límite, porcentaje estimado y línea de hoy
 - El StickS3 guarda varias redes Wi-Fi y se conecta a la de mejor señal; la laptop le pasa sus redes guardadas sin las de 5 GHz, que el ESP32-S3 no puede usar, y la red propia del Stick agrega redes sin borrar las anteriores. El puente tiene más margen para abrir la conexión segura.

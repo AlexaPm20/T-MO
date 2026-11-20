@@ -44,9 +44,17 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   pública sigue siendo https://tmo.tailb3f7d8.ts.net.
 - Caddy (`tmo.caddy`) sirve la web compilada y `/media`, y pasa `/api` a gunicorn
   (`127.0.0.1:8000`, servicio `tmo-gunicorn`).
-- `tmo-recordatorios.timer` corre cada minuto `manage.py enviar_recordatorios`: avisos de
+- `tmo-recordatorios` (servicio persistente, `manage.py enviar_recordatorios`) manda los avisos de
   reuniones (1 día, 1 hora y 15 minutos antes) con notificación in-app y, a los 15 minutos,
-  correo con el link de Meet. Las reuniones virtuales crean su evento (y su link) en el
+  correo con el link de Meet. Arranca Django una vez, calcula el próximo aviso pendiente y duerme
+  hasta esa hora; escucha el canal `tmo_recordatorios` de PostgreSQL, al que los triggers de
+  `basedatos/sql/0016_recordatorios_notify.sql` avisan cuando una reunión se crea, borra,
+  reprograma, aprueba o rechaza, y entonces recalcula. Sin cambios no consulta nada (como mucho
+  revisa cada 15 minutos, `--tope`). Antes de mandar vuelve a validar la reunión y la marca de
+  enviado (`RECORDATORIO_REUNION`), así que nada sale dos veces; solo avisa a participantes
+  activos. Si la base se cae, reintenta con espera creciente. Corre con prioridad baja (`Nice=10`,
+  `CPUWeight=20`, `MemoryMax=256M`). Su registro: `journalctl -u tmo-recordatorios`. Para probar
+  a mano: `manage.py enviar_recordatorios --una-vez` (una pasada y termina). Las reuniones virtuales crean su evento (y su link) en el
   calendario de Google de `tmo.avisos@gmail.com` (`GOOGLE_*` del `.env`; se autoriza con
   `manage.py autorizar_google`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor

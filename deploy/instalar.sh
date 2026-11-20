@@ -52,12 +52,15 @@ plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
 plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
 plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
 plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.service
-plantilla tmo-recordatorios.timer /etc/systemd/system/tmo-recordatorios.timer
+# Los recordatorios ya no van por timer (corría cada minuto): ahora es un servicio que duerme hasta el próximo aviso
+if [[ -e /etc/systemd/system/tmo-recordatorios.timer ]]; then
+  sudo systemctl disable --now tmo-recordatorios.timer 2>/dev/null || true
+  sudo rm -f /etc/systemd/system/tmo-recordatorios.timer
+fi
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
-sudo systemctl enable tmo-gunicorn tmo-recordatorios.timer caddy
-sudo systemctl restart tmo-gunicorn
-sudo systemctl start tmo-recordatorios.timer
+sudo systemctl enable tmo-gunicorn tmo-recordatorios caddy
+sudo systemctl restart tmo-gunicorn tmo-recordatorios
 # Respaldo local solo si no lo hace un equipo aparte: con /etc/tmo-respaldo-remoto presente
 # (deploy/README.md, «Respaldos») el timer local queda apagado y no se duplican las copias.
 if [[ -e /etc/tmo-respaldo-remoto ]]; then
