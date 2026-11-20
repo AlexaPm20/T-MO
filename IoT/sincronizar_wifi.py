@@ -22,6 +22,7 @@ import time
 from pathlib import Path
 
 ESTADO = Path.home() / '.local/state/tmo-stick/wifi.sha256'
+BANDAS = ESTADO.with_name('bandas.json')
 MPREMOTE = str(Path(sys.executable).parent / 'mpremote')
 INTERVALO = 5
 ESPERA_TRAS_FALLO = 30
@@ -51,8 +52,12 @@ def _datos_de(conexion):
 
 
 def bandas_vistas():
-    """{ssid: {True si se ve en 5 GHz o más, False si en 2.4 GHz}} de las redes que la laptop tiene al alcance."""
-    bandas = {}
+    """{ssid: {'24': visto en 2.4 GHz, '5': visto en 5 GHz}} acumulado: lo que la laptop ve ahora más lo que ya había
+    visto. Así una red que parpadea en el escaneo no entra y sale de la lista ni reinicia el Stick cada vez."""
+    try:
+        bandas = json.loads(BANDAS.read_text())
+    except (OSError, ValueError):
+        bandas = {}
     for linea in nmcli('-t', '-f', 'FREQ,SSID', 'device', 'wifi', 'list').splitlines():
         frecuencia, _, ssid = linea.partition(':')
         try:
@@ -60,16 +65,23 @@ def bandas_vistas():
         except (ValueError, IndexError):
             continue
         if ssid:
-            bandas.setdefault(ssid, set()).add(mhz >= MHZ_5GHZ)
+            bandas.setdefault(ssid, {'24': False, '5': False})['5' if mhz >= MHZ_5GHZ else '24'] = True
+    try:
+        BANDAS.parent.mkdir(parents=True, exist_ok=True)
+        BANDAS.write_text(json.dumps(bandas))
+    except OSError:
+        pass
     return bandas
 
 
 def es_5ghz(ssid, bandas):
-    """El Stick (ESP32-S3) solo usa 2.4 GHz: se descarta la red que solo se ve en 5 GHz, o la que no está al alcance
-    y su nombre indica 5 GHz («Mega_5G», «IZZI-5G», «…_5»)."""
+    """El Stick (ESP32-S3) solo usa 2.4 GHz: se descarta la red que nunca se ha visto en 2.4 GHz pero sí en 5, o la
+    que nunca se ha visto y su nombre indica 5 GHz («Mega_5G», «IZZI-5G», «…_5»)."""
     vistas = bandas.get(ssid)
-    if vistas:
-        return False not in vistas
+    if vistas and vistas.get('24'):
+        return False
+    if vistas and vistas.get('5'):
+        return True
     return bool(NOMBRE_5GHZ.search(ssid))
 
 
