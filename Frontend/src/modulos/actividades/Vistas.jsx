@@ -17,8 +17,8 @@ const ORDEN_ESTADO = { pendiente: 0, en_proceso: 1, terminada: 2 }
 export function BarraAvance({ actividad, valor = avance(actividad) }) {
   const atrasada = actividad && vencida(actividad)
   return (
-    <span className={`avance${atrasada ? ' atrasada' : ''}`} title={atrasada ? 'Vencida' : 'Avance estimado'}>
-      <span className="avance-barra"><i style={{ width: `${valor}%` }} /></span><b>{valor}%</b>
+    <span className={`medidor-avance${atrasada ? ' atrasada' : ''}`} title={atrasada ? 'Vencida' : 'Avance estimado'}>
+      <span className="medidor-barra"><i style={{ width: `${valor}%` }} /></span><b>{valor}%</b>
     </span>
   )
 }
