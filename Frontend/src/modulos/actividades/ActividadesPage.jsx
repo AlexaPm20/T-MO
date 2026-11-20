@@ -2,7 +2,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CalendarX2, CheckCircle2, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer } from 'lucide-react'
+import { CalendarDays, CalendarX2, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer,
+  Users } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -21,11 +22,23 @@ import Encabezado from '../../componentes/Encabezado'
 import DetalleActividad from './DetalleActividad'
 import FormActividad from './FormActividad'
 import { CLASE_PRIORIDAD, vencida } from './comun'
+import { VistaCronograma, VistaLista, VistaResponsables } from './Vistas'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
 
 const ICONO_ESTADO = { pendiente: ListTodo, en_proceso: Timer, terminada: CheckCircle2 }
+
+// Formas de ver las actividades; la elegida se recuerda en este navegador
+const VISTAS = [['kanban', 'Tablero', Columns3], ['lista', 'Lista', List], ['responsables', 'Por responsable', Users],
+  ['cronograma', 'Cronograma', ChartGantt]]
+const CLAVE_VISTA = 'tmo-vista-actividades'
+function leerVista() {
+  try {
+    const guardada = localStorage.getItem(CLAVE_VISTA)
+    return VISTAS.some(([clave]) => clave === guardada) ? guardada : 'kanban'
+  } catch { return 'kanban' }
+}
 
 // Tablero de actividades del proyecto activo: el líder las crea y asigna; el responsable avanza su estado
 export default function ActividadesPage() {
@@ -36,6 +49,11 @@ export default function ActividadesPage() {
   const funciones = useFunciones(proyecto?.id)
   const [filtro, setFiltro] = useState('todas')
   const [busqueda, setBusqueda] = useState('')
+  const [vista, setVista] = useState(leerVista)
+  const elegirVista = (clave) => {
+    setVista(clave)
+    try { localStorage.setItem(CLAVE_VISTA, clave) } catch { /* sin almacenamiento: solo dura esta visita */ }
+  }
   const [editando, setEditando] = useState(null) // {} = nueva · actividad = editar
   // La actividad abierta va en la URL (?actividad=id): así la abren el calendario y el dashboard
   const [params, setParams] = useSearchParams()
@@ -96,10 +114,22 @@ export default function ActividadesPage() {
             <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar actividad o responsable…" />
           </label>
+          <div className="selector-vista" role="group" aria-label="Vista">
+            {VISTAS.map(([clave, etiqueta, Icono]) => (
+              <button key={clave} className="chip chip-icono" aria-pressed={vista === clave} onClick={() => elegirVista(clave)}
+                title={etiqueta} aria-label={etiqueta}><Icono size={16} aria-hidden="true" /></button>
+            ))}
+          </div>
         </div>
 
         {error && <p className="error" role="alert">{error.message}</p>}
-        {isLoading ? <div className="card vacio">Cargando actividades…</div> : (
+        {isLoading ? <div className="card vacio">Cargando actividades…</div> : vista === 'lista' ? (
+          <VistaLista actividades={visibles} nombre={miembros.nombre} area={area} onAbrir={abrir} />
+        ) : vista === 'responsables' ? (
+          <VistaResponsables actividades={visibles} miembros={miembros} onAbrir={abrir} />
+        ) : vista === 'cronograma' ? (
+          <VistaCronograma actividades={visibles} nombre={miembros.nombre} area={area} onAbrir={abrir} />
+        ) : (
           <div className="tablero-actividades">
             {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
               const columna = visibles.filter((a) => a.estado === estado)

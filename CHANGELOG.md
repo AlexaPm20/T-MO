@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Actividades tiene cuatro vistas: tablero, lista ordenable, por responsable (carga y avance de cada integrante) y cronograma con barras del inicio a la fecha límite, porcentaje estimado y línea de hoy
 - El StickS3 guarda varias redes Wi-Fi y se conecta a la de mejor señal; la laptop le pasa sus redes guardadas sin las de 5 GHz, que el ESP32-S3 no puede usar, y la red propia del Stick agrega redes sin borrar las anteriores. El puente tiene más margen para abrir la conexión segura.
 - La voz del StickS3 corrige lo transcrito con el vocabulario de cada cuenta (nombres de sus proyectos e integrantes y modismos como «lana» o «quién jala») y usa el proyecto por defecto cuando es claro.
 - El agente reconoce proyectos por nombre aproximado o incompleto («de inventario», «app alimentario») entre los que la cuenta puede ver, también al responder «¿De cuál proyecto?», sin usar la IA.
@@ -27,6 +28,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- El detalle de una actividad ocupa el espacio del contenido sin recuadro de ventana, con «Volver a actividades» arriba
 - En Tmo-T AI solo un líder crea, asigna o reasigna actividades: al pedirlo, el agente ofrece únicamente los proyectos que la cuenta lidera; un miembro ya no puede proponerlas y se le dice en qué proyectos sí puede, o que no lidera ninguno
 - Respuestas más rápidas: a la IA local solo se le manda el último turno recortado, y la voz del Stick se transcribe con búsqueda directa.
 - El StickS3 descarga completa la respuesta hablada antes de reproducirla baja el volumen de la bocina, la potencia del Wi-Fi y el brillo mientras habla: la voz ya no se corta y el Stick ya no se reinicia por caída de voltaje en respuestas largas. El audio de cada pregunta y respuesta se libera de su memoria al terminar, y el Stick guarda el motivo de cada arranque en /arranques.txt.

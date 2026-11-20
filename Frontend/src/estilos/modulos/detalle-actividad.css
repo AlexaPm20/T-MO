@@ -3,21 +3,22 @@
    columna derecha: comentarios. Todo va acotado a .panel-actividad para no tocar tickets ni comentarios de otros módulos. */
 
 /* Marco: ocupa el ancho y el alto restantes de la página (sin flotar ni animarse); cada columna se desplaza por dentro */
-.panel-actividad { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--gris-claro); border: 1px solid var(--ln-fuerte); border-radius: var(--r) }
+.panel-actividad { flex: 1 1 0; min-height: 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden }
 /* Entre 901 y 1100 px la página deja de tener alto fijo; con el detalle abierto lo conserva (como en escritorio) para no desbordar */
 .op-pagina.con-actividad { flex: 1 1 0; min-height: 600px }
 
-/* Cabecera blanca como la de las ventanas: título azul y botón de cerrar redondo y discreto */
-.panel-actividad > .row:first-child { flex: none; gap: 12px; padding: 18px 20px 14px 24px; background: var(--card); border-bottom: 1px solid var(--ln); align-items: center }
-.panel-actividad > .row:first-child .titulo { margin: 0; min-width: 0; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
-.panel-actividad > .row:first-child > .btn.ghost { flex: none; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--mu) }
-.panel-actividad > .row:first-child > .btn.ghost:hover { background: var(--p-soft); color: var(--p) }
+/* Cabecera sin recuadro: «Volver a actividades» y el título, directamente sobre el fondo de la página */
+.panel-actividad-cab { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 0 4px }
+.panel-actividad-cab .volver { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px; margin-left: -4px; border: 0;
+  border-radius: var(--r-s); background: none; color: var(--mu); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer }
+.panel-actividad-cab .volver:hover { background: var(--p-soft); color: var(--p) }
+.panel-actividad-cab .volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+.panel-actividad-cab .titulo { margin: 0; min-width: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
 /* Mientras carga o si falla */
-.panel-actividad > p { margin: 0; padding: 20px }
+.panel-actividad > p { margin: 0; padding: 20px 0 }
 
 /* Cuerpo: dos columnas que se desplazan por separado */
-.panel-actividad .actividad-cuerpo { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 16px;
+.panel-actividad .actividad-cuerpo { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 12px 0 0;
   display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
 .panel-actividad .actividad-principal { display: flex; flex-direction: column; gap: var(--bento); min-height: 0; padding: 0;
   overflow: auto; scrollbar-width: thin }
@@ -75,12 +76,12 @@
 @media (max-width: 900px) {
   .op-pagina.con-actividad { flex: none; min-height: 0 }
   .panel-actividad { flex: none }
-  .panel-actividad .actividad-cuerpo { display: block; overflow: visible; padding: 12px }
+  .panel-actividad .actividad-cuerpo { display: block; overflow: visible; padding: 12px 0 0 }
   .panel-actividad .actividad-comentarios { margin-top: var(--bento) }
   .panel-actividad .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 @media (max-width: 560px) {
-  .panel-actividad > .row:first-child { padding: 12px 12px 12px 16px }
+  .panel-actividad-cab .titulo { font-size: 19px }
   .panel-actividad .actividad-bloque, .panel-actividad .entrega { padding: 14px }
   .panel-actividad .archivos-entrega li { gap: 8px; padding: 10px }
   .panel-actividad .btn.ghost.entrega-boton { width: 100%; justify-content: center }

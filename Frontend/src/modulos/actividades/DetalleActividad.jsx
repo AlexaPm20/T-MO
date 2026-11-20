@@ -1,8 +1,8 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus, Trash2,
-  Undo2, UserCheck, UserPen, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus,
+  Trash2, Undo2, UserCheck, UserPen, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -139,7 +139,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   )
 }
 
-// Marco del detalle dentro de la página: cabecera con el título y el botón cerrar; Escape también lo cierra.
+// Marco del detalle dentro de la página, sin recuadro: «Volver al tablero» y el título arriba; Escape también lo cierra.
 // Escape se registra una sola vez (al montar) para que las ventanas que se abran encima (editar, confirmar) lo atiendan primero.
 function Marco({ titulo, onCerrar, children }) {
   const alCerrar = useRef(onCerrar)
@@ -148,9 +148,9 @@ function Marco({ titulo, onCerrar, children }) {
   useCerrarConEscape(cerrar)
   return (
     <section className="panel-actividad" aria-label={titulo}>
-      <div className="row entre">
+      <div className="panel-actividad-cab">
+        <button className="volver" onClick={onCerrar}><ArrowLeft size={16} aria-hidden="true" />Volver a actividades</button>
         <h2 className="titulo">{titulo}</h2>
-        <button className="btn ghost" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
       </div>
       {children}
     </section>
