@@ -1,8 +1,10 @@
 # Servidor de TMO
 
-TMO corre en una laptop con Debian 13 (`homelab`, 4 GB de RAM). Se publica en
-internet con Tailscale Funnel, sin dominio ni puertos abiertos en el router, así que se llega
-desde cualquier red.
+TMO corre en una laptop con Debian 13 (el **servidor**, `lenovo`: Intel Core i5-12450H, 8 GB de
+RAM y NVMe de 512 GB). Se publica en internet con Tailscale Funnel, sin dominio ni puertos
+abiertos en el router, así que se llega desde cualquier red. Un segundo equipo de la misma
+tailnet (el **equipo de respaldo**, `asus`) no atiende usuarios: hace los respaldos, la prueba
+de restauración mensual y vigila el servidor desde fuera.
 
 | Qué | Dirección |
 | --- | --- |
@@ -24,19 +26,22 @@ Abre la URL desde cualquier navegador; no hace falta instalar nada.
    ```
 
    En Windows y macOS: https://tailscale.com/download. En Android e iOS: app **Tailscale**.
-2. Entra a la laptop:
+2. Entra al servidor:
 
    ```bash
-   ssh userhomelab@100.65.53.53
+   ssh adminlenovo@100.107.247.90
    ```
 
-En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en la laptop con
-`ip -br a`).
+   El equipo de respaldo es `ssh adminasus@100.65.53.53` (solo hace falta para revisar respaldos).
+
+SSH entra con llave o contraseña y **solo por Tailscale**: el firewall cierra todo lo que llega de
+la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no puede entrar por SSH.
 
 ## Cómo está armado
 
-- La laptop está en la tailnet como `tmo` y publica TMO con
-  `sudo tailscale funnel --bg 8080` (puerto 443 → Caddy en `127.0.0.1:8080`).
+- El servidor está en la tailnet como `tmo` y publica TMO con
+  `sudo tailscale funnel --bg 8080` (puerto 443 → Caddy en `127.0.0.1:8080`). La dirección
+  pública sigue siendo https://tmo.tailb3f7d8.ts.net.
 - Caddy (`tmo.caddy`) sirve la web compilada y `/media`, y pasa `/api` a gunicorn
   (`127.0.0.1:8000`, servicio `tmo-gunicorn`).
 - `tmo-recordatorios.timer` corre cada minuto `manage.py enviar_recordatorios`: avisos de
@@ -45,32 +50,83 @@ En la misma red de la casa también sirve `ssh userhomelab@<IP local>` (se ve en
   calendario de Google de `tmo.avisos@gmail.com` (`GOOGLE_*` del `.env`; se autoriza con
   `manage.py autorizar_google`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
-  `gestion_equipos_db`). `tmo-respaldo.timer` la respalda a diario.
-- Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
+  `gestion_equipos_db`). La respalda el equipo de respaldo ([Respaldos](#respaldos));
+  `tmo-respaldo.timer` se instala pero queda **deshabilitado** en el servidor.
+- Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`, compartido con otros servicios del
+  servidor; en producción `IA_MODELO=qwen2.5:3b` con `IA_HILOS=4`) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
   con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando, el chat web atiende
   sin IA las consultas conocidas y atajos. Firmware y pasos para cargarlo en `IoT/README.md`.
-- La laptop no se suspende con la tapa cerrada ni por inactividad, y NetworkManager usa el cable
-  si está conectado y el Wi-Fi como respaldo.
-- Avisos por correo: el vigilante del servidor (`/usr/local/bin/hostpanel-avisos`, fuera del repo)
-  corre tras cada actualización del panel del host y solo actúa cuando algo cambia de estado.
-  Manda a `tmo.avisos@gmail.com` (con el SMTP de `Backend/.env`) un correo «Caído» o «Aviso» con
-  qué pasó, a qué afecta, cómo revisarlo y las últimas líneas del registro, y otro «Resuelto»
-  cuando vuelve a estar bien. Vigila `tmo-gunicorn`, `gestion_equipos_db`, Tailscale, Caddy,
-  `tmo-respaldo`, `tmo-recordatorios`, el sitio público, Tmo-T AI y la laptop (corriente, batería,
-  disco, memoria, temperatura, red). Sin internet, los correos esperan en cola y salen al volver.
+- El servidor no se suspende con la tapa cerrada ni por inactividad. Va por Wi-Fi con IP fija
+  (NetworkManager, con una segunda red de respaldo), tiene tope de carga en la batería y, sin
+  corriente y con poca batería, se apaga en orden.
+- Firewall `ufw` en el servidor y en el equipo de respaldo: niega todo lo entrante, también desde
+  la red de la casa, salvo Tailscale (`tailscale0` y el puerto `41641/udp` de sus conexiones
+  directas). El Funnel no necesita puertos abiertos porque sale desde el servidor. Además:
+  `fail2ban` para SSH, actualizaciones de seguridad automáticas de madrugada (sin reinicio
+  automático) y `auditd`.
+
+## Avisos y vigilancia
+
+- **Vigilante externo** (`vigia`, en el equipo de respaldo, fuera del repo; timer cada 60 s):
+  como corre en otro equipo, avisa aunque el servidor esté caído o sin red. Revisa la web y la API
+  públicas, `tmo-gunicorn`, `tmo-recordatorios` (activo y sin reinicios en bucle),
+  `gestion_equipos_db`, Ollama, la edad del último respaldo (< 26 h), el certificado HTTPS, el
+  espacio en Drive y el propio servidor (responde, disco, memoria, temperatura, batería). Un fallo
+  cuenta tras 2 revisiones seguidas. Manda por correo, a la responsable del proyecto, «Falla»,
+  «Sigue fallando» cada hora mientras dure y «Resuelto», y a las 08:00 un resumen del día anterior.
+  Envía con la cuenta de avisos del proyecto (copia del SMTP de `Backend/.env` en el equipo de
+  respaldo, permiso 600); el destinatario está en su configuración, fuera del repo. Sin internet,
+  los correos esperan en cola. `vigia --prueba` muestra lo que mandaría sin enviar nada.
+- En el servidor, `/usr/local/bin/hostpanel-avisos` (fuera del repo) avisa a `tmo.avisos@gmail.com`
+  de lo del equipo (Tailscale, Caddy, corriente, red) cuando cambia de estado.
 
 ## Operación
 
-Todos desde la laptop, en `/var/www/html/Tmo`:
+Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tmo` (rama `dev`):
 
-- `bash deploy/desplegar.sh` — trae los cambios de `dev` y reinstala; se puede repetir.
+- Desplegar: `git pull` y `bash deploy/instalar.sh` (o `bash deploy/desplegar.sh`, que hace las
+  dos cosas); se puede repetir. Mejor dentro de `tmux` y con `umask 022`.
 - `systemctl status tmo-gunicorn caddy --no-pager` — estado de los servicios.
 - `journalctl -u tmo-gunicorn -n 50 --no-pager` — últimos mensajes de la API.
 - `tailscale funnel status` — qué está publicado.
-- `bash deploy/respaldar.sh` — respaldo inmediato en `~/respaldos/tmo` y en Drive
-  (`gdrive-tmo:servidor/tmo`).
+- `sudo ufw status verbose` — reglas del firewall.
+- `bash deploy/respaldar.sh` — respaldo local inmediato en `~/respaldos/tmo` y en Drive
+  (`gdrive-tmo:servidor/tmo`); solo hace falta si el equipo de respaldo no está.
+
+## Respaldos
+
+Los hace el equipo de respaldo, que saca los datos del servidor por SSH (Tailscale) sin
+guardar nada allá. Sus scripts viven fuera del repo (`/usr/local/bin`, con copia en el equipo de
+administración):
+
+- `respaldo-tmo-remoto.timer` (diario, 03:30): `pg_dump -Fc` de `gestion_equipos` y la carpeta
+  `Backend/media`, con los mismos nombres que `respaldar.sh` (`tmo_<fecha>.dump`,
+  `tmo_media_<fecha>.tar.gz`), así que `restaurar.sh` sirve igual. Guarda 7 días en
+  `~/respaldos/tmo` y 30 en Google Drive (`gdrive-tmo:servidor/tmo`). Reintenta si el Wi-Fi entre
+  equipos falla.
+- `prueba-restauracion-tmo-remoto.timer` (primer domingo del mes, 05:15): restaura el último
+  volcado en un PostgreSQL temporal sin red, cuenta tablas, vistas, funciones, procedimientos y
+  triggers, los compara con producción (solo lectura) y revisa el tar de media. Manda el
+  resultado a la cuenta de avisos del proyecto.
+- Si un respaldo o una prueba falla, llega un correo con las últimas líneas de su bitácora (como
+  mucho uno por hora).
+
+En el equipo de respaldo: `sudo systemctl start respaldo-tmo-remoto` (respaldo inmediato),
+`prueba-restauracion-tmo` (prueba inmediata) y
+`journalctl -u respaldo-tmo-remoto -n 50 --no-pager` (último resultado).
 
 ## Instalación desde cero
+
+Sistema del servidor (Debian 13 sin escritorio): usuario administrador con `sudo` en los grupos
+`docker` y `systemd-journal`, zona horaria `America/Tijuana`, NetworkManager con IP fija (si el
+instalador dejó el Wi-Fi en `/etc/network/interfaces` con su propio cliente DHCP, quitarlo de ahí
+y enmascarar ese cliente), sin suspensión (`systemctl mask sleep.target suspend.target
+hibernate.target hybrid-sleep.target` y `HandleLidSwitch=ignore` en logind), Docker, uv, nvm,
+Caddy y rclone. Instala Tailscale, autoriza las llaves SSH y prueba entrar por Tailscale antes
+de activar ufw (`ufw default deny incoming`, `ufw allow in on tailscale0`,
+`ufw allow 41641/udp`, `ufw enable`).
+
+Luego, en `/var/www/html/Tmo` (rama `dev`):
 
 1. `bash deploy/configurar_env.sh` — crea `Backend/.env`; pide la contraseña de aplicación de Gmail.
 2. Copia los respaldos a `~/traspaso` y corre `bash deploy/restaurar.sh ~/traspaso`.
@@ -78,7 +134,11 @@ Todos desde la laptop, en `/var/www/html/Tmo`:
 4. `cd Backend && .venv/bin/python manage.py cambiar_claves_demo` — cambia las contraseñas demo.
    Para la consola del agente (`/consola`): `.venv/bin/python manage.py admin_agente <correo>`.
 5. `sudo tailscale up --hostname=tmo` y `sudo tailscale funnel --bg 8080`.
-6. Para respaldar en Drive: `rclone config create gdrive-tmo drive scope=drive.file`.
+6. Deshabilita el respaldo local (`sudo systemctl disable --now tmo-respaldo.timer`) y, en el
+   equipo de respaldo, crea el remoto `rclone config create gdrive-tmo drive scope=drive.file` e
+   instala los scripts y timers de respaldo y prueba de restauración desde la copia del equipo de
+   administración. Sin equipo de respaldo, deja `tmo-respaldo.timer` habilitado y crea el remoto
+   en el servidor.
 
 | Archivo | Para qué |
 | --- | --- |
