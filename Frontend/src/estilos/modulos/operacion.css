@@ -246,3 +246,11 @@ button.crono-nombre:hover strong { color: var(--p) }
   .vista-cronograma { --crono-nombre: 150px; overflow-x: auto }
   .op-barra .selector-vista { margin-left: auto }
 }
+
+/* Filtros con contador (reemplazan los indicadores de Actividades) */
+.op-barra .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
+  color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
+.op-barra .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
+.filtro-conteo { margin: 0; font-weight: 600 }
+.filtro-conteo select { font: inherit; font-weight: 600; cursor: pointer }
+.filtro-conteo.alerta select { border-color: var(--bad); color: var(--bad) }

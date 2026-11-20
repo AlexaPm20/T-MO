@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CalendarX2, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer,
+import { CalendarDays, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer,
   Users } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -47,7 +47,9 @@ export default function ActividadesPage() {
   const esLider = rol === 'lider'
   const miembros = useMiembros(proyecto?.id)
   const funciones = useFunciones(proyecto?.id)
-  const [filtro, setFiltro] = useState('todas')
+  const [soloMias, setSoloMias] = useState(false)
+  const [estado, setEstado] = useState('')  // '' = todos · estado · 'vencidas'
+  const [prioridad, setPrioridad] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [vista, setVista] = useState(leerVista)
   const elegirVista = (clave) => {
@@ -67,24 +69,29 @@ export default function ActividadesPage() {
   })
 
   const area = (id) => funciones.find((f) => f.id === id)
-  const visibles = useMemo(() => {
+  // Cada contador refleja los demás filtros: el de estado cuenta con la prioridad elegida y al revés
+  const { visibles, porEstado, porPrioridad } = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
-    return actividades.filter((a) => {
-      if (filtro === 'mias' && a.responsable !== usuario.id) return false
-      if (filtro === 'vencidas' && !vencida(a)) return false
-      if (PRIORIDADES[filtro] && a.prioridad !== filtro) return false
-      return !texto || `${a.titulo} ${a.descripcion ?? ''} ${miembros.nombre(a.responsable)}`.toLowerCase().includes(texto)
-    })
-  }, [actividades, filtro, busqueda, usuario.id, miembros])
+    const base = actividades.filter((a) => (!soloMias || a.responsable === usuario.id)
+      && (!texto || `${a.titulo} ${a.descripcion ?? ''} ${miembros.nombre(a.responsable)}`.toLowerCase().includes(texto)))
+    const cumpleEstado = (a) => !estado || (estado === 'vencidas' ? vencida(a) : a.estado === estado)
+    const cumplePrioridad = (a) => !prioridad || a.prioridad === prioridad
+    const conPrioridad = base.filter(cumplePrioridad)
+    const conEstado = base.filter(cumpleEstado)
+    return {
+      visibles: conPrioridad.filter(cumpleEstado),
+      porEstado: (clave) => (clave === 'vencidas' ? conPrioridad.filter(vencida) : conPrioridad.filter((a) => !clave || a.estado === clave)).length,
+      porPrioridad: (clave) => conEstado.filter((a) => !clave || a.prioridad === clave).length,
+    }
+  }, [actividades, soloMias, estado, prioridad, busqueda, usuario.id, miembros])
 
   if (!proyecto) {
     return <><Encabezado titulo="Actividades" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
   }
 
-  const cuenta = (estado) => actividades.filter((a) => a.estado === estado).length
-  const vencidas = actividades.filter(vencida).length
-  const filtros = [['todas', 'Todas'], ['mias', 'Mis actividades'], ['vencidas', `Vencidas · ${vencidas}`],
-    ...Object.entries(PRIORIDADES).map(([clave, p]) => [clave, p.etiqueta])]
+  const mias = actividades.filter((a) => a.responsable === usuario.id).length
+  const opcionesEstado = [['', 'Todos'], ['pendiente', 'Pendientes'], ['en_proceso', 'En proceso'], ['terminada', 'Terminadas'],
+    ['vencidas', 'Vencidas']]
 
   return (
     <>
@@ -98,17 +105,23 @@ export default function ActividadesPage() {
           <DetalleActividad id={abierta} proyectoId={proyecto.id} esLider={esLider} nombre={miembros.nombre} area={area}
             onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
         ) : (<>
-        <div className="bento op-kpis kpis-compactas">
-          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>Pendientes</span><b>{cuenta('pendiente')}</b></div>
-          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Timer size={20} /></i>En proceso</span><b>{cuenta('en_proceso')}</b></div>
-          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><CheckCircle2 size={20} /></i>Terminadas</span><b className="pill-ok">{cuenta('terminada')}<small>/{actividades.length}</small></b></div>
-          <div className={`card kpi b-3${vencidas ? ' sobregiro' : ''}`}><span className="kpi-tit"><i className="kpi-ico"><CalendarX2 size={20} /></i>Vencidas</span><b>{vencidas}</b></div>
-        </div>
-
+        {/* Sin indicadores aparte: los contadores van en los filtros para dejarle el espacio a la vista */}
         <div className="card chips op-barra">
-          {filtros.map(([clave, etiqueta]) => (
-            <button key={clave} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
-          ))}
+          <div className="selector-vista" role="group" aria-label="Alcance">
+            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas <span className="cuenta">{actividades.length}</span></button>
+            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades <span className="cuenta">{mias}</span></button>
+          </div>
+          <label className={`filtro filtro-conteo${estado === 'vencidas' && porEstado('vencidas') ? ' alerta' : ''}`}>Estado
+            <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+              {opcionesEstado.map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta} · {porEstado(clave)}</option>)}
+            </select>
+          </label>
+          <label className="filtro filtro-conteo">Prioridad
+            <select value={prioridad} onChange={(e) => setPrioridad(e.target.value)}>
+              <option value="">Todas · {porPrioridad('')}</option>
+              {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => <option key={clave} value={clave}>{p.etiqueta} · {porPrioridad(clave)}</option>)}
+            </select>
+          </label>
           <span className="flex1" />
           <label className="filtro buscar"><Search size={16} aria-hidden="true" />
             <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
