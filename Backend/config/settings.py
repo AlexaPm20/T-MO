@@ -101,11 +101,12 @@ FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 # Tmo-T AI: IA local del servidor (Ollama del host) a la que llega solo el ESP puente, por Caddy (/puente-ia/) con
 # la cabecera X-Puente-Clave = IA_PUENTE_CLAVE. El chat web admite Ollama directo por IA_OLLAMA_URL (agente/chat.py).
 # Mismo modelo y contexto que el otro agente del servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro
-# num_ctx obligarían a Ollama a recargar en cada cambio.
+# num_ctx/num_thread obligarían a Ollama a recargar en cada cambio. Los modelos que razonan (qwen3 híbrido) se piden
+# con think=false (agente/puente.py).
 IA_PUENTE_CLAVE = os.getenv('IA_PUENTE_CLAVE', '')
 IA_PUENTE_DISPOSITIVOS = [x.upper() for x in env_list('IA_PUENTE_DISPOSITIVOS', '')]  # vacío: cualquiera
-IA_MODELO = os.getenv('IA_MODELO', 'qwen2.5:1.5b')
-IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '1024'))
+IA_MODELO = os.getenv('IA_MODELO', 'qwen3:4b-instruct')
+IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '2048'))
 IA_HILOS = int(os.getenv('IA_HILOS', '3'))
 IA_ESPERA_SEGUNDOS = float(os.getenv('IA_ESPERA_SEGUNDOS', '40'))
 

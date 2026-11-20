@@ -6,6 +6,7 @@ envía tal cual a Ollama por `/puente-ia/api/chat` del mismo servidor, con la ca
 devuelve el mensaje completo de Ollama, incluidas las tool_calls, con `POST /api/dispositivo/puente/entregar/`.
 Cada consulta marca al ESP como vivo; si deja de consultar ACTIVO_SEGUNDOS, el agente queda inactivo en la web.
 """
+import re
 import time
 from datetime import timedelta
 
@@ -48,6 +49,34 @@ def puede_ser_puente(agente):
     return not settings.IA_PUENTE_DISPOSITIVOS or agente.identificador_dispositivo in settings.IA_PUENTE_DISPOSITIVOS
 
 
+def razona(modelo):
+    """Modelos que «piensan» antes de responder si no se les pide lo contrario (qwen3 híbrido, deepseek-r1).
+    Las variantes instruct de qwen3 ya responden directo."""
+    modelo = (modelo or '').lower()
+    return (modelo.startswith('qwen3') and 'instruct' not in modelo) or modelo.startswith('deepseek-r1')
+
+
+def sin_razonamiento(datos):
+    """Apaga el razonamiento del modelo: gasta tokens de num_predict y tiempo sin cambiar la tool elegida."""
+    if razona(datos.get('model')):
+        datos['think'] = False
+    else:
+        datos.pop('think', None)
+    return datos
+
+
+PENSAMIENTO = re.compile(r'<think>.*?(?:</think>|$)\s*', re.S)
+
+
+def limpiar(mensaje):
+    """Quita el bloque <think>…</think> que algunos modelos dejan en el contenido aunque se pida no razonar."""
+    if isinstance(mensaje, dict) and isinstance(mensaje.get('content'), str) and '<think>' in mensaje['content']:
+        mensaje = {**mensaje, 'content': PENSAMIENTO.sub('', mensaje['content']).strip()}
+    if isinstance(mensaje, dict):
+        mensaje.pop('thinking', None)
+    return mensaje
+
+
 def cuerpo(mensajes, herramientas=None, formato=None, num_predict=200):
     """Cuerpo para /api/chat de Ollama, con el mismo modelo y contexto que ya tiene cargado el servidor."""
     datos = {'model': settings.IA_MODELO, 'stream': False, 'keep_alive': '10m', 'messages': mensajes,
@@ -57,7 +86,7 @@ def cuerpo(mensajes, herramientas=None, formato=None, num_predict=200):
         datos['tools'] = herramientas
     if formato:
         datos['format'] = formato  # salida estructurada: Ollama solo puede devolver ese JSON
-    return datos
+    return sin_razonamiento(datos)
 
 
 def pausada():
@@ -88,7 +117,7 @@ def pedir(cuerpo_ollama, espera=None):
             if listo:
                 if listo.error or not isinstance(listo.respuesta, dict):
                     raise IANoDisponible(listo.error or 'respuesta vacía')
-                return listo.respuesta, listo.tokens_entrada or 0, listo.tokens_salida or 0
+                return limpiar(listo.respuesta), listo.tokens_entrada or 0, listo.tokens_salida or 0
             time.sleep(INTERVALO)
         raise IANoDisponible('sin respuesta a tiempo')
     finally:

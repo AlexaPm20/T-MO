@@ -108,12 +108,14 @@ def ollama(mensajes, herramientas):
     return puente.pedir(puente.cuerpo(mensajes, herramientas))
 
 
-def ollama_directo(mensajes, herramientas, *, espera=55):
+def ollama_directo(mensajes, herramientas, *, espera=None):
     if puente.pausada():
         raise IANoDisponible('IA en pausa por despliegue')
+    espera = espera or float(os.getenv('IA_ESPERA_WEB', '55'))
     cuerpo = puente.cuerpo(mensajes, herramientas)
     cuerpo['options']['num_ctx'] = int(os.getenv('IA_CONTEXTO_WEB', '8192'))
     cuerpo['model'] = os.getenv('IA_MODELO_WEB') or cuerpo['model']
+    puente.sin_razonamiento(cuerpo)
     retencion = os.getenv('IA_OLLAMA_KEEP_ALIVE', '10m').strip() or '10m'
     cuerpo['keep_alive'] = -1 if retencion == '-1' else retencion
     try:
@@ -123,7 +125,7 @@ def ollama_directo(mensajes, herramientas, *, espera=55):
         )
         respuesta.raise_for_status()
         datos = respuesta.json()
-        return datos['message'], datos.get('prompt_eval_count', 0), datos.get('eval_count', 0)
+        return puente.limpiar(datos['message']), datos.get('prompt_eval_count', 0), datos.get('eval_count', 0)
     except (httpx.HTTPError, ValueError, KeyError) as error:
         raise IANoDisponible('Ollama no pudo interpretar la solicitud.') from error
 

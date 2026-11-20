@@ -187,12 +187,12 @@ Variables en `Backend/.env`:
 |---|---|---|
 | `IA_PUENTE_CLAVE` | vacía | Clave de `/puente-ia/`; la misma va en `secrets.py` del ESP. `deploy/instalar.sh` la pone en Caddy. |
 | `IA_PUENTE_DISPOSITIVOS` | vacía | Identificadores que pueden ser puente, separados por comas. Vacía: cualquier dispositivo vinculado. |
-| `IA_MODELO` | `qwen2.5:1.5b` | Modelo con soporte de tools; el mismo que usa el otro agente del servidor. |
-| `IA_CONTEXTO` | `1024` | `num_ctx`. Con la instancia compartida conviene el mismo modelo y contexto que el otro agente para que Ollama no recargue. |
+| `IA_MODELO` | `qwen3:4b-instruct` | Modelo con soporte de tools; el mismo que usa el otro agente del Ollama local compartido. Si el modelo razona antes de responder (qwen3 híbrido, deepseek-r1), se pide con `think: false` y cualquier bloque `<think>` se quita de la respuesta. |
+| `IA_CONTEXTO` | `2048` | `num_ctx`. Con la instancia compartida conviene el mismo modelo, contexto e hilos que el otro agente: si cambian entre peticiones, Ollama recarga el modelo y pierde la caché del prompt. |
 | `IA_HILOS` | `3` | `num_thread`, para que el servidor siga atendiendo mientras la IA trabaja. |
-| `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta; si se pasa, «No puedo procesar tu petición en este momento…». |
+| `IA_ESPERA_SEGUNDOS` | `40` | Tiempo máximo de respuesta (el firmware del ESP espera a Ollama 35 s); si se pasa, «No puedo procesar tu petición en este momento…». |
 | `IA_OLLAMA_URL` | vacía | Opcional. Conecta el chat web directo a Ollama, sin el puente. Con la instancia compartida obliga a recargar el modelo si difiere del otro agente. |
-| `IA_MODELO_WEB`, `IA_CONTEXTO_WEB`, `IA_OLLAMA_KEEP_ALIVE` | `IA_MODELO`, `8192`, `10m` | Modelo, contexto y retención de la conexión directa. |
+| `IA_MODELO_WEB`, `IA_CONTEXTO_WEB`, `IA_OLLAMA_KEEP_ALIVE`, `IA_ESPERA_WEB` | `IA_MODELO`, `8192`, `10m`, `55` | Modelo, contexto, retención y espera en segundos de la conexión directa. Manda el catálogo completo de tools (unos 5 000 tokens): en un servidor sin GPU tarda más que la espera y con otro `num_ctx` obliga a recargar el modelo compartido. |
 | `IA_PROVEEDOR_WEB`, `OPENAI_API_KEY`, `OPENAI_AGENTE_MODELO` | vacías | Opcional. Con `IA_PROVEEDOR_WEB=openai` y sin `IA_OLLAMA_URL`, el chat web envía los mensajes y datos consultados a OpenAI. |
 
 Si la IA no responde o no hay puente, el chat web atiende sin IA las consultas conocidas, guías y atajos, y avisa en

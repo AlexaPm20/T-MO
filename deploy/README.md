@@ -53,7 +53,8 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   `gestion_equipos_db`). La respalda el equipo de respaldo ([Respaldos](#respaldos));
   `tmo-respaldo.timer` se instala pero queda **deshabilitado** en el servidor.
 - Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`, compartido con otros servicios del
-  servidor; en producción `IA_MODELO=qwen2.5:3b` con `IA_HILOS=4`) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
+  servidor; en producción `IA_MODELO=qwen3:4b-instruct`, `IA_CONTEXTO=2048`, `IA_HILOS=3`, iguales a los del otro
+  servicio para que Ollama no recargue el modelo) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
   con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando, el chat web atiende
   sin IA las consultas conocidas y atajos. Firmware y pasos para cargarlo en `IoT/README.md`.
 - El servidor no se suspende con la tapa cerrada ni por inactividad. Va por Wi-Fi con IP fija

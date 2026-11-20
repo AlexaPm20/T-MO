@@ -1320,6 +1320,35 @@ class Puente(ToolsTestCase):
         with self.assertRaises(puente.AgenteInactivo):
             puente.pedir(puente.cuerpo([]))
 
+    def test_modelos_que_razonan_responden_sin_pensar(self):
+        from . import puente
+        with self.settings(IA_MODELO='qwen3:4b'):
+            self.assertIs(puente.cuerpo([])['think'], False)
+        for modelo in ('qwen2.5:3b', 'qwen3:4b-instruct', 'qwen3:4b-instruct-2507-q4_K_M', 'llama3.2:3b'):
+            with self.settings(IA_MODELO=modelo):
+                self.assertNotIn('think', puente.cuerpo([]))
+        mensaje = {'role': 'assistant', 'content': '<think>\nreviso\n</think>\n\nListo', 'thinking': 'x'}
+        self.assertEqual(puente.limpiar(mensaje), {'role': 'assistant', 'content': 'Listo'})
+
+    def test_ollama_directo_usa_modelo_web_y_espera_configurable(self):
+        from . import chat
+
+        class Respuesta:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {'message': {'role': 'assistant', 'content': '<think></think>ok'}, 'prompt_eval_count': 3}
+
+        entorno = {'IA_OLLAMA_URL': 'http://127.0.0.1:11434/', 'IA_MODELO_WEB': 'qwen3:1.7b', 'IA_ESPERA_WEB': '90'}
+        with mock.patch.dict('os.environ', entorno), mock.patch('agente.chat.httpx.post',
+                                                                return_value=Respuesta()) as post:
+            self.assertEqual(chat.ollama_directo([], []), ({'role': 'assistant', 'content': 'ok'}, 3, 0))
+        self.assertEqual(post.call_args.args[0], 'http://127.0.0.1:11434/api/chat')
+        cuerpo = post.call_args.kwargs['json']
+        self.assertEqual((cuerpo['model'], cuerpo['think']), ('qwen3:1.7b', False))
+        self.assertEqual(post.call_args.kwargs['timeout'].read, 90)
+
     def test_dispositivo_no_configurado_como_puente(self):
         with self.settings(IA_PUENTE_DISPOSITIVOS=['OTRO']):
             self.assertEqual(self.dispositivo().get('/api/dispositivo/puente/tomar/').status_code, 403)
