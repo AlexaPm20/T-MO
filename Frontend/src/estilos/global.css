@@ -1158,8 +1158,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .btn-icono-ticket { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ln);
   border-radius: 50%; background: #fff; color: var(--mu); cursor: pointer; transition: color .15s, border-color .15s, background .15s }
 .btn-icono-ticket:hover:not(:disabled) { color: var(--p); border-color: var(--p); background: var(--p-soft) }
-.chip-archivados { display: inline-flex; align-items: center; gap: 6px }
-.chips .chip-archivados { margin-left: auto }
 /* Nombres resaltados en los mensajes (en lugar de «comillas»): negritas en el color de la marca */
 .resalte { font-weight: 700; color: var(--p) }
 .toast .resalte, .ticket-cab .resalte, .burbuja.yo .resalte { color: inherit }

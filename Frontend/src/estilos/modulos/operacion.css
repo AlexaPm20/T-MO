@@ -18,11 +18,6 @@
 .op-kpis .kpi.sobregiro .kpi-ico { color: var(--bad) }
 .bento.op-kpis.op-kpis-dinero.kpis-compactas .kpi b { font-size: clamp(24px, 2.3vw, 32px); overflow-wrap: anywhere; white-space: normal }
 
-/* Barra de filtros como mosaico */
-.card.op-barra { flex: none; margin: 0; padding: 12px }
-.op-barra .chip { display: inline-flex; align-items: center; gap: 6px }
-.op-barra .filtro.buscar { min-width: 0 }
-
 /* Estados vacíos y de carga */
 .vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
   color: var(--mu); text-align: center; overflow-wrap: anywhere }
@@ -52,7 +47,6 @@
 
 /* Calendario */
 .card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
-.op-cal > .chips { flex: none; margin: 0 }
 .op-cal .cal { flex: 1 1 0; min-height: 420px; gap: 4px; background: transparent; border-radius: 0 }
 .op-cal .cal > .h { padding: 4px 0 6px; background: transparent; color: var(--mu); font-size: 12px }
 .op-cal .cal button.dia { background: var(--hoja); border-radius: 8px; cursor: pointer }
@@ -244,18 +238,12 @@ button.crono-nombre:hover strong { color: var(--p) }
 @media (max-width: 900px) {
   .vista-actividades { flex: none; max-height: none }
   .vista-cronograma { --crono-nombre: 150px; overflow-x: auto }
-  .op-barra .selector-vista { margin-left: auto }
 }
 
-/* Filtros con contador (reemplazan los indicadores de Actividades) */
-.op-barra .cuenta, .selector-alcance .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
+/* Contadores del alcance «Todas / Mis actividades» */
+.selector-alcance .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
   color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
-.op-barra .chip[aria-pressed=true] .cuenta, .selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
-.filtro-estados .chip { white-space: nowrap }
-.filtro-estados .chip.alerta { color: var(--bad) }
-.filtro-estados .chip.alerta .cuenta { background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad) }
-.filtro-prioridad { min-width: 190px }
-.filtro-prioridad .selector-campo { font-weight: 600; color: var(--tx); background: var(--gris-claro); border-color: var(--ln) }
+.selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
 .selector-alcance { flex: none; background: var(--gris-claro) }
 .selector-alcance .chip { white-space: nowrap }
 /* Como un switch: la elegida es una pastilla blanca con sombra ligera, sin competir con «Nueva actividad» */

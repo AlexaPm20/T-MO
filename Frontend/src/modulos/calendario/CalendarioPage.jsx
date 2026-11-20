@@ -16,6 +16,7 @@ import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import BarraFiltros from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import Selector from '../../componentes/Selector'
 
@@ -131,8 +132,27 @@ export default function CalendarioPage() {
 
       <div className="op-pagina op-pagina-cal">
       <section className="card op-cal">
-      <div className="chips">
-        <button className="chip" onClick={() => cambiarMes(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
+      {/* Izquierda: navegación de fecha; derecha: filtros de área y equipo */}
+      <BarraFiltros className="barra-filtros-interna" etiqueta="Mes y filtros del calendario" derecha={(areas.length > 0 || equipos.length > 0) && (
+        <>
+          {/* Selector devuelve strings: se convierten al id numérico; «Todas» vuelve a null */}
+          {areas.length > 0 && (
+            <Selector className="chico cal-filtro" aria-label="Filtrar por área de trabajo" value={filtro ?? ''}
+              onChange={(e) => setFiltro(Number(e.target.value) || null)}>
+              <option value="">Todas las áreas</option>
+              {areas.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
+            </Selector>
+          )}
+          {equipos.length > 0 && (
+            <Selector className="chico cal-filtro" aria-label="Filtrar por equipo" value={filtroEquipo ?? ''}
+              onChange={(e) => setFiltroEquipo(Number(e.target.value) || null)}>
+              <option value="">Todos los equipos</option>
+              {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+            </Selector>
+          )}
+        </>
+      )}>
+        <button className="chip chip-icono" onClick={() => cambiarMes(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
         {/* Mes y año directos, para no avanzar de uno en uno */}
         <Selector className="chico cal-mes" aria-label="Mes" value={mes.getMonth()}
           onChange={(e) => setMes(new Date(mes.getFullYear(), Number(e.target.value), 1))}>
@@ -142,25 +162,9 @@ export default function CalendarioPage() {
           onChange={(e) => setMes(new Date(Number(e.target.value), mes.getMonth(), 1))}>
           {anios(mes.getFullYear()).map((a) => <option key={a} value={a}>{a}</option>)}
         </Selector>
-        <button className="chip" onClick={() => cambiarMes(1)} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
+        <button className="chip chip-icono" onClick={() => cambiarMes(1)} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
         <button className="chip" onClick={() => cambiarMes(0)}>Hoy</button>
-        <span className="flex1" />
-        {/* Selector devuelve strings: se convierten al id numérico; «Todas» vuelve a null */}
-        {areas.length > 0 && (
-          <Selector className="chico cal-filtro" aria-label="Filtrar por área de trabajo" value={filtro ?? ''}
-            onChange={(e) => setFiltro(Number(e.target.value) || null)}>
-            <option value="">Todas las áreas</option>
-            {areas.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
-          </Selector>
-        )}
-        {equipos.length > 0 && (
-          <Selector className="chico cal-filtro" aria-label="Filtrar por equipo" value={filtroEquipo ?? ''}
-            onChange={(e) => setFiltroEquipo(Number(e.target.value) || null)}>
-            <option value="">Todos los equipos</option>
-            {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
-          </Selector>
-        )}
-      </div>
+      </BarraFiltros>
 
       {error && <p className="error" role="alert">{error.message}</p>}
 

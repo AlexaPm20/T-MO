@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Search, Timer,
+import { CalendarDays, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Timer,
   Users } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -18,6 +18,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
+import BarraFiltros, { Busqueda, Interruptor } from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import Selector from '../../componentes/Selector'
 import DetalleActividad from './DetalleActividad'
@@ -114,36 +115,23 @@ export default function ActividadesPage() {
             onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
         ) : (<>
         {/* Sin indicadores aparte: los contadores van en los filtros para dejarle el espacio a la vista */}
-        <div className="card chips op-barra">
-          <div className="selector-vista filtro-estados" role="group" aria-label="Estado">
-            {opcionesEstado.map(([clave, etiqueta]) => {
+        <BarraFiltros etiqueta="Filtros de actividades" derecha={<>
+          <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar actividad o responsable…" etiqueta="Buscar actividades" />
+          <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={elegirVista}
+            opciones={VISTAS.map(([clave, etiqueta, icono]) => ({ valor: clave, etiqueta, icono }))} />
+        </>}>
+          <Interruptor etiqueta="Estado" valor={estado} onCambio={setEstado}
+            opciones={opcionesEstado.map(([clave, etiqueta]) => {
               const n = porEstado(clave)
-              return (
-                <button key={clave} className={`chip${clave === 'vencidas' && n ? ' alerta' : ''}`} aria-pressed={estado === clave}
-                  onClick={() => setEstado(clave)}>{etiqueta} <span className="cuenta">{n}</span></button>
-              )
-            })}
-          </div>
-          <div className="filtro-prioridad">
-            <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
-              <option value="">Prioridad: todas · {porPrioridad('')}</option>
-              {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
-                <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} · {porPrioridad(clave)}</option>
-              ))}
-            </Selector>
-          </div>
-          <span className="flex1" />
-          <label className="filtro buscar"><Search size={16} aria-hidden="true" />
-            <input type="search" aria-label="Buscar actividades" value={busqueda} onChange={(e) => setBusqueda(e.target.value)}
-              placeholder="Buscar actividad o responsable…" />
-          </label>
-          <div className="selector-vista" role="group" aria-label="Vista">
-            {VISTAS.map(([clave, etiqueta, Icono]) => (
-              <button key={clave} className="chip chip-icono" aria-pressed={vista === clave} onClick={() => elegirVista(clave)}
-                title={etiqueta} aria-label={etiqueta}><Icono size={16} aria-hidden="true" /></button>
+              return { valor: clave, etiqueta, cuenta: n, alerta: clave === 'vencidas' && n > 0 }
+            })} />
+          <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
+            <option value="">Prioridad: todas · {porPrioridad('')}</option>
+            {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
+              <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} · {porPrioridad(clave)}</option>
             ))}
-          </div>
-        </div>
+          </Selector>
+        </BarraFiltros>
 
         {error && <p className="error" role="alert">{error.message}</p>}
         {isLoading ? <div className="card vacio">Cargando actividades…</div> : vista === 'lista' ? (

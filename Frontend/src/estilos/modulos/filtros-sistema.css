@@ -1,0 +1,26 @@
+/* Barras de filtros de calendario, notificaciones, historial del agente y analítica (componentes/BarraFiltros.jsx) */
+
+/* Calendario: la barra vive dentro de la tarjeta del mes, así que va sin fondo, borde ni sombra propios */
+.barra-filtros.barra-filtros-interna { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none }
+.barra-filtros-interna .chip.chip-icono { display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px }
+.barra-filtros-interna .selector.cal-mes { min-width: 150px }
+.barra-filtros-interna .selector.cal-anio { min-width: 100px }
+
+/* Historial del agente: fechas en línea con el resto de la barra */
+.barra-filtros .barra-fecha { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; color: var(--mu) }
+.barra-filtros .barra-fecha .campo { width: auto; margin: 0; padding: 5px 12px; border-radius: 99px; font-size: 14px }
+.barra-filtros .btn.chico { display: inline-flex; align-items: center; gap: 6px }
+@media (max-width: 700px) {
+  .barra-filtros .barra-fecha { flex: 1 1 140px }
+  .barra-filtros .barra-fecha .campo { flex: 1; min-width: 0 }
+}
+
+/* Notificaciones: el interruptor ocupa el ancho de la columna lateral */
+
+/* Analítica: pestañas con el aspecto del interruptor */
+.interruptor.analitica-pestanas { max-width: 100%; margin-bottom: var(--bento) }
+.analitica-pestanas .chip { font-weight: 600 }
+@media (max-width: 760px) {
+  .interruptor.analitica-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 18px }
+  .analitica-pestanas .chip { justify-content: center; white-space: normal; line-height: 1.25; text-align: center }
+}

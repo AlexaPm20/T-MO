@@ -28,6 +28,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- Barra de filtros única en todas las pantallas (componentes compartidos BarraFiltros, Interruptor, Busqueda y Alternar): a la izquierda qué ver y a la derecha buscar y cómo verlo; «Archivados» es un botón con ícono, y Notificaciones lleva sus filtros arriba
 - Botones del encabezado con el mismo diseño e íconos en todas las pantallas; Proyectos usa el filtro tipo switch
 - Calendario: mes y año se eligen en menús, las áreas (con su color) y los equipos se filtran en menús, y las reuniones propuestas pasan a un ícono con contador junto a «Agendar reunión»
 - El tablero de Actividades ya no repite los contadores en sus columnas

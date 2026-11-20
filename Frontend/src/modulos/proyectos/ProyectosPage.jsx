@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, CircleCheck, Eye, LogOut, Pencil, Plus, Search, Wallet } from 'lucide-react'
+import { Archive, CalendarDays, CircleCheck, Eye, LogOut, Pencil, Plus, Wallet } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -16,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
+import BarraFiltros, { Alternar, Busqueda, Interruptor } from '../../componentes/BarraFiltros'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import EstadoContenido from '../../componentes/EstadoContenido'
@@ -77,24 +78,17 @@ export default function ProyectosPage() {
       </div>
     )}
 
-    <div className="chips mod-barra">
-      <div className="interruptor" role="group" aria-label="Rol">
-        {FILTROS.map(([clave, etiqueta]) => (
-          <button key={clave || 'todos'} className="chip" aria-pressed={rol === clave} onClick={() => setRol(clave)}>{etiqueta}</button>
-        ))}
-      </div>
-      <span className="flex1" />
-      <label className="filtro buscar"><Search size={16} aria-hidden="true" />
-        <input type="search" aria-label="Buscar proyectos" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre…" />
-      </label>
-      <label className="filtro">Estado
-        <Selector className="campo chico" value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="">Todos</option>
-          {Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-        </Selector>
-      </label>
-      <label className="filtro"><input type="checkbox" checked={verArchivados} onChange={(e) => setVerArchivados(e.target.checked)} /> Incluir archivados</label>
-    </div>
+    <BarraFiltros etiqueta="Filtros de proyectos" derecha={<>
+      <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar por nombre…" etiqueta="Buscar proyectos" />
+      <Alternar activo={verArchivados} onCambio={setVerArchivados} icono={Archive} etiqueta="Archivados" />
+    </>}>
+      <Interruptor etiqueta="Rol" valor={rol} onCambio={setRol}
+        opciones={FILTROS.map(([clave, etiqueta]) => ({ valor: clave, etiqueta }))} />
+      <Selector className="chico" value={estado} onChange={(e) => setEstado(e.target.value)} aria-label="Estado">
+        <option value="">Todos los estados</option>
+        {Object.entries(ESTADOS_PROYECTO).map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+      </Selector>
+    </BarraFiltros>
 
     {cargando ? <EstadoContenido cargando titulo="Cargando proyectos" /> : <>
       {!visibles.length && <EstadoContenido titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}

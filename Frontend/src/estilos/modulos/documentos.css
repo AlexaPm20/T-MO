@@ -2,10 +2,6 @@
 
 /* Indicadores de cada módulo: icono en cuadro plano, etiqueta y cifra */
 
-/* Barra de filtros en su propio mosaico */
-.mod-barra { background: var(--card); border-radius: var(--r); padding: 10px 12px; margin-bottom: var(--bento); flex: none }
-.mod-barra .filtro { margin: 0 }
-
 /* Mosaicos: ciclo de cinco (ancho + medio, y tres iguales) que siempre cierra la última fila */
 .mod-mosaicos { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento); align-content: start; grid-auto-rows: max-content }
 .mod-mosaicos > * { grid-column: span 4; min-width: 0; container-type: inline-size }

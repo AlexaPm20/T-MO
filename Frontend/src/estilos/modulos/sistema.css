@@ -108,14 +108,10 @@
 }
 
 /* Notificaciones: lista principal y mosaicos de cifras y filtros */
-.notif-bento { display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 300px; min-height: 420px }
+.notif-bento { display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr); min-height: 420px }
 .notif-principal { min-width: 0; min-height: 0 }
-.notif-lateral { min-width: 0; display: flex; flex-direction: column; gap: var(--bento) }
 .notif-cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--bento) }
 .notif-cifras .kpi.sis-kpi > .kpi-tit { flex-direction: column; align-items: flex-start; gap: 8px }
-.notif-filtros { display: flex; flex-direction: column; gap: 14px }
-.notif-filtros .chips { margin: 0 } .notif-filtros .chip { flex: 1 }
-.notif-filtros .filtro { display: block; font-weight: 600 }
 .notif { border-radius: var(--r-s); background: none }
 .notif:hover { background: var(--hoja) }
 .notif.nueva, .notif.nueva:hover { background: var(--hoja) }
@@ -132,7 +128,6 @@
 .panel-notif .notif.nueva .notif-icono { background: var(--hoja) }
 @media (max-width: 900px) {
   .notif-bento { grid-template-columns: minmax(0, 1fr); min-height: 0 }
-  .notif-lateral { order: -1 }
 }
 
 /* Extracción de conocimientos */

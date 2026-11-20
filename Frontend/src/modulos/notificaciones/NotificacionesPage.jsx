@@ -11,6 +11,7 @@ import { api } from '../../conexion/cliente'
 import { NOTIFICACIONES } from '../api'
 
 // Componentes
+import BarraFiltros, { Interruptor } from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 
 // Archivos del módulo
@@ -45,6 +46,22 @@ export default function NotificacionesPage() {
         </button>
       </Encabezado>
 
+      {/* Filtros arriba, como en las demás pantallas */}
+      <BarraFiltros>
+        <Interruptor etiqueta="Mostrar" valor={noLeidas} onCambio={setNoLeidas} opciones={[
+          { valor: false, etiqueta: 'Todas' },
+          { valor: true, etiqueta: 'No leídas', cuenta: isLoading ? null : pendientes },
+        ]} />
+        <Selector className="chico" aria-label="Tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <option value="">Todos los tipos</option>
+          {Object.entries(TIPOS_NOTIFICACION).map(([clave, t]) => <option key={clave} value={clave}>{t.etiqueta}</option>)}
+        </Selector>
+        <Selector className="chico" aria-label="Orden" value={orden} onChange={(e) => setOrden(e.target.value)}>
+          <option value="recientes">Más recientes primero</option>
+          <option value="antiguas">Más antiguas primero</option>
+        </Selector>
+      </BarraFiltros>
+
       <div className="notif-bento llena">
         <div className="card columna notif-principal">
           <p className="sub" style={{ margin: '0 0 8px' }}>
@@ -58,26 +75,6 @@ export default function NotificacionesPage() {
           </div>
         </div>
 
-        <div className="notif-lateral">
-          <div className="card notif-filtros">
-            <div className="chips">
-              <button className="chip" aria-pressed={!noLeidas} onClick={() => setNoLeidas(false)}>Todas</button>
-              <button className="chip" aria-pressed={noLeidas} onClick={() => setNoLeidas(true)}>No leídas</button>
-            </div>
-            <label className="filtro">Tipo
-              <Selector value={tipo} onChange={(e) => setTipo(e.target.value)}>
-                <option value="">Todos</option>
-                {Object.entries(TIPOS_NOTIFICACION).map(([clave, t]) => <option key={clave} value={clave}>{t.etiqueta}</option>)}
-              </Selector>
-            </label>
-            <label className="filtro">Orden
-              <Selector value={orden} onChange={(e) => setOrden(e.target.value)}>
-                <option value="recientes">Más recientes primero</option>
-                <option value="antiguas">Más antiguas primero</option>
-              </Selector>
-            </label>
-          </div>
-        </div>
       </div>
     </>
   )

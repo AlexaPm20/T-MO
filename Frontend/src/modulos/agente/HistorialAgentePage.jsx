@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -14,6 +14,7 @@ import { PETICIONES } from '../api'
 import { useSesion } from '../../auth/contexto'
 
 // Componentes
+import BarraFiltros, { Busqueda } from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
@@ -44,34 +45,32 @@ export default function HistorialAgentePage() {
 
 
       {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
-      <section className="card sis-filtros">
-        <div className="filtros-historial">
-          <input className="campo" type="search" value={filtros.q} placeholder="Buscar en el comando o la respuesta…"
-            aria-label="Buscar" onChange={cambiar('q')} />
-          <Selector className="campo" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
-            <option value="">Todos los estados</option>
-            {Object.entries(ESTADOS).map(([k, [etiqueta]]) => <option key={k} value={k}>{etiqueta}</option>)}
+      <BarraFiltros className="historial-filtros" etiqueta="Filtros del historial" derecha={<>
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en el comando o la respuesta…" />
+        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={14} aria-hidden="true" /> Limpiar filtros</button>}
+      </>}>
+        <Selector className="chico" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
+          <option value="">Todos los estados</option>
+          {Object.entries(ESTADOS).map(([k, [etiqueta]]) => <option key={k} value={k}>{etiqueta}</option>)}
+        </Selector>
+        <Selector className="chico" value={filtros.tipo} aria-label="Tipo" onChange={cambiar('tipo')}>
+          <option value="">Todos los tipos</option>
+          {Object.entries(TIPOS).map(([k, etiqueta]) => <option key={k} value={k}>{etiqueta}</option>)}
+        </Selector>
+        <Selector className="chico" value={filtros.riesgo} aria-label="Riesgo" onChange={cambiar('riesgo')}>
+          <option value="">Cualquier riesgo</option>
+          <option value="bajo">Riesgo bajo</option>
+          <option value="alto">Alto riesgo</option>
+        </Selector>
+        {esLider && (
+          <Selector className="chico" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
+            <option value="">Todas las personas</option>
+            {personas.map(([id, nombre]) => <option key={id} value={id}>{id === usuario.id ? `${nombre} (tú)` : nombre}</option>)}
           </Selector>
-          <Selector className="campo" value={filtros.tipo} aria-label="Tipo" onChange={cambiar('tipo')}>
-            <option value="">Todos los tipos</option>
-            {Object.entries(TIPOS).map(([k, etiqueta]) => <option key={k} value={k}>{etiqueta}</option>)}
-          </Selector>
-          <Selector className="campo" value={filtros.riesgo} aria-label="Riesgo" onChange={cambiar('riesgo')}>
-            <option value="">Cualquier riesgo</option>
-            <option value="bajo">Riesgo bajo</option>
-            <option value="alto">Alto riesgo</option>
-          </Selector>
-          {esLider && (
-            <Selector className="campo" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
-              <option value="">Todas las personas</option>
-              {personas.map(([id, nombre]) => <option key={id} value={id}>{id === usuario.id ? `${nombre} (tú)` : nombre}</option>)}
-            </Selector>
-          )}
-          <label className="filtro-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-          <label className="filtro-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
-          {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
-        </div>
-      </section>
+        )}
+        <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
+        <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+      </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta">
         <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>

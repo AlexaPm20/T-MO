@@ -188,3 +188,26 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .encabezado-acciones > .btn, .encabezado-acciones > a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 40px; padding: 0 18px; border-radius: 99px; font-size: 14.5px; font-weight: 600; white-space: nowrap }
 .encabezado-acciones > .btn svg, .encabezado-acciones > a.btn svg { flex: none; width: 16px; height: 16px }
+
+/* Barra de filtros única (componentes/BarraFiltros.jsx): izquierda «qué ver», derecha «buscar y cómo verlo» */
+.barra-filtros { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
+  padding: 10px 12px; margin: 0 0 var(--bento) }
+.op-pagina > .barra-filtros { margin-bottom: 0 }
+.barra-filtros-izq, .barra-filtros-der { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0 }
+.barra-filtros-der { margin-left: auto }
+.barra-filtros .selector.chico { min-width: 160px }
+.barra-filtros .filtro { margin: 0 }
+.barra-filtros .filtro.buscar { min-width: 220px }
+.barra-filtros .filtro.buscar input { min-width: 0; width: 100% }
+.interruptor .chip.alerta:not([aria-pressed=true]) { color: var(--bad) }
+.interruptor .cuenta { display: inline-block; min-width: 20px; margin-left: 2px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
+  color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
+.interruptor .chip[aria-pressed=true] .cuenta { background: rgba(255, 255, 255, .22); color: #fff }
+.interruptor .chip.alerta:not([aria-pressed=true]) .cuenta { background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad) }
+.chip.alternar { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px }
+.chip.alternar[aria-pressed=true] { background: var(--p-soft); color: var(--p); border-color: var(--p); box-shadow: none }
+@media (max-width: 700px) {
+  .barra-filtros-der { margin-left: 0; width: 100% }
+  .barra-filtros .filtro.buscar { flex: 1; min-width: 0 }
+  .barra-filtros .selector.chico { min-width: 0; flex: 1 }
+}

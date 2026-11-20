@@ -22,6 +22,7 @@ import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import Selector from '../../componentes/Selector'
+import { Alternar } from '../../componentes/BarraFiltros'
 import SelectorFecha from '../../componentes/SelectorFecha'
 import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes/Ticket'
 
@@ -87,13 +88,11 @@ export default function PresupuestoPage() {
           <div className="row entre envuelve" style={{ gap: 10 }}>
             <h2 className="op-tit" style={{ margin: 0 }}><Receipt size={16} aria-hidden="true" />{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
             <span className="flex1" />
-            <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setArchivados(!archivados); setViendo(null) }}>
-              <Archive size={14} /> Archivados
-            </button>
             <Selector className="chico filtro-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoría">
               <option value="">Todas las categorías</option>
               {categorias.map((c) => <option key={c.categoria} value={c.categoria} data-detalle={`${c.gastos} · ${moneda(c.total)}`}>{c.categoria}</option>)}
             </Selector>
+            <Alternar activo={archivados} onCambio={(v) => { setArchivados(v); setViendo(null) }} icono={Archive} etiqueta="Archivados" />
           </div>
           {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
             <div className="tabla desplaza mt">

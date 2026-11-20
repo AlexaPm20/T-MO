@@ -16,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
+import BarraFiltros, { Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
@@ -134,19 +135,13 @@ export default function DocumentosPage({ tipo }) {
       </Encabezado>
 
 
-      <div className="chips mod-barra">
-        <div className="interruptor" role="group" aria-label="De quién">
-          <button className="chip" aria-pressed={!mios} onClick={() => setMios(false)}>Todo el equipo</button>
-          <button className="chip" aria-pressed={mios} onClick={() => setMios(true)}>{t.mios}</button>
-        </div>
-        <span className="flex1" />
-        <div className="interruptor" role="group" aria-label="Vista">
-        {[['tarjetas', LayoutGrid, 'Ver como tarjetas'], ['lista', List, 'Ver como lista']].map(([clave, Icono, texto]) => (
-          <button key={clave} className="chip chip-icono" aria-pressed={vista === clave} aria-label={texto} title={texto}
-            onClick={() => { setVista(clave); guardarVista(tipo, clave) }}><Icono size={16} /></button>
-        ))}
-        </div>
-      </div>
+      <BarraFiltros etiqueta={`Filtros de ${t.titulo.toLowerCase()}`} derecha={
+        <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={(clave) => { setVista(clave); guardarVista(tipo, clave) }}
+          opciones={[{ valor: 'tarjetas', etiqueta: 'Ver como tarjetas', icono: LayoutGrid }, { valor: 'lista', etiqueta: 'Ver como lista', icono: List }]} />
+      }>
+        <Interruptor etiqueta="De quién" valor={mios} onCambio={setMios}
+          opciones={[{ valor: false, etiqueta: 'Todo el equipo' }, { valor: true, etiqueta: t.mios }]} />
+      </BarraFiltros>
 
       {error ? <EstadoContenido error titulo={error.message} />
         : isLoading ? <EstadoContenido cargando titulo="Cargando…" />

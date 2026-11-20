@@ -16,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
+import BarraFiltros, { Alternar, Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
@@ -70,21 +71,16 @@ export default function IncidentesPage() {
       </Encabezado>
 
       <div className="op-pagina">
-      <div className="card chips op-barra">
-        <div className="interruptor" role="group" aria-label="Estado">
-        {[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => {
-          const Icono = ICONO_ESTADO[clave] ?? Layers
-          return (
-          <button key={clave || 'todos'} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>
-            <Icono size={14} aria-hidden="true" />{etiqueta}{clave && !archivados && ` · ${incidentes.filter((i) => i.estado === clave).length}`}
-          </button>
-          )
-        })}
-        </div>
-        <button className="chip chip-archivados" aria-pressed={archivados} onClick={() => { setFiltro(archivados ? '' : 'archivados'); setViendo(null) }}>
-          <Archive size={14} /> Archivados
-        </button>
-      </div>
+      <BarraFiltros etiqueta="Filtros de incidentes" derecha={
+        <Alternar activo={archivados} icono={Archive} etiqueta="Archivados"
+          onCambio={(activo) => { setFiltro(activo ? 'archivados' : ''); setViendo(null) }} />
+      }>
+        <Interruptor etiqueta="Estado" valor={filtro} onCambio={setFiltro}
+          opciones={[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => ({
+            valor: clave, etiqueta, icono: ICONO_ESTADO[clave] ?? Layers,
+            cuenta: clave && !archivados ? incidentes.filter((i) => i.estado === clave).length : null,
+          }))} />
+      </BarraFiltros>
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
       <div className="card columna">
