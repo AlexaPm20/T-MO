@@ -66,7 +66,7 @@ export default function ProyectosPage() {
 
   return <>
     <Encabezado titulo="Proyectos" sub="Los proyectos de los que eres parte; en cada uno eres líder o miembro">
-      <button className="btn" onClick={() => setFormulario({})}><Plus size={17} /> Nuevo proyecto</button>
+      <button className="btn" onClick={() => setFormulario({})}><Plus size={16} /> Nuevo proyecto</button>
     </Encabezado>
 
     {invitaciones.length > 0 && (
@@ -78,9 +78,11 @@ export default function ProyectosPage() {
     )}
 
     <div className="chips mod-barra">
-      {FILTROS.map(([clave, etiqueta]) => (
-        <button key={clave || 'todos'} className="chip" aria-pressed={rol === clave} onClick={() => setRol(clave)}>{etiqueta}</button>
-      ))}
+      <div className="interruptor" role="group" aria-label="Rol">
+        {FILTROS.map(([clave, etiqueta]) => (
+          <button key={clave || 'todos'} className="chip" aria-pressed={rol === clave} onClick={() => setRol(clave)}>{etiqueta}</button>
+        ))}
+      </div>
       <span className="flex1" />
       <label className="filtro buscar"><Search size={16} aria-hidden="true" />
         <input type="search" aria-label="Buscar proyectos" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar por nombre…" />

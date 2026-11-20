@@ -160,7 +160,7 @@ export default function ActividadesPage() {
               return (
                 <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
                   <div className="row entre columna-cab">
-                    <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2><span className="tag p">{columna.length}</span>
+                    <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2>
                   </div>
                   {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
                   <div className="columna-lista">

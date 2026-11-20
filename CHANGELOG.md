@@ -28,6 +28,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- Botones del encabezado con el mismo diseño e íconos en todas las pantallas; Proyectos usa el filtro tipo switch
+- Calendario: mes y año se eligen en menús, las áreas (con su color) y los equipos se filtran en menús, y las reuniones propuestas pasan a un ícono con contador junto a «Agendar reunión»
+- El tablero de Actividades ya no repite los contadores en sus columnas
 - Filtros tipo switch: en Actividades, «Todas / Mis actividades» va junto a «Nueva actividad», el estado queda en botones fijos con contador y la prioridad en un menú con el diseño de la app; Incidentes, Reportes y Minutas usan el mismo switch
 - Actividades deja más espacio a la vista: los indicadores pasan a contadores dentro de los filtros, y el estado y la prioridad se eligen en menús desplegables
 - El detalle de una actividad ocupa el espacio del contenido sin recuadro de ventana, con «Volver a actividades» arriba

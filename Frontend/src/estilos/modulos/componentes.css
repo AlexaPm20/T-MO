@@ -183,3 +183,8 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .interruptor .chip:hover:not([aria-pressed=true]) { color: var(--p) }
 .interruptor .chip[aria-pressed=true] { background: var(--p); color: #fff; box-shadow: none }
 .interruptor .chip:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+
+/* Botones del encabezado: todos con ícono a la izquierda, mismo alto, separación y forma en todas las pantallas */
+.encabezado-acciones > .btn, .encabezado-acciones > a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 18px; border-radius: 99px; font-size: 14.5px; font-weight: 600; white-space: nowrap }
+.encabezado-acciones > .btn svg, .encabezado-acciones > a.btn svg { flex: none; width: 16px; height: 16px }

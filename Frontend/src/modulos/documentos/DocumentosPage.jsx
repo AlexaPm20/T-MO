@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Eye, FileText, LayoutGrid, List, MessageSquare, Trash2 } from 'lucide-react'
+import { Eye, FileText, LayoutGrid, LayoutTemplate, List, MessageSquare, Plus, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -129,8 +129,8 @@ export default function DocumentosPage({ tipo }) {
   return (
     <>
       <Encabezado titulo={t.titulo} sub={`Documentos compartidos con el equipo · ${proyecto.nombre}`}>
-        {rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}>Plantillas</button>}
-        <button className="btn" onClick={nuevo}>{t.nuevo}</button>
+        {rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}><LayoutTemplate size={16} /> Plantillas</button>}
+        <button className="btn" onClick={nuevo}><Plus size={16} /> {t.nuevo}</button>
       </Encabezado>
 
 

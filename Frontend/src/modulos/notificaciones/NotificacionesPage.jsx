@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { CheckCheck } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -40,7 +41,7 @@ export default function NotificacionesPage() {
     <>
       <Encabezado titulo="Notificaciones" sub="Avisos de asignaciones, vencimientos, reuniones, cambios de estado e incidentes">
         <button className="btn" disabled={todas.isPending || (!noLeidas && !pendientes)} onClick={() => todas.mutate()}>
-          Marcar todas como leídas
+          <CheckCheck size={16} /> Marcar todas como leídas
         </button>
       </Encabezado>
 

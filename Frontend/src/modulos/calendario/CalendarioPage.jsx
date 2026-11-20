@@ -1,24 +1,23 @@
 // Librerías
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarCheck, CalendarPlus, ChevronLeft, ChevronRight, CircleHelp, Send } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleHelp, Plus } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
-import { useFunciones, useMiembros } from '../../conexion/consultas'
+import { useEquipos, useFunciones, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDADES_DEL_PROYECTO, PROYECTO_CALENDARIO, REUNION_DECISION, REUNIONES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, PROYECTO_CALENDARIO, REUNIONES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
-import Avatar from '../../componentes/Avatar'
-import { aviso } from '../../componentes/aviso'
 import Encabezado from '../../componentes/Encabezado'
+import Selector from '../../componentes/Selector'
 
 // Utilidades
 import { aIso, deIso, hora, hoyIso } from '../../utilidades/formato'
@@ -26,10 +25,18 @@ import { aIso, deIso, hora, hoyIso } from '../../utilidades/formato'
 // Archivos del módulo
 import DetalleDia from './DetalleDia'
 import FormReunion from './FormReunion'
+import Propuestas from './Propuestas'
 
 const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
 // Nombre del mes con mayúscula inicial
-const nombreMes = (fecha) => { const t = fecha.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }); return t[0].toUpperCase() + t.slice(1) }
+// Nombres de los meses («Enero»…) y años elegibles: cinco atrás y cinco adelante del actual, más el que se esté viendo
+const MESES = Array.from({ length: 12 }, (_, i) => { const t = new Date(2026, i, 1).toLocaleDateString('es-MX', { month: 'long' }); return t[0].toUpperCase() + t.slice(1) })
+const anios = (visto) => {
+  const actual = new Date().getFullYear()
+  const lista = new Set(Array.from({ length: 11 }, (_, i) => actual - 5 + i))
+  lista.add(visto)
+  return [...lista].sort((a, b) => a - b)
+}
 
 // Calendario mensual de actividades y reuniones
 export default function CalendarioPage() {
@@ -38,6 +45,7 @@ export default function CalendarioPage() {
   const esLider = rol === 'lider'
   const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1) })
   const [filtro, setFiltro] = useState(null) // id del área de trabajo; null muestra todo
+  const [filtroEquipo, setFiltroEquipo] = useState(null) // id del equipo; null muestra todo
   const [dia, setDia] = useState(null)
   const [nueva, setNueva] = useState(null) // fecha inicial del formulario de reunión
   const [editando, setEditando] = useState(null) // reunión que se está editando
@@ -45,6 +53,7 @@ export default function CalendarioPage() {
 
   const areas = useFunciones(proyecto?.id)
   const miembros = useMiembros(proyecto?.id)
+  const equipos = useEquipos(proyecto?.id) // misma consulta (queryKey) que Usuarios y equipos
 
   // La cuadrícula empieza en lunes e incluye los días visibles del mes anterior y el siguiente
   const celdas = useMemo(() => {
@@ -73,6 +82,7 @@ export default function CalendarioPage() {
   })
   const reunionPorId = useMemo(() => Object.fromEntries(reuniones.map((r) => [r.id, r])), [reuniones])
   const funcionDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.funcion])), [actividades])
+  const responsableDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.responsable])), [actividades])
 
   // Desde una notificación se llega con ?reunion=<id>: abre el detalle del día de esa reunión
   useEffect(() => {
@@ -86,11 +96,17 @@ export default function CalendarioPage() {
     }
   }, [parametros, reunionPorId, setParametros])
 
-  // Por área de trabajo: sus actividades y las reuniones donde participa alguien de esa área; sin áreas no hay filtros
+  // Por área de trabajo: sus actividades y las reuniones donde participa alguien de esa área; sin áreas no hay filtros.
+  // Por equipo: actividades cuyo responsable está en el equipo y reuniones donde participa alguien del equipo. Se combinan.
   const personasDelArea = new Set(miembros.lista.filter((m) => m.funcionId === filtro).map((m) => m.id))
-  const visibles = eventos.filter((e) => !filtro || (e.tipo === 'actividad'
+  const equipo = equipos.find((e) => e.id === filtroEquipo)
+  const personasDelEquipo = new Set(equipo?.integrantes.map((i) => i.usuario))
+  const visibles = eventos.filter((e) => (!filtro || (e.tipo === 'actividad'
     ? funcionDe[e.id] === filtro
     : reunionPorId[e.id]?.participantes?.some((u) => personasDelArea.has(u))))
+    && (!equipo || (e.tipo === 'actividad'
+      ? personasDelEquipo.has(responsableDe[e.id])
+      : reunionPorId[e.id]?.participantes?.some((u) => personasDelEquipo.has(u)))))
   const porDia = useMemo(() => {
     const mapa = {}
     for (const e of visibles) (mapa[e.fecha] ??= []).push(e)
@@ -109,25 +125,41 @@ export default function CalendarioPage() {
   return (
     <>
       <Encabezado titulo="Calendario" sub="Fechas límite y reuniones · haz clic en un día para ver el detalle">
-        <button className="btn" onClick={() => setNueva(hoy)}><CalendarPlus size={16} /> {textoBoton}</button>
+        <button className="btn" onClick={() => setNueva(hoy)}><Plus size={16} /> {textoBoton}</button>
+        <Propuestas esLider={esLider} reuniones={reuniones} usuarioId={usuario.id} nombre={miembros.nombre} proyectoId={proyecto.id} />
       </Encabezado>
 
       <div className="op-pagina op-pagina-cal">
-      {esLider
-        ? <PorAprobar reuniones={reuniones.filter((r) => r.estado === 'propuesta')} nombre={miembros.nombre} proyectoId={proyecto.id} />
-        : <MisPropuestas reuniones={reuniones.filter((r) => r.creado_por === usuario.id && r.estado !== 'aprobada')} />}
-
       <section className="card op-cal">
       <div className="chips">
         <button className="chip" onClick={() => cambiarMes(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
-        <b className="mes">{nombreMes(mes)}</b>
+        {/* Mes y año directos, para no avanzar de uno en uno */}
+        <Selector className="chico cal-mes" aria-label="Mes" value={mes.getMonth()}
+          onChange={(e) => setMes(new Date(mes.getFullYear(), Number(e.target.value), 1))}>
+          {MESES.map((nombre, i) => <option key={nombre} value={i}>{nombre}</option>)}
+        </Selector>
+        <Selector className="chico cal-anio" aria-label="Año" value={mes.getFullYear()}
+          onChange={(e) => setMes(new Date(Number(e.target.value), mes.getMonth(), 1))}>
+          {anios(mes.getFullYear()).map((a) => <option key={a} value={a}>{a}</option>)}
+        </Selector>
         <button className="chip" onClick={() => cambiarMes(1)} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
         <button className="chip" onClick={() => cambiarMes(0)}>Hoy</button>
         <span className="flex1" />
-        {areas.length > 0 && <button className="chip" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todo</button>}
-        {areas.map((f) => (
-          <button key={f.id} className="chip" aria-pressed={filtro === f.id} onClick={() => setFiltro(f.id)}>{f.nombre}</button>
-        ))}
+        {/* Selector devuelve strings: se convierten al id numérico; «Todas» vuelve a null */}
+        {areas.length > 0 && (
+          <Selector className="chico cal-filtro" aria-label="Filtrar por área de trabajo" value={filtro ?? ''}
+            onChange={(e) => setFiltro(Number(e.target.value) || null)}>
+            <option value="">Todas las áreas</option>
+            {areas.map((f) => <option key={f.id} value={f.id} data-color={f.color}>{f.nombre}</option>)}
+          </Selector>
+        )}
+        {equipos.length > 0 && (
+          <Selector className="chico cal-filtro" aria-label="Filtrar por equipo" value={filtroEquipo ?? ''}
+            onChange={(e) => setFiltroEquipo(Number(e.target.value) || null)}>
+            <option value="">Todos los equipos</option>
+            {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+          </Selector>
+        )}
       </div>
 
       {error && <p className="error" role="alert">{error.message}</p>}
@@ -185,55 +217,3 @@ function Evento({ evento: e }) {
   )
 }
 
-// Reuniones pendientes de aprobar
-function PorAprobar({ reuniones, nombre, proyectoId }) {
-  const cliente = useQueryClient()
-  const decidir = useMutation({
-    mutationFn: ({ id, aprobar }) => api(REUNION_DECISION(id), { metodo: 'POST', datos: { aprobar } }),
-    onSuccess: (_, { aprobar }) => {
-      for (const clave of ['reuniones', 'calendario', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso(aprobar ? 'Reunión aprobada' : 'Reunión rechazada')
-    },
-  })
-  if (!reuniones.length) return null
-  return (
-    <div className="card op-aviso">
-      <h2 className="op-tit"><CalendarCheck size={18} aria-hidden="true" />Reuniones propuestas por aprobar</h2>
-      <div className="list op-lista">
-        {reuniones.map((r) => (
-          <div className="row envuelve" key={r.id}>
-            <Avatar nombre={nombre(r.creado_por)} />
-            <div className="flex1">
-              <b>{r.titulo}</b><br />
-              <span className="sub">{nombre(r.creado_por)} · {deIso(r.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · {hora(r.hora)} · {r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'}</span>
-            </div>
-            <button className="btn" disabled={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: true })}>Aprobar</button>
-            <button className="btn ghost" disabled={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: false })}>Rechazar</button>
-          </div>
-        ))}
-      </div>
-      {decidir.error && <p className="error" role="alert">{decidir.error.message}</p>}
-    </div>
-  )
-}
-
-// Reuniones propuestas por el usuario
-function MisPropuestas({ reuniones }) {
-  if (!reuniones.length) return null
-  return (
-    <div className="card op-aviso">
-      <h2 className="op-tit"><Send size={16} aria-hidden="true" />Mis propuestas</h2>
-      <div className="list op-lista">
-        {reuniones.map((r) => (
-          <div className="row envuelve" key={r.id}>
-            <b className="flex1" style={{ fontWeight: 600 }}>{r.titulo}</b>
-            <span className="sub">{deIso(r.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })} · {hora(r.hora)}</span>
-            <span className={`tag ${r.estado === 'propuesta' ? 'warn' : 'bad'}`}>
-              {r.estado === 'propuesta' ? 'Esperando aprobación' : 'Rechazada'}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
