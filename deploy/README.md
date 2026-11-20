@@ -51,7 +51,8 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   `manage.py autorizar_google`).
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). La respalda el equipo de respaldo ([Respaldos](#respaldos));
-  `tmo-respaldo.timer` se instala pero queda **deshabilitado** en el servidor.
+  `tmo-respaldo.timer` se instala pero queda **deshabilitado** en el servidor: `instalar.sh` lo apaga mientras exista
+  `/etc/tmo-respaldo-remoto` (`sudo touch /etc/tmo-respaldo-remoto`; sin ese archivo lo enciende, para un servidor sin equipo de respaldo).
 - Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`, compartido con otros servicios del
   servidor; en producción `IA_MODELO=qwen3:4b-instruct`, `IA_CONTEXTO=2048`, `IA_HILOS=3`, iguales a los del otro
   servicio para que Ollama no recargue el modelo) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
