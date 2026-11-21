@@ -52,6 +52,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Sin el ESP32 puente conectado, el chat web sigue abierto y atiende sin IA las consultas conocidas, guías y atajos.
 - La caja del chat admite varias líneas con Shift+Enter.
 
+### Corregido
+- El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».
+
 ## [0.15.1] - 2026-11-18
 
 ### Cambios

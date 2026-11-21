@@ -90,6 +90,10 @@ moviendo.
 Los cambios llegan en segundos: cuando se cambian en la web, la espera larga de `puente/tomar/` responde `205` y el
 Stick manda la señal de inmediato (un Stick que no es puente también espera ahí hasta 15 s antes de recibir `403`).
 
+Si el servidor se reinicia (por ejemplo, en un despliegue) y el Stick deja de poder abrir conexiones, tras 3 errores de
+red seguidos rehace el Wi-Fi desde cero y tras 6 se reinicia; después del primer error cada intento espera 15 s en lugar
+de 45. Así se recupera en uno o dos minutos en lugar de quedarse en «Sin conexion con T-MO».
+
 ### Red Wi-Fi desde la web
 
 En cada señal el Stick reporta `{"red": {"ssid", "senal"}, "redes": [nombres]}`: la red a la que está conectado, la

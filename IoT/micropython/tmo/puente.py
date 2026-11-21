@@ -46,12 +46,14 @@ REDES_QUITADAS = "/redes_quitadas.json"  # redes de secrets.py que se quitaron d
 RED_PREFERIDA = "/red_preferida.json"  # red elegida desde la web
 EJEMPLO_WIFI = "nombre-de-la-red"  # valores de secrets.example.py que se ignoran si se copió tal cual
 EJEMPLO_CLAVE_PUENTE = "clave-del-puente"
-FALLOS_RED_PREFERIDA = 3  # errores seguidos hacia T-MO por la red preferida antes de volver a la automática
 MAX_REDES = 10
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
 ESPERA_CONEXION = 45  # para abrir la conexión segura
+ESPERA_REINTENTO = 15  # tras un error de red: si el servidor está bien, responde en 1 o 2 s
+FALLOS_RECONECTAR = 3  # errores de red seguidos antes de rehacer el Wi-Fi desde cero
+FALLOS_REINICIAR = 6  # y antes de reiniciar el Stick (cuando el servidor se reinicia, el ESP a veces no se recupera)
 POTENCIA_WIFI_DBM = 11
 INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
 REINTENTO_HORA_MS = 600000
@@ -164,6 +166,7 @@ class Puente:
         if self.clave_puente == EJEMPLO_CLAVE_PUENTE:
             self.clave_puente = ""
         self.rechazos = 0
+        self.fallos = 0  # errores de red seguidos
         self.preferida = _leer_preferida()
         self.red_error = None  # red preferida que falló; se reporta a la web
         self.saltar = None  # red preferida que falló en este arranque: la automática no la vuelve a intentar primero
@@ -289,7 +292,7 @@ class Puente:
         direccion = socket.getaddrinfo(self.host, 443, 0, socket.SOCK_STREAM)[0][-1]
         crudo = socket.socket()
         # La entrada pública (Funnel) a veces tarda en el saludo seguro: se le da más margen que a las lecturas
-        crudo.settimeout(max(espera, ESPERA_CONEXION))
+        crudo.settimeout(ESPERA_REINTENTO if self.fallos else max(espera, ESPERA_CONEXION))
         try:
             crudo.connect(direccion)
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -571,7 +574,7 @@ class Puente:
         if credenciales.clave() is None:
             self.vincular(perro)
         print("Puente de Tmo-T AI listo en", self.host, "" if con_hora else "(sin hora; se reintentará)")
-        fallos = 0
+        self.fallos = 0
         ultima_senal = time.ticks_add(time.ticks_ms(), -SENAL_MS)
         while True:
             perro.feed()
@@ -592,7 +595,7 @@ class Puente:
                     continue
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 self.rechazado(codigo, perro)
-                fallos = 0
+                self.fallos = 0
                 if codigo == 401:  # rechazado() ya decidió si hay que volver a vincular
                     estado.puente = "Sin vincular" if self.rechazos else "Iniciando"
                     time.sleep(2)
@@ -609,21 +612,24 @@ class Puente:
                     time.sleep(5)
             except (OSError, ValueError) as e:
                 estado.puente = "Sin servidor"
-                fallos += 1
+                self.fallos += 1
                 print("Error de red:", e)
-                if fallos >= FALLOS_RED_PREFERIDA and self._en_preferida():
-                    # La red preferida conecta pero no llega a T-MO: se vuelve a la automática
-                    self._fallo_preferida()
-                    self._cerrar()
+                self._cerrar()
+                if self.fallos >= FALLOS_REINICIAR:
+                    print("Red: sin recuperarse; reiniciando")
+                    time.sleep(1)
+                    machine.reset()
+                if self.fallos >= FALLOS_RECONECTAR:
+                    if self._en_preferida():
+                        self._fallo_preferida()  # la red preferida no llega a T-MO: se vuelve a la automática
+                    print("Red: rehaciendo el Wi-Fi")
                     try:
                         self.wlan.disconnect()
                     except OSError:
                         pass
-                    fallos = 0
-                    continue
-                time.sleep(min(30, 2 * fallos))
-                if fallos >= 10:
-                    machine.reset()
+                    gc.collect()
+                    continue  # conectar() vuelve a elegir red al inicio del ciclo
+                time.sleep(2 * self.fallos)
 
 
 def ejecutar():
