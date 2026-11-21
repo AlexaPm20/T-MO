@@ -23,6 +23,8 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 // Utilidades
 import { ESTADOS_PROYECTO, iniciales, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { contrasena, obligatorio } from '../../utilidades/reglas'
+import ReglasContrasena from '../../componentes/ReglasContrasena'
 
 const TAMANO_FOTO = 5 * 1024 * 1024
 
@@ -158,7 +160,15 @@ function Contrasena() {
   const cliente = useQueryClient()
   const vacio = { actual: '', nueva: '', confirmar: '' }
   const [v, setV] = useState(vacio)
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const { usuario } = useSesion()
+  const datosPersona = { nombre: usuario?.nombre_pila, apellido: usuario?.pri_ape, correo: usuario?.correo }
+  // Se revisa al salir de cada campo y en vivo después del primer error; las reglas de la nueva están a la vista
+  const revisar = () => ({
+    actual: obligatorio(v.actual, 'Escribe tu contraseña actual.'),
+    nueva: v.nueva && v.nueva === v.actual ? 'La nueva contraseña debe ser distinta de la actual.' : contrasena(v.nueva, datosPersona),
+    confirmar: !v.confirmar ? 'Vuelve a escribir la nueva contraseña.' : v.confirmar !== v.nueva ? 'Las contraseñas no coinciden.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.value }); limpiar(campo) }
 
   const guardar = useMutation({
@@ -173,33 +183,29 @@ function Contrasena() {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      actual: !v.actual ? 'Escribe tu contraseña actual.' : '',
-      nueva: v.nueva.length < 8 ? 'La nueva contraseña debe tener al menos 8 caracteres.'
-        : v.nueva === v.actual ? 'La nueva contraseña debe ser distinta de la actual.' : '',
-      confirmar: v.confirmar !== v.nueva ? 'Las contraseñas no coinciden.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
   return (
     <section className="card perfil-clave">
       <h3 className="perfil-titulo"><KeyRound size={18} /> Contraseña</h3>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm">
           <label className="w">Contraseña actual *<input type="password" autoComplete="current-password" value={v.actual} onChange={cambiar('actual')}
             {...invalido(errores, 'actual')} />
             <ErrorCampo campo="actual" errores={errores} /></label>
           <label className="w">Nueva contraseña *<input type="password" autoComplete="new-password" value={v.nueva} onChange={cambiar('nueva')}
-            placeholder="Mínimo 8 caracteres" {...invalido(errores, 'nueva')} />
+            aria-describedby="reglas-nueva" {...invalido(errores, 'nueva')} />
             <ErrorCampo campo="nueva" errores={errores} /></label>
           <label className="w">Confirmar nueva contraseña *<input type="password" autoComplete="new-password" value={v.confirmar}
             onChange={cambiar('confirmar')} {...invalido(errores, 'confirmar')} />
             <ErrorCampo campo="confirmar" errores={errores} /></label>
+          <ReglasContrasena id="reglas-nueva" clave={v.nueva} confirmar={v.confirmar} datos={datosPersona} />
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
-          <button className="btn" disabled={guardar.isPending || !v.actual || !v.nueva}>{guardar.isPending ? 'Cambiando…' : 'Cambiar contraseña'}</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Cambiando…' : 'Cambiar contraseña'}</button>
         </div>
       </form>
     </section>

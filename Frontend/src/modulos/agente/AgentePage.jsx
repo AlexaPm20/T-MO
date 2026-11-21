@@ -16,6 +16,7 @@ import { useSesion } from '../../auth/contexto'
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
 import Modal from '../../componentes/Modal'
+import ErrorCampo from '../../componentes/ErrorCampo'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import { PeticionPendiente, useEsLider } from './comun'
@@ -23,6 +24,8 @@ import Conversacion from './Conversacion'
 import { MiDispositivo } from './Dispositivo'
 import './conversaciones.css'
 import Esqueleto from '../../componentes/Esqueleto'
+import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
@@ -228,18 +231,22 @@ function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, on
 
 function EditarConversacion({ conversacion, guardando, onGuardar, onCerrar }) {
   const [titulo, setTitulo] = useState(conversacion.titulo)
+  const revisar = () => ({ titulo: obligatorio(titulo, 'Escribe un nombre para la conversación.') })
+  const { errores, validar, limpiar, formulario } = useErrores(revisar)
   return (
     <Modal titulo="Editar conversación" ancho={420} onCerrar={onCerrar}>
-      <form className="frm" onSubmit={(e) => {
+      <form className="frm" noValidate {...formulario} onSubmit={(e) => {
         e.preventDefault()
-        if (!guardando && titulo.trim()) onGuardar(titulo.trim())
+        if (!guardando && validar(revisar())) onGuardar(titulo.trim())
       }}>
         <label className="w">Nombre de la conversación
-          <input autoFocus required maxLength={90} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
+          <input autoFocus maxLength={90} value={titulo} onChange={(e) => { setTitulo(e.target.value); limpiar('titulo') }}
+            {...invalido(errores, 'titulo')} />
+          <ErrorCampo campo="titulo" errores={errores} />
         </label>
         <div className="acciones w">
           <button type="button" className="btn ghost" disabled={guardando} onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardando || !titulo.trim()}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+          <button className="btn" disabled={guardando} aria-busy={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>

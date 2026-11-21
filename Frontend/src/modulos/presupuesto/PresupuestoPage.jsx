@@ -29,6 +29,7 @@ import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes
 // Utilidades
 import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { monto, obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
@@ -164,7 +165,14 @@ function DetalleGasto({ gasto, proyectoId, onCerrar }) {
 function FormGasto({ proyectoId, categorias, onCerrar }) {
   const cliente = useQueryClient()
   const [v, setV] = useState({ concepto: '', monto: '', categoria: '', fecha_gasto: hoyIso(), evidencia: '', detalles: '' })
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    concepto: obligatorio(v.concepto, 'Escribe el concepto del gasto.'),
+    monto: monto(v.monto),
+    categoria: obligatorio(v.categoria, 'Escribe la categoría.'),
+    fecha_gasto: !v.fecha_gasto ? 'Elige la fecha del gasto.' : v.fecha_gasto > hoyIso() ? 'La fecha no puede ser futura.' : '',
+    evidencia: !v.evidencia.trim() ? 'Sube el ticket o la factura, o agrega su enlace.' : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const asignar = (campo) => (valor) => { setV({ ...v, [campo]: valor }); limpiar(campo) }
   const cambiar = (campo) => (e) => asignar(campo)(e.target.value)
   const [subiendo, setSubiendo] = useState(false)
@@ -184,19 +192,13 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      concepto: !v.concepto.trim() ? 'Escribe el concepto del gasto.' : '',
-      monto: !(Number(v.monto) > 0) ? 'Escribe un monto mayor a cero.' : '',
-      categoria: !v.categoria.trim() ? 'Escribe la categoría.' : '',
-      fecha_gasto: !v.fecha_gasto ? 'Elige la fecha del gasto.' : v.fecha_gasto > hoyIso() ? 'La fecha no puede ser futura.' : '',
-      evidencia: !v.evidencia.trim() ? 'Sube el ticket o la factura, o agrega su enlace.' : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
   return (
     <Modal titulo="Registrar gasto" onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm op-form">
           <label className="w">Concepto *<input value={v.concepto} maxLength={200} placeholder="Ej. Hosting del servidor" autoFocus
             onChange={cambiar('concepto')} {...invalido(errores, 'concepto')} />

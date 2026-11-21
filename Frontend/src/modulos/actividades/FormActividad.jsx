@@ -18,6 +18,7 @@ import { refrescarActividades } from './comun'
 // Utilidades
 import { hoyIso, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio, rangoFechas } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 
 // Crea o edita una actividad (solo líder). Si el responsable ya tiene área de trabajo, la actividad va a esa área y el
@@ -29,7 +30,6 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
     fecha_limite: actividad.fecha_limite, responsable: String(actividad.responsable), funcion: String(actividad.funcion),
     prioridad: actividad.prioridad,
   } : { titulo: '', descripcion: '', fecha_inicio: hoyIso(), fecha_limite: hoyIso(), responsable: '', funcion: '', prioridad: 'media' })
-  const { errores, validar, limpiar, deApi } = useErrores()
   const cambiar = (campo) => (e) => { setV((previo) => ({ ...previo, [campo]: e.target.value })); limpiar(campo) }
   const hoy = hoyIso()
   // No se asigna en fechas pasadas; al editar, la fecha pasada que ya tenía se puede conservar
@@ -52,6 +52,17 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
   }
   const funcion = areaFija ? String(areaFija) : v.funcion
 
+  // Reglas de cada campo: se revisan al salir de él y en vivo después del primer error
+  const revisar = () => ({
+    titulo: obligatorio(v.titulo, 'Escribe el título de la actividad.'),
+    fecha_inicio: !v.fecha_inicio ? 'Elige la fecha de inicio.' : pasada('fecha_inicio') ? 'La fecha no puede ser anterior a hoy.' : '',
+    fecha_limite: !v.fecha_limite ? 'Elige la fecha límite.' : pasada('fecha_limite') ? 'La fecha no puede ser anterior a hoy.'
+      : rangoFechas(v.fecha_inicio, v.fecha_limite, 'La fecha límite no puede ser anterior a la de inicio.'),
+    responsable: !v.responsable ? 'Elige al responsable.' : '',
+    funcion: !funcion ? 'Elige el área de trabajo.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
+
   const guardar = useMutation({
     mutationFn: () => {
       const datos = {
@@ -73,14 +84,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      titulo: !v.titulo.trim() ? 'Escribe el título de la actividad.' : '',
-      fecha_inicio: !v.fecha_inicio ? 'Elige la fecha de inicio.' : pasada('fecha_inicio') ? 'La fecha no puede ser anterior a hoy.' : '',
-      fecha_limite: !v.fecha_limite ? 'Elige la fecha límite.' : pasada('fecha_limite') ? 'La fecha no puede ser anterior a hoy.'
-        : v.fecha_inicio && v.fecha_limite < v.fecha_inicio ? 'La fecha límite no puede ser anterior a la de inicio.' : '',
-      responsable: !v.responsable ? 'Elige al responsable.' : '',
-      funcion: !funcion ? 'Elige el área de trabajo.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
@@ -95,7 +99,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
 
   return (
     <Modal titulo={actividad ? 'Editar actividad' : 'Nueva actividad'} ancho={680} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm op-form">
           <label className="w">Título *<input value={v.titulo} maxLength={200} placeholder="Ej. Diseñar la pantalla de inicio" autoFocus
             onChange={cambiar('titulo')} {...invalido(errores, 'titulo')} />

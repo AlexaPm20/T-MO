@@ -26,6 +26,7 @@ import { CLASE_PRIORIDAD, refrescarActividades, vencida } from './comun'
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaHora, fechaLarga, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
 
 const TAMANO_MAXIMO = 10 * 1024 * 1024
@@ -176,7 +177,11 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
   const [viendo, setViendo] = useState(null)
   const [arrastrando, setArrastrando] = useState(false)
   const selector = useRef(null)
-  const { errores, validar, limpiar } = useErrores()
+  const revisar = () => (enlace ? {
+    enlace_nombre: obligatorio(enlace.nombre, 'Escribe un nombre para el enlace.'),
+    enlace_url: !URL_VALIDA.test(enlace.url.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+  } : {})
+  const { errores, validar, limpiar, formulario } = useErrores(revisar)
   const terminada = a.estado === 'terminada'
   const puedeEntregar = puedeAvanzar && !terminada
 
@@ -205,10 +210,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
 
   const agregarEnlace = (e) => {
     e.preventDefault()
-    if (!validar({
-      enlace_nombre: !enlace.nombre.trim() ? 'Escribe un nombre para el enlace.' : '',
-      enlace_url: !URL_VALIDA.test(enlace.url.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
-    })) return
+    if (!validar(revisar())) return
     setBorradores((lista) => [...lista, { id: crypto.randomUUID(), tipo: 'enlace', nombre: enlace.nombre.trim(), url: enlace.url.trim(), estado: 'listo' }])
     setEnlace(null)
   }
@@ -303,7 +305,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
             <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />
           </div>
           {enlace && (
-            <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate>
+            <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate {...formulario}>
               <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
                 onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
                 <ErrorCampo campo="enlace_nombre" errores={errores} /></label>

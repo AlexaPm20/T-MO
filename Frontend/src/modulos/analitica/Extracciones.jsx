@@ -20,6 +20,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { fechaCorta, fechaHora, hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { rangoFechas } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 
@@ -30,7 +31,12 @@ export default function Extracciones({ onEntrenar }) {
   const cliente = useQueryClient()
   const { proyectos } = useProyectoActivo()
   const [v, setV] = useState(() => ({ periodo_inicio: `${new Date().getFullYear()}-01-01`, periodo_fin: hoyIso(), proyecto: '', porcentaje_prueba: 30 }))
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    periodo_inicio: !v.periodo_inicio ? 'Elige el inicio del periodo.' : '',
+    periodo_fin: !v.periodo_fin ? 'Elige el fin del periodo.' : rangoFechas(v.periodo_inicio, v.periodo_fin, 'No puede ser anterior al inicio.'),
+    porcentaje_prueba: v.porcentaje_prueba === '' || !(Number(v.porcentaje_prueba) >= 10 && Number(v.porcentaje_prueba) <= 50) ? 'Debe ser entre 10% y 50%.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const [abierta, setAbierta] = useState(null)
   const { data: extracciones = [], isLoading } = useQuery({
     queryKey: ['analitica', 'extracciones'],
@@ -50,13 +56,7 @@ export default function Extracciones({ onEntrenar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    const prueba = Number(v.porcentaje_prueba)
-    if (!validar({
-      periodo_inicio: !v.periodo_inicio ? 'Elige el inicio del periodo.' : '',
-      periodo_fin: !v.periodo_fin ? 'Elige el fin del periodo.'
-        : v.periodo_inicio && v.periodo_fin < v.periodo_inicio ? 'No puede ser anterior al inicio.' : '',
-      porcentaje_prueba: v.porcentaje_prueba === '' || !(prueba >= 10 && prueba <= 50) ? 'Debe ser entre 10% y 50%.' : '',
-    })) return
+    if (!validar(revisar())) return
     extraer.mutate()
   }
   const asignar = (campo) => (valor) => {
@@ -68,7 +68,7 @@ export default function Extracciones({ onEntrenar }) {
 
   return (
     <div className="sis-bento sis-bento-llena llena">
-      <form className="card s-12 ana-form" onSubmit={enviar} noValidate>
+      <form className="card s-12 ana-form" onSubmit={enviar} noValidate {...formulario}>
         <h2>Nueva extracción</h2>
         <p className="sub" style={{ marginTop: -8 }}>
           Toma las actividades que iniciaron en el periodo, las prepara para los modelos y las divide en entrenamiento y prueba.

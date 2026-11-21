@@ -23,6 +23,7 @@ import { webSerialDisponible } from './serial'
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
 
 // El instalador (y esptool-js) solo se descarga al abrirlo
@@ -130,7 +131,8 @@ function FormVincular({ onCerrar, onClave }) {
 function FormCodigo({ onCerrar, onManual }) {
   const cliente = useQueryClient()
   const [codigo, setCodigo] = useState('')
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({ codigo: codigo.length !== 6 ? 'Escribe los 6 dígitos que muestra el dispositivo.' : '' })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
 
   const vincular = useMutation({
     mutationFn: () => api(AGENTE_VINCULAR, { metodo: 'POST', datos: { codigo } }),
@@ -144,13 +146,13 @@ function FormCodigo({ onCerrar, onManual }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({ codigo: codigo.length !== 6 ? 'Escribe los 6 dígitos que muestra el dispositivo.' : '' })) return
+    if (!validar(revisar())) return
     vincular.mutate()
   }
 
   return (
     <Modal titulo="Vincular dispositivo" ancho={480} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <ol className="vincular-pasos">
           <li>Enciende el Stick. Si es nuevo, conéctalo a tu Wi-Fi desde su red de configuración.</li>
           <li>En su pantalla aparecerá un código de 6 dígitos (vale 10 minutos).</li>
@@ -179,7 +181,11 @@ function FormManual({ onCerrar, onClave, onCodigo }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: `M5Stack de ${usuario.nombre_pila ?? ''}`.trim(), identificador: '' })
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    nombre: obligatorio(v.nombre, 'Escribe el nombre del dispositivo.'),
+    identificador: obligatorio(v.identificador, 'Escribe el identificador del dispositivo.'),
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.value }); limpiar(campo) }
 
   const guardar = useMutation({
@@ -195,16 +201,13 @@ function FormManual({ onCerrar, onClave, onCodigo }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      nombre: !v.nombre.trim() ? 'Escribe el nombre del dispositivo.' : '',
-      identificador: !v.identificador.trim() ? 'Escribe el identificador del dispositivo.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
   return (
     <Modal titulo="Vincular a mano" ancho={480} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm">
           <label className="w">Nombre del dispositivo *<input value={v.nombre} maxLength={80} autoFocus onChange={cambiar('nombre')} {...invalido(errores, 'nombre')} />
             <ErrorCampo campo="nombre" errores={errores} /></label>

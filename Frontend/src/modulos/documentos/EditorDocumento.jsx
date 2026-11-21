@@ -21,6 +21,7 @@ import SelectorFecha from '../../componentes/SelectorFecha'
 import { aLocal, deLocal, fechaCorta, fechaHora, fechaLarga, hora, hoyIso } from '../../utilidades/formato'
 import { limpiarHtml, textoDe } from '../../utilidades/html'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 import { subirDocx } from '../../utilidades/word'
 
 // Archivos del módulo
@@ -72,9 +73,17 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
       },
     })
   }
-  const { errores, validar, limpiar, deApi } = useErrores()
   const word = useRef(null)
   const plantilla = plantillas.find((p) => p.id === v.plantilla)
+  // Se revisa al salir de cada campo y en vivo después del primer error
+  const revisar = () => ({
+    nombre: obligatorio(v.nombre, 'Escribe un título para publicar.'),
+    equipo: !v.equipo ? 'Este proyecto aún no tiene equipos.' : '',
+    fechaInicio: tipo === 'minuta' && !v.fechaInicio ? 'Elige la reunión de la minuta.' : '',
+    contenido: plantilla && !plantilla.archivo && !plantilla.campos.some((c) => textoDe(v.contenido[c.clave]))
+      ? 'Escribe al menos uno de los campos del documento.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const equipo = equipos.find((e) => e.id === v.equipo)
   const meta = [proyecto.nombre, equipo?.nombre, fechaLarga(documento?.fecha_registro ?? hoyIso()), autor,
     v.fechaInicio && `Reunión: ${fechaHora(deLocal(v.fechaInicio))}`].filter(Boolean).join(' · ')
@@ -117,13 +126,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
   })
 
   const publicar = () => {
-    if (!validar({
-      nombre: !v.nombre.trim() ? 'Escribe un título para publicar.' : '',
-      equipo: !v.equipo ? 'Este proyecto aún no tiene equipos.' : '',
-      fechaInicio: tipo === 'minuta' && !v.fechaInicio ? 'Elige la reunión de la minuta.' : '',
-      contenido: !plantilla.archivo && !plantilla.campos.some((c) => textoDe(v.contenido[c.clave]))
-        ? 'Escribe al menos uno de los campos del documento.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
@@ -134,7 +137,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
       </Encabezado>
 
       <div className="grid editor llena">
-        <div className="card columna editor-form">
+        <div className="card columna editor-form" {...formulario}>
           <div className="frm c1" style={{ marginTop: 0 }}>
             <label>Plantilla
               <Selector value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>

@@ -5,8 +5,7 @@ import PantallaAuth from './PantallaAuth'
 import ReenviarVerificacion from './ReenviarVerificacion'
 import ErrorCampo from '../componentes/ErrorCampo'
 import { invalido, useErrores } from '../utilidades/validacion'
-
-const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+import { correo as reglaCorreo, obligatorio } from '../utilidades/reglas'
 
 // Pantalla de inicio de sesión
 export default function Login() {
@@ -14,7 +13,11 @@ export default function Login() {
   const navigate = useNavigate()
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
-  const { errores, validar, limpiar, general } = useErrores()
+  const revisar = () => ({
+    correo: reglaCorreo(correo),
+    password: obligatorio(password, 'Escribe tu contraseña.'),
+  })
+  const { errores, validar, limpiar, general, formulario } = useErrores(revisar)
   const [sinVerificar, setSinVerificar] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
@@ -23,10 +26,7 @@ export default function Login() {
   async function enviar(e) {
     e.preventDefault()
     const limpio = correo.trim()
-    if (!validar({
-      correo: !limpio ? 'Escribe tu correo.' : !CORREO_VALIDO.test(limpio) ? 'Escribe un correo válido, como nombre@ut-tijuana.edu.mx.' : '',
-      password: !password ? 'Escribe tu contraseña.' : '',
-    })) return
+    if (!validar(revisar())) return
     setEnviando(true)
     setSinVerificar(false)
     try {
@@ -41,7 +41,7 @@ export default function Login() {
   }
 
   return (
-    <PantallaAuth titulo="Bienvenido" sub="Inicia sesión en tu cuenta para continuar" onSubmit={enviar}>
+    <PantallaAuth titulo="Bienvenido" sub="Inicia sesión en tu cuenta para continuar" onSubmit={enviar} formulario={formulario}>
       <label className="oculto" htmlFor="correo">Correo</label>
       <input id="correo" type="email" autoComplete="username" value={correo}
         onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo · nombre@ut-tijuana.edu.mx"

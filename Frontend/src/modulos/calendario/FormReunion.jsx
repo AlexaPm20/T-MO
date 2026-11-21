@@ -20,6 +20,7 @@ import Modal from '../../componentes/Modal'
 // Utilidades
 import { hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 
 // Agenda o propone una reunión (con `reunion` la edita). Desde una minuta llega con datos iniciales
@@ -32,7 +33,13 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
     enlace: '',
     ...(reunion || inicial), participantes: reunion?.participantes?.length ? reunion.participantes
       : inicial.participantes?.length ? inicial.participantes : [usuario.id] }))
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    titulo: obligatorio(v.titulo, 'Escribe el título de la reunión.'),
+    fecha: !v.fecha ? 'Elige la fecha.' : v.fecha < hoyIso() ? 'La fecha no puede estar en el pasado.' : '',
+    hora: !v.hora ? 'Elige la hora.' : '',
+    participantes: !v.participantes.length ? 'Elige al menos un participante.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const asignar = (campo) => (valor) => {
     setV({ ...v, [campo]: valor })
     limpiar(campo)
@@ -60,18 +67,13 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      titulo: !v.titulo.trim() ? 'Escribe el título de la reunión.' : '',
-      fecha: !v.fecha ? 'Elige la fecha.' : v.fecha < hoyIso() ? 'La fecha no puede estar en el pasado.' : '',
-      hora: !v.hora ? 'Elige la hora.' : '',
-      participantes: !v.participantes.length ? 'Elige al menos un participante.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
   return (
     <Modal titulo={reunion ? 'Editar reunión' : esLider ? 'Agendar reunión' : 'Proponer reunión'} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm op-form">
           <label className="w">Título *<input value={v.titulo} onChange={cambiar('titulo')} autoFocus {...invalido(errores, 'titulo')} />
             <ErrorCampo campo="titulo" errores={errores} /></label>

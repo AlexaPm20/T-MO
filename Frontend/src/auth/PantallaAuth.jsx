@@ -3,7 +3,7 @@ import logotipoClaro from '../assets/logos/tmo-logotipo-claro.svg'
 import logotipoOscuro from '../assets/logos/tmo-logotipo-oscuro.svg'
 
 // Marco de las pantallas de acceso: marca a la izquierda y el contenido a la derecha
-export default function PantallaAuth({ titulo, sub, compacto, onSubmit, children }) {
+export default function PantallaAuth({ titulo, sub, compacto, onSubmit, formulario, children }) {
   const Contenido = onSubmit ? 'form' : 'div'
   return (
     <div className="login">
@@ -14,7 +14,7 @@ export default function PantallaAuth({ titulo, sub, compacto, onSubmit, children
           <p>Organiza proyectos, actividades, reuniones y documentos de tu equipo en un solo lugar.</p>
         </section>
 
-        <Contenido className={`login-form${compacto ? ' compacto' : ''}`} {...(onSubmit ? { onSubmit, noValidate: true } : {})}>
+        <Contenido className={`login-form${compacto ? ' compacto' : ''}`} {...(onSubmit ? { onSubmit, noValidate: true, ...formulario } : {})}>
           <img className="login-logo-movil" src={logotipoClaro} alt="T'MO · Teammates Multi Organizational" />
           <h1>{titulo}</h1>
           {sub && <p className="sub">{sub}</p>}

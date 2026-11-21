@@ -27,6 +27,7 @@ import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes
 // Utilidades
 import { fechaNumerica, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 
@@ -196,7 +197,14 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: '', descripcion: '', contenido: '', equipo: '', actividad: '', prioridad: 'media', evidencia: '' })
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    nombre: obligatorio(v.nombre, 'Escribe el nombre del incidente.'),
+    descripcion: obligatorio(v.descripcion, 'Describe qué está pasando.'),
+    actividad: !v.actividad ? 'Elige la actividad afectada.' : !v.equipo ? 'El responsable de esa actividad no está en ningún equipo.' : '',
+    evidencia: !v.evidencia.trim() ? 'Adjunta una evidencia: captura, foto, documento o enlace.'
+      : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.value }); limpiar(campo) }
   const [subiendo, setSubiendo] = useState(false)
   const elegibles = actividades.filter((a) => a.responsable === usuario.id && a.estado !== 'terminada')
@@ -223,13 +231,7 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      nombre: !v.nombre.trim() ? 'Escribe el nombre del incidente.' : '',
-      descripcion: !v.descripcion.trim() ? 'Describe qué está pasando.' : '',
-      actividad: !v.actividad ? 'Elige la actividad afectada.' : !v.equipo ? 'El responsable de esa actividad no está en ningún equipo.' : '',
-      evidencia: !v.evidencia.trim() ? 'Adjunta una evidencia: captura, foto, documento o enlace.'
-        : !URL_VALIDA.test(v.evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
@@ -245,7 +247,7 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
 
   return (
     <Modal titulo="Reportar incidente" ancho={780} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm frm-incidente op-form">
           <label className="w">Nombre del incidente *<input value={v.nombre} maxLength={200} placeholder="Ej. Error al subir archivos" autoFocus
             onChange={cambiar('nombre')} {...invalido(errores, 'nombre')} />

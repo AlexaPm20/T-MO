@@ -46,10 +46,21 @@ export default function Modelos({ inicial, onReentrenar }) {
     parametros: inicial?.parametros ?? {},
     nombre: inicial?.nombre ?? '',
   }))
-  const { errores, validar, limpiar, deApi } = useErrores()
   const algoritmo = algoritmos.find((a) => a.clave === v.algoritmo)
   const extraccion = v.extraccion || extracciones[0]?.id || ''
   const valorDe = (p) => v.parametros[p] ?? algoritmo?.parametros[p].defecto ?? ''
+  // Cada parámetro se revisa al salir de él y en vivo después del primer error
+  const revisar = () => {
+    const encontrados = { extraccion: !extraccion ? 'Primero haz una extracción.' : '' }
+    for (const [p, def] of Object.entries(algoritmo?.parametros ?? {})) {
+      const valor = Number(valorDe(p))
+      if (valorDe(p) === '' || Number.isNaN(valor) || valor < def.minimo || valor > def.maximo) {
+        encontrados[`param-${p}`] = `Debe estar entre ${def.minimo} y ${def.maximo}.`
+      }
+    }
+    return encontrados
+  }
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
 
   const entrenar = useMutation({
     mutationFn: (datos) => api(ANALITICA_MODELOS, { metodo: 'POST', datos }),
@@ -63,16 +74,12 @@ export default function Modelos({ inicial, onReentrenar }) {
 
   const enviar = (e) => {
     e.preventDefault()
+    if (!validar(revisar())) return
     const parametros = {}
-    const encontrados = { extraccion: !extraccion ? 'Primero haz una extracción.' : '' }
     for (const [p, def] of Object.entries(algoritmo?.parametros ?? {})) {
       const valor = Number(valorDe(p))
-      if (valorDe(p) === '' || Number.isNaN(valor) || valor < def.minimo || valor > def.maximo) {
-        encontrados[`param-${p}`] = `Debe estar entre ${def.minimo} y ${def.maximo}.`
-      }
       parametros[p] = def.tipo === 'int' ? Math.round(valor) : valor
     }
-    if (!validar(encontrados)) return
     entrenar.mutate({ extraccion: Number(extraccion), algoritmo: v.algoritmo, parametros, nombre: v.nombre.trim() })
   }
 
@@ -80,7 +87,7 @@ export default function Modelos({ inicial, onReentrenar }) {
 
   return (
     <div className="sis-bento sis-bento-llena llena">
-      <form className="card s-12 ana-form" onSubmit={enviar} noValidate>
+      <form className="card s-12 ana-form" onSubmit={enviar} noValidate {...formulario}>
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
           <label>Extracción *

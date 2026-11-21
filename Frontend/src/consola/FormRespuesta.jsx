@@ -15,12 +15,17 @@ import Modal from '../componentes/Modal'
 
 // Utilidades
 import { invalido, useErrores } from '../utilidades/validacion'
+import { obligatorio } from '../utilidades/reglas'
 
 // Crea o edita una respuesta fija del banco. Desde el registro («Enseñar») llega con la pregunta ya escrita.
 export default function FormRespuesta({ respuesta, inicial = {}, onCerrar }) {
   const cliente = useQueryClient()
   const [v, setV] = useState(() => ({ pregunta: '', respuesta: '', activa: true, ...inicial, ...respuesta }))
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    pregunta: obligatorio(v.pregunta, 'Escribe la pregunta.'),
+    respuesta: obligatorio(v.respuesta, 'Escribe la respuesta.'),
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const cambiar = (campo) => (e) => { setV({ ...v, [campo]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }); limpiar(campo) }
 
   const guardar = useMutation({
@@ -38,16 +43,13 @@ export default function FormRespuesta({ respuesta, inicial = {}, onCerrar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!validar({
-      pregunta: !v.pregunta.trim() ? 'Escribe la pregunta.' : '',
-      respuesta: !v.respuesta.trim() ? 'Escribe la respuesta.' : '',
-    })) return
+    if (!validar(revisar())) return
     guardar.mutate()
   }
 
   return (
     <Modal titulo={respuesta?.id ? 'Editar respuesta' : 'Nueva respuesta del banco'} ancho={620} onCerrar={onCerrar}>
-      <form onSubmit={enviar} noValidate>
+      <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm">
           <label className="w">Pregunta *
             <input value={v.pregunta} maxLength={300} autoFocus placeholder="Ej. ¿Quién creó T'MO?" onChange={cambiar('pregunta')} {...invalido(errores, 'pregunta')} />

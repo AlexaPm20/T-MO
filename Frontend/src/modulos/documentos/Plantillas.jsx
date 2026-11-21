@@ -21,6 +21,7 @@ import Modal from '../../componentes/Modal'
 import { limpiarHtml, textoDe } from '../../utilidades/html'
 import { errorDocx, subirDocx } from '../../utilidades/word'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { obligatorio } from '../../utilidades/reglas'
 
 // Archivos del módulo
 import Documento from './Documento'
@@ -41,7 +42,18 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   const [v, setV] = useState(() => vacio(tipo))
   const [abierto, setAbierto] = useState(null) // clave del campo con el contenido desplegado
   const [viendo, setViendo] = useState(null) // plantilla que se está viendo
-  const { errores, validar, limpiar, deApi, general } = useErrores()
+  // Reglas de la plantilla: se revisan al salir de cada campo y en vivo después del primer error
+  const revisar = () => {
+    const campos = v.campos.map((c) => c.etiqueta.trim())
+    return {
+      nombre: obligatorio(v.nombre, 'Escribe el nombre de la plantilla.'),
+      word: v.tipo === 'word' && !v.word ? 'Sube un documento Word o empieza uno en blanco.' : '',
+      campos: v.tipo === 'word' ? '' : !campos.length ? 'Agrega al menos un campo.'
+        : campos.some((c) => !c) ? 'Cada campo necesita un nombre.'
+          : new Set(campos.map((c) => c.toLowerCase())).size !== campos.length ? 'Hay campos con el mismo nombre.' : '',
+    }
+  }
+  const { errores, validar, limpiar, deApi, general, formulario } = useErrores(revisar)
   const word = useRef(null)
   const selectorWord = useRef(null)
   const [arrastrando, setArrastrando] = useState(false)
@@ -90,16 +102,10 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   const enviar = (e) => {
     e.preventDefault()
-    if (!v.nombre.trim()) return validar({ nombre: 'Escribe el nombre de la plantilla.' })
+    if (!validar(revisar())) return
     const base = { nombre: v.nombre.trim(), tipo, equipo: v.equipo ? Number(v.equipo) : null }
-    if (v.tipo === 'word') {
-      if (!validar({ word: !v.word ? 'Sube un documento Word o empieza uno en blanco.' : '' })) return
-      return guardar.mutate({ datos: { ...base, tipoWord: true } })
-    }
+    if (v.tipo === 'word') return guardar.mutate({ datos: { ...base, tipoWord: true } })
     const campos = v.campos.map((c) => ({ ...c, etiqueta: c.etiqueta.trim() }))
-    if (!validar({ campos: !campos.length ? 'Agrega al menos un campo.'
-      : campos.some((c) => !c.etiqueta) ? 'Cada campo necesita un nombre.'
-        : new Set(campos.map((c) => c.etiqueta.toLowerCase())).size !== campos.length ? 'Hay campos con el mismo nombre.' : '' })) return
     guardar.mutate({ datos: { ...base,
       campos: campos.map(({ clave, etiqueta, contenido }) => ({ clave, etiqueta, contenido: limpiarHtml(contenido) })) } })
   }
@@ -169,7 +175,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined}
       documento={vista === 'nueva' && v.tipo === 'word' && !!v.word} onCerrar={onCerrar}>
       {vista === 'nueva' ? (
-        <form onSubmit={enviar} noValidate>
+        <form onSubmit={enviar} noValidate {...formulario}>
           {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; <b className="resalte">{v.copiaDe}</b> se conserva sin cambios.</p>}
           <div className="frm">
             <label>Nombre *<input value={v.nombre} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }} autoFocus

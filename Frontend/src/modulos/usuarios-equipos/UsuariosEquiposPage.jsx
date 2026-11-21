@@ -28,10 +28,10 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { correo as reglaCorreo } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 
-const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const COLORES = ['#1D3F8F', '#3A3F47', '#2A8A68', '#B97612', '#21306D', '#B3413A']
 
 // Personas del proyecto activo con su área y su equipo, áreas de trabajo e invitaciones (el líder administra)
@@ -401,7 +401,11 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
 // Formulario en línea dentro de «Personas del proyecto»: correo y área de trabajo
 function Invitar({ proyectoId, areas, onInvitado }) {
   const [v, setV] = useState({ correo: '', funcion: '' })
-  const { errores, validar, limpiar, deApi } = useErrores()
+  const revisar = () => ({
+    correo: v.correo.trim() ? reglaCorreo(v.correo) : 'Escribe el correo de la persona.',
+    funcion: v.funcion ? '' : 'Elige el área de trabajo.',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const invitar = useMutation({
     mutationFn: () => api(PROYECTO_INVITACIONES(proyectoId), { metodo: 'POST', datos: { correo: v.correo.trim(), funcion: Number(v.funcion) } }),
     onSuccess: (i) => {
@@ -412,16 +416,12 @@ function Invitar({ proyectoId, areas, onInvitado }) {
   })
   const enviar = (e) => {
     e.preventDefault()
-    const correo = v.correo.trim()
-    if (!validar({
-      correo: !correo ? 'Escribe el correo de la persona.' : !CORREO_VALIDO.test(correo) ? 'Escribe un correo válido.' : '',
-      funcion: v.funcion ? '' : 'Elige el área de trabajo.',
-    })) return
+    if (!validar(revisar())) return
     invitar.mutate()
   }
   if (!areas.length) return <p className="nota invitar-linea">Primero crea al menos un área de trabajo para poder invitar.</p>
   return (
-    <form className="invitar-linea" onSubmit={enviar} noValidate>
+    <form className="invitar-linea" onSubmit={enviar} noValidate {...formulario}>
       <label>Correo *<input className="campo" type="email" value={v.correo} autoFocus placeholder="nombre@ut-tijuana.edu.mx" {...invalido(errores, 'correo')}
         onChange={(e) => { setV({ ...v, correo: e.target.value }); limpiar('correo') }} />
         <ErrorCampo campo="correo" errores={errores} /></label>

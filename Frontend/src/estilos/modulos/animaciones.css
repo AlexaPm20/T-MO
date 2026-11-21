@@ -168,6 +168,18 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 /* ===== 2E · Detalle de actividad y cambio de vista: lo que aparece en su lugar entra con desvanecido ===== */
 .op-pagina > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }
 
+/* ===== 2F · Requisitos de la contraseña: visibles desde el inicio y palomeados mientras se escribe ===== */
+.reglas-contrasena { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; font-size: 12px; color: var(--mu); grid-column: 1 / -1 }
+.reglas-contrasena li { display: flex; align-items: center; gap: 6px; min-width: 0; transition: color var(--anim-media) var(--curva) }
+.reglas-contrasena li svg { flex: none; transition: transform var(--anim-media) var(--curva) }
+.reglas-contrasena li.ok { color: var(--ok) }
+.reglas-contrasena li.ok svg { transform: scale(1.1) }
+.login .reglas-contrasena { margin: -2px 0 6px; text-align: left }
+@media (max-width: 560px) { .reglas-contrasena { grid-template-columns: minmax(0, 1fr) } }
+/* Campo con error recién marcado: un pequeño aviso sin sacudir la pantalla */
+@keyframes anim-error { from { opacity: 0; transform: translateY(-2px) } }
+.error-campo, [id^="error-"] { animation: anim-error var(--anim-media) var(--curva) backwards }
+
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
