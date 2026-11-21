@@ -8,6 +8,7 @@ from .conversaciones import ConversacionDetalleView, ConversacionesView
 from .tools import TOOLS
 from .views import (CalificarView, CancelarAccionView, CatalogoToolsView, ChatView, ConfirmarAccionView,
                     SugerenciasView, vista_de_tool)
+from .voz_navegador import TranscribirView
 
 consola_rutas = SimpleRouter()
 consola_rutas.register('banco', consola.BancoViewSet, basename='consola-banco')
@@ -24,6 +25,7 @@ urlpatterns = [
     path('calificar/', CalificarView.as_view(), name='agente-calificar'),
     path('conversaciones/', ConversacionesView.as_view(), name='agente-conversaciones'),
     path('conversaciones/<uuid:pk>/', ConversacionDetalleView.as_view(), name='agente-conversacion'),
+    path('voz/transcribir/', TranscribirView.as_view(), name='agente-transcribir'),
     path('sugerencias/', SugerenciasView.as_view(), name='agente-sugerencias'),
     path('tools/', CatalogoToolsView.as_view(), name='agente-tools'),
     *[path(f'tools/{nombre}/', vista_de_tool(herramienta), name=f'agente-tool-{nombre}')

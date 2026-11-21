@@ -56,6 +56,14 @@ export const AGENTE_CONVERSACION = (id) => `${AGENTE_CONVERSACIONES}${id}/`
 export const AGENTE_CHAT = 'agente/chat/'
 
 /**
+ * POST · Transcribe una petición dictada (multipart, campo «audio»: webm, ogg o mp4 de hasta 25 s) → { texto }.
+ * Whisper corre en el servidor en un proceso aparte; «texto» vacío si no se escuchó voz. 503 con «codigo» si la voz
+ * no está instalada, está en pausa (voz_en_pausa) u ocupada con otro audio (voz_ocupada).
+ * Módulo: Agente · Parte: botón del micrófono del chat.
+ */
+export const AGENTE_TRANSCRIBIR = 'agente/voz/transcribir/'
+
+/**
  * GET · Todas las sugerencias del usuario para el chat: {version, sugerencias: [{id, texto, modo, tipo, claves}]}.
  * Atajos del banco de su rol y sugerencias con sus datos («Marca «X» como terminada»). Se piden una vez y se filtran
  * en el navegador mientras escribe. Al elegir una, se manda su id en «sugerencia» a AGENTE_CHAT (se atiende sin IA).

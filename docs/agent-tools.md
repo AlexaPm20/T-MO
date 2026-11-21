@@ -199,7 +199,12 @@ Si la IA no responde o no hay puente, el chat web atiende sin IA las consultas c
 lo demás. Esto incluye cuando el vigilante del host detiene Ollama durante un build. `deploy/instalar.sh` crea
 `Backend/.ia_pausada` mientras dura el despliegue para no mandar trabajo a la IA; la marca se ignora pasados 30 minutos.
 
-El dictado por voz usa el reconocimiento del navegador: el servidor solo recibe el texto. Si lo dictado contiene la
+El dictado por voz del chat graba el audio en el navegador (webm, ogg o mp4, hasta 20 s) y lo envía a
+`POST /api/agente/voz/transcribir/`. `agente/voz_navegador.py` lo transcribe con `agente/transcriptor_navegador.py`,
+un proceso aparte en `.venv-voz` que decodifica la grabación con PyAV y usa el mismo modelo y limpieza que el Stick;
+comparte su candado (un audio a la vez) y su pausa durante los despliegues. Solo regresa el texto, corregido con el
+vocabulario de la cuenta. Si el navegador no puede grabar, o la voz del servidor no está instalada o está en pausa, se
+usa el reconocimiento de voz del navegador cuando existe. Si lo dictado contiene la
 frase de un atajo, con hasta tres palabras más, se atiende de inmediato y sin IA; las acciones siguen pidiendo
 confirmación. Lo demás queda en la caja para revisarlo antes de enviar.
 
