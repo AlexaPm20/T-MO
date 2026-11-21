@@ -65,6 +65,32 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .interruptor.con-pastilla .chip[aria-pressed=true] { background: transparent }
 .interruptor.con-pastilla .chip { transition: color var(--anim-desliza) var(--curva-desliza), transform var(--anim-rapida) var(--curva) }
 
+/* ===== 2C · Menús: la lista crece desde el borde del campo (hacia abajo o hacia arriba) ===== */
+@keyframes anim-menu-abajo { from { opacity: 0; transform: translateY(-4px) scale(.96) } }
+@keyframes anim-menu-arriba { from { opacity: 0; transform: translateY(4px) scale(.96) } }
+.selector-panel, .sel-fecha-panel { transform-origin: top center; animation: anim-menu-abajo var(--anim-media) var(--curva) both }
+.selector-panel.hacia-arriba { transform-origin: bottom center; animation-name: anim-menu-arriba }
+
+/* ===== 2C · Paneles flotantes (notificaciones, invitaciones, propuestas): misma entrada que los menús ===== */
+@keyframes anim-sale-panel { to { opacity: 0; transform: translateY(-4px) scale(.97) } }
+.panel-notif { transform-origin: top right; animation: anim-menu-abajo var(--anim-media) var(--curva) both }
+.panel-notif.saliendo { animation: anim-sale-panel var(--anim-rapida) ease-in both; pointer-events: none }
+
+/* ===== 2C · Ventanas: el fondo aparece y la ventana sube un poco con escala; al cerrar, al revés y más corto ===== */
+@keyframes anim-ventana { from { opacity: 0; transform: translateY(10px) scale(.97) } }
+@keyframes anim-sale-fondo { to { opacity: 0 } }
+@keyframes anim-sale-ventana { to { opacity: 0; transform: translateY(6px) scale(.98) } }
+.modal { animation: anim-aparece var(--anim-media) var(--curva) both }
+.modal .dlg { animation: anim-ventana var(--anim-media) var(--curva) both }
+.modal.saliendo { animation: anim-sale-fondo var(--anim-rapida) ease-in both; pointer-events: none }
+.modal.saliendo .dlg { animation: anim-sale-ventana var(--anim-rapida) ease-in both }
+
+/* ===== 2C · Avisos: entran deslizándose desde abajo y salen con desvanecido (conservan su centrado) ===== */
+@keyframes anim-aviso-entra { from { opacity: 0; transform: translate(-50%, 14px) } }
+@keyframes anim-aviso-sale { to { opacity: 0; transform: translate(-50%, 6px) } }
+.toast { animation: anim-aviso-entra var(--anim-media) var(--curva) both }
+.toast.saliendo { animation: anim-aviso-sale var(--anim-rapida) ease-in both }
+
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

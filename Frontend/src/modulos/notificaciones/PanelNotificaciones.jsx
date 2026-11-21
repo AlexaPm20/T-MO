@@ -1,6 +1,5 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 // Conexión con el backend (API)
@@ -15,31 +14,15 @@ import ItemNotificacion from './ItemNotificacion'
 
 const MAXIMO = 10
 
-// Panel desplegado bajo la campana con las 10 notificaciones más recientes; «Ver todas» lleva al módulo
-export default function PanelNotificaciones({ noLeidas, ancla, onCerrar }) {
+// Contenido del panel de la campana (componentes/Flotante): las 10 notificaciones más recientes; «Ver todas» lleva al módulo
+export default function PanelNotificaciones({ noLeidas, onCerrar }) {
   const navegar = useNavigate()
-  const panel = useRef(null)
   const { data: lista = [], isLoading, error } = useQuery({
     queryKey: ['notificaciones', 'recientes', MAXIMO],
     queryFn: () => api(NOTIFICACIONES({ limite: MAXIMO })),
   })
   const { una, todas } = useLeer()
 
-  // Se cierra al hacer clic fuera o con Escape
-  useEffect(() => {
-    const fuera = (e) => {
-      if (!panel.current?.contains(e.target) && !ancla.current?.contains(e.target)) onCerrar()
-    }
-    const tecla = (e) => {
-      if (e.key === 'Escape') { onCerrar(); ancla.current?.focus() }
-    }
-    document.addEventListener('mousedown', fuera)
-    document.addEventListener('keydown', tecla)
-    return () => {
-      document.removeEventListener('mousedown', fuera)
-      document.removeEventListener('keydown', tecla)
-    }
-  }, [ancla, onCerrar])
 
   const abrir = (n, ruta) => {
     if (!n.leida) una.mutate(n.id)
@@ -48,7 +31,7 @@ export default function PanelNotificaciones({ noLeidas, ancla, onCerrar }) {
   }
 
   return (
-    <div className="panel-notif" ref={panel} role="dialog" aria-label="Notificaciones">
+    <>
       <div className="panel-notif-cab">
         <div>
           <b>Notificaciones</b>
@@ -65,6 +48,6 @@ export default function PanelNotificaciones({ noLeidas, ancla, onCerrar }) {
               : <p className="sub vacio">No tienes notificaciones.</p>}
       </div>
       <button className="panel-notif-pie" onClick={() => { onCerrar(); navegar('/notificaciones') }}>Ver todas</button>
-    </div>
+    </>
   )
 }

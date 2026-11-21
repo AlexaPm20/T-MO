@@ -47,7 +47,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
       const arriba = campo.bottom + 6 + alto > window.innerHeight && campo.top - 6 - alto > 0
       const ancho = Math.max(campo.width, 220)
       setPosicion({ left: Math.min(campo.left, window.innerWidth - ancho - 12), width: ancho,
-        top: arriba ? campo.top - 6 - alto : campo.bottom + 6 })
+        top: arriba ? campo.top - 6 - alto : campo.bottom + 6, arriba })
     }
     colocar()
     window.addEventListener('resize', colocar)
@@ -105,7 +105,8 @@ export default function Selector({ value, onChange, children, disabled, classNam
       {/* La lista va sobre el body: así no la recorta ni la desplaza un contenedor con overflow, filter o transform */}
       {abierto && createPortal(
         /* preventDefault: dentro de un <label>, el clic en una opción no debe volver a abrir la lista */
-        <div className="selector-panel" ref={panel} style={posicion ?? { visibility: 'hidden' }} onClick={(e) => e.preventDefault()}>
+        <div className={`selector-panel${posicion?.arriba ? ' hacia-arriba' : ''}`} ref={panel}
+          style={posicion ? { left: posicion.left, width: posicion.width, top: posicion.top } : { visibility: 'hidden' }} onClick={(e) => e.preventDefault()}>
           {elegibles.length > CON_BUSCADOR && (
             <label className="selector-buscar"><Search size={15} />
               <input autoFocus value={buscar} placeholder="Buscar…" aria-label="Buscar opción"

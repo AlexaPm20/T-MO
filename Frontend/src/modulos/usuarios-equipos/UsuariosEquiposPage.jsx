@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MailPlus, Pencil, Plus, Send, Trash2, UserPlus, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -22,6 +22,7 @@ import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
+import Flotante from '../../componentes/Flotante'
 import ErrorCampo from '../../componentes/ErrorCampo'
 
 // Utilidades
@@ -238,7 +239,7 @@ export default function UsuariosEquiposPage() {
     <>
       <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos`}>
         {esLider && (
-          <Flotante abierto={verInvitaciones} onCambio={setVerInvitaciones} cuenta={pendientes.length}
+          <Flotante icono={<MailPlus size={19} />} abierto={verInvitaciones} onCambio={setVerInvitaciones} cuenta={pendientes.length}
             titulo={pendientes.length ? `Invitaciones pendientes, ${pendientes.length}` : 'Invitaciones pendientes'}>
             {invitaciones}
           </Flotante>
@@ -339,30 +340,6 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
           <button className="btn chico" disabled={guardar.isPending} aria-busy={guardar.isPending}>Agregar</button>
         </form>
       )}
-    </div>
-  )
-}
-
-// Ícono de la barra superior con su panel flotante (se cierra al hacer clic fuera o con Escape)
-function Flotante({ abierto, onCambio, cuenta, titulo, children }) {
-  const ancla = useRef(null)
-  const panel = useRef(null)
-  useEffect(() => {
-    if (!abierto) return undefined
-    const fuera = (e) => { if (!panel.current?.contains(e.target) && !ancla.current?.contains(e.target)) onCambio(false) }
-    const tecla = (e) => { if (e.key === 'Escape') onCambio(false) }
-    document.addEventListener('mousedown', fuera)
-    document.addEventListener('keydown', tecla)
-    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla) }
-  }, [abierto, onCambio])
-  return (
-    <div className="ancla-notif">
-      <button type="button" ref={ancla} className={`ico-cab${abierto ? ' active' : ''}`} title={titulo} aria-label={titulo}
-        aria-haspopup="dialog" aria-expanded={abierto} onClick={() => onCambio(!abierto)}>
-        <MailPlus size={19} />
-        {cuenta > 0 && <span className="badge">{cuenta}</span>}
-      </button>
-      {abierto && <div className="panel-notif" ref={panel} role="dialog" aria-label={titulo}>{children}</div>}
     </div>
   )
 }

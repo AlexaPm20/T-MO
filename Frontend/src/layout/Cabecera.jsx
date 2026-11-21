@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { useCallback, useRef, useState } from 'react'
+import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 
@@ -16,6 +16,7 @@ import { useSesion } from '../auth/contexto'
 // Componentes
 import Avatar from '../componentes/Avatar'
 import PanelNotificaciones from '../modulos/notificaciones/PanelNotificaciones'
+import Flotante from '../componentes/Flotante'
 
 // Logos
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
@@ -36,8 +37,6 @@ export default function Cabecera({ menuAbierto, onMenu, ranura }) {
   })
   const noLeidas = avisos?.no_leidas ?? 0
   const [avisosAbiertos, setAvisosAbiertos] = useState(false)
-  const campana = useRef(null)
-  const cerrarAvisos = useCallback(() => setAvisosAbiertos(false), [])
   const enAvisos = useLocation().pathname.startsWith('/notificaciones')
   const agente = modulosDe(rol).find((m) => m.ruta === 'agente')
 
@@ -50,15 +49,11 @@ export default function Cabecera({ menuAbierto, onMenu, ranura }) {
       <div className="ranura-cab" ref={ranura} />
 
       <nav className="acciones-cabecera" aria-label="Accesos rápidos">
-        <div className="ancla-notif">
-          <button type="button" ref={campana} className={`ico-cab${enAvisos || avisosAbiertos ? ' active' : ''}`} title="Notificaciones"
-            aria-haspopup="dialog" aria-expanded={avisosAbiertos}
-            aria-label={noLeidas ? `Notificaciones, ${noLeidas} sin leer` : 'Notificaciones'} onClick={() => setAvisosAbiertos((a) => !a)}>
-            <Icono nombre="bell" />
-            {noLeidas > 0 && <span className="badge">{noLeidas}</span>}
-          </button>
-          {avisosAbiertos && <PanelNotificaciones noLeidas={noLeidas} ancla={campana} onCerrar={cerrarAvisos} />}
-        </div>
+        <Flotante icono={<Icono nombre="bell" />} titulo="Notificaciones" panelEtiqueta="Notificaciones" activo={enAvisos}
+          etiqueta={noLeidas ? `Notificaciones, ${noLeidas} sin leer` : 'Notificaciones'} cuenta={noLeidas}
+          abierto={avisosAbiertos} onCambio={setAvisosAbiertos}>
+          {(cerrar) => <PanelNotificaciones noLeidas={noLeidas} onCerrar={cerrar} />}
+        </Flotante>
         {agente && (
           <NavLink to="/agente" className="ico-cab" title={etiquetaDe(agente, rol)} aria-label={etiquetaDe(agente, rol)}>
             <Icono nombre={agente.icono} />

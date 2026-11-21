@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -12,6 +12,7 @@ import { REUNION_DECISION } from '../api'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
+import Flotante from '../../componentes/Flotante'
 
 // Utilidades
 import { deIso, hora } from '../../utilidades/formato'
@@ -22,16 +23,6 @@ const fechaLarga = (iso) => deIso(iso).toLocaleDateString('es-MX', { day: 'numer
 // Líder: reuniones propuestas por aprobar. Miembro: sus propuestas esperando aprobación o rechazadas.
 export default function Propuestas({ esLider, reuniones, usuarioId, nombre, proyectoId }) {
   const [abierto, setAbierto] = useState(false)
-  const ancla = useRef(null)
-  const panel = useRef(null)
-  useEffect(() => {
-    if (!abierto) return undefined
-    const fuera = (e) => { if (!panel.current?.contains(e.target) && !ancla.current?.contains(e.target)) setAbierto(false) }
-    const tecla = (e) => { if (e.key === 'Escape') setAbierto(false) }
-    document.addEventListener('mousedown', fuera)
-    document.addEventListener('keydown', tecla)
-    return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla) }
-  }, [abierto])
 
   const lista = esLider
     ? reuniones.filter((r) => r.estado === 'propuesta')
@@ -42,28 +33,20 @@ export default function Propuestas({ esLider, reuniones, usuarioId, nombre, proy
   const titulo = cuenta ? `${nombrePanel}, ${cuenta}` : nombrePanel
 
   return (
-    <div className="ancla-notif">
-      <button type="button" ref={ancla} className={`ico-cab${abierto ? ' active' : ''}`} title={titulo} aria-label={titulo}
-        aria-haspopup="dialog" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        <CalendarClock size={19} />
-        {cuenta > 0 && <span className="badge">{cuenta}</span>}
-      </button>
-      {abierto && (
-        <div className="panel-notif" ref={panel} role="dialog" aria-label={nombrePanel}>
-          <div className="panel-notif-cab">
-            <div>
-              <b>{nombrePanel}</b>
-              <span className="sub">{esLider
-                ? (cuenta ? `${cuenta} por aprobar` : 'Ninguna por aprobar')
-                : (cuenta ? `${cuenta} esperando aprobación` : 'Ninguna esperando aprobación')}</span>
-            </div>
-          </div>
-          {esLider
-            ? <PorAprobar reuniones={lista} nombre={nombre} proyectoId={proyectoId} />
-            : <MisPropuestas reuniones={lista} />}
+    <Flotante icono={<CalendarClock size={19} />} titulo={titulo} panelEtiqueta={nombrePanel} cuenta={cuenta}
+      abierto={abierto} onCambio={setAbierto}>
+      <div className="panel-notif-cab">
+        <div>
+          <b>{nombrePanel}</b>
+          <span className="sub">{esLider
+            ? (cuenta ? `${cuenta} por aprobar` : 'Ninguna por aprobar')
+            : (cuenta ? `${cuenta} esperando aprobación` : 'Ninguna esperando aprobación')}</span>
         </div>
-      )}
-    </div>
+      </div>
+      {esLider
+        ? <PorAprobar reuniones={lista} nombre={nombre} proyectoId={proyectoId} />
+        : <MisPropuestas reuniones={lista} />}
+    </Flotante>
   )
 }
 
