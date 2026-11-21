@@ -7,15 +7,24 @@ from .models import Agente, PeticionAgente
 class AgenteSerializer(serializers.ModelSerializer):
     """Serializa el agente del usuario; la clave solo viaja al generarla (campo clave)."""
     tiene_clave = serializers.SerializerMethodField()
+    firmware_disponible = serializers.SerializerMethodField()
 
     class Meta:
         model = Agente
         fields = ['id', 'nombre', 'identificador_dispositivo', 'estado_conexion', 'ultima_conexion', 'fecha_registro',
-                  'usuario', 'tiene_clave', 'volumen', 'carita']
-        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario', 'volumen', 'carita']
+                  'usuario', 'tiene_clave', 'volumen', 'carita', 'fondo', 'color', 'animaciones', 'hora', 'zona_minutos',
+                  'version_firmware', 'firmware_disponible', 'actualizar_pendiente', 'error_actualizacion']
+        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario', 'volumen', 'carita',
+                            'fondo', 'color', 'animaciones', 'hora', 'zona_minutos', 'version_firmware', 'actualizar_pendiente',
+                            'error_actualizacion']
 
     def get_tiene_clave(self, agente) -> bool:
         return bool(agente.clave_hash)
+
+    def get_firmware_disponible(self, agente) -> str:
+        from . import firmware
+
+        return firmware.version()
 
     def validate_identificador_dispositivo(self, valor):
         valor = valor.strip().upper()
@@ -66,10 +75,14 @@ class AvisoDispositivoSerializer(serializers.Serializer):
 
 
 class ConexionSerializer(serializers.Serializer):
-    """Señal del dispositivo con los avisos que tiene por leer y sus ajustes (volumen y carita)."""
+    """Respuesta a la señal del dispositivo: avisos por leer, ajustes, cambios de red, red preferida y actualización."""
     avisos = AvisoDispositivoSerializer(many=True)
     ajustes = inline_serializer('AjustesDispositivo', {
-        'volumen': serializers.IntegerField(), 'carita': serializers.CharField()})
+        'volumen': serializers.IntegerField(), 'carita': serializers.CharField(), 'fondo': serializers.CharField(),
+        'color': serializers.CharField(), 'animaciones': serializers.BooleanField(), 'hora': serializers.BooleanField(),
+        'zona_minutos': serializers.IntegerField(allow_null=True)})
     redes = serializers.ListField(child=serializers.DictField(), help_text='Cambios de red pendientes: '
                                   '[{accion: agregar, ssid, clave} | {accion: quitar, ssid}]')
     red_preferida = serializers.CharField(allow_null=True, help_text='Red elegida en la web; null: automática')
+    actualizar = inline_serializer('ActualizarFirmware', {'version': serializers.CharField()}, allow_null=True,
+                                   help_text='Si no es null, el Stick debe actualizar su firmware a esa versión')

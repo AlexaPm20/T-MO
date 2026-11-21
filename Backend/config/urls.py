@@ -9,8 +9,9 @@ from actividades.views import ActividadViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
                           DispositivoPuenteTomarView, MiAgenteView,
                           PeticionViewSet, ProbarAgenteView)
-from agente.vinculacion import (AjustesAgenteView, EstadoVinculacionView, FirmwareView, IniciarVinculacionView,
-                                InstalarView, RedesAgenteView, VincularView)
+from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
+from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
+                                IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
 from agente.voz import DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
@@ -66,6 +67,9 @@ urlpatterns = [
     path('api/agente/redes/', RedesAgenteView.as_view(), name='agente-redes'),
     path('api/agente/firmware/', FirmwareView.as_view(), name='agente-firmware'),
     path('api/agente/instalar/', InstalarView.as_view(), name='agente-instalar'),
+    path('api/agente/actualizar/', ActualizarStickView.as_view(), name='agente-actualizar'),
+    path('api/dispositivo/firmware/', FirmwareDispositivoView.as_view(), name='dispositivo-firmware'),
+    path('api/dispositivo/firmware/archivo/', ArchivoFirmwareView.as_view(), name='dispositivo-firmware-archivo'),
     path('api/dispositivo/vincular/iniciar/', IniciarVinculacionView.as_view(), name='vincular-iniciar'),
     path('api/dispositivo/vincular/estado/', EstadoVinculacionView.as_view(), name='vincular-estado'),
     path('api/agente/probar/', ProbarAgenteView.as_view(), name='agente-probar'),

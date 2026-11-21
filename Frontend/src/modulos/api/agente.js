@@ -71,6 +71,14 @@ export const AGENTE_FIRMWARE = 'agente/firmware/'
 export const AGENTE_INSTALAR = 'agente/instalar/'
 
 /**
+ * POST · Pide al Stick que actualice su firmware por Wi-Fi a la versión vigente (agente con actualizar_pendiente).
+ * El agente (MI_AGENTE) trae version_firmware, firmware_disponible, actualizar_pendiente y error_actualizacion.
+ * Módulo: Agente · Parte: sección «Firmware» de «Mis dispositivos».
+ */
+export const AGENTE_ACTUALIZAR = 'agente/actualizar/'
+
+
+/**
  * POST · Le pide algo al agente por escrito, igual que por voz desde el dispositivo ({ texto } → { respuesta, peticion }).
  * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */

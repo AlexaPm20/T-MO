@@ -254,6 +254,20 @@ Instalar un Stick nuevo desde la web (Web Serial, Chrome o Edge): `GET /api/agen
 `IoT/micropython` (sin `secrets.py`) en base64 con una versión, y `POST /api/agente/instalar/ {identificador}` liga el
 Stick a la cuenta con las mismas reglas que el código (uno por cuenta, no si es de otra) y regresa su clave una sola vez.
 Con más de un Stick, `IA_PUENTE_DISPOSITIVOS` en `Backend/.env` debe listar solo el identificador del puente.
+
+### Apariencia y actualización por Wi-Fi
+
+- **Apariencia:** los ajustes (`GET/PATCH /api/agente/ajustes/` y `ajustes` de la señal) son `volumen`, `carita`
+  (`consola`, `clasica`, `robot`, `gatito`, `minimal`; `consola` es la de los Stick nuevos), `fondo` y `color`
+  (`#RRGGBB`, restricción `ck_agente_colores`; la web ofrece fondos oscuros, `#0B1220` por defecto, y caritas claras), `animaciones` y `hora` (booleanos) y `zona_minutos` (opcional,
+  minutos respecto a UTC entre -720 y 840; vacío: hora del Pacífico con su horario de verano).
+- **Firmware por Wi-Fi (`agente/firmware.py`):** la versión es la huella sha256 (12 hex) de `IoT/micropython` (boot.py,
+  main.py y `tmo/`), la misma que usa el instalador. El Stick la reporta en su señal (`version`); la web compara con
+  `firmware_disponible` del agente y `POST /api/agente/actualizar/` (solo con el Stick en línea y desactualizado) marca
+  `AGENTE.actualizarPendiente`. La espera larga responde `205` y la señal entrega `actualizar: {version}`; el Stick
+  descarga la lista (`GET /api/dispositivo/firmware/`, con `ruta`, `tamano` y `sha256`) y cada archivo
+  (`GET /api/dispositivo/firmware/archivo/?ruta=`, solo rutas de la lista). Al reportar la versión vigente se limpia;
+  si reporta `error_actualizacion`, se guarda, se muestra en la web y no se reintenta solo.
 La clave manual («Generar clave») queda en «Opciones avanzadas».
 
 ## Permisos por rol (`agente/permisos.py`)

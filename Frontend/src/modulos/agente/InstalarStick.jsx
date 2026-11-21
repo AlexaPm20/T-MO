@@ -13,8 +13,8 @@ import { AGENTE_FIRMWARE, AGENTE_INSTALAR } from '../api'
 import Modal from '../../componentes/Modal'
 
 // Instalador del StickS3 desde el navegador (Web Serial, solo Chrome y Edge): borra el Stick, instala MicroPython,
-// copia el firmware de T-MO, lo liga a la cuenta de quien instala y lo reinicia. No toca el Wi-Fi: después se configura
-// desde la red propia del Stick (botón B → tmo.stick).
+// copia el firmware de T-MO, lo liga a la cuenta de quien instala y lo reinicia. La red Wi-Fi es opcional: si no se pone
+// aquí, la recibe al conectarlo por USB a una computadora con el programa de T-MO.
 
 const ESPRESSIF = 0x303a
 const MICROPYTHON = '/firmware/micropython-esp32s3-spiram-oct-v1.29.0.bin'
@@ -134,7 +134,7 @@ class ConsolaMicroPython {
 const base64Texto = (texto) => btoa(String.fromCharCode(...new TextEncoder().encode(texto)))
 
 // 3. Firmware de T-MO, identidad y clave
-async function copiarFirmware(puerto, { avance, registro }) {
+async function copiarFirmware(puerto, wifi, { avance, registro }) {
   const consola = new ConsolaMicroPython(puerto)
   await consola.abrir()
   try {
@@ -149,9 +149,11 @@ async function copiarFirmware(puerto, { avance, registro }) {
     registro(`Copiando el firmware de T-MO (versión ${version})…`)
     await consola.ejecutar("import os\ntry:\n os.mkdir('tmo')\nexcept OSError:\n pass")
     const extra = [
-      { ruta: 'secrets.py', contenido: base64Texto(`# Escrito por el instalador de T-MO. El Wi-Fi se configura en el Stick (botón B → tmo.stick).\nPUENTE_HOST = ${JSON.stringify(window.location.hostname)}\n`) },
+      { ruta: 'secrets.py', contenido: base64Texto(`# Escrito por el instalador de T-MO. Las redes Wi-Fi viven en /wifi_usb.json.\nPUENTE_HOST = ${JSON.stringify(window.location.hostname)}\n`) },
       { ruta: 'dispositivo.json', contenido: base64Texto(JSON.stringify({ identificador, clave })) },
       { ruta: 'ajustes.json', contenido: base64Texto(JSON.stringify(ajustes)) },
+      { ruta: 'version.txt', contenido: base64Texto(version) },
+      ...(wifi.ssid.trim() ? [{ ruta: 'wifi_usb.json', contenido: base64Texto(JSON.stringify({ redes: [{ ssid: wifi.ssid, clave: wifi.clave }] })) }] : []),
     ]
     const todos = [...archivos, ...extra]
     for (const [i, archivo] of todos.entries()) {
@@ -179,6 +181,8 @@ export default function InstalarStick({ onCerrar }) {
   const [lineas, setLineas] = useState([])
   const [error, setError] = useState('')
   const [identificador, setIdentificador] = useState('')
+  const [wifi, setWifi] = useState({ ssid: '', clave: '' })
+  const wifiValido = !wifi.ssid.trim() || !wifi.clave || wifi.clave.length >= 8
   const ocupado = useRef(false)
   const registro = (t) => setLineas((l) => [...l.slice(-40), t])
   const ayuda = { avance: setAvance, registro }
@@ -211,7 +215,7 @@ export default function InstalarStick({ onCerrar }) {
       const puerto = await elegirPuerto()
       ocupado.current = true
       setPaso('firmware'); setAvance(0)
-      const id = await copiarFirmware(puerto, ayuda)
+      const id = await copiarFirmware(puerto, wifi, ayuda)
       setIdentificador(id)
       await cliente.invalidateQueries({ queryKey: ['mi-agente'] })
       ocupado.current = false
@@ -230,7 +234,7 @@ export default function InstalarStick({ onCerrar }) {
           <ol className="vincular-pasos">
             <li>Borra el Stick e instala MicroPython.</li>
             <li>Copia el firmware de T-MO y lo liga a tu cuenta, sin código.</li>
-            <li>Lo reinicia. Después configura su Wi-Fi: pulsa el botón B y abre <b>tmo.stick</b> desde tu celular.</li>
+            <li>Le pone una red Wi-Fi si la escribes (opcional) y lo reinicia.</li>
           </ol>
           <p className="nota">Se borra todo lo que tenga el Stick. Tarda unos 2 minutos; no lo desconectes mientras tanto.</p>
         </>
@@ -255,14 +259,31 @@ export default function InstalarStick({ onCerrar }) {
       )}
 
       {paso === 'reconectar' && (
-        <p>MicroPython quedó instalado y el Stick se reinició. Pulsa <b>Continuar</b> y vuelve a elegirlo en la lista: ahora aparece con otro nombre.</p>
+        <>
+          <p>MicroPython quedó instalado y el Stick se reinició. Si quieres, escribe una red Wi-Fi para que se conecte al terminar; después pulsa <b>Continuar</b> y vuelve a elegirlo en la lista: ahora aparece con otro nombre.</p>
+          <div className="frm">
+            <label className="w">Red Wi-Fi (opcional)
+              <input value={wifi.ssid} maxLength={32} placeholder="Nombre de la red de 2.4 GHz" onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} />
+            </label>
+            {wifi.ssid.trim() && (
+              <label className="w">Contraseña
+                <input type="password" value={wifi.clave} maxLength={63} autoComplete="new-password" placeholder="Vacía si la red es abierta"
+                  onChange={(e) => setWifi({ ...wifi, clave: e.target.value })} />
+              </label>
+            )}
+          </div>
+          <p className="sub">Solo redes de 2.4 GHz. Si la dejas vacía, recibirá las redes de la computadora al conectarlo por USB a una que tenga el programa de T-MO, o puedes agregarlas en «Mis dispositivos».</p>
+          {!wifiValido && <p className="nota red-aviso error">La contraseña de una red Wi-Fi tiene al menos 8 caracteres.</p>}
+        </>
       )}
 
       {paso === 'listo' && (
         <div className="instalar-listo">
           <CheckCircle2 size={36} />
           <p><b>Stick {identificador} instalado y ligado a tu cuenta.</b></p>
-          <p className="sub">Falta el Wi-Fi: en el Stick pulsa el botón B, conéctate desde tu celular a la red <b>TMO-StickS3</b> con la clave que muestra la pantalla y abre <b>tmo.stick</b>. En cuanto tenga internet aparecerá conectado aquí.</p>
+          <p className="sub">{wifi.ssid.trim()
+            ? `Se conectará a «${wifi.ssid}» en unos segundos y aparecerá conectado aquí.`
+            : 'Le falta una red Wi-Fi: conéctalo por USB a una computadora con el programa de T-MO para que reciba sus redes.'}</p>
         </div>
       )}
 
@@ -276,7 +297,7 @@ export default function InstalarStick({ onCerrar }) {
         </>}
         {paso === 'micropython' && error && <button type="button" className="btn" onClick={empezar}>Intentar de nuevo</button>}
         {(paso === 'reconectar' || (paso === 'firmware' && error)) &&
-          <button type="button" className="btn" onClick={continuar}><Cpu size={15} /> {error ? 'Intentar de nuevo' : 'Continuar'}</button>}
+          <button type="button" className="btn" disabled={!wifiValido} onClick={continuar}><Cpu size={15} /> {error ? 'Intentar de nuevo' : 'Continuar'}</button>}
         {paso === 'listo' && <button type="button" className="btn" onClick={onCerrar}>Listo</button>}
       </div>
     </Modal>

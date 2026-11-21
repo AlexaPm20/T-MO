@@ -883,29 +883,38 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .ajuste-volumen > span { display: flex; align-items: center; gap: 6px; color: var(--cuerpo) }
 .ajuste-volumen b { margin-left: auto; color: var(--p) }
 .ajuste-volumen input[type="range"] { width: 100%; accent-color: var(--p) }
-.ajuste-carita { display: flex; align-items: center; gap: 12px; font-size: 13px }
+.ajuste-carita { display: flex; align-items: center; gap: 12px; font-size: 13px; min-width: 0 }
+.ajuste-carita .flex1, .red-menu { min-width: 0 }
 .ajuste-carita label { display: flex; flex-direction: column; gap: 6px }
 .carita-previa { width: 72px; flex: none }
-.carita-previa > rect { fill: var(--side); stroke: none }
-.carita-previa .rasgo { fill: #fff }
-.carita-previa .trazo { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.carita-previa > rect { fill: var(--cara-fondo, var(--side)); stroke: var(--ln) }
+.carita-previa .rasgo { fill: var(--cara-color, #fff) }
+.carita-previa .trazo { fill: none; stroke: var(--cara-color, #fff); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.carita-previa .mejilla { fill: var(--cara-color, #fff); opacity: .35 }
 .red-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .red-cab h4 { display: flex; align-items: center; gap: 6px }
 .red-cab .tag.ok { color: var(--ok) } .red-cab .tag.warn { color: var(--warn) } .red-cab .tag.bad { color: var(--bad) }
-.red-estado { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-s); background: var(--neutro-soft); font-size: 13px }
-.red-estado .flex1 { min-width: 0; display: flex; flex-direction: column; gap: 2px }
-.red-estado b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.red-estado .sub { margin: 0; font-size: 12px }
-.red-estado .punto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--mu) }
-.red-estado .punto.activo { background: var(--ok) }
-.red-aviso { margin: 0; font-size: 12px }
-.red-aviso.error { color: var(--bad) }
-.red-menu { display: flex; flex-direction: column; gap: 6px; font-size: 13px }
-.red-acciones { display: flex; align-items: center; gap: 8px }
-.red-acciones .btn:first-child { flex: 1; justify-content: center }
-.red-acciones .icono-solo { padding-inline: 10px }
-.red-nueva { gap: 10px }
-.red-nueva .acciones { margin: 0 }
+/* Red Wi-Fi: la red actual destacada, el menú para elegir y enlaces discretos para agregar o quitar */
+.red-cab .tag { flex: none }
+.red-actual-tarjeta { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: var(--r-s); background: var(--neutro-soft); min-width: 0 }
+.red-actual-tarjeta.activa { background: var(--p-soft) }
+.red-icono { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: var(--mu) }
+.red-actual-tarjeta.activa .red-icono { color: var(--p) }
+.red-actual-texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 12px; color: var(--mu) }
+.red-actual-texto small { font-size: 11px; text-transform: uppercase; letter-spacing: .03em }
+.red-actual-texto > b { font-size: 15px; color: var(--cuerpo); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.red-actual-texto span b { color: var(--cuerpo); font-weight: 600 }
+.red-aviso { margin: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: var(--r-s); background: var(--p-soft); color: var(--p); font-size: 12px }
+.red-aviso.error { background: #fbeceb; color: var(--bad) }
+.red-elegir { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap }
+.red-menu { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.red-elegir > .btn { flex: 0 0 auto; justify-content: center; white-space: nowrap }
+.red-enlaces { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px }
+.red-enlaces .enlace { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.red-enlaces .enlace.peligro { color: var(--bad) }
+.red-enlaces .enlace:disabled { opacity: .5; cursor: default }
+.red-nota { margin: 0; font-size: 12px }
+@media (max-width: 420px) { .red-elegir > .btn { flex: 1 1 100% } }
 .vacio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
 .instalar-pasos { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px }
 .instalar-pasos li { display: flex; align-items: center; gap: 8px; color: var(--mu) }
@@ -917,6 +926,25 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .instalar-linea { margin: 8px 0 0; font-size: 12px }
 .instalar-listo { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--ok) }
 .instalar-listo p { margin: 0; color: var(--cuerpo) }
+.ajuste-muestras { display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.ajuste-muestras > div { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0 }
+.muestra { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--ln); cursor: pointer; padding: 0 }
+.muestra[aria-checked="true"] { outline: 2px solid var(--p); outline-offset: 2px }
+.ajuste-interruptores { display: flex; flex-direction: column; gap: 10px; font-size: 13px }
+.conmutador-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.conmutador-fila > span { min-width: 0 }
+.conmutador-fila small { display: block; color: var(--mu); font-size: 12px }
+.conmutador { flex: none; position: relative; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 99px;
+  background: var(--neutro-soft); cursor: pointer; transition: background .15s }
+.conmutador > span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25); transition: transform .15s }
+.conmutador[aria-checked="true"] { background: var(--p) }
+.conmutador[aria-checked="true"] > span { transform: translateX(16px) }
+.conmutador:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
+.ajuste-zona { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+.dispositivo-firmware .btn { align-self: flex-start }
+.dispositivo-firmware h4 { display: flex; align-items: center; gap: 6px }
+.dispositivo-firmware .firmware-nota { margin: 0; font-size: 12px }
 .dispositivo-avanzado { font-size: 13px }
 .dispositivo-avanzado summary { cursor: pointer; color: var(--mu) }
 .dispositivo-avanzado[open] { display: flex; flex-direction: column; align-items: flex-start; gap: 8px }

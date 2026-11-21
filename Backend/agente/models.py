@@ -23,6 +23,7 @@ class CaritaAgente(models.TextChoices):
     ROBOT = 'robot', 'Robot'
     GATITO = 'gatito', 'Gatito'
     MINIMAL = 'minimal', 'Minimal'
+    CONSOLA = 'consola', 'Consola'
 
 
 class Agente(models.Model):
@@ -44,8 +45,18 @@ class Agente(models.Model):
     ultima_consulta_puente = models.DateTimeField(null=True, blank=True, db_column='ultimaConsultaPuente')
     # Ajustes que el dispositivo recibe en cada señal de conexión (se cambian desde la web)
     volumen = models.PositiveSmallIntegerField(default=70, db_default=70)
-    carita = models.CharField(max_length=15, choices=CaritaAgente, default=CaritaAgente.CLASICA,
-                              db_default=CaritaAgente.CLASICA)
+    carita = models.CharField(max_length=15, choices=CaritaAgente, default=CaritaAgente.CONSOLA,
+                              db_default=CaritaAgente.CONSOLA)
+    fondo = models.CharField(max_length=7, default='#0B1220', db_default='#0B1220')
+    color = models.CharField(max_length=7, default='#FFFFFF', db_default='#FFFFFF')
+    animaciones = models.BooleanField(default=True, db_default=True)
+    hora = models.BooleanField(default=True, db_default=True)
+    # Zona horaria fija en minutos respecto a UTC (p. ej. -360 = Centro de México); vacío: hora del Pacífico con su horario
+    zona_minutos = models.SmallIntegerField(null=True, blank=True, db_column='zonaMinutos')
+    # Firmware: huella que reporta el Stick, si la web pidió actualizarlo y el último error al hacerlo
+    version_firmware = models.CharField(max_length=12, null=True, blank=True, db_column='versionFirmware')
+    actualizar_pendiente = models.BooleanField(default=False, db_default=False, db_column='actualizarPendiente')
+    error_actualizacion = models.CharField(max_length=200, null=True, blank=True, db_column='errorActualizacion')
     # Hay ajustes o cambios de red sin entregar: la espera larga del dispositivo termina antes para que los pida ya
     ajustes_pendientes = models.BooleanField(default=False, db_default=False, db_column='ajustesPendientes')
     # Red Wi-Fi que el dispositivo reportó en su última señal (sin IP) y las redes que tiene guardadas (solo nombres)
@@ -64,7 +75,11 @@ class Agente(models.Model):
         db_table = 'AGENTE'
         constraints = [check_choices('estado_conexion', EstadoConexionAgente, 'ck_agente_estado_conexion'),
                        check_choices('carita', CaritaAgente, 'ck_agente_carita'),
-                       models.CheckConstraint(condition=Q(volumen__lte=100), name='ck_agente_volumen')]
+                       models.CheckConstraint(condition=Q(volumen__lte=100), name='ck_agente_volumen'),
+                       models.CheckConstraint(condition=Q(fondo__regex=r'^#[0-9A-F]{6}$') & Q(color__regex=r'^#[0-9A-F]{6}$'),
+                                              name='ck_agente_colores'),
+                       models.CheckConstraint(condition=Q(zona_minutos__isnull=True) |
+                                              Q(zona_minutos__gte=-720, zona_minutos__lte=840), name='ck_agente_zona')]
 
     def __str__(self):
         return self.nombre
@@ -376,3 +391,4 @@ class TurnoAgente(models.Model):
     mensaje = models.CharField(max_length=500)
     resultado = models.JSONField()
     fecha = models.DateTimeField(auto_now_add=True)
+

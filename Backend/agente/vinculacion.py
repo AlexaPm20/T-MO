@@ -5,11 +5,9 @@
 3. El Stick consulta (dispositivo/vincular/estado/) hasta recibir su clave, que se genera y entrega una sola vez.
 """
 import base64
-import hashlib
 import secrets
 from datetime import timedelta
 
-from django.conf import settings
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -21,6 +19,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
+from . import firmware
 from .models import Agente, VinculacionDispositivo
 from .serializers import AgenteSerializer
 from .servicio import SIN_SENAL
@@ -61,15 +60,29 @@ class CodigoSerializer(serializers.Serializer):
         return valor
 
 
+AJUSTES = ['volumen', 'carita', 'fondo', 'color', 'animaciones', 'hora', 'zona_minutos']
+COLOR = r'^#[0-9A-Fa-f]{6}$'
+
+
 class AjustesSerializer(serializers.ModelSerializer):
+    fondo = serializers.RegexField(COLOR, required=False, error_messages={'invalid': 'Usa un color #RRGGBB.'})
+    color = serializers.RegexField(COLOR, required=False, error_messages={'invalid': 'Usa un color #RRGGBB.'})
+
     class Meta:
         model = Agente
-        fields = ['volumen', 'carita']
-        extra_kwargs = {'volumen': {'min_value': 0, 'max_value': 100}}
+        fields = AJUSTES
+        extra_kwargs = {'volumen': {'min_value': 0, 'max_value': 100},
+                        'zona_minutos': {'min_value': -720, 'max_value': 840}}
+
+    def validate_fondo(self, valor):
+        return valor.upper()
+
+    def validate_color(self, valor):
+        return valor.upper()
 
 
 def ajustes_de(agente):
-    return {'volumen': agente.volumen, 'carita': agente.carita}
+    return {campo: getattr(agente, campo) for campo in AJUSTES}
 
 
 def _codigo_libre():
@@ -275,7 +288,9 @@ class RedesAgenteView(APIView):
 
 def senal_de_dispositivo(agente, cuerpo):
     """Señal periódica: guarda la red que reporta el dispositivo (y si no pudo conectarse a la preferida) y le entrega
-    sus ajustes, los cambios de red pendientes (se borran del servidor en ese momento) y la red preferida."""
+    sus ajustes, los cambios de red pendientes (se borran del servidor en ese momento), la red preferida y, si la web
+    pidió actualizarlo y su versión no es la vigente, «actualizar». También guarda la versión de firmware que reporta.
+    Los campos con dos guiones bajos los agrega este módulo; el resto los manda el Stick."""
     cuerpo = cuerpo if isinstance(cuerpo, dict) else {}
     red = cuerpo.get('red') if isinstance(cuerpo.get('red'), dict) else None
     redes = cuerpo.get('redes')
@@ -291,6 +306,17 @@ def senal_de_dispositivo(agente, cuerpo):
             error = cuerpo.get('red_error')
             agente.red_error = str(error)[:32] if error and error == agente.red_preferida else None
             campos.append('red_error')
+        actual = firmware.version()
+        if 'version' in cuerpo:
+            agente.version_firmware = str(cuerpo.get('version') or '')[:12] or None
+            campos.append('version_firmware')
+            if agente.version_firmware == actual and agente.actualizar_pendiente:
+                agente.actualizar_pendiente, agente.error_actualizacion = False, None
+                campos += ['actualizar_pendiente', 'error_actualizacion']
+        if cuerpo.get('error_actualizacion'):
+            agente.error_actualizacion = str(cuerpo['error_actualizacion'])[:200]
+            agente.actualizar_pendiente = False  # no se reintenta solo: la persona vuelve a pedirlo
+            campos += ['error_actualizacion', 'actualizar_pendiente']
         if isinstance(redes, list):
             agente.redes_guardadas = [str(r)[:32] for r in redes if isinstance(r, str) and r][:MAX_REDES * 2]
             campos.append('redes_guardadas')
@@ -298,20 +324,12 @@ def senal_de_dispositivo(agente, cuerpo):
         agente.redes_pendientes = None
         agente.ajustes_pendientes = False
         agente.save(update_fields=campos)
-    return ajustes_de(agente), cambios, agente.red_preferida
+    actualizar = ({'version': actual} if agente.actualizar_pendiente and agente.version_firmware != actual else None)
+    return {'ajustes': ajustes_de(agente), 'redes': cambios, 'red_preferida': agente.red_preferida,
+            'actualizar': actualizar}
 
 
 # ── Instalación desde la web (Web Serial) ─────────────────────────────────────────────────────────────────────────
-FIRMWARE = settings.BASE_DIR.parent / 'IoT' / 'micropython'
-
-
-def archivos_firmware():
-    """Archivos de MicroPython que se copian al Stick: boot.py, main.py y tmo/. Nunca secrets.py."""
-    rutas = [FIRMWARE / 'boot.py', FIRMWARE / 'main.py',
-             *sorted(r for r in (FIRMWARE / 'tmo').iterdir() if r.suffix in ('.py', '.pem'))]
-    return [(str(r.relative_to(FIRMWARE)), r.read_bytes()) for r in rutas]
-
-
 class FirmwareView(APIView):
     """Archivos del firmware de T-MO para el instalador de la web: [{ruta, contenido (base64)}] y su versión."""
 
@@ -319,10 +337,9 @@ class FirmwareView(APIView):
         'version': serializers.CharField(),
         'archivos': serializers.ListField(child=serializers.DictField())}))
     def get(self, request):
-        archivos = archivos_firmware()
-        huella = hashlib.sha256(b''.join(r.encode() + c for r, c in archivos)).hexdigest()[:12]
-        return Response({'version': huella, 'archivos': [
-            {'ruta': ruta, 'contenido': base64.b64encode(contenido).decode()} for ruta, contenido in archivos]})
+        lista = firmware.archivos()
+        return Response({'version': firmware.version(lista), 'archivos': [
+            {'ruta': ruta, 'contenido': base64.b64encode(contenido).decode()} for ruta, contenido in lista]})
 
 
 class InstalarSerializer(serializers.Serializer):
@@ -347,3 +364,20 @@ class InstalarView(APIView):
             agente.save(update_fields=['clave_hash'])
             VinculacionDispositivo.objects.filter(identificador=identificador).delete()
         return Response({'identificador': identificador, 'clave': clave, 'ajustes': ajustes_de(agente)})
+
+
+class ActualizarStickView(APIView):
+    """Pide al Stick del usuario que se actualice por Wi-Fi a la versión vigente del firmware: la espera larga del
+    Stick termina (205), su señal recibe «actualizar» y descarga los archivos."""
+
+    @extend_schema(request=None, responses=AgenteSerializer)
+    def post(self, request):
+        with transaction.atomic():
+            agente = Agente.objects.select_for_update().get(pk=_agente_de(request.user).pk)
+            if not (agente.ultima_conexion and timezone.now() - agente.ultima_conexion < SIN_SENAL):
+                raise ValidationError({'detail': 'El Stick no está en línea. Enciéndelo y vuelve a intentar.'})
+            if agente.version_firmware == firmware.version():
+                raise ValidationError({'detail': 'El Stick ya tiene la versión más reciente.'})
+            agente.actualizar_pendiente, agente.error_actualizacion, agente.ajustes_pendientes = True, None, True
+            agente.save(update_fields=['actualizar_pendiente', 'error_actualizacion', 'ajustes_pendientes'])
+        return Response(AgenteSerializer(agente).data)

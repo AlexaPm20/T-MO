@@ -1,13 +1,13 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Usb, Volume2, Wifi } from 'lucide-react'
+import { ArrowLeftRight, Cpu, KeyRound, Link2, LoaderCircle, RefreshCw, Trash2, Unlink, Usb, Volume2, Wifi, WifiHigh, WifiLow, WifiOff } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_AJUSTES, AGENTE_CLAVE, AGENTE_REDES, AGENTE_VINCULAR, MI_AGENTE } from '../api'
+import { AGENTE_ACTUALIZAR, AGENTE_AJUSTES, AGENTE_CLAVE, AGENTE_REDES, AGENTE_VINCULAR, MI_AGENTE } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -82,8 +82,9 @@ export function MiDispositivo({ esLider }) {
             <div><dt>Clave</dt><dd>{agente.tiene_clave ? 'Configurada' : 'Sin clave'}</dd></div>
           </dl>
           {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no recibe su clave: enciéndelo para que la tome sola, o vincúlalo de nuevo con el código que muestra.</p>}
-          <AjustesStick agente={agente} />
           <RedStick />
+          <AjustesStick agente={agente} />
+          <FirmwareStick agente={agente} />
           <div className="dispositivo-acciones">
             <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={15} /> Vincular con código</button>
             <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
@@ -223,16 +224,37 @@ function FormManual({ onCerrar, onClave, onCodigo }) {
 
 
 const CARITAS = [
+  { valor: 'consola', texto: 'Consola', detalle: 'Pantallita amigable con mejillas y antena' },
   { valor: 'clasica', texto: 'Clásica', detalle: 'Ojos redondos y sonrisa' },
   { valor: 'robot', texto: 'Robot', detalle: 'Ojos cuadrados y boca de rejilla' },
   { valor: 'gatito', texto: 'Gatito', detalle: 'Orejas, bigotes y boca de gato' },
   { valor: 'minimal', texto: 'Minimal', detalle: 'Solo dos líneas y la boca' },
 ]
 
-// Vista previa simple de cada carita (la versión animada la dibuja el Stick)
-function CaritaPrevia({ carita }) {
+// Paletas para la pantalla del Stick (en mayúsculas, como las guarda el servidor). Los fondos son oscuros y profundos
+// para que la carita, siempre en un tono claro, resalte en la pantalla
+const FONDOS = [
+  { valor: '#0B1220', texto: 'Azul noche' }, { valor: '#0F2A6B', texto: 'Azul profundo' },
+  { valor: '#0B3B3A', texto: 'Verde azulado' }, { valor: '#0E3B1F', texto: 'Verde bosque' },
+  { valor: '#2E1065', texto: 'Morado profundo' }, { valor: '#5B0B2E', texto: 'Vino' },
+  { valor: '#5A1E05', texto: 'Naranja quemado' }, { valor: '#1F2937', texto: 'Grafito' },
+]
+const COLORES = [
+  { valor: '#FFFFFF', texto: 'Blanco' }, { valor: '#FDE68A', texto: 'Amarillo' }, { valor: '#A7F3D0', texto: 'Menta' },
+  { valor: '#BAE6FD', texto: 'Celeste' }, { valor: '#FBCFE8', texto: 'Rosa' }, { valor: '#FDBA74', texto: 'Durazno' },
+  { valor: '#22C55E', texto: 'Verde' }, { valor: '#DDD6FE', texto: 'Lila' },
+]
+// Zona horaria de la hora en reposo; vacía: hora del Pacífico con su horario de verano
+const ZONAS = [
+  { valor: '', texto: 'Pacífico (Tijuana)', detalle: 'Con horario de verano' },
+  { valor: '-420', texto: 'Montaña', detalle: 'UTC−7' }, { valor: '-360', texto: 'Centro', detalle: 'UTC−6' },
+  { valor: '-300', texto: 'Sureste', detalle: 'UTC−5' },
+]
+
+// Vista previa simple de cada carita con los colores elegidos (la versión animada la dibuja el Stick)
+function CaritaPrevia({ carita, fondo = '#0B1220', color = '#FFFFFF' }) {
   return (
-    <svg className="carita-previa" viewBox="0 0 80 60" aria-hidden="true">
+    <svg className="carita-previa" viewBox="0 0 80 60" aria-hidden="true" style={{ '--cara-fondo': fondo, '--cara-color': color }}>
       <rect x="1" y="1" width="78" height="58" rx="10" />
       {carita === 'robot' ? <>
         <rect className="rasgo" x="18" y="16" width="12" height="12" rx="2" /><rect className="rasgo" x="50" y="16" width="12" height="12" rx="2" />
@@ -243,6 +265,11 @@ function CaritaPrevia({ carita }) {
         <path className="trazo" d="M34 40q3 4 6 0q3 4 6 0M8 34h14M8 40h14M58 34h14M58 40h14" />
       </> : carita === 'minimal' ? <>
         <path className="trazo" d="M20 24h12M48 24h12" /><path className="trazo" d="M34 42h12" />
+      </> : carita === 'consola' ? <>
+        <path className="trazo" d="M40 9v-5" /><circle className="rasgo" cx="40" cy="4" r="2" />
+        <rect className="rasgo" x="22" y="20" width="7" height="10" rx="3.5" /><rect className="rasgo" x="51" y="20" width="7" height="10" rx="3.5" />
+        <circle className="mejilla" cx="16" cy="36" r="4" /><circle className="mejilla" cx="64" cy="36" r="4" />
+        <path className="trazo" d="M31 38q9 9 18 0" />
       </> : <>
         <circle className="rasgo" cx="26" cy="24" r="6" /><circle className="rasgo" cx="54" cy="24" r="6" />
         <path className="trazo" d="M28 38q12 10 24 0" />
@@ -251,14 +278,49 @@ function CaritaPrevia({ carita }) {
   )
 }
 
-// Volumen y carita del Stick: se guardan en el servidor y el servidor le avisa al dispositivo para que los tome en segundos
+// Interruptor compacto de encendido y apagado: texto a la izquierda, switch azul a la derecha, en una sola línea
+function Conmutador({ etiqueta, detalle, valor, onCambio }) {
+  return (
+    <div className="conmutador-fila">
+      <span>{etiqueta}{detalle && <small>{detalle}</small>}</span>
+      <button type="button" role="switch" aria-checked={valor} aria-label={etiqueta} className="conmutador" onClick={() => onCambio(!valor)}>
+        <span aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
+// Muestras de color para elegir uno de la paleta
+function Muestras({ etiqueta, opciones, valor, onCambio }) {
+  return (
+    <div className="ajuste-muestras" role="radiogroup" aria-label={etiqueta}>
+      <span>{etiqueta}</span>
+      <div>
+        {opciones.map((o) => (
+          <button key={o.valor} type="button" role="radio" aria-checked={valor === o.valor} title={o.texto} aria-label={o.texto}
+            className="muestra" style={{ background: o.valor }} onClick={() => onCambio(o.valor)} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const AJUSTES = ['volumen', 'carita', 'fondo', 'color', 'animaciones', 'hora', 'zona_minutos']
+
+// Volumen, carita, colores, animaciones y hora del Stick: se guardan en el servidor y el servidor le avisa al
+// dispositivo para que los tome en segundos
 function AjustesStick({ agente }) {
   const cliente = useQueryClient()
   // Borrador solo mientras hay cambios sin guardar; si no, se muestra lo guardado
   const [borrador, setBorrador] = useState(null)
-  const v = borrador ?? { volumen: agente.volumen ?? 70, carita: agente.carita ?? 'clasica' }
+  const guardado = {
+    volumen: agente.volumen ?? 70, carita: agente.carita ?? 'consola', fondo: agente.fondo ?? '#0B1220',
+    color: agente.color ?? '#FFFFFF', animaciones: agente.animaciones ?? true, hora: agente.hora ?? true,
+    zona_minutos: agente.zona_minutos ?? null,
+  }
+  const v = borrador ?? guardado
   const setV = setBorrador
-  const cambiado = Boolean(borrador) && (v.volumen !== agente.volumen || v.carita !== agente.carita)
+  const cambiado = Boolean(borrador) && AJUSTES.some((c) => v[c] !== guardado[c])
 
   const guardar = useMutation({
     mutationFn: () => api(AGENTE_AJUSTES, { metodo: 'PATCH', datos: v }),
@@ -279,12 +341,28 @@ function AjustesStick({ agente }) {
           onChange={(e) => setV({ ...v, volumen: Number(e.target.value) })} />
       </label>
       <div className="ajuste-carita">
-        <CaritaPrevia carita={v.carita} />
+        <CaritaPrevia carita={v.carita} fondo={v.fondo} color={v.color} />
         <label className="flex1">Carita en pantalla
           <Selector value={v.carita} onChange={(e) => setV({ ...v, carita: e.target.value })}>
             {CARITAS.map((c) => <option key={c.valor} value={c.valor} data-detalle={c.detalle}>{c.texto}</option>)}
           </Selector>
         </label>
+      </div>
+      <Muestras etiqueta="Fondo de la pantalla" opciones={FONDOS} valor={v.fondo} onCambio={(fondo) => setV({ ...v, fondo })} />
+      <Muestras etiqueta="Color de la carita" opciones={COLORES} valor={v.color} onCambio={(color) => setV({ ...v, color })} />
+      <div className="ajuste-interruptores">
+        <Conmutador etiqueta="Animaciones en reposo" detalle="Mira a los lados, bosteza y se duerme si no lo usas"
+          valor={v.animaciones} onCambio={(animaciones) => setV({ ...v, animaciones })} />
+        <Conmutador etiqueta="Hora en reposo" detalle="La muestra en pequeño mientras descansa"
+          valor={v.hora} onCambio={(hora) => setV({ ...v, hora })} />
+        {v.hora && (
+          <label className="ajuste-zona">Zona horaria
+            <Selector value={v.zona_minutos == null ? '' : String(v.zona_minutos)}
+              onChange={(e) => setV({ ...v, zona_minutos: e.target.value === '' ? null : Number(e.target.value) })}>
+              {ZONAS.map((z) => <option key={z.valor} value={z.valor} data-detalle={z.detalle}>{z.texto}</option>)}
+            </Selector>
+          </label>
+        )}
       </div>
       {cambiado && (
         <div className="acciones">
@@ -296,20 +374,58 @@ function AjustesStick({ agente }) {
   )
 }
 
-// Calidad de la señal Wi-Fi a partir de los dBm que reporta el Stick
-function calidad(dbm) {
-  if (dbm == null) return null
-  return dbm >= -60 ? { texto: 'Buena', clase: 'ok' } : dbm >= -72 ? { texto: 'Regular', clase: 'warn' } : { texto: 'Débil', clase: 'bad' }
+// Firmware del Stick: si el servidor tiene una versión más nueva, se actualiza por Wi-Fi con un botón
+function FirmwareStick({ agente }) {
+  const cliente = useQueryClient()
+  const alDia = agente.version_firmware && agente.version_firmware === agente.firmware_disponible
+  const actualizando = agente.actualizar_pendiente
+  // Mientras se actualiza se consulta seguido para ver cuando termina
+  useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE), enabled: actualizando, refetchInterval: 5000 })
+  const conectado = agente.estado_conexion === 'conectado'
+
+  const actualizar = useMutation({
+    mutationFn: () => api(AGENTE_ACTUALIZAR, { metodo: 'POST' }),
+    onSuccess: (r) => {
+      cliente.setQueryData(['mi-agente'], r)
+      aviso('El Stick está descargando la actualización; se reiniciará solo')
+    },
+    onError: (e) => aviso(e.message),
+  })
+
+  return (
+    <section className="dispositivo-ajustes dispositivo-firmware">
+      <div className="red-cab">
+        <h4><RefreshCw size={15} /> Firmware</h4>
+        <span className={`tag ${alDia ? 'ok' : 'warn'}`}>
+          {actualizando ? 'Actualizando…' : alDia ? 'Al día' : agente.version_firmware ? 'Hay una actualización' : 'Sin reportar'}
+        </span>
+      </div>
+      {agente.error_actualizacion && <p className="nota red-aviso error" role="alert">No se pudo actualizar: {agente.error_actualizacion}</p>}
+      {!alDia && !actualizando && conectado && (
+        <button className="btn ghost" disabled={actualizar.isPending} onClick={() => actualizar.mutate()}>
+          <RefreshCw size={15} /> Actualizar Stick
+        </button>
+      )}
+      {!alDia && !conectado && !actualizando && <p className="sub firmware-nota">Enciende el Stick para poder actualizarlo por Wi-Fi.</p>}
+    </section>
+  )
 }
 
-// Red Wi-Fi del Stick: a cuál está conectado, en qué modo (automática o una red elegida), y elegir, quitar o agregar
-// redes desde un menú. Nunca muestra la IP. Las contraseñas solo viajan al Stick: el servidor las borra al entregarlas.
+// Calidad de la señal Wi-Fi a partir de los dBm que reporta el Stick, con el ícono de barras que le corresponde
+function calidad(dbm) {
+  if (dbm == null) return null
+  return dbm >= -60 ? { texto: 'Buena', clase: 'ok', Icono: Wifi } : dbm >= -72 ? { texto: 'Regular', clase: 'warn', Icono: WifiHigh }
+    : { texto: 'Débil', clase: 'bad', Icono: WifiLow }
+}
+
+// Red Wi-Fi del Stick: a cuál está conectado y si elige solo la mejor red o una en específico. Las redes llegan solas
+// (programa de la computadora por USB o instalador); desde la web solo se elige una o se quita de las guardadas.
+// Nunca muestra la IP. Las contraseñas solo viajan al Stick: el servidor las borra al entregarlas.
 const AUTOMATICA = '__automatica__'
 
 function RedStick() {
   const cliente = useQueryClient()
-  const [elegida, setElegida] = useState(null) // opción del menú; null: la que está en uso
-  const [nueva, setNueva] = useState(null) // formulario abierto: { ssid, clave }
+  const [elegida, setElegida] = useState(null) // opción del menú; null: la que está aplicada
   const { data: red } = useQuery({
     queryKey: ['agente-redes'], queryFn: () => api(AGENTE_REDES),
     // Mientras haya cambios por entregar o un cambio de red en curso se consulta seguido
@@ -324,9 +440,7 @@ function RedStick() {
     onSuccess: (r, datos) => {
       cliente.setQueryData(['agente-redes'], r)
       setElegida(null)
-      if (datos.accion === 'agregar') setNueva(null)
       aviso({
-        agregar: `Red «${datos.ssid}» enviada al Stick`,
         quitar: `La red «${datos.ssid}» se quitará del Stick`,
         conectar: `El Stick se cambiará a «${datos.ssid}» en unos segundos`,
         automatica: 'El Stick elegirá la red con mejor señal',
@@ -336,24 +450,24 @@ function RedStick() {
   })
 
   if (!red) return null
-  const senal = calidad(red.senal)
+  const enLinea = red.en_linea // el servidor lo calcula: dio señal en los últimos 2 minutos
+  const senal = enLinea ? calidad(red.senal) : null
+  const IconoRed = enLinea ? (senal?.Icono ?? Wifi) : WifiOff
   const pendiente = (ssid) => red.pendientes.find((p) => p.ssid === ssid)
   const nombres = [...new Set([...red.guardadas, ...red.pendientes.filter((p) => p.accion === 'agregar').map((p) => p.ssid)])]
   const modo = red.preferida ?? AUTOMATICA
-  const seleccion = elegida ?? (red.preferida || red.actual || AUTOMATICA)
+  const seleccion = elegida ?? modo
   const esRed = seleccion !== AUTOMATICA && nombres.includes(seleccion)
-  const enLinea = red.en_linea // el servidor lo calcula: dio señal en los últimos 2 minutos
   const pendienteRed = red.preferida && red.preferida !== red.actual && !red.error
-  const cambiando = pendienteRed && enLinea
-  const yaAplicada = seleccion === AUTOMATICA ? modo === AUTOMATICA : seleccion === red.preferida
+  const yaAplicada = seleccion === modo
   const porQuitar = esRed && pendiente(seleccion)?.accion === 'quitar'
 
   const detalle = (ssid) => [
-    ssid === red.actual && 'En uso', ssid === red.preferida && 'Elegida',
+    ssid === red.actual && enLinea && 'En uso', ssid === red.preferida && 'Elegida',
     pendiente(ssid) && (pendiente(ssid).accion === 'agregar' ? 'Por enviar' : 'Por quitar'),
   ].filter(Boolean).join(' · ') || undefined
 
-  const conectar = () => cambiar.mutate(seleccion === AUTOMATICA ? { accion: 'automatica' } : { accion: 'conectar', ssid: seleccion })
+  const aplicar = () => cambiar.mutate(seleccion === AUTOMATICA ? { accion: 'automatica' } : { accion: 'conectar', ssid: seleccion })
 
   const quitar = async () => {
     const enUso = seleccion === red.actual
@@ -363,55 +477,48 @@ function RedStick() {
   }
 
   return (
-    <section className="dispositivo-ajustes dispositivo-red">
+    <section className="dispositivo-ajustes dispositivo-red" aria-labelledby="titulo-red">
       <div className="red-cab">
-        <h4><Wifi size={15} /> Red Wi-Fi</h4>
-        {senal && enLinea && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}
+        <h4 id="titulo-red"><Wifi size={15} /> Red Wi-Fi</h4>
+        {senal && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}
+        {!enLinea && <span className="tag">Sin conexión</span>}
       </div>
-      <div className="red-estado">
-        <span className={`punto${red.actual && enLinea ? ' activo' : ''}`} />
-        <div className="flex1">
-          <b>{red.actual ? (enLinea ? red.actual : `${red.actual} (última red conocida)`) : 'Sin reportar'}</b>
-          <span className="sub">{red.preferida ? `Red elegida: ${red.preferida}` : 'Automática: usa la red con mejor señal'}</span>
+
+      <div className={`red-actual-tarjeta${enLinea && red.actual ? ' activa' : ''}`}>
+        <span className="red-icono" aria-hidden="true"><IconoRed size={20} /></span>
+        <div className="red-actual-texto">
+          <small>{enLinea ? 'Conectado a' : red.actual ? 'Última red conocida' : 'Red actual'}</small>
+          <b title={red.actual ?? undefined}>{red.actual ?? 'Todavía no la reporta'}</b>
+          <span>{red.preferida ? <>Modo: <b>red elegida</b></> : <>Modo: <b>automático</b>, la de mejor señal</>}</span>
         </div>
       </div>
-      {cambiando && <p className="nota red-aviso" role="status">Cambiando a «{red.preferida}»…</p>}
-      {pendienteRed && !enLinea && <p className="nota red-aviso" role="status">El Stick está desconectado: se cambiará a «{red.preferida}» en cuanto se conecte.</p>}
-      {red.error && <p className="nota red-aviso error" role="alert">No se pudo conectar a «{red.error}». El Stick sigue con la conexión automática y la volverá a intentar al reconectarse.</p>}
 
-      <label className="red-menu">Redes guardadas
-        <Selector value={seleccion} onChange={(e) => setElegida(e.target.value)}>
-          {nombres.map((ssid) => <option key={ssid} value={ssid} data-detalle={detalle(ssid)}>{ssid}</option>)}
-          <option value={AUTOMATICA} data-detalle={modo === AUTOMATICA ? 'Activa' : 'La de mejor señal'}>Automática</option>
-        </Selector>
-      </label>
-      <div className="red-acciones">
-        <button className="btn" disabled={cambiar.isPending || yaAplicada || porQuitar} onClick={conectar}>
-          <ArrowLeftRight size={15} /> {seleccion === AUTOMATICA ? 'Usar automática' : 'Conectar'}
-        </button>
-        <button type="button" className="btn ghost peligro-suave icono-solo" title={esRed ? `Quitar ${seleccion}` : 'Elige una red para quitarla'}
-          aria-label="Quitar red" disabled={cambiar.isPending || !esRed || porQuitar} onClick={quitar}><Trash2 size={15} /></button>
-        <button type="button" className="btn ghost" aria-expanded={Boolean(nueva)} onClick={() => setNueva(nueva ? null : { ssid: '', clave: '' })}>
-          <Plus size={15} /> Agregar
-        </button>
+      {pendienteRed && enLinea && <p className="red-aviso" role="status"><LoaderCircle className="giro" size={14} /> Cambiando a «{red.preferida}»…</p>}
+      {pendienteRed && !enLinea && <p className="red-aviso" role="status">Se cambiará a «{red.preferida}» en cuanto el Stick se conecte.</p>}
+      {red.error && <p className="red-aviso error" role="alert">No se pudo conectar a «{red.error}». Sigue en automático y la volverá a intentar al reconectarse.</p>}
+
+      <div className="red-elegir">
+        <label className="red-menu">Conectarse a
+          <Selector value={seleccion} onChange={(e) => setElegida(e.target.value)}>
+            <option value={AUTOMATICA} data-detalle={modo === AUTOMATICA ? 'Activo' : 'La de mejor señal'}>Automático</option>
+            {nombres.map((ssid) => <option key={ssid} value={ssid} data-detalle={detalle(ssid)}>{ssid}</option>)}
+          </Selector>
+        </label>
+        {!yaAplicada && (
+          <button className="btn" disabled={cambiar.isPending || porQuitar} onClick={aplicar}>
+            <ArrowLeftRight size={15} /> {seleccion === AUTOMATICA ? 'Usar automático' : 'Usar esta red'}
+          </button>
+        )}
       </div>
 
-      {nueva && (
-        <form className="frm red-nueva" onSubmit={(e) => { e.preventDefault(); cambiar.mutate({ accion: 'agregar', ...nueva }) }}>
-          <label className="w">Nombre de la red *
-            <input value={nueva.ssid} maxLength={32} autoFocus required onChange={(e) => setNueva({ ...nueva, ssid: e.target.value })} />
-          </label>
-          <label className="w">Contraseña
-            <input type="password" value={nueva.clave} maxLength={63} autoComplete="new-password" placeholder="Vacía si la red es abierta"
-              onChange={(e) => setNueva({ ...nueva, clave: e.target.value })} />
-          </label>
-          <p className="sub">Solo redes de 2.4 GHz: el Stick no puede usar las de 5 GHz.</p>
-          <div className="acciones">
-            <button type="button" className="btn ghost" onClick={() => setNueva(null)}>Cancelar</button>
-            <button className="btn" disabled={cambiar.isPending || !nueva.ssid.trim()}>Agregar red</button>
-          </div>
-        </form>
+      {esRed && !porQuitar && (
+        <div className="red-enlaces">
+          <button type="button" className="enlace peligro" disabled={cambiar.isPending} onClick={quitar}>
+            <Trash2 size={14} /> Quitar «{seleccion}» de las guardadas
+          </button>
+        </div>
       )}
+      <p className="sub red-nota">Las redes llegan solas: conecta el Stick por USB a tu computadora con el programa de T-MO y recibe sus redes de 2.4 GHz.</p>
     </section>
   )
 }

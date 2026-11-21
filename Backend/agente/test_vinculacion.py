@@ -9,6 +9,9 @@ from comun.tests import ApiTestCase
 
 from .models import Agente, VinculacionDispositivo
 
+AJUSTES_NUEVOS = {'volumen': 70, 'carita': 'consola', 'fondo': '#0B1220', 'color': '#FFFFFF', 'animaciones': True,
+                  'hora': True, 'zona_minutos': None}
+
 ID_NUEVO = 'm5s3-nuevo01'
 
 
@@ -42,7 +45,7 @@ class VinculacionStick(ApiTestCase):
 
         r = self.estado(codigo).json()
         self.assertEqual(r['estado'], 'vinculado')
-        self.assertEqual(r['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+        self.assertEqual(r['ajustes'], AJUSTES_NUEVOS)
         agente = Agente.objects.get(usuario_id=3)
         self.assertTrue(agente.verificar_clave(r['clave']))
         # La clave ya no se vuelve a entregar
@@ -52,7 +55,7 @@ class VinculacionStick(ApiTestCase):
         self.stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {ID_NUEVO}:{r["clave"]}')
         conexion = self.stick.post('/api/dispositivo/conexion/')
         self.assertEqual(conexion.status_code, 200)
-        self.assertEqual(conexion.json()['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+        self.assertEqual(conexion.json()['ajustes'], AJUSTES_NUEVOS)
 
     def test_pedir_otro_codigo_invalida_el_anterior(self):
         viejo = self.iniciar().json()['codigo']
@@ -125,7 +128,7 @@ class VinculacionStick(ApiTestCase):
         self.stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {identificador}:{clave}')
         r = self.stick.post('/api/dispositivo/conexion/', {}, format='json')
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+        self.assertEqual(r.json()['ajustes'], AJUSTES_NUEVOS)
 
     def test_vincular_no_se_rompe_con_authorization_ajena(self):
         # Un Authorization de dispositivo viejo u olvidado no debe bloquear pedir un código nuevo
@@ -147,9 +150,9 @@ class AjustesStick(ApiTestCase):
         self.entrar(1)
 
     def test_leer_y_cambiar(self):
-        self.assertEqual(self.client.get('/api/agente/ajustes/').json(), {'volumen': 70, 'carita': 'clasica'})
+        self.assertEqual(self.client.get('/api/agente/ajustes/').json(), AJUSTES_NUEVOS)
         r = self.client.patch('/api/agente/ajustes/', {'volumen': 35, 'carita': 'robot'}, format='json')
-        self.assertEqual((r.status_code, r.json()), (200, {'volumen': 35, 'carita': 'robot'}))
+        self.assertEqual((r.status_code, r.json()), (200, {**AJUSTES_NUEVOS, 'volumen': 35, 'carita': 'robot'}))
         self.assertEqual(self.client.get('/api/agente/').json()['carita'], 'robot')
 
         agente = Agente.objects.get(usuario_id=1)
@@ -157,7 +160,8 @@ class AjustesStick(ApiTestCase):
         agente.save(update_fields=['clave_hash'])
         stick = APIClient()
         stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
-        self.assertEqual(stick.post('/api/dispositivo/conexion/').json()['ajustes'], {'volumen': 35, 'carita': 'robot'})
+        self.assertEqual(stick.post('/api/dispositivo/conexion/').json()['ajustes'],
+                         {**AJUSTES_NUEVOS, 'volumen': 35, 'carita': 'robot'})
 
     def test_valida_valores(self):
         self.assertEqual(self.client.patch('/api/agente/ajustes/', {'volumen': 101}, format='json').status_code, 400)

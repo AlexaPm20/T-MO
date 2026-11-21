@@ -126,6 +126,8 @@ class BorradoRestringidoMixin:
 MENSAJES_RESTRICCION = {
     'ck_agente_volumen': 'El volumen debe estar entre 0 y 100.',
     'ck_agente_carita': 'Esa carita no existe.',
+    'ck_agente_colores': 'Los colores deben tener el formato #RRGGBB.',
+    'ck_agente_zona': 'La zona horaria debe estar entre UTC-12 y UTC+14.',
     'ck_actividad_fechas': 'La fecha límite no puede ser anterior a la de inicio.',
     'ck_proyecto_fechas': 'La fecha de fin no puede ser anterior a la de inicio.',
     'ck_proyecto_dias_alerta': 'Los días de aviso deben estar entre 1 y 365.',
