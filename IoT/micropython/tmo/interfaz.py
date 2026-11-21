@@ -161,7 +161,7 @@ class Interfaz:
         p.texto(8, 5, "Vincular", BLANCO, 2)
         p.texto(max(0, (240 - 32 * len(codigo)) // 2), 44, codigo, BLANCO, 4)
         p.texto(8, 96, "Escribelo en T-MO,", GRIS)
-        p.texto(8, 110, "Mi agente > Vincular", GRIS)
+        p.texto(8, 110, "Agente > Dispositivos", GRIS)
         p.mostrar()
 
     def dibujar_red_propia(self):

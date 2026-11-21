@@ -14,7 +14,7 @@ import secrets
 ARCHIVO = "/dispositivo.json"
 ARCHIVO_AJUSTES = "/ajustes.json"
 CARITAS = ("clasica", "robot", "gatito", "minimal")
-AJUSTES_INICIALES = {"volumen": 100, "carita": "clasica"}
+AJUSTES_INICIALES = {"volumen": 70, "carita": "clasica"}  # los mismos que da el servidor
 
 _guardado = None
 ajustes = dict(AJUSTES_INICIALES)

@@ -50,6 +50,22 @@ El identificador es el de `secrets.py` si lo trae; si no, uno fijo derivado del 
 el servidor rechaza la clave dos veces seguidas (401, por ejemplo porque lo desvincularon en la web), el Stick la
 olvida y vuelve a mostrar un código.
 
+## Instalar un Stick nuevo desde la web
+
+En «Agente → Mis dispositivos», una cuenta sin Stick ve «Instalar en un Stick nuevo». Funciona en Chrome o Edge
+(Web Serial; Firefox no lo permite) con el Stick conectado por USB:
+
+1. Borra el Stick e instala MicroPython 1.29 (`Frontend/public/firmware/`, variante `ESP32_GENERIC_S3`
+   `SPIRAM_OCT`) con esptool-js.
+2. El navegador pide elegir el Stick otra vez, porque MicroPython usa otro USB que el modo de descarga.
+3. Lee el identificador del chip (`M5S3-` + 8 hexadecimales), lo liga a la cuenta con `POST /api/agente/instalar/`
+   (sin código de 6 dígitos) y copia el firmware de `GET /api/agente/firmware/`, un `secrets.py` con solo
+   `PUENTE_HOST`, la clave en `/dispositivo.json` y los ajustes en `/ajustes.json`.
+4. Lo reinicia. El Wi-Fi no se instala: se configura en el Stick con el botón B y `tmo.stick`.
+
+Un Stick instalado así nunca es puente de la IA: no lleva `PUENTE_CLAVE`, y en producción `IA_PUENTE_DISPOSITIVOS`
+limita el puente al Stick que sí la tiene.
+
 ## Carita y ajustes desde la web
 
 La pantalla muestra una carita en lugar de texto. Hay cuatro (`clasica`, `robot`, `gatito`, `minimal`), con estos

@@ -44,6 +44,8 @@ RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
 REDES_QUITADAS = "/redes_quitadas.json"  # redes de secrets.py que se quitaron desde la web
 RED_PREFERIDA = "/red_preferida.json"  # red elegida desde la web
+EJEMPLO_WIFI = "nombre-de-la-red"  # valores de secrets.example.py que se ignoran si se copió tal cual
+EJEMPLO_CLAVE_PUENTE = "clave-del-puente"
 FALLOS_RED_PREFERIDA = 3  # errores seguidos hacia T-MO por la red preferida antes de volver a la automática
 MAX_REDES = 10
 SERVIDOR_LOCAL = "/servidor_local.json"
@@ -92,7 +94,7 @@ def _redes():
     """Redes conocidas, en orden: la de la laptop o la web, REDES = [(ssid, clave), ...] y la de WIFI_SSID, sin las
     de secrets.py que se quitaron desde la web."""
     fijas = list(getattr(secrets, "REDES", []))
-    if getattr(secrets, "WIFI_SSID", None):
+    if getattr(secrets, "WIFI_SSID", None) and secrets.WIFI_SSID != EJEMPLO_WIFI:
         fijas.append((secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", None)))
     quitadas = _quitadas()
     redes, vistas = [], set()
@@ -157,7 +159,10 @@ class Puente:
             pass
         self.host = secrets.PUENTE_HOST
         self.local = _servidor_local()
+        # Solo el Stick puente lleva la clave; la de la plantilla no cuenta
         self.clave_puente = getattr(secrets, "PUENTE_CLAVE", "")
+        if self.clave_puente == EJEMPLO_CLAVE_PUENTE:
+            self.clave_puente = ""
         self.rechazos = 0
         self.preferida = _leer_preferida()
         self.red_error = None  # red preferida que falló; se reporta a la web
