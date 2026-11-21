@@ -17,6 +17,17 @@ if grep -qE '^VITE_API_URL=.+' "$raiz/Frontend/.env" 2>/dev/null; then
   echo "Frontend/.env tiene VITE_API_URL con valor; en el servidor debe ir vacío (mismo origen)."; exit 1
 fi
 
+# Los recordatorios ya no van por timer (corría cada minuto): ahora es un servicio que duerme hasta el próximo aviso.
+# Se apaga lo primero: si el timer viejo disparara durante la instalación, su unidad oneshot correría el vigilante
+# nuevo (que no termina) y quedaría «activating» hasta reinstalar la unidad.
+if [[ -e /etc/systemd/system/tmo-recordatorios.timer ]]; then
+  paso "Quitando el timer viejo de recordatorios (pide sudo)"
+  sudo systemctl disable --now tmo-recordatorios.timer 2>/dev/null || true
+  grep -q '^Type=oneshot' /etc/systemd/system/tmo-recordatorios.service 2>/dev/null && sudo systemctl stop tmo-recordatorios.service
+  sudo rm -f /etc/systemd/system/tmo-recordatorios.timer
+  sudo systemctl daemon-reload
+fi
+
 paso "Base de datos (gestion_equipos_db)"
 (cd "$raiz/Backend" && docker compose up -d --wait)
 
@@ -52,11 +63,6 @@ plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
 plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
 plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
 plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.service
-# Los recordatorios ya no van por timer (corría cada minuto): ahora es un servicio que duerme hasta el próximo aviso
-if [[ -e /etc/systemd/system/tmo-recordatorios.timer ]]; then
-  sudo systemctl disable --now tmo-recordatorios.timer 2>/dev/null || true
-  sudo rm -f /etc/systemd/system/tmo-recordatorios.timer
-fi
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
 sudo systemctl enable tmo-gunicorn tmo-recordatorios caddy
