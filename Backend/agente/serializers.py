@@ -70,3 +70,5 @@ class ConexionSerializer(serializers.Serializer):
     avisos = AvisoDispositivoSerializer(many=True)
     ajustes = inline_serializer('AjustesDispositivo', {
         'volumen': serializers.IntegerField(), 'carita': serializers.CharField()})
+    redes = serializers.ListField(child=serializers.DictField(), help_text='Cambios de red pendientes: '
+                                  '[{accion: agregar, ssid, clave} | {accion: quitar, ssid}]')

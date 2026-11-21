@@ -89,13 +89,16 @@ class DispositivoView(APIView):
 
 
 class DispositivoConexionView(DispositivoView):
-    """Señal periódica del dispositivo (cada minuto): lo marca conectado y le entrega sus avisos por leer y sus ajustes."""
+    """Señal periódica del dispositivo (cada minuto, o en cuanto hay cambios): lo marca conectado, guarda la red Wi-Fi que
+    reporta ({red: {ssid, senal}, redes: [ssid]}) y le entrega sus avisos, sus ajustes y los cambios de red pendientes."""
 
     @extend_schema(request=None, responses=ConexionSerializer, tags=['dispositivo'])
     def post(self, request):
-        agente = request.auth
-        return Response(ConexionSerializer({'avisos': servicio.avisos_pendientes(request.user),
-                                            'ajustes': {'volumen': agente.volumen, 'carita': agente.carita}}).data)
+        from .vinculacion import senal_de_dispositivo
+
+        ajustes, redes = senal_de_dispositivo(request.auth, request.data)
+        return Response(ConexionSerializer({'avisos': servicio.avisos_pendientes(request.user), 'ajustes': ajustes,
+                                            'redes': redes}).data)
 
 
 class DispositivoEntradaView(DispositivoView):
@@ -311,14 +314,20 @@ class SugerenciasView(APIView):
 
 class DispositivoPuenteTomarView(DispositivoView):
     """El ESP puente pide trabajo (espera larga de hasta 15 s): regresa {id, ruta, cuerpo} para mandar tal cual a
-    Ollama por /puente-ia/<ruta> o 204 si no hay. Cada llamada lo mantiene como puente vivo."""
+    Ollama por /puente-ia/<ruta>, 204 si no hay o 205 si debe pedir sus ajustes nuevos. Cada llamada lo mantiene como
+    puente vivo. Un dispositivo que no es puente espera igual por si cambian sus ajustes y después recibe 403."""
 
     @extend_schema(tags=['dispositivo'], responses={200: inline_serializer('TrabajoPuente', {
         'id': serializers.UUIDField(), 'ruta': serializers.CharField(), 'cuerpo': serializers.JSONField()}), 204: None})
     def get(self, request):
+        # 205: hay ajustes o cambios de red desde la web; el dispositivo manda su señal de inmediato para recibirlos
         if not puente.puede_ser_puente(request.auth):
+            if puente.esperar_ajustes(request.auth):
+                return Response(status=205)
             raise PermissionDenied('Este dispositivo no está configurado como puente de la IA.')
         trabajo = puente.tomar(request.auth)
+        if trabajo == puente.AJUSTES:
+            return Response(status=205)
         return Response(trabajo) if trabajo else Response(status=204)
 
 

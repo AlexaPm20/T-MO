@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- En «Mis dispositivos» se ve a qué red Wi-Fi está conectado el Stick y con qué señal, sin mostrar la IP, y se pueden agregar o quitar sus redes guardadas; la contraseña solo viaja al Stick y el servidor la borra al entregarla. Los cambios de volumen, carita y redes llegan al Stick en segundos en lugar de esperar hasta un minuto.
 - Tmo-T AI no pierde el hilo: si pregunta un dato («¿De cuál proyecto?») y la persona hace otra consulta en medio («¿cuáles proyectos tengo?»), la pregunta queda guardada dos turnos más y la siguiente respuesta con el nombre del proyecto completa la petición original, sin IA. Si la consulta intermedia fue la lista de proyectos, la respuesta termina repitiendo la pregunta. Funciona igual en el chat web y en la voz del StickS3.
 - Tmo-T AI saluda con el nombre de pila de la cuenta («¡Hola, Alexa! ¿En qué puedo ayudarte?», o «Buenas tardes, Alexa.» si se saluda según la hora). Reconoce más saludos («qué onda», «hola T-MO», «oye, hola asistente») sin IA y conserva la pregunta pendiente.
 - El StickS3 se vincula desde la web sin terminal: muestra un código de 6 dígitos, la persona lo escribe en «Vincular dispositivo» y el Stick recibe su clave solo (una vez, sin guardarla en claro). La clave manual queda en «Opciones avanzadas».

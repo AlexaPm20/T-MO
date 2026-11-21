@@ -1,13 +1,13 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Cpu, KeyRound, Link2, Unlink, Volume2 } from 'lucide-react'
+import { Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Volume2, Wifi } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_AJUSTES, AGENTE_CLAVE, AGENTE_VINCULAR, MI_AGENTE } from '../api'
+import { AGENTE_AJUSTES, AGENTE_CLAVE, AGENTE_REDES, AGENTE_VINCULAR, MI_AGENTE } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -78,6 +78,7 @@ export function MiDispositivo({ esLider }) {
           </dl>
           {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no recibe su clave: enciéndelo para que la tome sola, o vincúlalo de nuevo con el código que muestra.</p>}
           <AjustesStick agente={agente} />
+          <RedStick />
           <div className="dispositivo-acciones">
             <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={15} /> Vincular con código</button>
             <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
@@ -238,7 +239,7 @@ function CaritaPrevia({ carita }) {
   )
 }
 
-// Volumen y carita del Stick: se guardan en el servidor y el dispositivo los toma en su siguiente señal (cada minuto)
+// Volumen y carita del Stick: se guardan en el servidor y el servidor le avisa al dispositivo para que los tome en segundos
 function AjustesStick({ agente }) {
   const cliente = useQueryClient()
   // Borrador solo mientras hay cambios sin guardar; si no, se muestra lo guardado
@@ -252,7 +253,7 @@ function AjustesStick({ agente }) {
     onSuccess: (ajustes) => {
       cliente.setQueryData(['mi-agente'], (previo) => previo && { ...previo, ...ajustes })
       setBorrador(null)
-      aviso('Ajustes guardados: el Stick los aplicará en menos de un minuto')
+      aviso('Ajustes guardados: el Stick los aplicará en unos segundos')
     },
     onError: (e) => aviso(e.message),
   })
@@ -278,6 +279,91 @@ function AjustesStick({ agente }) {
           <button className="btn ghost" onClick={() => setBorrador(null)}>Descartar</button>
           <button className="btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar ajustes</button>
         </div>
+      )}
+    </section>
+  )
+}
+
+// Calidad de la señal Wi-Fi a partir de los dBm que reporta el Stick
+function calidad(dbm) {
+  if (dbm == null) return null
+  return dbm >= -60 ? { texto: 'Buena', clase: 'ok' } : dbm >= -72 ? { texto: 'Regular', clase: 'warn' } : { texto: 'Débil', clase: 'bad' }
+}
+
+// Red Wi-Fi del Stick: a cuál está conectado, cuáles tiene guardadas, y agregar o quitar redes. Nunca muestra la IP.
+// Las contraseñas solo viajan al Stick: el servidor las borra en cuanto se las entrega.
+function RedStick() {
+  const cliente = useQueryClient()
+  const [nueva, setNueva] = useState(null) // formulario abierto: { ssid, clave }
+  const { data: red } = useQuery({
+    queryKey: ['agente-redes'], queryFn: () => api(AGENTE_REDES),
+    // Mientras haya cambios por entregar se consulta seguido para ver cuando el Stick los aplica
+    refetchInterval: (q) => (q.state.data?.pendientes?.length ? 5000 : 30000),
+  })
+
+  const cambiar = useMutation({
+    mutationFn: (datos) => api(AGENTE_REDES, { metodo: 'POST', datos }),
+    onSuccess: (r, datos) => {
+      cliente.setQueryData(['agente-redes'], r)
+      if (datos.accion === 'agregar') setNueva(null)
+      aviso(datos.accion === 'agregar' ? `Red «${datos.ssid}» enviada al Stick` : `Red «${datos.ssid}» se quitará del Stick`)
+    },
+    onError: (e) => aviso(e.message),
+  })
+
+  const quitar = async (ssid) => {
+    const actual = ssid === red?.actual
+    if (await confirmar({ titulo: 'Quitar red', aceptar: 'Quitar', peligro: true,
+      mensaje: actual ? `El Stick está conectado a «${ssid}». Seguirá conectado hasta que pierda la señal, pero ya no volverá a usarla.`
+        : `¿Quitar «${ssid}» de las redes guardadas del Stick?` })) cambiar.mutate({ accion: 'quitar', ssid })
+  }
+
+  if (!red) return null
+  const senal = calidad(red.senal)
+  const pendiente = (ssid) => red.pendientes.find((p) => p.ssid === ssid)
+  const nombres = [...new Set([...red.guardadas, ...red.pendientes.filter((p) => p.accion === 'agregar').map((p) => p.ssid)])]
+
+  return (
+    <section className="dispositivo-ajustes dispositivo-red">
+      <h4><Wifi size={15} /> Red Wi-Fi</h4>
+      <p className="red-actual">
+        {red.actual ? <>Conectado a <b>{red.actual}</b>{senal && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}</>
+          : 'El Stick todavía no reporta su red. Aparecerá en cuanto se conecte.'}
+      </p>
+      {nombres.length > 0 && (
+        <ul className="redes-guardadas">
+          {nombres.map((ssid) => {
+            const p = pendiente(ssid)
+            return (
+              <li key={ssid}>
+                <span className="flex1">{ssid}{ssid === red.actual && <span className="sub"> · en uso</span>}</span>
+                {p && <span className="tag">{p.accion === 'agregar' ? 'Por enviar' : 'Por quitar'}</span>}
+                {p?.accion !== 'quitar' && (
+                  <button type="button" className="btn-icono" title={`Quitar ${ssid}`} aria-label={`Quitar ${ssid}`}
+                    disabled={cambiar.isPending} onClick={() => quitar(ssid)}><Trash2 size={15} /></button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {nueva ? (
+        <form className="frm red-nueva" onSubmit={(e) => { e.preventDefault(); cambiar.mutate({ accion: 'agregar', ...nueva }) }}>
+          <label className="w">Nombre de la red *
+            <input value={nueva.ssid} maxLength={32} autoFocus required onChange={(e) => setNueva({ ...nueva, ssid: e.target.value })} />
+          </label>
+          <label className="w">Contraseña
+            <input type="password" value={nueva.clave} maxLength={63} autoComplete="new-password" placeholder="Vacía si la red es abierta"
+              onChange={(e) => setNueva({ ...nueva, clave: e.target.value })} />
+          </label>
+          <p className="sub">Solo redes de 2.4 GHz: el Stick no puede usar las de 5 GHz.</p>
+          <div className="acciones">
+            <button type="button" className="btn ghost" onClick={() => setNueva(null)}>Cancelar</button>
+            <button className="btn" disabled={cambiar.isPending || !nueva.ssid.trim()}>Agregar red</button>
+          </div>
+        </form>
+      ) : (
+        <button className="btn ghost" onClick={() => setNueva({ ssid: '', clave: '' })}><Plus size={15} /> Agregar red</button>
       )}
     </section>
   )

@@ -54,6 +54,14 @@ export const AGENTE_VINCULAR = 'agente/vincular/'
 export const AGENTE_AJUSTES = 'agente/ajustes/'
 
 /**
+ * GET · Red Wi-Fi del dispositivo: { actual, senal (dBm), guardadas: [ssid], pendientes: [{accion, ssid}], ultima_conexion }.
+ * POST · { accion: 'agregar', ssid, clave } o { accion: 'quitar', ssid } → lo mismo que GET. El dispositivo recibe el
+ * cambio en segundos y el servidor borra la contraseña al entregarla. Nunca incluye la IP.
+ * Módulo: Agente · Parte: sección «Red Wi-Fi» de «Mis dispositivos».
+ */
+export const AGENTE_REDES = 'agente/redes/'
+
+/**
  * POST · Le pide algo al agente por escrito, igual que por voz desde el dispositivo ({ texto } → { respuesta, peticion }).
  * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */

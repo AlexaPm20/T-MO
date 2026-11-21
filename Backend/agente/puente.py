@@ -128,11 +128,31 @@ def marcar_vivo(agente):
     Agente.objects.filter(pk=agente.pk).update(ultima_consulta_puente=timezone.now())
 
 
-def tomar(agente, espera=ESPERA_TOMAR):
-    """Lo llama el ESP: queda como puente vivo y recibe la petición más antigua sin tomar (o None)."""
-    fin = time.monotonic() + espera
+AJUSTES = 'ajustes'  # tomar() lo regresa cuando el dispositivo tiene ajustes por recoger
+
+
+def _ajustes_pendientes(agente):
+    return Agente.objects.filter(pk=agente.pk, ajustes_pendientes=True).exists()
+
+
+def esperar_ajustes(agente, espera=None):
+    """Dispositivo que no es puente: espera hasta `espera` s por si cambian sus ajustes. True si hay cambios."""
+    fin = time.monotonic() + (ESPERA_TOMAR if espera is None else espera)
+    while not _ajustes_pendientes(agente):
+        if time.monotonic() >= fin:
+            return False
+        time.sleep(1)
+    return True
+
+
+def tomar(agente, espera=None):
+    """Lo llama el ESP: queda como puente vivo y recibe la petición más antigua sin tomar, AJUSTES si tiene ajustes
+    por recoger, o None."""
+    fin = time.monotonic() + (ESPERA_TOMAR if espera is None else espera)
     while True:
         marcar_vivo(agente)
+        if _ajustes_pendientes(agente):
+            return AJUSTES
         with transaction.atomic():
             trabajo = (TrabajoPuente.objects.select_for_update(skip_locked=True)
                        .filter(tomado__isnull=True, vence__gt=timezone.now()).order_by('fecha_registro').first())

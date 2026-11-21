@@ -46,6 +46,15 @@ class Agente(models.Model):
     volumen = models.PositiveSmallIntegerField(default=70, db_default=70)
     carita = models.CharField(max_length=15, choices=CaritaAgente, default=CaritaAgente.CLASICA,
                               db_default=CaritaAgente.CLASICA)
+    # Hay ajustes o cambios de red sin entregar: la espera larga del dispositivo termina antes para que los pida ya
+    ajustes_pendientes = models.BooleanField(default=False, db_default=False, db_column='ajustesPendientes')
+    # Red Wi-Fi que el dispositivo reportó en su última señal (sin IP) y las redes que tiene guardadas (solo nombres)
+    red_actual = models.CharField(max_length=32, null=True, blank=True, db_column='redActual')
+    red_senal = models.SmallIntegerField(null=True, blank=True, db_column='redSenal')
+    redes_guardadas = models.JSONField(null=True, blank=True, db_column='redesGuardadas')
+    # Cambios de red pedidos desde la web: [{accion: agregar, ssid, clave} | {accion: quitar, ssid}]. Se borran en
+    # cuanto se entregan al dispositivo, así la contraseña no se queda en el servidor.
+    redes_pendientes = models.JSONField(null=True, blank=True, db_column='redesPendientes')
 
     class Meta:
         db_table = 'AGENTE'

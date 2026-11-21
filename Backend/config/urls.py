@@ -9,7 +9,8 @@ from actividades.views import ActividadViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
                           DispositivoPuenteTomarView, MiAgenteView,
                           PeticionViewSet, ProbarAgenteView)
-from agente.vinculacion import AjustesAgenteView, EstadoVinculacionView, IniciarVinculacionView, VincularView
+from agente.vinculacion import (AjustesAgenteView, EstadoVinculacionView, IniciarVinculacionView, RedesAgenteView,
+                                VincularView)
 from agente.voz import DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
@@ -62,6 +63,7 @@ urlpatterns = [
     path('api/agente/clave/', ClaveAgenteView.as_view(), name='agente-clave'),
     path('api/agente/vincular/', VincularView.as_view(), name='agente-vincular'),
     path('api/agente/ajustes/', AjustesAgenteView.as_view(), name='agente-ajustes'),
+    path('api/agente/redes/', RedesAgenteView.as_view(), name='agente-redes'),
     path('api/dispositivo/vincular/iniciar/', IniciarVinculacionView.as_view(), name='vincular-iniciar'),
     path('api/dispositivo/vincular/estado/', EstadoVinculacionView.as_view(), name='vincular-estado'),
     path('api/agente/probar/', ProbarAgenteView.as_view(), name='agente-probar'),

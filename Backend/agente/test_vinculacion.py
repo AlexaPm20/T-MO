@@ -173,3 +173,86 @@ class AjustesStick(ApiTestCase):
 
         with self.assertRaises(IntegrityError), transaction.atomic():
             Agente.objects.filter(usuario_id=1).update(volumen=150)
+
+
+class RedesYAvisoRapido(ApiTestCase):
+    """Red Wi-Fi del Stick vista y gestionada desde la web, y aviso inmediato de cambios por la espera larga."""
+    def setUp(self):
+        from unittest import mock
+
+        cache.clear()
+        self.entrar(1)
+        agente = Agente.objects.get(usuario_id=1)
+        clave = agente.generar_clave()
+        agente.save(update_fields=['clave_hash'])
+        self.stick = APIClient()
+        self.stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
+        # La espera larga no duerme en las pruebas
+        self.enterContext(mock.patch('agente.puente.time.sleep'))
+        self.enterContext(mock.patch('agente.puente.ESPERA_TOMAR', 0))
+
+    def senal(self, cuerpo=None):
+        return self.stick.post('/api/dispositivo/conexion/', cuerpo or {}, format='json')
+
+    def redes(self):
+        return self.client.get('/api/agente/redes/').json()
+
+    def test_la_web_ve_la_red_que_reporta_el_stick_sin_ip(self):
+        self.senal({'red': {'ssid': 'UTT-CUERVOS', 'senal': -61}, 'redes': ['UTT-CUERVOS', 'Casa']})
+        r = self.redes()
+        self.assertEqual((r['actual'], r['senal'], r['guardadas'], r['pendientes']),
+                         ('UTT-CUERVOS', -61, ['UTT-CUERVOS', 'Casa'], []))
+        self.assertNotIn('ip', r)
+
+    def test_agregar_red_se_entrega_una_vez_y_borra_la_clave(self):
+        self.senal({'redes': ['Casa']})
+        r = self.client.post('/api/agente/redes/', {'accion': 'agregar', 'ssid': 'Oficina', 'clave': 'secreta123'},
+                             format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['pendientes'], [{'accion': 'agregar', 'ssid': 'Oficina'}])
+        self.assertNotIn('secreta123', r.content.decode())
+
+        entregado = self.senal().json()['redes']
+        self.assertEqual(entregado, [{'accion': 'agregar', 'ssid': 'Oficina', 'clave': 'secreta123'}])
+        agente = Agente.objects.get(usuario_id=1)
+        self.assertIsNone(agente.redes_pendientes)
+        self.assertFalse(agente.ajustes_pendientes)
+        self.assertEqual(self.senal().json()['redes'], [])
+
+    def test_quitar_solo_redes_guardadas_y_valida_datos(self):
+        self.senal({'redes': ['Casa']})
+        quitar = self.client.post('/api/agente/redes/', {'accion': 'quitar', 'ssid': 'NoExiste'}, format='json')
+        self.assertEqual(quitar.status_code, 400)
+        r = self.client.post('/api/agente/redes/', {'accion': 'quitar', 'ssid': 'Casa'}, format='json')
+        self.assertEqual(r.json()['pendientes'], [{'accion': 'quitar', 'ssid': 'Casa'}])
+        corta = self.client.post('/api/agente/redes/', {'accion': 'agregar', 'ssid': 'X', 'clave': '123'}, format='json')
+        self.assertEqual(corta.status_code, 400)
+        vacia = self.client.post('/api/agente/redes/', {'accion': 'agregar', 'ssid': '  '}, format='json')
+        self.assertEqual(vacia.status_code, 400)
+
+    def test_limite_de_redes(self):
+        self.senal({'redes': [f'red{i}' for i in range(10)]})
+        r = self.client.post('/api/agente/redes/', {'accion': 'agregar', 'ssid': 'otra', 'clave': '12345678'},
+                             format='json')
+        self.assertEqual(r.status_code, 400)
+
+    def test_cambiar_ajustes_corta_la_espera_larga(self):
+        from unittest import mock
+
+        self.enterContext(mock.patch('agente.puente.puede_ser_puente', return_value=False))
+        # Sin cambios: el Stick que no es puente recibe 403 como antes
+        self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 403)
+        self.client.patch('/api/agente/ajustes/', {'carita': 'gatito'}, format='json')
+        self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 205)
+        self.assertEqual(self.senal().json()['ajustes']['carita'], 'gatito')
+        self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 403)
+
+    def test_el_puente_tambien_recibe_el_aviso(self):
+        from unittest import mock
+
+        with mock.patch('agente.puente.puede_ser_puente', return_value=True):
+            self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 204)
+            self.client.patch('/api/agente/ajustes/', {'volumen': 40}, format='json')
+            self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 205)
+            self.senal()
+            self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 204)

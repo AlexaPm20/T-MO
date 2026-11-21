@@ -238,6 +238,14 @@ Un Stick sin clave se vincula desde la web, sin terminal:
 
 El volumen (0-100, por defecto 70) y la carita (`clasica`, `robot`, `gatito` o `minimal`) se guardan en `AGENTE`, se
 cambian en `GET/PATCH /api/agente/ajustes/` y el Stick los recibe en `ajustes` de cada `POST /api/dispositivo/conexion/`.
+Al cambiarlos se marca `AGENTE.ajustesPendientes`: la espera larga de `GET /api/dispositivo/puente/tomar/` responde
+`205` en cuanto lo ve (también al Stick que no es puente, que espera ahí hasta 15 s antes del `403`) y el Stick manda
+su señal de inmediato.
+
+La red Wi-Fi se ve y se gestiona en `GET/POST /api/agente/redes/`: `actual`, `senal` (dBm) y `guardadas` vienen de la
+última señal del Stick (`{red: {ssid, senal}, redes: [ssid]}`, sin IP). `POST {accion: agregar, ssid, clave}` o
+`{accion: quitar, ssid}` guarda el cambio en `AGENTE.redesPendientes`; la señal siguiente lo entrega en `redes` y lo
+borra del servidor, así la contraseña no se queda guardada. Máximo 10 redes.
 La clave manual («Generar clave») queda en «Opciones avanzadas».
 
 ## Permisos por rol (`agente/permisos.py`)
