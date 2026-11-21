@@ -782,7 +782,7 @@ class Puente:
                 elif codigo == 205:  # cambiaron los ajustes o las redes en la web: se piden ya, sin esperar el minuto
                     ultima_senal = time.ticks_ms()
                     self.rechazado(self.senal(), perro)
-                elif codigo != 204:
+                elif codigo not in (204, 403):  # 403 es normal en un Stick que no es puente: no se anota
                     print("Servidor:", codigo, cuerpo[:120])
                     time.sleep(5)
             except (OSError, ValueError) as e:
