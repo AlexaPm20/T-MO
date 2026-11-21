@@ -39,6 +39,21 @@ export const PETICION_RESOLVER = (id) => `peticiones/${id}/resolver/`
 export const AGENTE_CLAVE = 'agente/clave/'
 
 /**
+ * POST · Vincula a la cuenta el dispositivo que muestra ese código de 6 dígitos ({ codigo } → agente). El dispositivo
+ * recibe su clave solo al volver a consultar. Errores en «codigo»: no existe o venció, ya se usó, el dispositivo es de
+ * otra cuenta o ya tienes otro vinculado.
+ * Módulo: Agente · Parte: modal «Vincular dispositivo» de «Mis dispositivos».
+ */
+export const AGENTE_VINCULAR = 'agente/vincular/'
+
+/**
+ * GET · PATCH · Ajustes del dispositivo propio: { volumen: 0-100, carita: 'clasica' | 'robot' | 'gatito' | 'minimal' }.
+ * El dispositivo los recibe en «ajustes» de su señal de conexión (cada minuto).
+ * Módulo: Agente · Parte: sección «Ajustes del Stick» de «Mis dispositivos».
+ */
+export const AGENTE_AJUSTES = 'agente/ajustes/'
+
+/**
  * POST · Le pide algo al agente por escrito, igual que por voz desde el dispositivo ({ texto } → { respuesta, peticion }).
  * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */
@@ -87,8 +102,10 @@ export const AGENTE_CALIFICAR = 'agente/calificar/'
 export const AGENTE_TOOLS = 'agente/tools/'
 
 // El ESP32 usa además, con «Authorization: Dispositivo <identificador>:<clave>» (no se llaman desde la web):
-// POST dispositivo/conexion/ (señal cada minuto; regresa los avisos por leer) y
+// POST dispositivo/conexion/ (señal cada minuto; regresa los avisos por leer y sus ajustes) y
 // POST dispositivo/entrada/ ({ texto } → { respuesta, peticion }).
+// Sin clave todavía, y sin autenticación: POST dispositivo/vincular/iniciar/ ({ identificador } → { codigo, expira_en })
+// y POST dispositivo/vincular/estado/ ({ identificador, codigo } → { estado: pendiente | vinculado | expirado, clave? }).
 
 // ===================== Consola del agente (/consola, solo Usuario.admin_agente) =====================
 

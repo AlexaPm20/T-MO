@@ -124,6 +124,8 @@ class BorradoRestringidoMixin:
 # ===================== Errores =====================
 
 MENSAJES_RESTRICCION = {
+    'ck_agente_volumen': 'El volumen debe estar entre 0 y 100.',
+    'ck_agente_carita': 'Esa carita no existe.',
     'ck_actividad_fechas': 'La fecha límite no puede ser anterior a la de inicio.',
     'ck_proyecto_fechas': 'La fecha de fin no puede ser anterior a la de inicio.',
     'ck_proyecto_dias_alerta': 'Los días de aviso deben estar entre 1 y 365.',

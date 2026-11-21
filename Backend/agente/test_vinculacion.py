@@ -1,0 +1,175 @@
+"""Vinculación del StickS3 con un código de 6 dígitos desde la web, y sus ajustes de volumen y carita."""
+from datetime import timedelta
+
+from django.core.cache import cache
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from comun.tests import ApiTestCase
+
+from .models import Agente, VinculacionDispositivo
+
+ID_NUEVO = 'm5s3-nuevo01'
+
+
+class VinculacionStick(ApiTestCase):
+    def setUp(self):
+        cache.clear()
+        self.stick = APIClient()
+
+    def iniciar(self, identificador=ID_NUEVO):
+        return self.stick.post('/api/dispositivo/vincular/iniciar/', {'identificador': identificador}, format='json')
+
+    def estado(self, codigo, identificador=ID_NUEVO):
+        return self.stick.post('/api/dispositivo/vincular/estado/', {'identificador': identificador, 'codigo': codigo},
+                               format='json')
+
+    def vincular(self, codigo, usuario=3):
+        self.entrar(usuario)
+        return self.client.post('/api/agente/vincular/', {'codigo': codigo}, format='json')
+
+    def test_flujo_completo_entrega_la_clave_una_sola_vez(self):
+        r = self.iniciar()
+        self.assertEqual(r.status_code, 200)
+        codigo = r.json()['codigo']
+        self.assertRegex(codigo, r'^\d{6}$')
+        self.assertEqual(r.json()['expira_en'], 600)
+        self.assertEqual(self.estado(codigo).json(), {'estado': 'pendiente'})
+
+        r = self.vincular(codigo)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['identificador_dispositivo'], ID_NUEVO.upper())
+
+        r = self.estado(codigo).json()
+        self.assertEqual(r['estado'], 'vinculado')
+        self.assertEqual(r['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+        agente = Agente.objects.get(usuario_id=3)
+        self.assertTrue(agente.verificar_clave(r['clave']))
+        # La clave ya no se vuelve a entregar
+        self.assertEqual(self.estado(codigo).json(), {'estado': 'expirado'})
+
+        # Con esa clave el dispositivo ya se autentica y recibe sus ajustes
+        self.stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {ID_NUEVO}:{r["clave"]}')
+        conexion = self.stick.post('/api/dispositivo/conexion/')
+        self.assertEqual(conexion.status_code, 200)
+        self.assertEqual(conexion.json()['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+
+    def test_pedir_otro_codigo_invalida_el_anterior(self):
+        viejo = self.iniciar().json()['codigo']
+        nuevo = self.iniciar().json()['codigo']
+        self.assertEqual(VinculacionDispositivo.objects.filter(identificador=ID_NUEVO.upper()).count(), 1)
+        if viejo != nuevo:
+            self.assertEqual(self.vincular(viejo).status_code, 400)
+        self.assertEqual(self.vincular(nuevo).status_code, 200)
+
+    def test_codigo_invalido_o_vencido(self):
+        r = self.vincular('000000')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('venció', r.json()['codigo'][0])
+        self.assertEqual(self.vincular('12ab').status_code, 400)
+
+        codigo = self.iniciar().json()['codigo']
+        VinculacionDispositivo.objects.update(expira=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.vincular(codigo).status_code, 400)
+        self.assertEqual(self.estado(codigo).json(), {'estado': 'expirado'})
+
+    def test_codigo_ya_usado(self):
+        codigo = self.iniciar().json()['codigo']
+        self.assertEqual(self.vincular(codigo).status_code, 200)
+        r = self.vincular(codigo, usuario=3)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('ya se usó', r.json()['codigo'][0])
+
+    def test_un_dispositivo_por_cuenta(self):
+        # Elías ya tiene su M5Stack: debe desvincularlo antes de vincular otro
+        codigo = self.iniciar().json()['codigo']
+        r = self.vincular(codigo, usuario=1)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('Desvincúlalo', r.json()['codigo'][0])
+
+    def test_mismo_dispositivo_se_revincula_con_clave_nueva(self):
+        agente = Agente.objects.get(usuario_id=1)
+        clave_vieja = agente.generar_clave()
+        agente.save(update_fields=['clave_hash'])
+        codigo = self.iniciar(agente.identificador_dispositivo.lower()).json()['codigo']
+        self.assertEqual(self.vincular(codigo, usuario=1).status_code, 200)
+        r = self.estado(codigo, agente.identificador_dispositivo).json()
+        self.assertEqual(r['estado'], 'vinculado')
+        agente.refresh_from_db()
+        self.assertTrue(agente.verificar_clave(r['clave']))
+        self.assertFalse(agente.verificar_clave(clave_vieja))
+        self.assertEqual(Agente.objects.filter(usuario_id=1).count(), 1)
+
+    def test_dispositivo_de_otra_cuenta(self):
+        elias = Agente.objects.get(usuario_id=1)
+        codigo = self.iniciar(elias.identificador_dispositivo).json()['codigo']
+        r = self.vincular(codigo, usuario=3)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('otra cuenta', r.json()['codigo'][0])
+
+    def test_identificador_del_chip_sin_registro_y_encabezado_del_puente(self):
+        """El Stick usa «M5S3-» + 8 hex del chip y llega sin Authorization, a veces con X-Puente-Clave."""
+        identificador = 'M5S3-1A2B3C4D'
+        self.assertFalse(Agente.objects.filter(identificador_dispositivo=identificador).exists())
+        r = self.stick.post('/api/dispositivo/vincular/iniciar/', {'identificador': identificador}, format='json',
+                            HTTP_X_PUENTE_CLAVE='cualquier-cosa')
+        self.assertEqual(r.status_code, 200)
+        codigo = r.json()['codigo']
+        r = self.stick.post('/api/dispositivo/vincular/estado/', {'identificador': identificador, 'codigo': codigo},
+                            format='json', HTTP_X_PUENTE_CLAVE='cualquier-cosa')
+        self.assertEqual(r.json(), {'estado': 'pendiente'})
+        self.assertEqual(self.vincular(codigo).status_code, 200)
+        clave = self.estado(codigo, identificador).json()['clave']
+
+        # Señal cada 60 s con cuerpo {}: responde con los ajustes
+        self.stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {identificador}:{clave}')
+        r = self.stick.post('/api/dispositivo/conexion/', {}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['ajustes'], {'volumen': 70, 'carita': 'clasica'})
+
+    def test_vincular_no_se_rompe_con_authorization_ajena(self):
+        # Un Authorization de dispositivo viejo u olvidado no debe bloquear pedir un código nuevo
+        self.stick.credentials(HTTP_AUTHORIZATION='Dispositivo M5S3-1A2B3C4D:clave-vieja')
+        self.assertEqual(self.iniciar('M5S3-1A2B3C4D').status_code, 200)
+
+    def test_estado_valida_datos(self):
+        self.assertEqual(self.estado('12').status_code, 400)
+        self.assertEqual(self.stick.post('/api/dispositivo/vincular/iniciar/', {}, format='json').status_code, 400)
+
+    def test_vincular_exige_sesion(self):
+        codigo = self.iniciar().json()['codigo']
+        self.assertEqual(APIClient().post('/api/agente/vincular/', {'codigo': codigo}, format='json').status_code, 401)
+
+
+class AjustesStick(ApiTestCase):
+    def setUp(self):
+        cache.clear()
+        self.entrar(1)
+
+    def test_leer_y_cambiar(self):
+        self.assertEqual(self.client.get('/api/agente/ajustes/').json(), {'volumen': 70, 'carita': 'clasica'})
+        r = self.client.patch('/api/agente/ajustes/', {'volumen': 35, 'carita': 'robot'}, format='json')
+        self.assertEqual((r.status_code, r.json()), (200, {'volumen': 35, 'carita': 'robot'}))
+        self.assertEqual(self.client.get('/api/agente/').json()['carita'], 'robot')
+
+        agente = Agente.objects.get(usuario_id=1)
+        clave = agente.generar_clave()
+        agente.save(update_fields=['clave_hash'])
+        stick = APIClient()
+        stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo {agente.identificador_dispositivo}:{clave}')
+        self.assertEqual(stick.post('/api/dispositivo/conexion/').json()['ajustes'], {'volumen': 35, 'carita': 'robot'})
+
+    def test_valida_valores(self):
+        self.assertEqual(self.client.patch('/api/agente/ajustes/', {'volumen': 101}, format='json').status_code, 400)
+        self.assertEqual(self.client.patch('/api/agente/ajustes/', {'volumen': -1}, format='json').status_code, 400)
+        self.assertEqual(self.client.patch('/api/agente/ajustes/', {'carita': 'dragon'}, format='json').status_code, 400)
+
+    def test_sin_dispositivo(self):
+        self.entrar(3)
+        self.assertEqual(self.client.get('/api/agente/ajustes/').status_code, 404)
+
+    def test_la_base_valida_el_volumen(self):
+        from django.db import IntegrityError, transaction
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Agente.objects.filter(usuario_id=1).update(volumen=150)

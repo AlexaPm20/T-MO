@@ -1,13 +1,13 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Cpu, KeyRound, Unlink } from 'lucide-react'
+import { Cpu, KeyRound, Link2, Unlink, Volume2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CLAVE, MI_AGENTE } from '../api'
+import { AGENTE_AJUSTES, AGENTE_CLAVE, AGENTE_VINCULAR, MI_AGENTE } from '../api'
 
 // Sesión
 import { useSesion } from '../../auth/contexto'
@@ -17,6 +17,7 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
+import Selector from '../../componentes/Selector'
 
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
@@ -75,11 +76,17 @@ export function MiDispositivo({ esLider }) {
             <div><dt>Última conexión</dt><dd>{agente.ultima_conexion ? fechaHora(agente.ultima_conexion) : 'Nunca'}</dd></div>
             <div><dt>Clave</dt><dd>{agente.tiene_clave ? 'Configurada' : 'Sin clave'}</dd></div>
           </dl>
-          {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no tiene clave: genera una para configurarla en el ESP.</p>}
+          {!agente.tiene_clave && <p className="nota aviso-clave">El dispositivo aún no recibe su clave: enciéndelo para que la tome sola, o vincúlalo de nuevo con el código que muestra.</p>}
+          <AjustesStick agente={agente} />
           <div className="dispositivo-acciones">
-            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+            <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={15} /> Vincular con código</button>
             <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
           </div>
+          <details className="dispositivo-avanzado">
+            <summary>Opciones avanzadas</summary>
+            <p className="sub">Solo si configuras el dispositivo a mano: genera una clave para escribirla en su configuración.</p>
+            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+          </details>
         </>
       ) : (
         <div className="vacio">
@@ -98,8 +105,62 @@ export function MiDispositivo({ esLider }) {
   )
 }
 
-// Vincula el dispositivo del usuario con su nombre e identificador
+// Vincula el dispositivo con el código de 6 dígitos que muestra en pantalla; el ingreso manual queda como opción avanzada
 function FormVincular({ onCerrar, onClave }) {
+  const [manual, setManual] = useState(false)
+  return manual ? <FormManual onCerrar={onCerrar} onClave={onClave} onCodigo={() => setManual(false)} />
+    : <FormCodigo onCerrar={onCerrar} onManual={() => setManual(true)} />
+}
+
+function FormCodigo({ onCerrar, onManual }) {
+  const cliente = useQueryClient()
+  const [codigo, setCodigo] = useState('')
+  const { errores, validar, limpiar, deApi } = useErrores()
+
+  const vincular = useMutation({
+    mutationFn: () => api(AGENTE_VINCULAR, { metodo: 'POST', datos: { codigo } }),
+    onSuccess: (agente) => {
+      cliente.setQueryData(['mi-agente'], agente)
+      aviso('Dispositivo vinculado: en unos segundos recibirá su clave')
+      onCerrar()
+    },
+    onError: (e) => deApi(e, { codigo: 'codigo' }),
+  })
+
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!validar({ codigo: codigo.length !== 6 ? 'Escribe los 6 dígitos que muestra el dispositivo.' : '' })) return
+    vincular.mutate()
+  }
+
+  return (
+    <Modal titulo="Vincular dispositivo" ancho={480} onCerrar={onCerrar}>
+      <form onSubmit={enviar} noValidate>
+        <ol className="vincular-pasos">
+          <li>Enciende el Stick. Si es nuevo, conéctalo a tu Wi-Fi desde su red de configuración.</li>
+          <li>En su pantalla aparecerá un código de 6 dígitos (vale 10 minutos).</li>
+          <li>Escríbelo aquí: el Stick recibe su clave solo, sin cables ni terminales.</li>
+        </ol>
+        <div className="frm">
+          <label className="w">Código del dispositivo *
+            <input className="codigo-vincular" value={codigo} inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+              placeholder="000000" autoFocus {...invalido(errores, 'codigo')}
+              onChange={(e) => { setCodigo(e.target.value.replace(/\D/g, '').slice(0, 6)); limpiar('codigo') }} />
+            <ErrorCampo campo="codigo" errores={errores} /></label>
+        </div>
+        <ErrorCampo campo="general" errores={errores} />
+        <div className="acciones">
+          <button type="button" className="btn ghost enlace-manual" onClick={onManual}>Vincular a mano</button>
+          <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={vincular.isPending}><Link2 size={15} /> Vincular</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// Ingreso manual (avanzado): nombre e identificador, y la clave se copia al dispositivo a mano
+function FormManual({ onCerrar, onClave, onCodigo }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
   const [v, setV] = useState({ nombre: `M5Stack de ${usuario.nombre_pila ?? ''}`.trim(), identificador: '' })
@@ -127,7 +188,7 @@ function FormVincular({ onCerrar, onClave }) {
   }
 
   return (
-    <Modal titulo="Vincular dispositivo" ancho={480} onCerrar={onCerrar}>
+    <Modal titulo="Vincular a mano" ancho={480} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate>
         <div className="frm">
           <label className="w">Nombre del dispositivo *<input value={v.nombre} maxLength={80} autoFocus onChange={cambiar('nombre')} {...invalido(errores, 'nombre')} />
@@ -138,11 +199,87 @@ function FormVincular({ onCerrar, onClave }) {
         </div>
         <ErrorCampo campo="general" errores={errores} />
         <div className="acciones">
+          <button type="button" className="btn ghost enlace-manual" onClick={onCodigo}>Usar código</button>
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending}>Vincular</button>
         </div>
       </form>
     </Modal>
+  )
+}
+
+
+const CARITAS = [
+  { valor: 'clasica', texto: 'Clásica', detalle: 'Ojos redondos y sonrisa' },
+  { valor: 'robot', texto: 'Robot', detalle: 'Ojos cuadrados y boca de rejilla' },
+  { valor: 'gatito', texto: 'Gatito', detalle: 'Orejas, bigotes y boca de gato' },
+  { valor: 'minimal', texto: 'Minimal', detalle: 'Solo dos líneas y la boca' },
+]
+
+// Vista previa simple de cada carita (la versión animada la dibuja el Stick)
+function CaritaPrevia({ carita }) {
+  return (
+    <svg className="carita-previa" viewBox="0 0 80 60" aria-hidden="true">
+      <rect x="1" y="1" width="78" height="58" rx="10" />
+      {carita === 'robot' ? <>
+        <rect className="rasgo" x="18" y="16" width="12" height="12" rx="2" /><rect className="rasgo" x="50" y="16" width="12" height="12" rx="2" />
+        <path className="trazo" d="M26 42h28M30 38v8M36 38v8M42 38v8M48 38v8" />
+      </> : carita === 'gatito' ? <>
+        <path className="rasgo" d="M14 14l6-10 6 10zM54 14l6-10 6 10z" />
+        <ellipse className="rasgo" cx="26" cy="24" rx="4" ry="6" /><ellipse className="rasgo" cx="54" cy="24" rx="4" ry="6" />
+        <path className="trazo" d="M34 40q3 4 6 0q3 4 6 0M8 34h14M8 40h14M58 34h14M58 40h14" />
+      </> : carita === 'minimal' ? <>
+        <path className="trazo" d="M20 24h12M48 24h12" /><path className="trazo" d="M34 42h12" />
+      </> : <>
+        <circle className="rasgo" cx="26" cy="24" r="6" /><circle className="rasgo" cx="54" cy="24" r="6" />
+        <path className="trazo" d="M28 38q12 10 24 0" />
+      </>}
+    </svg>
+  )
+}
+
+// Volumen y carita del Stick: se guardan en el servidor y el dispositivo los toma en su siguiente señal (cada minuto)
+function AjustesStick({ agente }) {
+  const cliente = useQueryClient()
+  // Borrador solo mientras hay cambios sin guardar; si no, se muestra lo guardado
+  const [borrador, setBorrador] = useState(null)
+  const v = borrador ?? { volumen: agente.volumen ?? 70, carita: agente.carita ?? 'clasica' }
+  const setV = setBorrador
+  const cambiado = Boolean(borrador) && (v.volumen !== agente.volumen || v.carita !== agente.carita)
+
+  const guardar = useMutation({
+    mutationFn: () => api(AGENTE_AJUSTES, { metodo: 'PATCH', datos: v }),
+    onSuccess: (ajustes) => {
+      cliente.setQueryData(['mi-agente'], (previo) => previo && { ...previo, ...ajustes })
+      setBorrador(null)
+      aviso('Ajustes guardados: el Stick los aplicará en menos de un minuto')
+    },
+    onError: (e) => aviso(e.message),
+  })
+
+  return (
+    <section className="dispositivo-ajustes">
+      <h4>Ajustes del Stick</h4>
+      <label className="ajuste-volumen">
+        <span><Volume2 size={15} /> Volumen de la voz <b>{v.volumen}%</b></span>
+        <input type="range" min={0} max={100} step={5} value={v.volumen}
+          onChange={(e) => setV({ ...v, volumen: Number(e.target.value) })} />
+      </label>
+      <div className="ajuste-carita">
+        <CaritaPrevia carita={v.carita} />
+        <label className="flex1">Carita en pantalla
+          <Selector value={v.carita} onChange={(e) => setV({ ...v, carita: e.target.value })}>
+            {CARITAS.map((c) => <option key={c.valor} value={c.valor} data-detalle={c.detalle}>{c.texto}</option>)}
+          </Selector>
+        </label>
+      </div>
+      {cambiado && (
+        <div className="acciones">
+          <button className="btn ghost" onClick={() => setBorrador(null)}>Descartar</button>
+          <button className="btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar ajustes</button>
+        </div>
+      )}
+    </section>
   )
 }
 

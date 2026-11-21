@@ -138,6 +138,20 @@ Para gastar pocos tokens:
 
 Las consultas quedan en el historial (`tipo: consultar`, `canal: web`) con `tokensEntrada` y `tokensSalida`.
 
+**Saludo.** Un saludo solo («hola», «buenos días, T-MO», «qué onda», «oye, hola asistente») se responde sin modelo con
+el nombre de pila de la cuenta: «¡Hola, Alexa! ¿En qué puedo ayudarte?» o, si saludó según la hora, «Buenas tardes,
+Alexa. ¿En qué puedo ayudarte?». Si había una pregunta pendiente, el saludo la repite en lugar de «¿En qué puedo
+ayudarte?» y no la descarta. Un saludo con otra petición («hola, ¿qué tengo hoy?») sigue el camino normal.
+
+**El hilo de la conversación.** Si el agente preguntó un dato (`pendiente` con `falta`) y la persona hace otra consulta
+en medio («¿De cuál proyecto?» → «¿cuáles proyectos tengo?»), la consulta se atiende y la pregunta no se pierde: queda
+en `contexto.pendiente_previo` (`{pendiente, pregunta, turnos}`) durante dos turnos más. El siguiente mensaje que la
+conteste (una de sus opciones o un nombre de proyecto, también aproximado como «de inventario») la retoma y completa la
+petición original sin modelo. Si la consulta intermedia fue justo la lista de proyectos que hacía falta, la respuesta
+termina repitiendo la pregunta («Tus proyectos son … ¿De cuál proyecto?»). «Cancela» la descarta, igual que una acción
+nueva que deje su propia pregunta o los turnos agotados. En las conversaciones guardadas (web y StickS3) también vence
+a los 5 minutos, como el `pendiente`. Código: `_conversar` y `_retomar` en `agente/chat.py`.
+
 ### Atajos y sugerencias
 
 El banco de memoria trae un banco de preguntas y respuestas predefinidas (`atajos`), plantillas con los datos del
@@ -207,6 +221,24 @@ vocabulario de la cuenta. Si el navegador no puede grabar, o la voz del servidor
 usa el reconocimiento de voz del navegador cuando existe. Si lo dictado contiene la
 frase de un atajo, con hasta tres palabras más, se atiende de inmediato y sin IA; las acciones siguen pidiendo
 confirmación. Lo demás queda en la caja para revisarlo antes de enviar.
+
+### Vincular el StickS3 y sus ajustes (`agente/vinculacion.py`)
+
+Un Stick sin clave se vincula desde la web, sin terminal:
+
+1. El Stick pide un código con `POST /api/dispositivo/vincular/iniciar/` (`{identificador}` → `{codigo, expira_en: 600}`),
+   sin autenticación y con límite de 10 por minuto. Pedir otro código invalida el anterior.
+2. La persona escribe los 6 dígitos en «Mis dispositivos» → «Vincular dispositivo» (`POST /api/agente/vincular/`,
+   `{codigo}`). Si no tenía dispositivo se crea su agente; si es el mismo Stick (reinstalado) se conserva y recibirá otra
+   clave. Se rechaza si el código no existe o venció, si ya se usó, si el Stick es de otra cuenta o si la persona ya tiene
+   otro vinculado (uno por cuenta: debe desvincular primero).
+3. El Stick consulta `POST /api/dispositivo/vincular/estado/` (`{identificador, codigo}`, límite 40 por minuto) y recibe
+   `pendiente`, `expirado` o, una sola vez, `{estado: "vinculado", clave, ajustes}`. La clave se genera en ese momento y
+   el código se borra: la clave nunca se guarda en claro (tabla `VINCULACION_DISPOSITIVO`).
+
+El volumen (0-100, por defecto 70) y la carita (`clasica`, `robot`, `gatito` o `minimal`) se guardan en `AGENTE`, se
+cambian en `GET/PATCH /api/agente/ajustes/` y el Stick los recibe en `ajustes` de cada `POST /api/dispositivo/conexion/`.
+La clave manual («Generar clave») queda en «Opciones avanzadas».
 
 ## Permisos por rol (`agente/permisos.py`)
 

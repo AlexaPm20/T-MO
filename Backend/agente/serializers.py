@@ -1,3 +1,4 @@
+from drf_spectacular.utils import inline_serializer
 from rest_framework import serializers
 
 from .models import Agente, PeticionAgente
@@ -10,8 +11,8 @@ class AgenteSerializer(serializers.ModelSerializer):
     class Meta:
         model = Agente
         fields = ['id', 'nombre', 'identificador_dispositivo', 'estado_conexion', 'ultima_conexion', 'fecha_registro',
-                  'usuario', 'tiene_clave']
-        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario']
+                  'usuario', 'tiene_clave', 'volumen', 'carita']
+        read_only_fields = ['estado_conexion', 'ultima_conexion', 'fecha_registro', 'usuario', 'volumen', 'carita']
 
     def get_tiene_clave(self, agente) -> bool:
         return bool(agente.clave_hash)
@@ -65,5 +66,7 @@ class AvisoDispositivoSerializer(serializers.Serializer):
 
 
 class ConexionSerializer(serializers.Serializer):
-    """Señal del dispositivo con los avisos que tiene por leer."""
+    """Señal del dispositivo con los avisos que tiene por leer y sus ajustes (volumen y carita)."""
     avisos = AvisoDispositivoSerializer(many=True)
+    ajustes = inline_serializer('AjustesDispositivo', {
+        'volumen': serializers.IntegerField(), 'carita': serializers.CharField()})

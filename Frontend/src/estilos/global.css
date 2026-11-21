@@ -876,6 +876,25 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .dispositivo-nota { margin: 0; font-size: 13px }
 .clave-dispositivo { background: var(--bg); border: 1px dashed var(--ln); border-radius: var(--r-s); padding: 12px; text-align: center; word-break: break-all; font-size: 15px }
 .aviso-clave { margin-top: 12px }
+.dispositivo-ajustes { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: var(--r-s); background: var(--hoja); border: 1px solid var(--ln) }
+.dispositivo-ajustes h4 { margin: 0; font-size: 14px }
+.dispositivo-ajustes .acciones { margin: 0 }
+.ajuste-volumen { display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.ajuste-volumen > span { display: flex; align-items: center; gap: 6px; color: var(--cuerpo) }
+.ajuste-volumen b { margin-left: auto; color: var(--p) }
+.ajuste-volumen input[type="range"] { width: 100%; accent-color: var(--p) }
+.ajuste-carita { display: flex; align-items: center; gap: 12px; font-size: 13px }
+.ajuste-carita label { display: flex; flex-direction: column; gap: 6px }
+.carita-previa { width: 72px; flex: none }
+.carita-previa > rect { fill: var(--side); stroke: none }
+.carita-previa .rasgo { fill: #fff }
+.carita-previa .trazo { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
+.dispositivo-avanzado { font-size: 13px }
+.dispositivo-avanzado summary { cursor: pointer; color: var(--mu) }
+.dispositivo-avanzado[open] { display: flex; flex-direction: column; align-items: flex-start; gap: 8px }
+.vincular-pasos { margin: 0 0 14px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--cuerpo); font-size: 14px }
+.codigo-vincular { font-family: ui-monospace, monospace; font-size: 24px; letter-spacing: .4em; text-align: center }
+.enlace-manual { margin-right: auto }
 .peticion > .tag { align-self: flex-start }
 
 /* Botón de eliminar discreto (rojo al pasar el cursor) */

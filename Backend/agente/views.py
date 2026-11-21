@@ -89,11 +89,13 @@ class DispositivoView(APIView):
 
 
 class DispositivoConexionView(DispositivoView):
-    """Señal periódica del dispositivo (cada minuto): lo marca conectado y le entrega sus avisos por leer."""
+    """Señal periódica del dispositivo (cada minuto): lo marca conectado y le entrega sus avisos por leer y sus ajustes."""
 
     @extend_schema(request=None, responses=ConexionSerializer, tags=['dispositivo'])
     def post(self, request):
-        return Response(ConexionSerializer({'avisos': servicio.avisos_pendientes(request.user)}).data)
+        agente = request.auth
+        return Response(ConexionSerializer({'avisos': servicio.avisos_pendientes(request.user),
+                                            'ajustes': {'volumen': agente.volumen, 'carita': agente.carita}}).data)
 
 
 class DispositivoEntradaView(DispositivoView):

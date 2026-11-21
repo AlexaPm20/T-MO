@@ -17,10 +17,19 @@ class EstadoConexionAgente(models.TextChoices):
     DESCONECTADO = 'desconectado', 'Desconectado'
 
 
+class CaritaAgente(models.TextChoices):
+    """Carita que el StickS3 dibuja en pantalla mientras escucha, piensa y habla."""
+    CLASICA = 'clasica', 'Clásica'
+    ROBOT = 'robot', 'Robot'
+    GATITO = 'gatito', 'Gatito'
+    MINIMAL = 'minimal', 'Minimal'
+
+
 class Agente(models.Model):
     """Agente inteligente vinculado al dispositivo de un usuario."""
 
     EstadoConexion = EstadoConexionAgente
+    Carita = CaritaAgente
     nombre = models.CharField(max_length=80)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     identificador_dispositivo = models.CharField(max_length=64, unique=True, db_column='identificadorDispositivo')
@@ -33,10 +42,16 @@ class Agente(models.Model):
     clave_hash = models.CharField(max_length=64, null=True, blank=True, db_column='claveHash')
     # Última vez que el ESP pidió trabajo como puente de la IA; sin consultas recientes el agente está inactivo
     ultima_consulta_puente = models.DateTimeField(null=True, blank=True, db_column='ultimaConsultaPuente')
+    # Ajustes que el dispositivo recibe en cada señal de conexión (se cambian desde la web)
+    volumen = models.PositiveSmallIntegerField(default=70, db_default=70)
+    carita = models.CharField(max_length=15, choices=CaritaAgente, default=CaritaAgente.CLASICA,
+                              db_default=CaritaAgente.CLASICA)
 
     class Meta:
         db_table = 'AGENTE'
-        constraints = [check_choices('estado_conexion', EstadoConexionAgente, 'ck_agente_estado_conexion')]
+        constraints = [check_choices('estado_conexion', EstadoConexionAgente, 'ck_agente_estado_conexion'),
+                       check_choices('carita', CaritaAgente, 'ck_agente_carita'),
+                       models.CheckConstraint(condition=Q(volumen__lte=100), name='ck_agente_volumen')]
 
     def __str__(self):
         return self.nombre
@@ -53,6 +68,28 @@ class Agente(models.Model):
 
     def verificar_clave(self, clave):
         return bool(self.clave_hash) and hmac.compare_digest(self.clave_hash, self._hash(clave))
+
+
+class VinculacionDispositivo(models.Model):
+    """Código de 6 dígitos que muestra un dispositivo sin clave para vincularse desde la web.
+
+    El dispositivo lo pide con su identificador; la persona lo escribe en la web y queda ligado a su agente. La clave se
+    genera hasta que el dispositivo vuelve a consultar, se le entrega esa única vez y el código se borra: nunca se guarda
+    la clave en claro.
+    """
+    VIGENCIA_SEGUNDOS = 600
+
+    identificador = models.CharField(max_length=64, unique=True)
+    codigo = models.CharField(max_length=6, unique=True)
+    expira = models.DateTimeField()
+    agente = models.ForeignKey(Agente, models.DB_CASCADE, null=True, blank=True, db_column='agenteId',
+                               related_name='vinculaciones')
+
+    class Meta:
+        db_table = 'VINCULACION_DISPOSITIVO'
+
+    def __str__(self):
+        return f'{self.identificador} · {self.codigo}'
 
 
 class EstadoPeticionAgente(models.TextChoices):
