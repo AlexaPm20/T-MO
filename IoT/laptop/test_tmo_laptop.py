@@ -185,3 +185,10 @@ class Windows(ConCarpetaTemporal):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class RedPropiaVieja(unittest.TestCase):
+    def test_no_copia_la_red_propia_de_los_stick(self):
+        with mock.patch.object(tl.platform, 'system', return_value='Linux'), \
+                mock.patch.object(tl, "redes_linux", return_value=[('Casa', 'clave1234'), ('TMO-StickS3', 'abc')]):
+            self.assertEqual(tl.redes_laptop(), [('Casa', 'clave1234')])

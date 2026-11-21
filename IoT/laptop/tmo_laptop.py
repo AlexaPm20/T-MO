@@ -191,13 +191,15 @@ def filtrar(datos, bandas):
     return redes[:MAX_REDES]
 
 
+# Redes que nunca se copian al Stick: la red propia que tenían los Stick con firmware anterior (la laptop la guarda
+# si alguien se conectó a ella) y que el Stick ya no usa.
+NUNCA_COPIAR = ('TMO-StickS3',)
+
+
 def redes_laptop():
     sistema = platform.system()
-    if sistema == 'Linux':
-        return redes_linux()
-    if sistema == 'Windows':
-        return redes_windows()
-    return []
+    redes = redes_linux() if sistema == 'Linux' else redes_windows() if sistema == 'Windows' else []
+    return [(ssid, clave) for ssid, clave in redes if not ssid.startswith(NUNCA_COPIAR)]
 
 
 # ── Stick por USB ─────────────────────────────────────────────────────────────────────────────────────────────────
