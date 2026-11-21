@@ -132,6 +132,22 @@ El Stick guarda su versión en `/version.txt` (la escriben el instalador y la ac
 
 Con `/servidor_local.json` (pruebas) la actualización por Wi-Fi no se hace.
 
+### Saludo al encender
+
+Al encender, el Stick dice un saludo corto de Tmo-T AI con el nombre de pila de su dueño, según la hora local: «¡Buenos
+días, Alexa! Tmo-T AI listo para ayudarte.» (5:00–11:59), «¡Buenas tardes, Alexa! Aquí Tmo-T AI.» (12:00–18:59) o
+«¡Buenas noches, Alexa! Tmo-T AI a tu servicio.» (19:00–4:59). Si a los 8 s del arranque todavía no tiene la hora de
+internet, usa «¡Hola, Alexa! Soy Tmo-T AI.». Suena con la boca al ritmo del audio y el volumen de los ajustes, y un
+botón lo interrumpe.
+
+Los cuatro audios (PCM de 16 bits, mono, 22050 Hz; unos 110–190 KB cada uno) viven en `/saludo/<franja>.pcm` con su
+versión en `/saludo/version.txt`, así suenan aunque el servidor o la voz tarden. La señal trae `saludo_version`; solo
+si cambia (otro nombre, otra cuenta o frases editadas), el puente descarga `GET /api/dispositivo/saludo/` y cada
+`/api/dispositivo/saludo/audio/?franja=…` por trozos con su SHA-256, y los pone encima solo si llegaron todos. Si la voz
+del servidor no está lista (503), conserva el saludo anterior y lo reintenta a los 5 minutos. Un Stick recién instalado
+no dice nada la primera vez: lo descarga en segundo plano y saluda desde el siguiente encendido. Al desvincularse borra
+el saludo, porque llevaba el nombre del dueño anterior.
+
 ## Programa de la laptop
 
 `laptop/tmo_laptop.py` corre en segundo plano en una computadora y, cuando se le conecta por USB un Stick con el

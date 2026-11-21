@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- El StickS3 saluda al encender con el nombre de su dueño y según la hora («¡Buenas tardes, Alexa! Aquí Tmo-T AI.»). El audio se genera en el servidor con Piper y queda guardado en el Stick, así suena aunque el servidor o la voz tarden; se vuelve a descargar solo si cambia el nombre, la cuenta vinculada o las frases.
 - «Mis dispositivos» personaliza la pantalla del Stick (carita nueva «Consola», fondos oscuros y profundos con caritas claras, animaciones, hora en reposo y zona horaria) y lo actualiza por Wi-Fi con «Actualizar Stick» cuando hay firmware nuevo. El panel lateral del agente es más ancho y sus accesos, más altos.
 - El instalador USB puede dejarle una red Wi-Fi al Stick y anota su versión de firmware; ya no menciona la red propia del Stick.
 - «Instalar en un Stick nuevo» en «Mis dispositivos» (Chrome o Edge): con el Stick conectado por USB, la web instala MicroPython y el firmware de T-MO y lo liga a la cuenta sin código; el Wi-Fi se configura después en el Stick. El firmware ignora los valores de ejemplo de `secrets.py`, arranca con volumen 70 como el servidor y su pantalla de vinculación indica «Agente > Dispositivos».

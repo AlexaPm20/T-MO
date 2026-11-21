@@ -47,7 +47,7 @@ import ntptime
 
 import secrets
 
-from . import credenciales, estado
+from . import credenciales, estado, saludo
 
 RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
@@ -69,6 +69,7 @@ FALLOS_REINICIAR = 6  # y antes de reiniciar el Stick (cuando el servidor se rei
 POTENCIA_WIFI_DBM = 11
 INTENTOS_HORA = 1  # sin hora se atiende igual (la conexión segura no la necesita): se reintenta en segundo plano
 REINTENTO_HORA_MS = 300000
+REINTENTO_SALUDO_MS = 300000  # si la voz del servidor no está lista, el saludo se vuelve a pedir a los 5 min
 SENAL_MS = 60000
 CONSULTA_VINCULO_S = 3
 MAX_RECHAZOS = 2  # 401 seguidos antes de olvidar la clave (uno solo puede ser un tropiezo del servidor)
@@ -209,6 +210,8 @@ class Puente:
         self.saltar = None  # red preferida que falló en este arranque: la automática no la vuelve a intentar primero
         self.cambiar = False  # la web eligió otra red: cambiarse en cuanto se pueda
         self.actualizar = None  # versión del firmware que pidió el servidor
+        self.saludo_pendiente = None  # versión del saludo de encendido por descargar
+        self.saludo_reintento = None  # ticks a partir de los cuales se vuelve a intentar tras un fallo
         self.error_ota = None  # motivo del último fallo al actualizar; se reporta en la señal
         with open(RAIZ, "rb") as f:
             self.raiz = f.read()
@@ -557,6 +560,9 @@ class Puente:
                                                                                        dict) else None
                 if pedida and pedida != leer_version():
                     self.actualizar = pedida
+                version_saludo = datos.get("saludo_version")
+                if isinstance(version_saludo, str) and version_saludo and version_saludo != saludo.version_guardada():
+                    self.saludo_pendiente = version_saludo
                 if aplicar_cambios_de_red(datos.get("redes")):
                     self.servidor("POST", "/api/dispositivo/conexion/", {"redes": [s for s, _ in _redes()]})
                 if "red_preferida" in datos and datos["red_preferida"] != self.preferida:
@@ -624,13 +630,53 @@ class Puente:
             estado.actualizando = False
             gc.collect()
 
-    def _descargar(self, ruta, destino, tamano, sha256, perro):
-        """GET del archivo, escrito por trozos de 4 KB directo a `destino`, verificando tamaño y SHA-256."""
+    def descargar_saludo(self, perro):
+        """Descarga los audios del saludo de encendido y, solo si todos llegaron bien, los guarda. Si la voz del
+        servidor no está lista (503) o algo falla, conserva el saludo anterior y lo vuelve a intentar en 5 minutos."""
+        pedida, self.saludo_pendiente = self.saludo_pendiente, None
+        descargados = []
+        try:
+            if self.local:
+                return  # con servidor de desarrollo no se descarga
+            perro.feed()
+            codigo, cuerpo = self.servidor("GET", "/api/dispositivo/saludo/", espera=60)  # la 1.ª vez el servidor lo genera
+            if codigo != 200:
+                raise ValueError("lista %d" % codigo)
+            lista = json.loads(cuerpo)
+            del cuerpo
+            nombres = []
+            saludo.preparar_carpeta()
+            for s in lista["saludos"]:
+                nombre = s.get("franja")
+                if nombre not in saludo.FRANJAS:
+                    raise ValueError("franja no permitida")
+                perro.feed()
+                destino = "%s/%s.pcm.nuevo" % (saludo.CARPETA, nombre)
+                descargados.append(destino)
+                self._descargar(nombre, destino, int(s["tamano"]), s["sha256"], perro,
+                                url="/api/dispositivo/saludo/audio/?franja=" + nombre)
+                nombres.append(nombre)
+            saludo.instalar(nombres, lista.get("version") or pedida)
+            descargados = []
+            print("Saludo: guardado", lista.get("version") or pedida)
+        except Exception as e:  # noqa: el saludo nunca debe tumbar al puente
+            print("Saludo: no se pudo descargar:", e)
+            self.saludo_reintento = time.ticks_add(time.ticks_ms(), REINTENTO_SALUDO_MS)
+            self.saludo_pendiente = pedida
+            self._cerrar()
+        finally:
+            for ruta in descargados:
+                saludo.borrar(ruta)
+            gc.collect()
+
+    def _descargar(self, ruta, destino, tamano, sha256, perro, url=None):
+        """GET del archivo, escrito por trozos de 4 KB directo a `destino`, verificando tamaño y SHA-256. Sin `url`
+        descarga un archivo del firmware; con `url`, esa ruta del servidor (p. ej. un audio del saludo)."""
         if self.sock is None:
             self._abrir(20)
         self.crudo.settimeout(20)
-        cabeza = ("GET /api/dispositivo/firmware/archivo/?ruta=%s HTTP/1.1\r\nHost: %s\r\n"
-                  "User-Agent: tmo-puente\r\n" % (ruta, self.host))
+        cabeza = ("GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-puente\r\n"
+                  % (url or "/api/dispositivo/firmware/archivo/?ruta=" + ruta, self.host))
         for clave, valor in self._cabeceras():
             cabeza += "%s: %s\r\n" % (clave, valor)
         self.sock.write((cabeza + "Connection: keep-alive\r\n\r\n").encode())
@@ -700,6 +746,7 @@ class Puente:
         if self.rechazos >= MAX_RECHAZOS:
             print("Vinculación: el servidor ya no reconoce la clave")
             credenciales.borrar_clave()
+            saludo.olvidar()  # el saludo llevaba el nombre del dueño anterior
             self._cerrar()
             self.vincular(perro)
 
@@ -767,6 +814,11 @@ class Puente:
                     continue
                 if self.actualizar:
                     self.actualizar_firmware(perro)
+                    continue
+                if self.saludo_pendiente and (self.saludo_reintento is None
+                                              or time.ticks_diff(time.ticks_ms(), self.saludo_reintento) >= 0):
+                    self.saludo_reintento = None
+                    self.descargar_saludo(perro)
                     continue
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 self.rechazado(codigo, perro)

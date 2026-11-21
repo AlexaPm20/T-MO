@@ -250,6 +250,13 @@ borra del servidor, así la contraseña no se queda guardada. Máximo 10 redes.
 conexión automática; la señal entrega `red_preferida` y el Stick se cambia en segundos. Si no puede usarla, lo reporta
 en `red_error` (`AGENTE.redError`) y la web lo muestra. Quitar la red elegida regresa a la automática.
 
+Saludo de encendido (`agente/saludo.py`): las frases están en `FRASES` (mañana, tarde, noche y general, con
+`{nombre}` = nombre de pila del dueño). `GET /api/dispositivo/saludo/` genera los cuatro audios con Piper (`locutor.py`,
+mismo candado y pausa de despliegue que la voz) la primera vez, los guarda en `Backend/voces/saludos/<versión>/` y
+responde `{version, saludos: [{franja, texto, tamano, sha256}]}`; `GET /api/dispositivo/saludo/audio/?franja=` entrega
+el PCM (16 bits, mono, 22050 Hz). La versión es una huella de la voz y los textos, y la señal la entrega en
+`saludo_version`. Sin voz disponible responde 503 y el Stick reintenta más tarde.
+
 Instalar un Stick nuevo desde la web (Web Serial, Chrome o Edge): `GET /api/agente/firmware/` entrega los archivos de
 `IoT/micropython` (sin `secrets.py`) en base64 con una versión, y `POST /api/agente/instalar/ {identificador}` liga el
 Stick a la cuenta con las mismas reglas que el código (uno por cuenta, no si es de otra) y regresa su clave una sola vez.

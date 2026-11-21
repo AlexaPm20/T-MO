@@ -12,6 +12,7 @@ from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoE
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
+from agente.saludo import SaludoAudioView, SaludoDispositivoView
 from agente.voz import DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatasetActividadesView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
@@ -78,6 +79,8 @@ urlpatterns = [
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
     path('api/dispositivo/voz/', DispositivoVozView.as_view(), name='dispositivo-voz'),
     path('api/dispositivo/voz/hablar/', DispositivoHablarView.as_view(), name='dispositivo-voz-hablar'),
+    path('api/dispositivo/saludo/', SaludoDispositivoView.as_view(), name='dispositivo-saludo'),
+    path('api/dispositivo/saludo/audio/', SaludoAudioView.as_view(), name='dispositivo-saludo-audio'),
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),

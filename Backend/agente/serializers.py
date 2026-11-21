@@ -86,3 +86,5 @@ class ConexionSerializer(serializers.Serializer):
     red_preferida = serializers.CharField(allow_null=True, help_text='Red elegida en la web; null: automática')
     actualizar = inline_serializer('ActualizarFirmware', {'version': serializers.CharField()}, allow_null=True,
                                    help_text='Si no es null, el Stick debe actualizar su firmware a esa versión')
+    saludo_version = serializers.CharField(help_text='Versión del saludo de encendido; si cambia, el Stick lo descarga '
+                                           'de nuevo (GET /api/dispositivo/saludo/)')

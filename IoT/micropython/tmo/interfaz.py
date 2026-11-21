@@ -17,7 +17,7 @@ import time
 import _thread
 import network
 
-from . import caritas, credenciales, estado, voz
+from . import caritas, credenciales, estado, saludo, voz
 from .pantalla import AMBAR, GRIS, ROJO, VERDE, Pantalla, color_hex
 from .placa import Placa, a_estereo, amplitud, escala
 
@@ -32,6 +32,7 @@ SIN_HABLA = ("sin_conexion", "voz_no_instalada", "voz_ocupada", "voz_en_pausa", 
 ATENUAR_MS = 45000
 DORMIR_MS = 180000
 ESTABLE_MS = 60000
+ESPERA_HORA_SALUDO_MS = 8000  # al encender: hasta cuánto se espera la hora para elegir «buenos días/tardes/noches»
 SIN_WIFI_MS = 20000  # al arrancar, «Iniciando» hasta este tiempo; después, «Sin Wi-Fi» si no encontró red
 BATERIA_MS = 30000
 BRILLO_ACTIVO, BRILLO_BAJO = 70, 12
@@ -65,6 +66,14 @@ def _desfase_minutos(utc):
     inicio = time.mktime((anio, 3, _domingo(anio, 3, 2), 10, 0, 0, 0, 0))
     fin = time.mktime((anio, 11, _domingo(anio, 11, 1), 9, 0, 0, 0, 0))
     return -420 if inicio <= utc < fin else -480
+
+
+def hora_del_dia():
+    """Hora local (0–23), o None si el reloj aún no tiene la hora de internet."""
+    if not estado.con_hora:
+        return None
+    utc = time.time()
+    return time.localtime(utc + _desfase_minutos(utc) * 60)[3]
 
 
 def hora_local():
@@ -103,6 +112,7 @@ class Interfaz:
         self.clave = None  # lo último que se dibujó: si no cambia, no se redibuja
         self._colores = (None, 0, 0)
         self._bateria = (time.ticks_add(ahora, -BATERIA_MS), None)
+        self.saludado = False  # el saludo de encendido suena una sola vez
 
     # ── Colores, batería y hora ──────────────────────────────────────────────────────
     def colores(self):
@@ -334,6 +344,22 @@ class Interfaz:
     def decir(self, texto):
         """Lee la respuesta en voz alta con la boca de la carita al ritmo del audio. Cualquier botón la interrumpe.
         Regresa True si terminó, False si se interrumpió y None si la voz no llegó del servidor."""
+        return self._sonar(lambda escribir, seguir: voz.hablar(texto, escribir, seguir))
+
+    def saludar(self):
+        """Saludo de encendido guardado en la flash, según la hora del día (o el general si aún no hay hora)."""
+        self.saludado = True
+        archivo = saludo.ruta(saludo.franja(hora_del_dia()))
+        if archivo is None:
+            return  # Stick recién instalado: el puente lo descarga en segundo plano y sonará en el próximo encendido
+        self.despertar()
+        if self._sonar(lambda escribir, seguir: saludo.reproducir(archivo, escribir, seguir)):
+            self.reaccionar("feliz", 1500)
+        self.actividad = time.ticks_ms()
+
+    def _sonar(self, alimentar):
+        """Reproduce lo que entrega `alimentar(escribir, seguir)` con la boca al ritmo del audio y el volumen de los
+        ajustes. True si terminó, False si se interrumpió con un botón y None si no sonó nada."""
         placa = self.placa
         estereo = bytearray(BLOQUE_HABLA * 2)
         vista_estereo = memoryview(estereo)
@@ -369,7 +395,7 @@ class Interfaz:
         salida = placa.abrir_bocina()
         terminado = False
         try:
-            terminado = voz.hablar(texto, escribir, seguir)
+            terminado = alimentar(escribir, seguir)
         finally:
             placa.cerrar_bocina(salida)
             estereo = vista_estereo = None
@@ -384,6 +410,10 @@ class Interfaz:
             try:
                 self.botones()
                 ahora = time.ticks_ms()
+                if not self.saludado and (estado.con_hora or time.ticks_diff(ahora, self.inicio) > ESPERA_HORA_SALUDO_MS) \
+                        and not estado.codigo and not estado.actualizando:
+                    self.saludar()
+                    ahora = time.ticks_ms()
                 self.animar(ahora)
                 if archivo_intentos and time.ticks_diff(ahora, self.inicio) > ESTABLE_MS:
                     os.remove(archivo_intentos)  # arrancó bien: se reinicia la cuenta de intentos

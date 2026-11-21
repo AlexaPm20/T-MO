@@ -325,8 +325,10 @@ def senal_de_dispositivo(agente, cuerpo):
         agente.ajustes_pendientes = False
         agente.save(update_fields=campos)
     actualizar = ({'version': actual} if agente.actualizar_pendiente and agente.version_firmware != actual else None)
+    from .saludo import version as version_saludo
+
     return {'ajustes': ajustes_de(agente), 'redes': cambios, 'red_preferida': agente.red_preferida,
-            'actualizar': actualizar}
+            'actualizar': actualizar, 'saludo_version': version_saludo(agente)}
 
 
 # ── Instalación desde la web (Web Serial) ─────────────────────────────────────────────────────────────────────────
