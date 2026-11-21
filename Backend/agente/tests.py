@@ -1056,7 +1056,7 @@ class Chat(ToolsTestCase):
                 siguiente = self.client.post(ruta, {'mensaje': 'mañana', 'conversacion': pk}, format='json').json()
                 self.assertEqual(siguiente['contexto']['pendiente']['falta'], 'prioridad')
                 saludo = self.client.post(ruta, {'mensaje': 'Hola', 'conversacion': pk}, format='json').json()
-                self.assertTrue(saludo['respuesta'].startswith('¡Hola!'))
+                self.assertTrue(saludo['respuesta'].startswith('¡Hola, Elías!'), saludo['respuesta'])
                 self.assertEqual(saludo['contexto']['pendiente']['falta'], 'prioridad')
         self.assertFalse(AccionAgente.objects.exists())
 

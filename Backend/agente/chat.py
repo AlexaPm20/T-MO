@@ -89,7 +89,15 @@ TITULO_ACTIVIDAD = re.compile(r'\b(?:se llama(?:r[aá])?|llamad[ao]|con (?:el )?
 RESPONSABLE_DICTADO = re.compile(
     r'\b(?:as[ií]gna(?:sela|selo|la|lo|r)?|asignas\s+l[ao]|asigna\s+l[ao])\s+a\s+([^,.;!?\n]+)', re.I,
 )
-SALUDO = re.compile(r'^(?:hola|buenas|buenos dias|buenas tardes|buenas noches)$')
+# Saludo solo (sin otra petición): «hola», «buenos días, T-MO», «qué onda», «oye, hola asistente»
+SALUDO = re.compile(
+    r'^(?:oye )?(?:(?:hola+|holi|hey|buenas|buen dia|(?:muy )?buenos dias|buenas tardes|buenas noches|que onda|que tal'
+    r'|quiubo|quihubo|quiubole|saludos)(?: |$))+(?:(?:t-?mo(?:-?t)?(?: ai)?|asistente|agente)$)?'
+)
+SALUDOS_HORA = (('buenos dias', 'Buenos días'), ('buen dia', 'Buen día'), ('buenas tardes', 'Buenas tardes'),
+                ('buenas noches', 'Buenas noches'))
+# Una pregunta pendiente que se interrumpió con otra consulta se recuerda estos turnos más
+TURNOS_PENDIENTE_PREVIO = 2
 CREAR_ACTIVIDAD = re.compile(CREACION_ACTIVIDAD.pattern +
                              r'|\b(asigna|asignar|asignale|asignarle|reasigna|reasignar|reasignale|pasale|pasarle)\b'
                              r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b')
@@ -156,6 +164,15 @@ def _tools_para(texto):
         if tool and tool not in nombres:
             nombres.append(tool)
     return nombres[:MAX_TOOLS]
+
+
+def saludo(usuario, normal):
+    """«¡Hola, Alexa!» o, si saludó según la hora, «Buenas tardes, Alexa.», con el nombre de pila de la cuenta."""
+    nombre = (getattr(usuario, 'nombre_pila', '') or '').strip()
+    hora = next((texto for clave, texto in SALUDOS_HORA if clave in normal), None)
+    if hora:
+        return f'{hora}, {nombre}.' if nombre else f'{hora}.'
+    return f'¡Hola, {nombre}!' if nombre else '¡Hola!'
 
 
 def _rol(usuario):
@@ -449,6 +466,47 @@ def _es_peticion_nueva(usuario, mensaje, normal, pendiente):
 
 
 def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
+    """Atiende el mensaje sin perder el hilo: si una consulta interrumpe una pregunta pendiente («¿De cuál proyecto?»
+    → «¿cuáles proyectos tengo?»), la pregunta queda en «pendiente_previo» unos turnos y la siguiente respuesta que la
+    conteste (el nombre del proyecto) completa la petición original."""
+    normal = normalizar((mensaje or '').strip())
+    previo = contexto.pop('pendiente_previo', None)
+    if not isinstance(previo, dict) or not isinstance(previo.get('pendiente'), dict) or not previo['pendiente'].get('tool'):
+        previo = None
+    if (previo and normal and not sugerencia and not contexto.get('pendiente') and not contexto.get('accion')
+            and not CANCELA.match(normal) and previo['pendiente']['tool'] in tools.TOOLS
+            and _responde_al_pendiente(usuario, mensaje, normal, previo['pendiente'])):
+        contexto['pendiente'] = previo['pendiente']
+        previo = None
+    interrupcion = {}
+    resultado = _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion)
+    if interrupcion:
+        previo = {**interrupcion, 'turnos': TURNOS_PENDIENTE_PREVIO}
+    elif previo:
+        previo = {**previo, 'turnos': int(previo.get('turnos') or 1) - 1}
+    return _retomar(resultado, previo, normal)
+
+
+def _retomar(resultado, previo, normal):
+    """Guarda la pregunta interrumpida en el contexto mientras le queden turnos. Si la respuesta fue justo la lista de
+    proyectos que hacía falta para contestarla, termina repitiendo la pregunta («¿De cuál proyecto?»)."""
+    contexto = resultado.get('contexto')
+    if not isinstance(contexto, dict):
+        return resultado
+    contexto.pop('pendiente_previo', None)
+    if (not previo or previo['turnos'] <= 0 or contexto.get('pendiente') or contexto.get('accion')
+            or CANCELA.match(normal) or resultado.get('codigo') == 'agente_inactivo'):
+        return resultado
+    contexto['pendiente_previo'] = previo
+    if (previo['pendiente'].get('falta') == 'proyecto' and resultado.get('tool') == 'listar_mis_proyectos'
+            and not resultado.get('codigo')):
+        preguntas = re.findall(r'¿[^¿?]*\?', previo.get('pregunta') or '')
+        resultado['respuesta'] = f'{resultado["respuesta"]} {preguntas[-1] if preguntas else "¿De cuál proyecto?"}'
+        contexto['ultima'] = resultado['respuesta']
+    return resultado
+
+
+def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     mensaje = (mensaje or '').strip()
     normal = normalizar(mensaje)
     pendiente = contexto.get('pendiente') or {}
@@ -477,6 +535,9 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
         return _respuesta(texto, contexto)
     # Una petición nueva gana a una pregunta que quedó sin responder: si no, todo se tomaría como su respuesta
     if pendiente and _es_peticion_nueva(usuario, mensaje, normal, pendiente):
+        # La pregunta no se olvida: _conversar la guarda unos turnos por si la siguiente respuesta la contesta
+        if pendiente.get('falta') and not contexto.get('accion'):
+            interrupcion.update(pendiente=pendiente, pregunta=contexto.get('ultima') or '')
         contexto.pop('pendiente', None)
         pendiente = {}
     if canal_web.get() and normal == 'que pasa':
@@ -570,7 +631,7 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     if SALUDO.fullmatch(normal):
         opciones = pendiente.get('opciones')
         pregunta = contexto.get('ultima') if pendiente else None
-        return _respuesta(f'¡Hola! {pregunta or "¿En qué te ayudo?"}', contexto, opciones=opciones)
+        return _respuesta(f'{saludo(usuario, normal)} {pregunta or "¿En qué puedo ayudarte?"}', contexto, opciones=opciones)
     if (canal_web.get() and re.search(r'\b(?:objetivos?|proposito|descripcion)\b', normal)
             and re.search(r'\b(?:proyectos?|que tiene|cuales son|dime|muestrame)\b', normal)
             and not re.search(r'\b(?:crear?|edita\w*|actualiz\w*|cambia\w*|agrega\w*|defin\w*)\b', normal)):

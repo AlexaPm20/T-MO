@@ -77,7 +77,8 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
     if recientes and timezone.now() - recientes[0].fecha > VENCE_PENDIENTE:
         # Una pregunta o una acción que quedó sin responder ya no se toma como contexto: la petición empieza limpia
-        contexto = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion', 'opciones_clave')}
+        contexto = {k: v for k, v in contexto.items()
+                    if k not in ('pendiente', 'pendiente_previo', 'accion', 'opciones_clave')}
     if proyecto_activo is not None:
         contexto = {**contexto, 'proyecto_sidebar': serializers.IntegerField(min_value=1).run_validation(proyecto_activo)}
     historial = []
