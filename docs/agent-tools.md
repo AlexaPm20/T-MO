@@ -249,6 +249,11 @@ borra del servidor, así la contraseña no se queda guardada. Máximo 10 redes.
 `POST {accion: conectar, ssid}` elige una red guardada (`AGENTE.redPreferida`) y `{accion: automatica}` vuelve a la
 conexión automática; la señal entrega `red_preferida` y el Stick se cambia en segundos. Si no puede usarla, lo reporta
 en `red_error` (`AGENTE.redError`) y la web lo muestra. Quitar la red elegida regresa a la automática.
+
+Instalar un Stick nuevo desde la web (Web Serial, Chrome o Edge): `GET /api/agente/firmware/` entrega los archivos de
+`IoT/micropython` (sin `secrets.py`) en base64 con una versión, y `POST /api/agente/instalar/ {identificador}` liga el
+Stick a la cuenta con las mismas reglas que el código (uno por cuenta, no si es de otra) y regresa su clave una sola vez.
+Con más de un Stick, `IA_PUENTE_DISPOSITIVOS` en `Backend/.env` debe listar solo el identificador del puente.
 La clave manual («Generar clave») queda en «Opciones avanzadas».
 
 ## Permisos por rol (`agente/permisos.py`)

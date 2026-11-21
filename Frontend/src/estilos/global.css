@@ -906,6 +906,17 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .red-acciones .icono-solo { padding-inline: 10px }
 .red-nueva { gap: 10px }
 .red-nueva .acciones { margin: 0 }
+.vacio-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+.instalar-pasos { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px }
+.instalar-pasos li { display: flex; align-items: center; gap: 8px; color: var(--mu) }
+.instalar-pasos li.actual { color: var(--p); font-weight: 600 }
+.instalar-pasos li.hecho { color: var(--ok) }
+.instalar-pasos .num { width: 16px; text-align: center; font-size: 12px }
+.instalar-avance { height: 8px; border-radius: 99px; background: var(--neutro-soft); overflow: hidden }
+.instalar-avance span { display: block; height: 100%; background: var(--p); transition: width .3s }
+.instalar-linea { margin: 8px 0 0; font-size: 12px }
+.instalar-listo { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--ok) }
+.instalar-listo p { margin: 0; color: var(--cuerpo) }
 .dispositivo-avanzado { font-size: 13px }
 .dispositivo-avanzado summary { cursor: pointer; color: var(--mu) }
 .dispositivo-avanzado[open] { display: flex; flex-direction: column; align-items: flex-start; gap: 8px }

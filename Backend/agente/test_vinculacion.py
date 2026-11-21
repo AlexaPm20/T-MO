@@ -281,3 +281,51 @@ class RedesYAvisoRapido(ApiTestCase):
         self.client.post('/api/agente/redes/', {'accion': 'conectar', 'ssid': 'Oficina'}, format='json')
         r = self.client.post('/api/agente/redes/', {'accion': 'quitar', 'ssid': 'Oficina'}, format='json')
         self.assertIsNone(r.json()['preferida'])
+
+
+class InstalarDesdeLaWeb(ApiTestCase):
+    """Instalador de la web (Web Serial): entrega el firmware y liga el Stick directo a la cuenta, sin código."""
+    def setUp(self):
+        cache.clear()
+        self.entrar(3)  # Alexa no tiene dispositivo en los datos de prueba
+
+    def test_firmware_sin_secrets(self):
+        import base64
+
+        r = self.client.get('/api/agente/firmware/').json()
+        rutas = {a['ruta'] for a in r['archivos']}
+        self.assertTrue({'boot.py', 'main.py', 'tmo/puente.py', 'tmo/isrg_raiz.pem'} <= rutas)
+        self.assertFalse(any('secrets' in ruta for ruta in rutas))
+        self.assertIn(b'def ejecutar', base64.b64decode(next(a['contenido'] for a in r['archivos']
+                                                             if a['ruta'] == 'tmo/puente.py')))
+        self.assertRegex(r['version'], r'^[0-9a-f]{12}$')
+
+    def test_instalar_liga_a_la_cuenta_y_entrega_la_clave(self):
+        r = self.client.post('/api/agente/instalar/', {'identificador': 'm5s3-a1b2c3d4'}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['identificador'], 'M5S3-A1B2C3D4')
+        agente = Agente.objects.get(usuario_id=3)
+        self.assertTrue(agente.verificar_clave(r.json()['clave']))
+        stick = APIClient()
+        stick.credentials(HTTP_AUTHORIZATION=f'Dispositivo M5S3-A1B2C3D4:{r.json()["clave"]}')
+        self.assertEqual(stick.post('/api/dispositivo/conexion/', {}, format='json').status_code, 200)
+        # Reinstalar el mismo Stick conserva el agente y da otra clave
+        otra = self.client.post('/api/agente/instalar/', {'identificador': 'M5S3-A1B2C3D4'}, format='json').json()
+        self.assertEqual(Agente.objects.get(usuario_id=3).pk, agente.pk)
+        self.assertNotEqual(otra['clave'], r.json()['clave'])
+
+    def test_reglas_de_un_dispositivo_por_cuenta(self):
+        self.client.post('/api/agente/instalar/', {'identificador': 'M5S3-A1B2C3D4'}, format='json')
+        otro = self.client.post('/api/agente/instalar/', {'identificador': 'M5S3-FFFFFFFF'}, format='json')
+        self.assertEqual(otro.status_code, 400)
+        ajeno = Agente.objects.get(usuario_id=1).identificador_dispositivo
+        self.entrar(2)
+        Agente.objects.filter(usuario_id=2).delete()
+        r = self.client.post('/api/agente/instalar/', {'identificador': 'M5S3-A1B2C3D4'}, format='json')
+        self.assertIn('otra cuenta', str(r.json()))
+        self.assertTrue(ajeno)
+
+    def test_valida_identificador_y_sesion(self):
+        self.assertEqual(self.client.post('/api/agente/instalar/', {'identificador': 'M5ALEXIA'},
+                                          format='json').status_code, 400)
+        self.assertEqual(APIClient().get('/api/agente/firmware/').status_code, 401)

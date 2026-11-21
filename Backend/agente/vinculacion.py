@@ -4,8 +4,12 @@
 2. La persona escribe el código en la web (agente/vincular/): el dispositivo queda ligado a su agente.
 3. El Stick consulta (dispositivo/vincular/estado/) hasta recibir su clave, que se genera y entrega una sola vez.
 """
+import base64
+import hashlib
 import secrets
 from datetime import timedelta
+
+from django.conf import settings
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
@@ -131,6 +135,17 @@ class EstadoVinculacionView(APIView):
         return Response({'estado': 'vinculado', 'clave': clave, 'ajustes': ajustes_de(agente)})
 
 
+def ligar(usuario, identificador, campo):
+    """Liga el dispositivo a la cuenta (dentro de una transacción). Uno por cuenta; si es el mismo dispositivo (por
+    ejemplo, tras reinstalarlo) se conserva el agente y sus ajustes."""
+    propio = Agente.objects.select_for_update().filter(usuario=usuario).first()
+    if Agente.objects.filter(identificador_dispositivo=identificador).exclude(usuario=usuario).exists():
+        raise ValidationError({campo: ['Ese dispositivo está vinculado a otra cuenta. Pide que lo desvinculen primero.']})
+    if propio and propio.identificador_dispositivo != identificador:
+        raise ValidationError({campo: ['Ya tienes otro dispositivo vinculado. Desvincúlalo primero.']})
+    return propio or Agente.objects.create(usuario=usuario, identificador_dispositivo=identificador, nombre='StickS3')
+
+
 class VincularView(APIView):
     """La persona escribe en la web el código que muestra su dispositivo y lo vincula a su cuenta."""
 
@@ -142,21 +157,11 @@ class VincularView(APIView):
             vinculacion = (VinculacionDispositivo.objects.select_for_update()
                            .filter(codigo=datos.validated_data['codigo'], expira__gte=timezone.now()).first())
             if not vinculacion:
-                raise ValidationError({'codigo': ['El código no existe o ya venció. Reinicia el dispositivo para '
-                                                  'ver uno nuevo.']})
+                raise ValidationError({'codigo': ['El código no existe o ya venció. Espera unos segundos: el '
+                                                  'dispositivo mostrará uno nuevo.']})
             if vinculacion.agente_id:
                 raise ValidationError({'codigo': ['Ese código ya se usó.']})
-            identificador = vinculacion.identificador
-            propio = Agente.objects.filter(usuario=request.user).first()
-            ajeno = Agente.objects.filter(identificador_dispositivo=identificador).exclude(usuario=request.user)
-            if ajeno.exists():
-                raise ValidationError({'codigo': ['Ese dispositivo está vinculado a otra cuenta. Pide que lo '
-                                                  'desvinculen primero.']})
-            if propio and propio.identificador_dispositivo != identificador:
-                raise ValidationError({'codigo': ['Ya tienes otro dispositivo vinculado. Desvincúlalo primero.']})
-            # Si es el mismo dispositivo (por ejemplo, tras reinstalarlo) se conserva el agente y se le dará otra clave
-            agente = propio or Agente.objects.create(usuario=request.user, identificador_dispositivo=identificador,
-                                                     nombre='StickS3')
+            agente = ligar(request.user, vinculacion.identificador, 'codigo')
             vinculacion.agente = agente
             vinculacion.save(update_fields=['agente'])
         return Response(AgenteSerializer(agente).data)
@@ -292,3 +297,51 @@ def senal_de_dispositivo(agente, cuerpo):
         agente.ajustes_pendientes = False
         agente.save(update_fields=campos)
     return ajustes_de(agente), cambios, agente.red_preferida
+
+
+# ── Instalación desde la web (Web Serial) ─────────────────────────────────────────────────────────────────────────
+FIRMWARE = settings.BASE_DIR.parent / 'IoT' / 'micropython'
+
+
+def archivos_firmware():
+    """Archivos de MicroPython que se copian al Stick: boot.py, main.py y tmo/. Nunca secrets.py."""
+    rutas = [FIRMWARE / 'boot.py', FIRMWARE / 'main.py',
+             *sorted(r for r in (FIRMWARE / 'tmo').iterdir() if r.suffix in ('.py', '.pem'))]
+    return [(str(r.relative_to(FIRMWARE)), r.read_bytes()) for r in rutas]
+
+
+class FirmwareView(APIView):
+    """Archivos del firmware de T-MO para el instalador de la web: [{ruta, contenido (base64)}] y su versión."""
+
+    @extend_schema(responses=inline_serializer('FirmwareStick', {
+        'version': serializers.CharField(),
+        'archivos': serializers.ListField(child=serializers.DictField())}))
+    def get(self, request):
+        archivos = archivos_firmware()
+        huella = hashlib.sha256(b''.join(r.encode() + c for r, c in archivos)).hexdigest()[:12]
+        return Response({'version': huella, 'archivos': [
+            {'ruta': ruta, 'contenido': base64.b64encode(contenido).decode()} for ruta, contenido in archivos]})
+
+
+class InstalarSerializer(serializers.Serializer):
+    identificador = serializers.RegexField(r'^(?i:M5S3)-[0-9A-Fa-f]{8}$', error_messages={
+        'invalid': 'Identificador de dispositivo inválido.'})
+
+
+class InstalarView(APIView):
+    """El instalador de la web leyó el identificador del chip: liga el Stick a la cuenta de quien instala y regresa
+    la clave para escribirla en el Stick (se entrega solo esta vez; en el servidor queda su huella)."""
+
+    @extend_schema(request=InstalarSerializer, responses=inline_serializer('StickInstalado', {
+        'identificador': serializers.CharField(), 'clave': serializers.CharField(),
+        'ajustes': serializers.DictField()}))
+    def post(self, request):
+        datos = InstalarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        identificador = datos.validated_data['identificador'].upper()
+        with transaction.atomic():
+            agente = ligar(request.user, identificador, 'identificador')
+            clave = agente.generar_clave()
+            agente.save(update_fields=['clave_hash'])
+            VinculacionDispositivo.objects.filter(identificador=identificador).delete()
+        return Response({'identificador': identificador, 'clave': clave, 'ajustes': ajustes_de(agente)})

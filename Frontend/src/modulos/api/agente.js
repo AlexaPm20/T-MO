@@ -62,6 +62,15 @@ export const AGENTE_AJUSTES = 'agente/ajustes/'
 export const AGENTE_REDES = 'agente/redes/'
 
 /**
+ * GET · Firmware de T-MO para el Stick: { version, archivos: [{ ruta, contenido (base64) }] } (boot.py, main.py y tmo/).
+ * POST AGENTE_INSTALAR · { identificador: 'M5S3-XXXXXXXX' } liga el Stick a la cuenta de quien instala →
+ * { identificador, clave, ajustes }. La clave se entrega solo esa vez para escribirla en el Stick.
+ * Módulo: Agente · Parte: instalador «Instalar en un Stick nuevo» (Web Serial, Chrome y Edge).
+ */
+export const AGENTE_FIRMWARE = 'agente/firmware/'
+export const AGENTE_INSTALAR = 'agente/instalar/'
+
+/**
  * POST · Le pide algo al agente por escrito, igual que por voz desde el dispositivo ({ texto } → { respuesta, peticion }).
  * Módulo: Agente · Parte: campo central de la pantalla del agente.
  */

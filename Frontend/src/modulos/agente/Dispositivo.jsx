@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeftRight, Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Volume2, Wifi } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeftRight, Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Usb, Volume2, Wifi } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -18,15 +18,20 @@ import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
 import Selector from '../../componentes/Selector'
+import { webSerialDisponible } from './serial'
 
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 
+// El instalador (y esptool-js) solo se descarga al abrirlo
+const InstalarStick = lazy(() => import('./InstalarStick'))
+
 // Dispositivo M5Stack S3 vinculado al usuario
 export function MiDispositivo({ esLider }) {
   const cliente = useQueryClient()
   const [vinculando, setVinculando] = useState(false)
+  const [instalando, setInstalando] = useState(false)
   const [clave, setClave] = useState(null) // se muestra una sola vez
   const { data: agente, isLoading } = useQuery({ queryKey: ['mi-agente'], queryFn: () => api(MI_AGENTE) })
 
@@ -93,7 +98,13 @@ export function MiDispositivo({ esLider }) {
         <div className="vacio">
           <span className="dispositivo-icono"><Cpu size={22} /></span>
           <p>No tienes un dispositivo vinculado.<br />Cada usuario puede vincular un M5Stack S3.</p>
-          <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
+          <div className="vacio-acciones">
+            <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
+            <button className="btn ghost" disabled={!webSerialDisponible()} onClick={() => setInstalando(true)}><Usb size={15} /> Instalar en un Stick nuevo</button>
+          </div>
+          <p className="sub">{webSerialDisponible()
+            ? '¿Stick nuevo o sin T-MO? Conéctalo por USB: el instalador lo prepara y lo liga a tu cuenta.'
+            : 'Para instalar un Stick nuevo por USB abre esta página en Chrome o Edge: Firefox no permite conectar dispositivos USB.'}</p>
         </div>
       )}
       <p className="nota dispositivo-nota">
@@ -101,6 +112,7 @@ export function MiDispositivo({ esLider }) {
         {!esLider && ' Las acciones cotidianas se ejecutan solas; reasignar trabajo de otra persona espera a que un líder la acepte.'}
       </p>
       {vinculando && <FormVincular onCerrar={() => setVinculando(false)} onClave={setClave} />}
+      {instalando && <Suspense fallback={null}><InstalarStick onCerrar={() => setInstalando(false)} /></Suspense>}
       {clave && <ClaveDispositivo clave={clave} identificador={agente?.identificador_dispositivo} onCerrar={() => setClave(null)} />}
     </div>
   )
