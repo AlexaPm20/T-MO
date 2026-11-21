@@ -80,7 +80,12 @@ En cada señal el Stick reporta `{"red": {"ssid", "senal"}, "redes": [nombres]}`
 señal en dBm y los nombres de sus redes guardadas, sin IP ni contraseñas. La web («Mis dispositivos» → «Red Wi-Fi»)
 lo muestra y permite agregar o quitar redes; el Stick recibe los cambios en `"redes"` de la respuesta y los guarda en
 `/wifi_usb.json`. Las redes de `secrets.py` que se quitan desde la web se recuerdan en `/redes_quitadas.json`. Quitar la
-red en uso no la desconecta: deja de usarla cuando pierda la señal. Si `sincronizar_wifi.py` vuelve a copiar las redes
+red en uso no la desconecta: deja de usarla cuando pierda la señal.
+
+Desde la web también se puede elegir una red (`"red_preferida"` en la respuesta de la señal, guardada en
+`/red_preferida.json`): el Stick se cambia a ella en cuanto la recibe y la prueba primero en cada reconexión. Si no la
+encuentra, no conecta o no llega a T-MO por ella (3 errores seguidos), vuelve a la conexión automática hasta el
+siguiente arranque y lo reporta en `"red_error"`. Con «Automática» (`null`) elige la red con mejor señal, como antes. Si `sincronizar_wifi.py` vuelve a copiar las redes
 de la laptop, reemplaza `/wifi_usb.json` con las de la laptop.
 
 ## Wi-Fi de la laptop

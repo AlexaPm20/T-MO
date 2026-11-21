@@ -18,6 +18,10 @@ Cada minuto manda la señal POST /api/dispositivo/conexion/ con la red a la que 
 guardadas (nunca la IP ni contraseñas); su respuesta trae los ajustes de la web (volumen y carita) y las redes que se
 agregaron o quitaron desde la web. Si la espera larga de puente/tomar/ responde 205, hay cambios: manda la señal ya.
 
+Red preferida: si desde la web se elige una red, el Stick se cambia a ella en cuanto la recibe y la prueba primero en
+cada reconexión. Si no la encuentra, no conecta o no llega a T-MO por ella, vuelve a la conexión automática y lo
+reporta en «red_error» para que la web lo muestre. Sin red preferida, elige la mejor señal como siempre.
+
 Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en isrg_raiz.pem), así que
 funciona desde cualquier red con internet.
 """
@@ -39,6 +43,8 @@ from . import credenciales, estado
 RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
 REDES_QUITADAS = "/redes_quitadas.json"  # redes de secrets.py que se quitaron desde la web
+RED_PREFERIDA = "/red_preferida.json"  # red elegida desde la web
+FALLOS_RED_PREFERIDA = 3  # errores seguidos hacia T-MO por la red preferida antes de volver a la automática
 MAX_REDES = 10
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
@@ -97,6 +103,19 @@ def _redes():
     return redes
 
 
+def _leer_preferida():
+    try:
+        with open(RED_PREFERIDA) as f:
+            return json.load(f).get("ssid") or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _guardar_preferida(ssid):
+    with open(RED_PREFERIDA, "w") as f:
+        json.dump({"ssid": ssid}, f)
+
+
 def aplicar_cambios_de_red(cambios):
     """Agrega o quita redes pedidas desde la web en /wifi_usb.json. La red actual sigue conectada hasta que se pierda.
     Regresa True si cambió algo."""
@@ -140,6 +159,10 @@ class Puente:
         self.local = _servidor_local()
         self.clave_puente = getattr(secrets, "PUENTE_CLAVE", "")
         self.rechazos = 0
+        self.preferida = _leer_preferida()
+        self.red_error = None  # red preferida que falló; se reporta a la web
+        self.saltar = None  # red preferida que falló en este arranque: la automática no la vuelve a intentar primero
+        self.cambiar = False  # la web eligió otra red: cambiarse en cuanto se pueda
         with open(RAIZ, "rb") as f:
             self.raiz = f.read()
         self.led = machine.Pin(getattr(secrets, "LED_PIN", 2), machine.Pin.OUT)
@@ -167,10 +190,64 @@ class Puente:
         ocultas = [s for s, _ in conocidas if s not in visibles]
         abiertas = sorted((s for s, (_, abierta) in visibles.items() if abierta and s not in claves),
                           key=lambda s: -visibles[s][0])
-        for ssid in cerca + ocultas + abiertas[:2]:
+        orden = cerca + ocultas + abiertas[:2]
+        preferida = self.preferida if self.preferida in claves and self.preferida != self.saltar else None
+        if preferida:  # la red elegida en la web va primero; si falla, sigue la automática
+            orden = [preferida] + [s for s in orden if s != preferida]
+        for ssid in orden:
             if self._intentar(ssid, claves.get(ssid)):
+                if ssid == preferida:
+                    self.red_error = None
                 return True
+            if ssid == preferida:
+                self._fallo_preferida()
         return False
+
+    def _fallo_preferida(self):
+        print("Wi-Fi: no se pudo usar la red preferida", self.preferida)
+        self.red_error = self.saltar = self.preferida
+
+    def _en_preferida(self):
+        try:
+            return bool(self.preferida) and self.wlan.isconnected() and self.wlan.config("essid") == self.preferida
+        except (ValueError, OSError):
+            return False
+
+    def cambiar_red(self, perro):
+        """Se cambia a la red preferida elegida en la web. Si no conecta o no llega a T-MO por ella, vuelve a la
+        conexión automática y avisa a la web."""
+        self.cambiar = False
+        ssid = self.preferida
+        if not ssid or self._en_preferida():
+            return
+        perro.feed()
+        print("Wi-Fi: cambiando a la red elegida en la web:", ssid)
+        self._cerrar()
+        try:
+            self.wlan.disconnect()
+        except OSError:
+            pass
+        llego = False
+        if ssid in dict(_redes()) and self._intentar(ssid, dict(_redes()).get(ssid)):
+            perro.feed()
+            try:
+                llego = self.senal() == 200
+            except (OSError, ValueError):
+                llego = False
+        if not llego:
+            self._fallo_preferida()
+            self._cerrar()
+            try:
+                self.wlan.disconnect()
+            except OSError:
+                pass
+            perro.feed()
+            if self.conectar():
+                perro.feed()
+                try:
+                    self.senal()  # reporta red_error con la red automática
+                except (OSError, ValueError):
+                    pass
 
     def _intentar(self, ssid, clave):
         print("Wi-Fi: conectando a", ssid)
@@ -412,7 +489,7 @@ class Puente:
 
     def senal(self):
         """Señal de cada minuto (o en cuanto el servidor avisa con 205): reporta la red y recibe ajustes y redes."""
-        cuerpo = {"redes": [s for s, _ in _redes()]}
+        cuerpo = {"redes": [s for s, _ in _redes()], "red_error": self.red_error}
         red = self._red()
         if red:
             cuerpo["red"] = red
@@ -424,6 +501,12 @@ class Puente:
                     print("Ajustes:", credenciales.ajustes)
                 if aplicar_cambios_de_red(datos.get("redes")):
                     self.servidor("POST", "/api/dispositivo/conexion/", {"redes": [s for s, _ in _redes()]})
+                if "red_preferida" in datos and datos["red_preferida"] != self.preferida:
+                    self.preferida = datos["red_preferida"] or None
+                    _guardar_preferida(self.preferida)
+                    self.red_error = self.saltar = None
+                    print("Wi-Fi: red preferida", self.preferida or "automática")
+                    self.cambiar = bool(self.preferida) and not self._en_preferida()
             except (ValueError, AttributeError, OSError):
                 pass
         return codigo
@@ -499,6 +582,9 @@ class Puente:
                     ultima_senal = time.ticks_ms()
                     self.rechazado(self.senal(), perro)
                     perro.feed()
+                if self.cambiar:
+                    self.cambiar_red(perro)
+                    continue
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 self.rechazado(codigo, perro)
                 fallos = 0
@@ -520,6 +606,16 @@ class Puente:
                 estado.puente = "Sin servidor"
                 fallos += 1
                 print("Error de red:", e)
+                if fallos >= FALLOS_RED_PREFERIDA and self._en_preferida():
+                    # La red preferida conecta pero no llega a T-MO: se vuelve a la automática
+                    self._fallo_preferida()
+                    self._cerrar()
+                    try:
+                        self.wlan.disconnect()
+                    except OSError:
+                        pass
+                    fallos = 0
+                    continue
                 time.sleep(min(30, 2 * fallos))
                 if fallos >= 10:
                     machine.reset()
