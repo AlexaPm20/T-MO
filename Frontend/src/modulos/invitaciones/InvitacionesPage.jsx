@@ -64,10 +64,10 @@ export default function InvitacionesPage() {
                   <h2>{i.proyecto_nombre}</h2>
                   <p className="sub doc-mosaico-desc">{i.invitado_por_nombre} te invitó el {fechaCorta(i.fecha_registro)}.</p>
                   <div className="row doc-mosaico-acciones">
-                    <button className="btn" disabled={responder.isPending} onClick={() => responder.mutate({ invitacion: i, respuesta: 'aceptar' })}>
+                    <button className="btn" disabled={responder.isPending} aria-busy={responder.isPending} onClick={() => responder.mutate({ invitacion: i, respuesta: 'aceptar' })}>
                       Aceptar
                     </button>
-                    <button className="btn ghost" disabled={responder.isPending} onClick={() => rechazar(i)}>Rechazar</button>
+                    <button className="btn ghost" disabled={responder.isPending} aria-busy={responder.isPending} onClick={() => rechazar(i)}>Rechazar</button>
                   </div>
                 </article>
               ))}

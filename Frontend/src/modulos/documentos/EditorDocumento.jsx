@@ -165,7 +165,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
           </div>
 
           <div className="pie-form">
-            <button className="btn" style={{ width: '100%' }} disabled={guardar.isPending} onClick={publicar}>
+            <button className="btn" style={{ width: '100%' }} disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={publicar}>
               {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
             </button>
             <p className="error" role="alert">{errores.general ?? errores.contenido}</p>

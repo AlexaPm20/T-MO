@@ -193,10 +193,10 @@ export default function UsuariosEquiposPage() {
                     <td className="num">
                       {p.usuario !== usuario.id && (p.salida_solicitada ? (
                         <div className="row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-                          <button className="btn ghost chico" disabled={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: false })}>Rechazar</button>
-                          <button className="btn chico" disabled={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: true })}>Aprobar salida</button>
+                          <button className="btn ghost chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: false })}>Rechazar</button>
+                          <button className="btn chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: true })}>Aprobar salida</button>
                         </div>
-                      ) : <button className="btn ghost chico" disabled={quitar.isPending} onClick={() => confirmarQuitar(p)}>Quitar</button>)}
+                      ) : <button className="btn ghost chico" disabled={quitar.isPending} aria-busy={quitar.isPending} onClick={() => confirmarQuitar(p)}>Quitar</button>)}
                     </td>
                   )}
                 </tr>
@@ -224,8 +224,8 @@ export default function UsuariosEquiposPage() {
               </div>
               <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                 <button className="btn ghost chico" title="Reenviar el correo" aria-label={`Reenviar a ${i.correo}`}
-                  disabled={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={14} /></button>
-                <button className="btn ghost chico" disabled={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
+                  disabled={reenviar.isPending} aria-busy={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={14} /></button>
+                <button className="btn ghost chico" disabled={cancelar.isPending} aria-busy={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
               </span>
             </div>
           ))}
@@ -313,7 +313,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
                 <input type="color" aria-label="Color del área" value={editando.color} onChange={(e) => setEditando({ ...editando, color: e.target.value })} />
                 <input className="campo chico" aria-label="Nombre del área" maxLength={60} value={editando.nombre} autoFocus
                   onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} />
-                <button className="btn chico" disabled={guardar.isPending}>Guardar</button>
+                <button className="btn chico" disabled={guardar.isPending} aria-busy={guardar.isPending}>Guardar</button>
                 <button type="button" className="btn ghost chico" onClick={() => setEditando(null)}>Cancelar</button>
               </form>
             </li>
@@ -324,7 +324,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
               {esLider && (
                 <span className="acciones-fila">
                   <button className="btn ghost chico" aria-label={`Editar ${a.nombre}`} title="Editar" onClick={() => setEditando({ id: a.id, nombre: a.nombre, color: a.color })}><Pencil size={15} /></button>
-                  <button className="btn ghost chico" aria-label={`Eliminar ${a.nombre}`} title="Eliminar" disabled={borrar.isPending} onClick={() => confirmarBorrar(a)}><Trash2 size={15} /></button>
+                  <button className="btn ghost chico" aria-label={`Eliminar ${a.nombre}`} title="Eliminar" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(a)}><Trash2 size={15} /></button>
                 </span>
               )}
             </li>
@@ -336,7 +336,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
           <input type="color" aria-label="Color de la nueva área" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
           <input className="campo chico" aria-label="Nombre de la nueva área" placeholder="Nueva área…" maxLength={60} value={nueva.nombre}
             onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
-          <button className="btn chico" disabled={guardar.isPending}>Agregar</button>
+          <button className="btn chico" disabled={guardar.isPending} aria-busy={guardar.isPending}>Agregar</button>
         </form>
       )}
     </div>
@@ -402,7 +402,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
               <span className="sub">{e.integrantes.length} {e.integrantes.length === 1 ? 'persona' : 'personas'}</span>
               {esLider && (
                 <span className="acciones-fila">
-                  <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={15} /></button>
+                  <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={15} /></button>
                 </span>
               )}
             </li>
@@ -413,7 +413,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
         <form className="fila-edicion" style={{ marginTop: 'auto', paddingTop: 12 }} onSubmit={enviar}>
           <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre}
             onChange={(e) => setNombre(e.target.value)} />
-          <button className="btn chico" disabled={crear.isPending}><Plus size={15} /> Crear</button>
+          <button className="btn chico" disabled={crear.isPending} aria-busy={crear.isPending}><Plus size={15} /> Crear</button>
         </form>
       )}
     </div>
@@ -453,7 +453,7 @@ function Invitar({ proyectoId, areas, onInvitado }) {
           {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
         </Selector>
         <ErrorCampo campo="funcion" errores={errores} /></label>
-      <button className="btn" disabled={invitar.isPending}>{invitar.isPending ? 'Enviando…' : 'Enviar invitación'}</button>
+      <button className="btn" disabled={invitar.isPending} aria-busy={invitar.isPending}>{invitar.isPending ? 'Enviando…' : 'Enviar invitación'}</button>
       {errores.general && <p className="error" role="alert">{errores.general}</p>}
       <p className="sub ayuda">Entrará como miembro del área que elijas. Si aún no tiene cuenta, podrá crearla desde el enlace del correo.</p>
     </form>

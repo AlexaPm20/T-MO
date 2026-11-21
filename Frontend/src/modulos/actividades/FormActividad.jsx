@@ -132,7 +132,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : actividad ? 'Guardar cambios' : 'Crear actividad'}</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : actividad ? 'Guardar cambios' : 'Crear actividad'}</button>
         </div>
       </form>
     </Modal>

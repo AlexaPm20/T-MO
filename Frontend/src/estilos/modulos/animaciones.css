@@ -1,0 +1,75 @@
+/* Movimiento de la app (pendientes.md, paso 2). Criterio decidido: sutil, de 150 a 220 ms, sin rebotes.
+   Reglas: CSS puro; solo se animan transform y opacity (excepción medida: el ancho de la pastilla del Interruptor);
+   las animaciones de entrada corren al montar, nunca al recargar datos; con «reducir movimiento» todo es instantáneo.
+   Se carga al final para que estas reglas manden sobre las transiciones sueltas de los demás archivos. */
+
+:root {
+  --anim-rapida: 150ms;
+  --anim-media: 220ms;
+  --curva: cubic-bezier(.2, .7, .2, 1); /* salida suave, sin rebote */
+  --anim-desliza: 300ms; /* lo que recorre distancia (pastilla del Interruptor): acelera y frena parejo */
+  --curva-desliza: cubic-bezier(.45, 0, .2, 1);
+}
+
+/* ===== Utilidades de entrada (fases siguientes las usan) ===== */
+@keyframes anim-aparece { from { opacity: 0 } }
+@keyframes anim-aparece-arriba { from { opacity: 0; transform: translateY(6px) } }
+@keyframes anim-escala-entrada { from { opacity: 0; transform: scale(.96) } }
+.aparece { animation: anim-aparece var(--anim-media) var(--curva) both }
+.aparece-arriba { animation: anim-aparece-arriba var(--anim-media) var(--curva) both }
+.escala-entrada { animation: anim-escala-entrada var(--anim-media) var(--curva) both }
+
+/* ===== 2B · Al pasar el mouse: lo que se abre se eleva 1–2 px y su sombra crece un poco ===== */
+.tarjeta-actividad, .proyecto-card, .doc-mosaico, .responsable-tarjeta {
+  transition: transform var(--anim-media) var(--curva), box-shadow var(--anim-media) var(--curva),
+    border-color var(--anim-rapida) var(--curva), background var(--anim-rapida) var(--curva);
+}
+@media (hover: hover) {
+  .tarjeta-actividad:hover, .doc-mosaico:hover, .responsable-tarjeta:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
+  .proyecto-card:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
+  .btn:not(:where(.login *)):hover:not(:disabled) { transform: translateY(-1px) }
+}
+/* Las filas de tabla solo cambian de fondo */
+tbody tr { transition: background var(--anim-rapida) var(--curva) }
+
+/* ===== 2B · Al pulsar: botones y chips se hunden un poco ===== */
+.btn:not(:where(.login *)), .chip, .btn-icono, .agente-acceso {
+  transition: background var(--anim-rapida) var(--curva), border-color var(--anim-rapida) var(--curva),
+    color var(--anim-rapida) var(--curva), transform var(--anim-rapida) var(--curva), box-shadow var(--anim-media) var(--curva);
+}
+.btn:not(:where(.login *)):active:not(:disabled), .chip:active, .btn-icono:active:not(:disabled), .agente-acceso:active {
+  transform: scale(.97);
+}
+
+/* ===== 2B · Contadores: pulso de escala cuando cambia el número ===== */
+@keyframes anim-pulso { 40% { transform: scale(1.25) } }
+.cuenta.pulso { animation: anim-pulso var(--anim-media) var(--curva) }
+
+/* ===== 2B · Botón ocupado (aria-busy): indicador dentro del botón mientras guarda o envía ===== */
+@keyframes anim-gira { to { transform: rotate(360deg) } }
+.btn[aria-busy="true"] { cursor: progress }
+.btn[aria-busy="true"]::before {
+  content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: anim-gira .7s linear infinite;
+}
+.btn[aria-busy="true"]:disabled { opacity: .75 }
+
+/* ===== 2B · Interruptor: una pastilla se desliza hasta la opción elegida ===== */
+.interruptor.con-pastilla { position: relative; isolation: isolate }
+.interruptor .interruptor-pastilla {
+  position: absolute; top: 0; left: 0; z-index: -1; border-radius: 99px; background: var(--p); pointer-events: none;
+  transition: transform var(--anim-desliza) var(--curva-desliza), width var(--anim-desliza) var(--curva-desliza),
+    height var(--anim-desliza) var(--curva-desliza);
+}
+.interruptor .interruptor-pastilla.quieta { transition: none }
+.interruptor.con-pastilla .chip[aria-pressed=true] { background: transparent }
+.interruptor.con-pastilla .chip { transition: color var(--anim-desliza) var(--curva-desliza), transform var(--anim-rapida) var(--curva) }
+
+/* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important; scroll-behavior: auto !important;
+  }
+  .btn:active, .chip:active, .btn-icono:active, .agente-acceso:active { transform: none !important }
+}

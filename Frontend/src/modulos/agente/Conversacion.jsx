@@ -220,8 +220,8 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             {m.accion?.propuesta && <span className="tag warn">Propuesta · la aprueba un líder</span>}
             {m.accion && (
               <div className="row agente-botones">
-                <button className="btn ghost chico" disabled={enviar.isPending} onClick={() => pedir('no')}>Cancelar</button>
-                <button className="btn chico" disabled={enviar.isPending} onClick={() => pedir('sí')}>Sí</button>
+                <button className="btn ghost chico" disabled={enviar.isPending} aria-busy={enviar.isPending} onClick={() => pedir('no')}>Cancelar</button>
+                <button className="btn chico" disabled={enviar.isPending} aria-busy={enviar.isPending} onClick={() => pedir('sí')}>Sí</button>
               </div>
             )}
             {m.opciones?.length > 0 && (

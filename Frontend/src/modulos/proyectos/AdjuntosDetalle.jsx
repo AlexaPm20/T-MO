@@ -31,7 +31,7 @@ export default function AdjuntosDetalle({ proyectoId }) {
     <div className="adjuntos-detalle-lista">{adjuntos.map((archivo) => <div className="adjunto-detalle" key={archivo.id}>
       <div className={`adjunto-detalle-icono ${archivo.tipo === 'archivo' ? '' : 'es-enlace'}`}>{archivo.tipo === 'archivo' ? <FileText size={21} /> : <Link size={21} />}</div>
       <div className="adjunto-detalle-texto"><b>{archivo.nombre}</b><small>{archivo.tipo === 'archivo' ? 'Archivo adjunto' : 'Enlace externo'}</small></div>
-      {archivo.tipo === 'archivo' ? <button type="button" className="btn ghost chico" disabled={descarga.isPending} onClick={() => descarga.mutate(archivo)} aria-label={`Descargar ${archivo.nombre}`}>
+      {archivo.tipo === 'archivo' ? <button type="button" className="btn ghost chico" disabled={descarga.isPending} aria-busy={descarga.isPending} onClick={() => descarga.mutate(archivo)} aria-label={`Descargar ${archivo.nombre}`}>
         {descarga.isPending && descarga.variables?.id === archivo.id ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Descargar
       </button> : urlWeb(archivo.url) ? <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir enlace ${archivo.nombre}`}><ExternalLink size={16} /> Abrir enlace</a> : <small className="error">Enlace no válido</small>}
     </div>)}</div>

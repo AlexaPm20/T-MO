@@ -66,7 +66,7 @@ export default function FormRespuesta({ respuesta, inicial = {}, onCerrar }) {
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar'}</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar'}</button>
         </div>
       </form>
     </Modal>

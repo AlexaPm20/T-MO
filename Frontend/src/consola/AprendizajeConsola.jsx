@@ -122,7 +122,7 @@ export default function AprendizajeConsola() {
                     <span>{a.por_revisar ? 'Aprobar' : a.activa ? 'Activa' : 'Apagada'}</span>
                   </label>
                   <span className="acciones-fila">
-                    <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} title="Eliminar" disabled={borrar.isPending}
+                    <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} title="Eliminar" disabled={borrar.isPending} aria-busy={borrar.isPending}
                       onClick={() => pedirBorrar(a)}><Trash2 size={15} /></button>
                   </span>
                 </li>

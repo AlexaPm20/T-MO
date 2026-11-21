@@ -87,12 +87,12 @@ export function MiDispositivo({ esLider }) {
           <FirmwareStick agente={agente} />
           <div className="dispositivo-acciones">
             <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={15} /> Vincular con código</button>
-            <button className="btn ghost peligro-suave" disabled={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
+            <button className="btn ghost peligro-suave" disabled={desvincular.isPending} aria-busy={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
           </div>
           <details className="dispositivo-avanzado">
             <summary>Opciones avanzadas</summary>
             <p className="sub">Solo si configuras el dispositivo a mano: genera una clave para escribirla en su configuración.</p>
-            <button className="btn ghost" disabled={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+            <button className="btn ghost" disabled={generarClave.isPending} aria-busy={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
           </details>
         </>
       ) : (
@@ -166,7 +166,7 @@ function FormCodigo({ onCerrar, onManual }) {
         <div className="acciones">
           <button type="button" className="btn ghost enlace-manual" onClick={onManual}>Vincular a mano</button>
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={vincular.isPending}><Link2 size={15} /> Vincular</button>
+          <button className="btn" disabled={vincular.isPending} aria-busy={vincular.isPending}><Link2 size={15} /> Vincular</button>
         </div>
       </form>
     </Modal>
@@ -215,7 +215,7 @@ function FormManual({ onCerrar, onClave, onCodigo }) {
         <div className="acciones">
           <button type="button" className="btn ghost enlace-manual" onClick={onCodigo}>Usar código</button>
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>Vincular</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>Vincular</button>
         </div>
       </form>
     </Modal>
@@ -367,7 +367,7 @@ function AjustesStick({ agente }) {
       {cambiado && (
         <div className="acciones">
           <button className="btn ghost" onClick={() => setBorrador(null)}>Descartar</button>
-          <button className="btn" disabled={guardar.isPending} onClick={() => guardar.mutate()}>Guardar ajustes</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={() => guardar.mutate()}>Guardar ajustes</button>
         </div>
       )}
     </section>
@@ -402,7 +402,7 @@ function FirmwareStick({ agente }) {
       </div>
       {agente.error_actualizacion && <p className="nota red-aviso error" role="alert">No se pudo actualizar: {agente.error_actualizacion}</p>}
       {!alDia && !actualizando && conectado && (
-        <button className="btn ghost" disabled={actualizar.isPending} onClick={() => actualizar.mutate()}>
+        <button className="btn ghost" disabled={actualizar.isPending} aria-busy={actualizar.isPending} onClick={() => actualizar.mutate()}>
           <RefreshCw size={15} /> Actualizar Stick
         </button>
       )}

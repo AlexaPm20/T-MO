@@ -119,7 +119,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
               {esLider && (
                 <div className="row" style={{ gap: 6 }}>
                   <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
-                  <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+                  <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending} aria-busy={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
                 </div>
               )}
             </div>
@@ -273,7 +273,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 <small>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
               </span>
               {puedeEntregar && (esLider || e.usuario === usuario.id) && (
-                <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending}
+                <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending} aria-busy={quitar.isPending}
                   onClick={() => confirmarQuitar(e)}><X size={16} /></button>
               )}
             </li>
@@ -325,7 +325,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
         </>
       )}
       {terminada && puedeAvanzar && (
-        <button className="btn ghost entrega-boton" disabled={anular.isPending} onClick={confirmarAnular}><Undo2 size={16} /> Anular entrega</button>
+        <button className="btn ghost entrega-boton" disabled={anular.isPending} aria-busy={anular.isPending} onClick={confirmarAnular}><Undo2 size={16} /> Anular entrega</button>
       )}
       {viendo && <VistaPrevia archivo={viendo} onCerrar={() => setViendo(null)} />}
     </section>

@@ -120,7 +120,7 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending}>{reunion ? 'Guardar cambios' : esLider ? 'Agendar reunión' : 'Enviar propuesta'}</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{reunion ? 'Guardar cambios' : esLider ? 'Agendar reunión' : 'Enviar propuesta'}</button>
         </div>
       </form>
     </Modal>

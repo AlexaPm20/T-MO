@@ -86,7 +86,7 @@ export default function BancoConsola() {
                   </label>
                   <span className="acciones-fila">
                     <button className="btn ghost chico" aria-label={`Editar ${r.pregunta}`} onClick={() => setEditando(r)}><Pencil size={15} /></button>
-                    <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={15} /></button>
+                    <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={15} /></button>
                   </span>
                 </li>
               ))}

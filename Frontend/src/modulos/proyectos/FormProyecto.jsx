@@ -166,7 +166,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
             onAlternarExistente={(id) => setEliminados((prev) => prev.includes(id) ? prev.filter((actual) => actual !== id) : [...prev, id])} />
         </div>
       </div>
-      <div className="proyecto-modal-pie"><span className="proyecto-guardando" role="status">{guardar.isPending && <><LoaderCircle className="giro" size={17} /> {paso}</>}</span><button type="button" className="btn ghost" disabled={guardar.isPending} onClick={cerrar}>Cancelar</button><button type="submit" className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : reintentarGuardado ? 'Reintentar guardado' : proyecto.id ? 'Guardar cambios' : 'Crear proyecto'}</button></div>
+      <div className="proyecto-modal-pie"><span className="proyecto-guardando" role="status">{guardar.isPending && <><LoaderCircle className="giro" size={17} /> {paso}</>}</span><button type="button" className="btn ghost" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={cerrar}>Cancelar</button><button type="submit" className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : reintentarGuardado ? 'Reintentar guardado' : proyecto.id ? 'Guardar cambios' : 'Crear proyecto'}</button></div>
     </form>
   </Modal>
 }

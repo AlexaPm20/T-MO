@@ -89,7 +89,7 @@ export default function Extracciones({ onEntrenar }) {
         </div>
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
-          <button className="btn" disabled={extraer.isPending}>{extraer.isPending ? 'Extrayendo…' : 'Extraer y preparar'}</button>
+          <button className="btn" disabled={extraer.isPending} aria-busy={extraer.isPending}>{extraer.isPending ? 'Extrayendo…' : 'Extraer y preparar'}</button>
         </div>
       </form>
 

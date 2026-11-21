@@ -1,5 +1,6 @@
 // Librerías
 import { Search } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // Barra de filtros única de la app: una tarjeta de un renglón. A la izquierda «qué ver» (Interruptor y menús Selector
 // con className="chico"); a la derecha «buscar y cómo verlo» (Busqueda, Alternar y el Interruptor de vista).
@@ -15,9 +16,43 @@ export default function BarraFiltros({ children, derecha, className = '', etique
 
 // Opciones dentro de una pista redondeada, como un switch. opciones: [{ valor, etiqueta, icono, cuenta, alerta, titulo }].
 // Con soloIcono muestra solo el ícono (la etiqueta queda como texto accesible y de ayuda).
+// Una pastilla de fondo se desliza hasta la opción elegida; si cambia el ancho de una opción (por su contador) o la pista
+// pasa a dos renglones, se reacomoda.
 export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = false, className = '' }) {
+  const pista = useRef(null)
+  const [pastilla, setPastilla] = useState(null)
+  const valorPrevio = useRef(valor)
+  const cambioEn = useRef(0) // cuándo cambió la opción la persona: mientras se desliza, nada lo interrumpe
+
+  useLayoutEffect(() => {
+    const caja = pista.current
+    if (!caja) return undefined
+    // Se desliza cuando la persona cambia de opción, aunque la barra se reacomode a la mitad (por ejemplo, al recargar
+    // la lista). Si la barra se acomoda sola (al entrar a la página o al cambiar el tamaño de la ventana), la pastilla
+    // salta a su lugar sin animación.
+    const medir = (animar) => {
+      const activa = caja.querySelector('.chip[aria-pressed="true"]')
+      if (!activa) { setPastilla(null); return }
+      const nueva = { x: activa.offsetLeft, y: activa.offsetTop, ancho: activa.offsetWidth, alto: activa.offsetHeight }
+      setPastilla((previa) => {
+        if (previa && previa.x === nueva.x && previa.y === nueva.y && previa.ancho === nueva.ancho && previa.alto === nueva.alto) return previa
+        return { ...nueva, animar: animar || performance.now() - cambioEn.current < 450 }
+      })
+    }
+    const cambio = valorPrevio.current !== valor
+    if (cambio) cambioEn.current = performance.now()
+    medir(cambio)
+    valorPrevio.current = valor
+    const observador = new ResizeObserver(() => medir(false))
+    observador.observe(caja)
+    caja.querySelectorAll('.chip').forEach((chip) => observador.observe(chip))
+    return () => observador.disconnect()
+  }, [valor, opciones.length])
+
   return (
-    <div className={`interruptor ${className}`} role="group" aria-label={etiqueta}>
+    <div ref={pista} className={`interruptor${pastilla ? ' con-pastilla' : ''} ${className}`} role="group" aria-label={etiqueta}>
+      {pastilla && <span className={`interruptor-pastilla${pastilla.animar ? '' : ' quieta'}`} aria-hidden="true"
+        style={{ width: pastilla.ancho, height: pastilla.alto, transform: `translate(${pastilla.x}px, ${pastilla.y}px)` }} />}
       {opciones.map((o) => {
         const Icono = o.icono
         return (
@@ -26,12 +61,23 @@ export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = f
             title={soloIcono ? o.etiqueta : o.titulo} aria-label={soloIcono ? o.etiqueta : undefined}>
             {Icono && <Icono size={soloIcono ? 16 : 14} aria-hidden="true" />}
             {!soloIcono && o.etiqueta}
-            {!soloIcono && o.cuenta != null && <span className="cuenta">{o.cuenta}</span>}
+            {!soloIcono && o.cuenta != null && <Cuenta valor={o.cuenta} />}
           </button>
         )
       })}
     </div>
   )
+}
+
+// Contador de una opción: late una vez cuando cambia el número (no al aparecer por primera vez)
+function Cuenta({ valor }) {
+  const anterior = useRef(valor)
+  const [pulso, setPulso] = useState(0)
+  useEffect(() => {
+    if (anterior.current !== valor && anterior.current != null) setPulso((n) => n + 1)
+    anterior.current = valor
+  }, [valor])
+  return <span key={pulso} className={`cuenta${pulso ? ' pulso' : ''}`}>{valor}</span>
 }
 
 // Campo de búsqueda de la barra

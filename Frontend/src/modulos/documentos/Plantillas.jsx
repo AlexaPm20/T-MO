@@ -156,7 +156,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={volver}>Volver</button>
-          <button className="btn" disabled={guardar.isPending} onClick={guardarCopia}>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={guardarCopia}>
             {guardar.isPending ? 'Guardando…' : 'Guardar como nueva plantilla'}
           </button>
         </div>
@@ -261,7 +261,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
           <p className="error" role="alert">{errores.general}</p>
           <div className="acciones">
             <button type="button" className="btn ghost" onClick={volver}>Volver</button>
-            <button className="btn" disabled={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
+            <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
           </div>
         </form>
       ) : (
@@ -278,7 +278,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                 </div>
                 <button className="btn ghost chico" title="Ver" aria-label={`Ver plantilla ${p.nombre}`} onClick={() => setViendo(p)}><Eye size={16} /></button>
                 <button className="btn ghost chico" title="Editar copia" aria-label={`Editar copia de ${p.nombre}`} onClick={() => editarCopia(p)}><Pencil size={16} /></button>
-                <button className="btn ghost chico" title="Eliminar" aria-label={`Eliminar plantilla ${p.nombre}`} disabled={borrar.isPending}
+                <button className="btn ghost chico" title="Eliminar" aria-label={`Eliminar plantilla ${p.nombre}`} disabled={borrar.isPending} aria-busy={borrar.isPending}
                   onClick={async () => (await confirmar({ titulo: 'Eliminar plantilla', mensaje: `¿Eliminar la plantilla «${p.nombre}»? Esta acción no se puede deshacer.`, aceptar: 'Eliminar', peligro: true })) && borrar.mutate(p.id)}>
                   <Trash2 size={16} />
                 </button>

@@ -98,8 +98,8 @@ export function PeticionPendiente({ peticion }) {
   return (
     <Peticion peticion={peticion} conUsuario>
       <div className="row acciones-peticion">
-        <button className="btn ghost chico peligro-suave" disabled={resolver.isPending} onClick={() => resolver.mutate(false)}>Denegar</button>
-        <button className="btn chico" disabled={resolver.isPending} onClick={() => resolver.mutate(true)}>Aceptar</button>
+        <button className="btn ghost chico peligro-suave" disabled={resolver.isPending} aria-busy={resolver.isPending} onClick={() => resolver.mutate(false)}>Denegar</button>
+        <button className="btn chico" disabled={resolver.isPending} aria-busy={resolver.isPending} onClick={() => resolver.mutate(true)}>Aceptar</button>
       </div>
     </Peticion>
   )

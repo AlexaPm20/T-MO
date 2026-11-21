@@ -88,8 +88,8 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
               <b>{r.titulo}</b>
               <span className="sub">{nombre(r.creado_por)} · {fechaLarga(r.fecha)} · {hora(r.hora)} · {r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'}</span>
               <span className="cal-propuesta-acciones">
-                <button className="btn chico" disabled={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: true })}>Aprobar</button>
-                <button className="btn ghost chico" disabled={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: false })}>Rechazar</button>
+                <button className="btn chico" disabled={decidir.isPending} aria-busy={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: true })}>Aprobar</button>
+                <button className="btn ghost chico" disabled={decidir.isPending} aria-busy={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: false })}>Rechazar</button>
               </span>
             </div>
           </div>

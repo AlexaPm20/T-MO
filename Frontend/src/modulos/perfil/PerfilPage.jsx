@@ -102,7 +102,7 @@ function TarjetaPerfil({ usuario }) {
         </div>
       </div>
       {usuario.foto && (
-        <button className="btn ghost chico peligro-suave" onClick={quitarFoto} disabled={guardar.isPending}><Trash2 size={14} /> Quitar foto</button>
+        <button className="btn ghost chico peligro-suave" onClick={quitarFoto} disabled={guardar.isPending} aria-busy={guardar.isPending}><Trash2 size={14} /> Quitar foto</button>
       )}
     </section>
   )

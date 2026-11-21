@@ -63,7 +63,7 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
                 <Avatar nombre={nombre(c.usuario)} />
                 <span className="cm-quien"><b>{nombre(c.usuario)}</b><span className="sub">{fechaHora(c.fecha_registro)}</span></span>
                 {(c.usuario === usuario.id || rol === 'lider') && (
-                  <button className="btn-icono" aria-label="Eliminar comentario" disabled={borrar.isPending}
+                  <button className="btn-icono" aria-label="Eliminar comentario" disabled={borrar.isPending} aria-busy={borrar.isPending}
                     title={c.usuario === usuario.id ? 'Eliminar' : 'Eliminar (líder)'} onClick={() => borrar.mutate(c.id)}>
                     <Trash2 size={16} />
                   </button>
