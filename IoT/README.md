@@ -17,10 +17,11 @@ trabaja y un watchdog reinicia el ESP si algo se cuelga.
 
 Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
 
-1. En la web, en «Mi agente», vincula el dispositivo y genera su clave (se muestra una sola vez).
-2. Copia `micropython/secrets.example.py` como `micropython/secrets.py` y llena el Wi-Fi, el servidor, la clave del
-   puente (`IA_PUENTE_CLAVE` de `Backend/.env` del servidor) y el identificador y la clave del dispositivo.
-   `secrets.py` no se versiona.
+1. Copia `micropython/secrets.example.py` como `micropython/secrets.py` y llena el servidor (`PUENTE_HOST`) y, solo
+   en el Stick que hará de puente de la IA, la clave del puente (`IA_PUENTE_CLAVE` de `Backend/.env` del servidor).
+   El Wi-Fi, el identificador y la clave del dispositivo son opcionales: el Wi-Fi se configura desde la red propia
+   del Stick y la clave se obtiene al vincularlo desde la web (ver «Vincular un Stick»). `secrets.py` no se versiona.
+2. (Opcional, Sticks configurados antes) Si `secrets.py` trae `DISPOSITIVO` y `CLAVE_DISPOSITIVO`, se siguen usando.
 3. Con el ESP conectado por USB, desde `IoT/micropython`:
 
    ```bash
@@ -33,6 +34,43 @@ Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
 En el servidor, `IA_PUENTE_DISPOSITIVOS` puede limitar qué dispositivos sirven de puente (identificadores separados
 por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.sh` para que Caddy tome la clave nueva.
 
+## Vincular un Stick (sin terminal)
+
+1. **Wi-Fi.** Sin red conocida, la carita muestra «Sin Wi-Fi: boton B». Con el botón B aparecen la red propia
+   (`TMO-StickS3`) y su clave. Desde el celular, conéctate a esa red y abre `tmo.stick` en el navegador (el Stick
+   responde el DNS de su red, así que cualquier nombre lleva a su portal); guarda la red Wi-Fi y el Stick se reinicia.
+2. **Código.** Ya con internet y sin clave guardada, el Stick pide un código con
+   `POST /api/dispositivo/vincular/iniciar/` (`{"identificador"}` → `{"codigo", "expira_en"}`) y lo muestra en grande.
+3. **Web.** En «Mi agente» → «Vincular dispositivo», escribe el código. El Stick consulta cada 3 s
+   `POST /api/dispositivo/vincular/estado/` (`{"identificador", "codigo"}` → `{"estado": "pendiente" | "vinculado" |
+   "expirado", "clave"?}`); al quedar vinculado guarda la clave en `/dispositivo.json` y empieza a atender. Si el código
+   expira, pide otro.
+
+El identificador es el de `secrets.py` si lo trae; si no, uno fijo derivado del chip (`M5S3-` + 8 hexadecimales). Si
+el servidor rechaza la clave dos veces seguidas (401, por ejemplo porque lo desvincularon en la web), el Stick la
+olvida y vuelve a mostrar un código.
+
+## Carita y ajustes desde la web
+
+La pantalla muestra una carita en lugar de texto. Hay cuatro (`clasica`, `robot`, `gatito`, `minimal`), con estos
+estados:
+
+- **Reposo:** parpadea de vez en cuando; abajo, la batería o «USB».
+- **Escuchando:** ojos más abiertos y un punto verde mientras grabas (se dibuja una vez para no perder audio).
+- **Pensando:** mira hacia arriba y tres puntos se encienden por turnos mientras llega la respuesta.
+- **Hablando:** la boca se abre según el volumen de la voz que suena, a la par de la bocina.
+- **Error:** ojos en X o en línea, en rojo o ámbar, con un aviso corto («Sin Wi-Fi», «Sin conexion con T-MO»).
+
+El texto queda para lo imprescindible: el código de vinculación, los avisos cortos y la última respuesta, que se puede
+leer con el botón B (se muestra sola si la voz no llega). La pantalla ya no muestra direcciones IP; solo salen en el
+registro por serie.
+
+Cada minuto el Stick manda `POST /api/dispositivo/conexion/`; si la respuesta trae
+`"ajustes": {"volumen": 0-100, "carita": "clasica" | "robot" | "gatito" | "minimal"}`, los aplica al momento y los
+guarda en `/ajustes.json` para el próximo arranque. El volumen 100 equivale al máximo seguro de la bocina (37.5 % de la
+señal: más volumen reinicia el Stick por caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue
+moviendo.
+
 ## Wi-Fi de la laptop
 
 `sincronizar_wifi.py` vigila el USB y, cuando el ESP está conectado, le copia la red Wi-Fi activa de la laptop en
@@ -42,8 +80,9 @@ puede correr como servicio de usuario de systemd. La contraseña de esa red qued
 ## Voz
 
 Mantén presionado el botón del pitido, habla hasta 8 segundos y suéltalo. El Stick envía el audio a
-`POST /api/dispositivo/voz/`, el servidor lo transcribe con Whisper `tiny` y lo atiende como un mensaje del chat: las
-acciones piden confirmación («sí» o «no», también por voz). La respuesta aparece en pantalla y el otro botón avanza.
+`POST /api/dispositivo/voz/`, el servidor lo transcribe con Whisper `base` y lo atiende como un mensaje del chat: las
+acciones piden confirmación («sí» o «no», también por voz). La respuesta se escucha mientras la carita mueve la
+boca; con el otro botón se puede leer en texto.
 
 En el servidor, la voz usa un entorno aparte y no cambia los servicios existentes:
 

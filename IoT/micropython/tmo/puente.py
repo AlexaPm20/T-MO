@@ -9,6 +9,13 @@ Ciclo:
 Cada consulta le avisa al servidor que el puente está vivo. Si el ESP se apaga o se queda sin red,
 el agente deja de atender en la web.
 
+Vinculación sin terminal: si el Stick no tiene clave, pide un código (POST /api/dispositivo/vincular/iniciar/), lo
+muestra en pantalla y consulta cada 3 s (POST /api/dispositivo/vincular/estado/) hasta que alguien lo escribe en la
+web; entonces guarda la clave que entrega el servidor. Si el servidor deja de reconocer la clave (dos 401 seguidos),
+la olvida y vuelve a pedir código.
+
+Cada minuto manda la señal POST /api/dispositivo/conexion/; su respuesta trae los ajustes de la web (volumen y carita).
+
 Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en isrg_raiz.pem), así que
 funciona desde cualquier red con internet.
 """
@@ -25,7 +32,7 @@ import ntptime
 
 import secrets
 
-from . import estado
+from . import credenciales, estado
 
 RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
@@ -36,6 +43,9 @@ ESPERA_CONEXION = 45  # para abrir la conexión segura
 POTENCIA_WIFI_DBM = 11
 INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
 REINTENTO_HORA_MS = 600000
+SENAL_MS = 60000
+CONSULTA_VINCULO_S = 3
+MAX_RECHAZOS = 2  # 401 seguidos antes de olvidar la clave (uno solo puede ser un tropiezo del servidor)
 
 
 def _servidor_local():
@@ -64,7 +74,7 @@ def _redes():
     """Redes conocidas, en orden: la de la laptop, REDES = [(ssid, clave), ...] y la de WIFI_SSID."""
     redes = _red_usb() + list(getattr(secrets, "REDES", []))
     if getattr(secrets, "WIFI_SSID", None):
-        redes.append((secrets.WIFI_SSID, secrets.WIFI_PASSWORD))
+        redes.append((secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", None)))
     return redes
 
 
@@ -78,10 +88,8 @@ class Puente:
             pass
         self.host = secrets.PUENTE_HOST
         self.local = _servidor_local()
-        self.cabeceras = {
-            "X-Puente-Clave": secrets.PUENTE_CLAVE,
-            "Authorization": "Dispositivo %s:%s" % (secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO),
-        }
+        self.clave_puente = getattr(secrets, "PUENTE_CLAVE", "")
+        self.rechazos = 0
         with open(RAIZ, "rb") as f:
             self.raiz = f.read()
         self.led = machine.Pin(getattr(secrets, "LED_PIN", 2), machine.Pin.OUT)
@@ -183,7 +191,7 @@ class Puente:
     def _intercambio(self, metodo, ruta, datos, espera):
         self.crudo.settimeout(espera)
         cabeza = "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-puente\r\n" % (metodo, ruta, self.host)
-        for clave, valor in self.cabeceras.items():
+        for clave, valor in self._cabeceras():
             cabeza += "%s: %s\r\n" % (clave, valor)
         cabeza += "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: keep-alive\r\n\r\n" % len(datos)
         self.sock.write(cabeza.encode() + datos)
@@ -230,6 +238,13 @@ class Puente:
             self._cerrar()
         return estado, cuerpo
 
+    def _cabeceras(self):
+        """La autorización se arma en cada petición: la clave cambia al vincular el Stick desde la web."""
+        cabeceras = [("X-Puente-Clave", self.clave_puente)] if self.clave_puente else []
+        if credenciales.clave():
+            cabeceras.append(("Authorization", credenciales.autorizacion()))
+        return cabeceras
+
     def pedir(self, metodo, ruta, cuerpo=None, espera=15):
         """Petición HTTPS verificada: (estado, cuerpo en bytes). Si la conexión guardada ya no sirve, abre otra
         y reintenta una vez."""
@@ -250,9 +265,10 @@ class Puente:
         """Petición HTTP al servidor de desarrollo. La clave del puente solo viaja por HTTPS hacia la IA."""
         datos = json.dumps(cuerpo).encode() if cuerpo is not None else b""
         host, puerto = self.local
-        cabeza = ("%s %s HTTP/1.1\r\nHost: %s:%d\r\nUser-Agent: tmo-puente\r\nAuthorization: %s\r\n"
+        autorizacion = "Authorization: %s\r\n" % credenciales.autorizacion() if credenciales.clave() else ""
+        cabeza = ("%s %s HTTP/1.1\r\nHost: %s:%d\r\nUser-Agent: tmo-puente\r\n%s"
                   "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
-                  % (metodo, ruta, host, puerto, self.cabeceras["Authorization"], len(datos)))
+                  % (metodo, ruta, host, puerto, autorizacion, len(datos)))
         s = socket.socket()
         s.settimeout(espera)
         try:
@@ -277,6 +293,88 @@ class Puente:
         if self.local:
             return self._pedir_local(metodo, ruta, cuerpo, espera)
         return self.pedir(metodo, ruta, cuerpo, espera)
+
+    # ── Vinculación y ajustes ─────────────────────────────────────────────────────────
+    def vincular(self, perro):
+        """Pide códigos hasta que alguien vincula el Stick en la web. Mientras, la pantalla muestra el código."""
+        estado.puente = "Sin vincular"
+        identificador = credenciales.identificador()
+        print("Vinculación: esperando código para", identificador)
+        while credenciales.clave() is None:
+            perro.feed()
+            if not self.conectar():
+                time.sleep(3)
+                continue
+            try:
+                codigo, cuerpo = self.servidor("POST", "/api/dispositivo/vincular/iniciar/",
+                                               {"identificador": identificador})
+                if codigo != 200:
+                    print("Vinculación: el servidor respondió", codigo, cuerpo[:120])
+                    time.sleep(10)
+                    continue
+                datos = json.loads(cuerpo)
+                numero = str(datos["codigo"])
+                fin = time.ticks_add(time.ticks_ms(), int(datos.get("expira_en", 600)) * 1000)
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print("Vinculación:", e)
+                time.sleep(5)
+                continue
+            estado.codigo = numero
+            try:
+                if self._esperar_vinculo(perro, identificador, numero, fin):
+                    print("Vinculación: listo")
+                    self._cerrar()  # la conexión guardada se abrió sin autorización
+                    self.rechazos = 0
+                    estado.puente = "Iniciando"
+                    return
+            finally:
+                estado.codigo = None
+
+    def _esperar_vinculo(self, perro, identificador, numero, fin):
+        """True cuando el servidor entrega la clave; False si el código expiró y hay que pedir otro."""
+        while time.ticks_diff(fin, time.ticks_ms()) > 0:
+            perro.feed()
+            time.sleep(CONSULTA_VINCULO_S)
+            try:
+                codigo, cuerpo = self.servidor("POST", "/api/dispositivo/vincular/estado/",
+                                               {"identificador": identificador, "codigo": numero})
+                if codigo in (404, 410):
+                    return False
+                if codigo != 200:
+                    continue
+                datos = json.loads(cuerpo)
+            except (OSError, ValueError) as e:
+                print("Vinculación:", e)
+                continue
+            if datos.get("estado") == "vinculado" and datos.get("clave"):
+                credenciales.guardar_clave(datos["clave"])
+                return True
+            if datos.get("estado") == "expirado":
+                return False
+        return False
+
+    def senal(self):
+        """Señal de cada minuto: el servidor marca al Stick conectado y le manda sus ajustes de la web."""
+        codigo, cuerpo = self.servidor("POST", "/api/dispositivo/conexion/", {})
+        if codigo == 200:
+            try:
+                if credenciales.aplicar_ajustes(json.loads(cuerpo).get("ajustes")):
+                    print("Ajustes:", credenciales.ajustes)
+            except (ValueError, AttributeError):
+                pass
+        return codigo
+
+    def rechazado(self, codigo, perro):
+        """Cuenta los 401: con MAX_RECHAZOS seguidos olvida la clave y vuelve a pedir código."""
+        if codigo != 401:
+            self.rechazos = 0
+            return
+        self.rechazos += 1
+        if self.rechazos >= MAX_RECHAZOS:
+            print("Vinculación: el servidor ya no reconoce la clave")
+            credenciales.borrar_clave()
+            self._cerrar()
+            self.vincular(perro)
 
     # ── Ciclo ────────────────────────────────────────────────────────────────────────
     def atender(self, trabajo):
@@ -318,8 +416,11 @@ class Puente:
             if intento < INTENTOS_HORA - 1:
                 time.sleep(5)
         ultimo_intento_hora = time.ticks_ms()
+        if credenciales.clave() is None:
+            self.vincular(perro)
         print("Puente de Tmo-T AI listo en", self.host, "" if con_hora else "(sin hora; se reintentará)")
         fallos = 0
+        ultima_senal = time.ticks_add(time.ticks_ms(), -SENAL_MS)
         while True:
             perro.feed()
             gc.collect()
@@ -330,9 +431,19 @@ class Puente:
                 time.sleep(3)
                 continue
             try:
+                if time.ticks_diff(time.ticks_ms(), ultima_senal) >= SENAL_MS:
+                    ultima_senal = time.ticks_ms()
+                    self.rechazado(self.senal(), perro)
+                    perro.feed()
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
+                self.rechazado(codigo, perro)
                 fallos = 0
-                estado.puente = "Conectado" if codigo in (200, 204) else "Rechazado %d" % codigo
+                if codigo == 401:  # rechazado() ya decidió si hay que volver a vincular
+                    estado.puente = "Sin vincular" if self.rechazos else "Iniciando"
+                    time.sleep(2)
+                    continue
+                # 403: el servidor lo reconoce pero no es el puente de la IA; para la pantalla está conectado
+                estado.puente = "Conectado" if codigo in (200, 204, 403) else "Rechazado %d" % codigo
                 if codigo == 200:
                     self.atender(json.loads(cuerpo))
                 elif codigo != 204:

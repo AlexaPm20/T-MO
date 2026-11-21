@@ -8,6 +8,7 @@ import time
 
 import secrets
 
+from . import credenciales
 from .puente import RAIZ
 
 VOZ_LOCAL = "/voz_local.json"  # solo para pruebas: {"host": "<IP>", "puerto": 8000}
@@ -19,6 +20,8 @@ MAX_AUDIO_HABLA = 22050 * 2 * 90  # hasta 90 s de voz (mono, 16 bits), unos 4 MB
 BLOQUE_REPRODUCIR = 4096
 
 conversacion = None
+esperando = None  # función que la interfaz pone para animar la carita mientras llega la respuesta
+LATIDO_MS = 150
 
 
 def _esperar(crudo):
@@ -27,9 +30,16 @@ def _esperar(crudo):
     sondeo = select.poll()
     sondeo.register(crudo, select.POLLIN)
     fin = time.ticks_add(time.ticks_ms(), ESPERA * 1000)
+    latido = time.ticks_ms()
     while not sondeo.poll(0):
         if time.ticks_diff(fin, time.ticks_ms()) <= 0:
             raise OSError("sin respuesta del servidor")
+        if esperando is not None and time.ticks_diff(time.ticks_ms(), latido) >= LATIDO_MS:
+            latido = time.ticks_ms()
+            try:
+                esperando()
+            except Exception:  # la animación nunca debe cortar la petición
+                pass
         time.sleep_ms(PAUSA_ESPERA_MS)
 
 
@@ -77,9 +87,9 @@ def _intercambio(audio):
     conexion, host, crudo = _abrir(_destino_local())
     try:
         ruta = RUTA + ("?conversacion=%s" % conversacion if conversacion else "")
-        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
+        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: %s\r\n"
                   "Content-Type: application/octet-stream\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
-                  % (ruta, host, secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO, len(audio)))
+                  % (ruta, host, credenciales.autorizacion(), len(audio)))
         conexion.write(cabeza.encode())
         vista = memoryview(audio)
         for i in range(0, len(vista), BLOQUE):
@@ -164,9 +174,9 @@ def _descargar(texto, seguir):
     try:
         conexion, host, crudo = _abrir(_destino_local())
         datos = json.dumps({"texto": texto}).encode()
-        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: Dispositivo %s:%s\r\n"
+        cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: %s\r\n"
                   "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
-                  % (RUTA + "hablar/", host, secrets.DISPOSITIVO, secrets.CLAVE_DISPOSITIVO, len(datos)))
+                  % (RUTA + "hablar/", host, credenciales.autorizacion(), len(datos)))
         conexion.write(cabeza.encode() + datos)
         _esperar(crudo)
         estado, cuerpo = _recibir(conexion)
@@ -222,7 +232,8 @@ def enviar(audio):
     except ValueError:
         mensaje = "La voz aun no esta instalada en el servidor." if estado == 404 else "Error del servidor: %d" % estado
         return {"texto": "", "respuesta": mensaje, "confirmar": False, "codigo": "voz_no_instalada"}
-    if estado == 401:
-        datos["respuesta"] = "El dispositivo no esta autorizado."
+    if estado == 401:  # el puente lo confirma con el servidor y, si sigue igual, vuelve a pedir código
+        datos["respuesta"] = "El dispositivo no esta vinculado."
+        datos["codigo"] = "no_vinculado"
     conversacion = datos.get("conversacion") or conversacion
     return datos

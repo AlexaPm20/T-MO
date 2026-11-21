@@ -33,9 +33,35 @@ def _canal_izquierdo(origen, destino, pares: int):
 
 
 @micropython.viper
-def a_estereo(origen, destino, muestras: int):
-    """Copia PCM mono de 16 bits a los dos canales de `destino`, al 37.5 % del volumen: a más volumen la bocina pide
-    más corriente de la que llega por USB y el Stick se reiniciaba por caída de voltaje."""
+def amplitud(origen, muestras: int) -> int:
+    """Pico aproximado (0-32767) de un PCM mono de 16 bits, mirando una de cada 8 muestras. Mueve la boca de la
+    carita al ritmo de la voz sin frenar la reproducción."""
+    entrada = ptr16(origen)
+    pico = 0
+    i = 0
+    while i < muestras:
+        valor = int(entrada[i])
+        if valor > 32767:
+            valor = 65536 - valor
+        if valor > pico:
+            pico = valor
+        i += 8
+    return pico
+
+
+ESCALA_MAXIMA = 96  # de 256: el 37.5 % del volumen; a más, la bocina pide más corriente de la que llega por USB
+
+
+def escala(volumen):
+    """Volumen de la web (0-100) a la escala de a_estereo, con tope en ESCALA_MAXIMA."""
+    return ESCALA_MAXIMA * max(0, min(100, int(volumen))) // 100
+
+
+@micropython.viper
+def a_estereo(origen, destino, muestras: int, escala: int):
+    """Copia PCM mono de 16 bits a los dos canales de `destino`, multiplicado por escala/256. El máximo es
+    ESCALA_MAXIMA (37.5 %): a más volumen la bocina pide más corriente de la que llega por USB y el Stick se
+    reiniciaba por caída de voltaje."""
     entrada = ptr16(origen)
     salida = ptr16(destino)
     i = 0
@@ -43,7 +69,7 @@ def a_estereo(origen, destino, muestras: int):
         valor = int(entrada[i])
         if valor > 32767:
             valor -= 65536
-        valor = (valor * 3) >> 3
+        valor = (valor * escala) >> 8
         salida[i * 2] = valor & 0xFFFF
         salida[i * 2 + 1] = valor & 0xFFFF
         i += 1
@@ -105,7 +131,11 @@ class Placa:
         finally:
             self.cerrar_bocina(salida)
 
-    def tono(self, frecuencia=880, duracion_ms=120, volumen=6000):
+    def tono(self, frecuencia=880, duracion_ms=120, volumen=6000, porcentaje=100):
+        """Pitido; `porcentaje` es el volumen de la web (0-100). En 0 no suena."""
+        volumen = volumen * max(0, min(100, porcentaje)) // 100
+        if not volumen:
+            return
         total = TASA_BOCINA * duracion_ms // 1000
         muestras = bytearray(total * 4)
         for i in range(total):
