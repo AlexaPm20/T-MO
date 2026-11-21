@@ -19,8 +19,9 @@ Requisitos: MicroPython 1.29 para ESP32 y `mpremote` (`pip install mpremote`).
 
 1. Copia `micropython/secrets.example.py` como `micropython/secrets.py` y llena el servidor (`PUENTE_HOST`) y, solo
    en el Stick que hará de puente de la IA, la clave del puente (`IA_PUENTE_CLAVE` de `Backend/.env` del servidor).
-   El Wi-Fi, el identificador y la clave del dispositivo son opcionales: el Wi-Fi se configura desde la red propia
-   del Stick y la clave se obtiene al vincularlo desde la web (ver «Vincular un Stick»). `secrets.py` no se versiona.
+   El Wi-Fi, el identificador y la clave del dispositivo son opcionales: las redes las copia el programa de la laptop
+   (o el instalador web) y la clave se obtiene al vincularlo desde la web (ver «Vincular un Stick»). `secrets.py` no se
+   versiona.
 2. (Opcional, Sticks configurados antes) Si `secrets.py` trae `DISPOSITIVO` y `CLAVE_DISPOSITIVO`, se siguen usando.
 3. Con el ESP conectado por USB, desde `IoT/micropython`:
 
@@ -36,9 +37,9 @@ por comas). Después de cambiar `IA_PUENTE_CLAVE`, corre `bash deploy/instalar.s
 
 ## Vincular un Stick (sin terminal)
 
-1. **Wi-Fi.** Sin red conocida, la carita muestra «Sin Wi-Fi: boton B». Con el botón B aparecen la red propia
-   (`TMO-StickS3`) y su clave. Desde el celular, conéctate a esa red y abre `tmo.stick` en el navegador (el Stick
-   responde el DNS de su red, así que cualquier nombre lleva a su portal); guarda la red Wi-Fi y el Stick se reinicia.
+1. **Wi-Fi.** El Stick ya no tiene red propia ni portal: solo se conecta a redes guardadas. Sin ninguna conocida
+   muestra «Sin Wi-Fi» en grande con «Conectalo a tu laptop» y sigue buscando. Las redes llegan por el programa de la
+   laptop (por USB o por internet), por el instalador web o desde «Red Wi-Fi» en la web.
 2. **Código.** Ya con internet y sin clave guardada, el Stick pide un código con
    `POST /api/dispositivo/vincular/iniciar/` (`{"identificador"}` → `{"codigo", "expira_en"}`) y lo muestra en grande.
 3. **Web.** En «Mi agente» → «Vincular dispositivo», escribe el código. El Stick consulta cada 3 s
@@ -61,31 +62,39 @@ En «Agente → Mis dispositivos», una cuenta sin Stick ve «Instalar en un Sti
 3. Lee el identificador del chip (`M5S3-` + 8 hexadecimales), lo liga a la cuenta con `POST /api/agente/instalar/`
    (sin código de 6 dígitos) y copia el firmware de `GET /api/agente/firmware/`, un `secrets.py` con solo
    `PUENTE_HOST`, la clave en `/dispositivo.json` y los ajustes en `/ajustes.json`.
-4. Lo reinicia. El Wi-Fi no se instala: se configura en el Stick con el botón B y `tmo.stick`.
+4. Lo reinicia. Las redes Wi-Fi las pone el instalador o el programa de la laptop (el Stick ya no tiene red propia).
 
 Un Stick instalado así nunca es puente de la IA: no lleva `PUENTE_CLAVE`, y en producción `IA_PUENTE_DISPOSITIVOS`
 limita el puente al Stick que sí la tiene.
 
 ## Carita y ajustes desde la web
 
-La pantalla muestra una carita en lugar de texto. Hay cuatro (`clasica`, `robot`, `gatito`, `minimal`), con estos
-estados:
+La pantalla solo muestra la carita, sin textos. Hay cinco (`consola`, la de por defecto, `clasica`, `robot`, `gatito`
+y `minimal`), todas dibujadas con figuras simples, con el color de fondo y el de la cara que se eligen en la web.
+`consola` es una carita propia de «consolita amigable»: ojos grandes redondeados con brillo, mejillas y boca expresiva.
 
-- **Reposo:** parpadea de vez en cuando; abajo, la batería o «USB».
+- **Iniciando:** al arrancar, «Iniciando» con puntos animados (ya no la cara con X).
+- **Reposo:** parpadea, mira a los lados, sonríe, bosteza o baila un poco cada 7-15 s. A los 3 minutos sin uso se
+  duerme (ojos cerrados y «z» que suben, brillo bajo) y despierta con un botón o cuando llega algo de la web.
 - **Escuchando:** ojos más abiertos y un punto verde mientras grabas (se dibuja una vez para no perder audio).
 - **Pensando:** mira hacia arriba y tres puntos se encienden por turnos mientras llega la respuesta.
 - **Hablando:** la boca se abre según el volumen de la voz que suena, a la par de la bocina.
-- **Error:** ojos en X o en línea, en rojo o ámbar, con un aviso corto («Sin Wi-Fi», «Sin conexion con T-MO»).
+- **Reacciones:** sorpresa breve al pulsar un botón; alegría al terminar de responder o al recibir ajustes nuevos;
+  tristeza breve (sin ojos en X) si la voz falla o la grabación fue muy corta.
+- **Hora:** pequeña arriba a la derecha en reposo, cuando el reloj ya tiene la hora de internet (hora del Pacífico con
+  horario de verano, o `zona_minutos` fija si el servidor la manda).
+- **Avisos:** solo los de problema, en grande: «Sin Wi-Fi», «Sin conexion», «Actualizando» y el código de
+  vinculación. La batería aparece como un icono cuando no está conectado por USB. Nunca se muestran IP.
 
-El texto queda para lo imprescindible: el código de vinculación, los avisos cortos y la última respuesta, que se puede
-leer con el botón B (se muestra sola si la voz no llega). La pantalla ya no muestra direcciones IP; solo salen en el
-registro por serie.
+En cada señal (`POST /api/dispositivo/conexion/`) la respuesta trae
+`"ajustes": {"volumen": 0-100, "carita", "fondo": "#RRGGBB", "color": "#RRGGBB", "animaciones": bool, "hora": bool}`.
+Se aplican al momento y se guardan en `/ajustes.json`; lo que falte o no sea válido se deja como estaba (por defecto
+fondo `#101828`, color `#FFFFFF`, animaciones y hora encendidas). Sin animaciones, la carita queda quieta y no se
+duerme. El volumen 100 equivale al máximo seguro de la bocina (37.5 % de la señal: más volumen reinicia el Stick por
+caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue moviendo.
 
-Cada minuto el Stick manda `POST /api/dispositivo/conexion/`; si la respuesta trae
-`"ajustes": {"volumen": 0-100, "carita": "clasica" | "robot" | "gatito" | "minimal"}`, los aplica al momento y los
-guarda en `/ajustes.json` para el próximo arranque. El volumen 100 equivale al máximo seguro de la bocina (37.5 % de la
-señal: más volumen reinicia el Stick por caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue
-moviendo.
+La pantalla solo se manda cuando algo cambia: en reposo, alrededor de un envío por segundo con animaciones y ninguno sin
+ellas (antes, uno cada 2 s siempre).
 
 Los cambios llegan en segundos: cuando se cambian en la web, la espera larga de `puente/tomar/` responde `205` y el
 Stick manda la señal de inmediato (un Stick que no es puente también espera ahí hasta 15 s antes de recibir `403`).
@@ -98,21 +107,61 @@ de 45. Así se recupera en uno o dos minutos en lugar de quedarse en «Sin conex
 
 En cada señal el Stick reporta `{"red": {"ssid", "senal"}, "redes": [nombres]}`: la red a la que está conectado, la
 señal en dBm y los nombres de sus redes guardadas, sin IP ni contraseñas. La web («Mis dispositivos» → «Red Wi-Fi»)
-lo muestra y permite agregar o quitar redes; el Stick recibe los cambios en `"redes"` de la respuesta y los guarda en
+lo muestra y permite elegir una red o quitarla de las guardadas (las redes se agregan por USB con el programa de la laptop o en el instalador); el Stick recibe los cambios en `"redes"` de la respuesta y los guarda en
 `/wifi_usb.json`. Las redes de `secrets.py` que se quitan desde la web se recuerdan en `/redes_quitadas.json`. Quitar la
 red en uso no la desconecta: deja de usarla cuando pierda la señal.
 
 Desde la web también se puede elegir una red (`"red_preferida"` en la respuesta de la señal, guardada en
 `/red_preferida.json`): el Stick se cambia a ella en cuanto la recibe y la prueba primero en cada reconexión. Si no la
 encuentra, no conecta o no llega a T-MO por ella (3 errores seguidos), vuelve a la conexión automática hasta el
-siguiente arranque y lo reporta en `"red_error"`. Con «Automática» (`null`) elige la red con mejor señal, como antes. Si `sincronizar_wifi.py` vuelve a copiar las redes
-de la laptop, reemplaza `/wifi_usb.json` con las de la laptop.
+siguiente arranque y lo reporta en `"red_error"`. Con «Automática» (`null`) elige la red con mejor señal, como antes. El programa de la laptop fusiona sus redes con las
+de `/wifi_usb.json`, sin borrar las que ya tenía el Stick.
 
-## Wi-Fi de la laptop
+### Actualizar el firmware por Wi-Fi
 
-`sincronizar_wifi.py` vigila el USB y, cuando el ESP está conectado, le copia la red Wi-Fi activa de la laptop en
-`/wifi_usb.json` y lo reinicia. Solo lo hace si la red cambió. Requiere `mpremote` en el mismo entorno de Python y
-puede correr como servicio de usuario de systemd. La contraseña de esa red queda guardada dentro del ESP.
+El Stick guarda su versión en `/version.txt` (la escriben el instalador y la actualización) y la manda en cada señal
+(`"version"`). Si la respuesta trae `"actualizar": {"version"}`, muestra «Actualizando» con una barra de avance:
+
+1. Pide `GET /api/dispositivo/firmware/` → `{"version", "archivos": [{"ruta", "tamano", "sha256"}]}`. Solo acepta
+   `boot.py`, `main.py` y `tmo/<archivo>.py|.pem`; nunca `secrets.py`, `/dispositivo.json`, `/ajustes.json` ni
+   `/wifi_usb.json`.
+2. Descarga cada archivo de `GET /api/dispositivo/firmware/archivo/?ruta=<ruta>` por trozos de 4 KB directo a
+   `<ruta>.nuevo`, verificando el tamaño y el SHA-256.
+3. Solo si todos llegaron bien, los pone encima, escribe `/version.txt` y se reinicia. Si algo falla, borra los
+   `.nuevo`, sigue con su versión y manda el motivo en `"error_actualizacion"` en la siguiente señal.
+
+Con `/servidor_local.json` (pruebas) la actualización por Wi-Fi no se hace.
+
+## Programa de la laptop
+
+`laptop/tmo_laptop.py` corre en segundo plano en una computadora y, cuando se le conecta por USB un Stick con el
+firmware de T-MO, le pasa las redes Wi-Fi guardadas en esa computadora. Así no hace falta agregarlas desde la web. No
+usa internet, no necesita cuenta ni token y no manda nada al servidor.
+
+- **Cuándo actúa:** revisa cada 5 s si hay un ESP conectado (`/dev/serial/by-id/*Espressif*`) y comprueba que tenga el
+  firmware de T-MO (`/tmo/puente.py`). Las demás placas no se tocan.
+- **Qué escribe:** fusiona en `/wifi_usb.json` del Stick las redes de la computadora (la actual primero, máximo 10) con
+  las que el Stick ya tenía, sin borrarlas, y lo reinicia solo si cambió algo. Mientras siga conectado con la misma
+  lista no lo vuelve a tocar; al desconectarlo y conectarlo de nuevo se revisa otra vez.
+- **Qué redes:** solo de 2.4 GHz (descarta las vistas solo en 5 GHz o con nombre de 5 GHz) y nunca las empresariales
+  802.1X, que el ESP no soporta. Linux con NetworkManager; Windows con `netsh`, soporte básico.
+- **Privacidad:** el registro nunca muestra contraseñas y el estado (`~/.local/state/tmo-laptop/`) queda con permisos
+  600 y sin contraseñas.
+
+**Ojo:** conectar un Stick a tu computadora le pasa tus redes guardadas, con sus contraseñas, aunque el Stick sea de
+otra persona. Conecta solo los Stick a los que quieras darles tus redes, o detén el servicio antes.
+
+```bash
+bash IoT/laptop/instalar.sh                # crea tmo-laptop.service (servicio de usuario, sin sudo)
+journalctl --user -u tmo-laptop -f         # ver lo que hace
+bash IoT/laptop/instalar.sh --desinstalar
+```
+
+Pruebas: `python3 -m unittest IoT/laptop/test_tmo_laptop.py`.
+
+`tmo-laptop.service` reemplaza a `sincronizar_wifi.py` y su servicio `tmo-stick-wifi.service` (que solo copiaba al Stick
+cuyo número de serie USB se configuraba). Cuando `tmo-laptop` funcione, detén el viejo con
+`systemctl --user disable --now tmo-stick-wifi.service`.
 
 ## Voz
 

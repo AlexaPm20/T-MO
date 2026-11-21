@@ -1,8 +1,8 @@
 """Identidad del Stick, su clave y los ajustes que llegan desde la web, guardados en la flash.
 
 La clave se obtiene al vincular el Stick desde la web (ver puente.Puente.vincular) y vive en /dispositivo.json. Si no
-existe, se usa la de secrets.py (Sticks configurados antes por terminal). Los ajustes (volumen y carita) viven en
-/ajustes.json para conservarlos entre arranques.
+existe, se usa la de secrets.py (Sticks configurados antes por terminal). Los ajustes de la web (volumen, carita,
+colores de fondo y de cara, animaciones y hora) viven en /ajustes.json para conservarlos entre arranques.
 """
 import binascii
 import json
@@ -13,8 +13,11 @@ import secrets
 
 ARCHIVO = "/dispositivo.json"
 ARCHIVO_AJUSTES = "/ajustes.json"
-CARITAS = ("clasica", "robot", "gatito", "minimal")
-AJUSTES_INICIALES = {"volumen": 70, "carita": "clasica"}  # los mismos que da el servidor
+CARITAS = ("consola", "clasica", "robot", "gatito", "minimal")
+FONDO, COLOR = "#101828", "#FFFFFF"
+# Los mismos que da el servidor
+AJUSTES_INICIALES = {"volumen": 70, "carita": "consola", "fondo": FONDO, "color": COLOR, "animaciones": True,
+                     "hora": True}
 
 _guardado = None
 ajustes = dict(AJUSTES_INICIALES)
@@ -77,20 +80,36 @@ def _cargar_ajustes():
         pass
 
 
+def _es_color(valor):
+    if not (isinstance(valor, str) and len(valor) == 7 and valor[0] == "#"):
+        return False
+    try:
+        int(valor[1:], 16)
+        return True
+    except ValueError:
+        return False
+
+
 def aplicar_ajustes(nuevos, guardar=True):
-    """Toma volumen (0-100) y carita de la respuesta del servidor. Lo que falte o no sea válido se deja como está.
-    Regresa True si algo cambió."""
+    """Toma volumen (0-100), carita, fondo y color («#RRGGBB»), animaciones y hora (bool) de la respuesta del
+    servidor. Lo que falte o no sea válido se deja como está. Regresa True si algo cambió."""
     if not isinstance(nuevos, dict):
         return False
-    cambio = False
+    previo = dict(ajustes)
     volumen = nuevos.get("volumen")
     if isinstance(volumen, (int, float)) and not isinstance(volumen, bool):
-        volumen = max(0, min(100, int(volumen)))
-        if volumen != ajustes["volumen"]:
-            ajustes["volumen"], cambio = volumen, True
-    carita = nuevos.get("carita")
-    if carita in CARITAS and carita != ajustes["carita"]:
-        ajustes["carita"], cambio = carita, True
+        ajustes["volumen"] = max(0, min(100, int(volumen)))
+    if nuevos.get("carita") in CARITAS:
+        ajustes["carita"] = nuevos["carita"]
+    for clave in ("fondo", "color"):
+        if _es_color(nuevos.get(clave)):
+            ajustes[clave] = nuevos[clave].upper()
+    for clave in ("animaciones", "hora"):
+        if isinstance(nuevos.get(clave), bool):
+            ajustes[clave] = nuevos[clave]
+    if isinstance(nuevos.get("zona_minutos"), int) and -720 <= nuevos["zona_minutos"] <= 840:
+        ajustes["zona_minutos"] = nuevos["zona_minutos"]  # opcional: zona fija; sin ella, hora del Pacífico
+    cambio = ajustes != previo
     if cambio and guardar:
         try:
             with open(ARCHIVO_AJUSTES, "w") as f:

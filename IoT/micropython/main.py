@@ -55,7 +55,7 @@ def iniciar_interfaz():
 
 try:
     iniciar_interfaz()
-except Exception as error:  # sin pantalla ni red propia, el puente sigue funcionando
+except Exception as error:  # sin pantalla, el puente sigue funcionando
     sys.print_exception(error)
 
 try:

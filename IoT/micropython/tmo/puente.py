@@ -15,19 +15,28 @@ web; entonces guarda la clave que entrega el servidor. Si el servidor deja de re
 la olvida y vuelve a pedir código.
 
 Cada minuto manda la señal POST /api/dispositivo/conexion/ con la red a la que está conectado y los nombres de sus redes
-guardadas (nunca la IP ni contraseñas); su respuesta trae los ajustes de la web (volumen y carita) y las redes que se
-agregaron o quitaron desde la web. Si la espera larga de puente/tomar/ responde 205, hay cambios: manda la señal ya.
+guardadas (nunca la IP ni contraseñas); su respuesta trae los ajustes de la web (volumen, carita, colores, animaciones
+y hora) y las redes que se agregaron o quitaron desde la web. Si la espera larga de puente/tomar/ responde 205, hay
+cambios: manda la señal ya.
 
 Red preferida: si desde la web se elige una red, el Stick se cambia a ella en cuanto la recibe y la prueba primero en
 cada reconexión. Si no la encuentra, no conecta o no llega a T-MO por ella, vuelve a la conexión automática y lo
 reporta en «red_error» para que la web lo muestre. Sin red preferida, elige la mejor señal como siempre.
 
+Actualización por Wi-Fi: el Stick manda su versión (/version.txt) en cada señal. Si la respuesta trae «actualizar»,
+descarga la lista de GET /api/dispositivo/firmware/ y cada archivo de /api/dispositivo/firmware/archivo/?ruta=...
+por trozos a «<ruta>.nuevo», verificando tamaño y SHA-256. Solo si todos llegan bien los pone encima, escribe la
+versión y se reinicia; si algo falla, borra lo descargado, sigue con su versión y lo reporta en la siguiente señal.
+
 Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en isrg_raiz.pem), así que
 funciona desde cualquier red con internet.
 """
 
+import binascii
 import gc
+import hashlib
 import json
+import os
 import socket
 import ssl
 import time
@@ -47,6 +56,9 @@ RED_PREFERIDA = "/red_preferida.json"  # red elegida desde la web
 EJEMPLO_WIFI = "nombre-de-la-red"  # valores de secrets.example.py que se ignoran si se copió tal cual
 EJEMPLO_CLAVE_PUENTE = "clave-del-puente"
 MAX_REDES = 10
+VERSION = "/version.txt"
+TROZO_DESCARGA = 4096
+NO_ACTUALIZAR = ("secrets.py", "dispositivo.json", "ajustes.json", "wifi_usb.json")
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
@@ -55,8 +67,8 @@ ESPERA_REINTENTO = 15  # tras un error de red: si el servidor está bien, respon
 FALLOS_RECONECTAR = 3  # errores de red seguidos antes de rehacer el Wi-Fi desde cero
 FALLOS_REINICIAR = 6  # y antes de reiniciar el Stick (cuando el servidor se reinicia, el ESP a veces no se recupera)
 POTENCIA_WIFI_DBM = 11
-INTENTOS_HORA = 3  # sin hora se atiende igual: la conexión segura con T-MO no la necesita
-REINTENTO_HORA_MS = 600000
+INTENTOS_HORA = 1  # sin hora se atiende igual (la conexión segura no la necesita): se reintenta en segundo plano
+REINTENTO_HORA_MS = 300000
 SENAL_MS = 60000
 CONSULTA_VINCULO_S = 3
 MAX_RECHAZOS = 2  # 401 seguidos antes de olvidar la clave (uno solo puede ser un tropiezo del servidor)
@@ -73,7 +85,7 @@ def _servidor_local():
 
 
 def _red_usb():
-    """Redes guardadas en el Stick por la laptop (IoT/sincronizar_wifi.py) o por su red propia. Acepta la lista
+    """Redes guardadas en el Stick por el programa de la laptop, el instalador o la web. Acepta la lista
     {"redes": [{ssid, clave}, ...]} y el formato anterior de una sola red {ssid, clave}."""
     try:
         with open(WIFI_USB) as f:
@@ -105,6 +117,31 @@ def _redes():
             vistas.add(ssid)
             redes.append((ssid, clave))
     return redes
+
+
+def leer_version():
+    try:
+        with open(VERSION) as f:
+            return f.read().strip() or None
+    except OSError:
+        return None
+
+
+def _ruta_valida(ruta):
+    """Solo archivos del firmware: boot.py, main.py y tmo/<nombre>.py|.pem. Nunca datos propios del Stick."""
+    if not isinstance(ruta, str) or ".." in ruta or ruta.startswith("/") or ruta in NO_ACTUALIZAR:
+        return False
+    if ruta in ("boot.py", "main.py"):
+        return True
+    partes = ruta.split("/")
+    return len(partes) == 2 and partes[0] == "tmo" and (partes[1].endswith(".py") or partes[1].endswith(".pem"))
+
+
+def _borrar(ruta):
+    try:
+        os.remove(ruta)
+    except OSError:
+        pass
 
 
 def _leer_preferida():
@@ -171,6 +208,8 @@ class Puente:
         self.red_error = None  # red preferida que falló; se reporta a la web
         self.saltar = None  # red preferida que falló en este arranque: la automática no la vuelve a intentar primero
         self.cambiar = False  # la web eligió otra red: cambiarse en cuanto se pueda
+        self.actualizar = None  # versión del firmware que pidió el servidor
+        self.error_ota = None  # motivo del último fallo al actualizar; se reporta en la señal
         with open(RAIZ, "rb") as f:
             self.raiz = f.read()
         self.led = machine.Pin(getattr(secrets, "LED_PIN", 2), machine.Pin.OUT)
@@ -276,13 +315,15 @@ class Puente:
         return False
 
     def hora(self):
-        """Pone la hora del reloj con el servidor de hora de internet."""
-        for _ in range(5):
+        """Pone la hora del reloj con el servidor de hora de internet. Dos intentos rápidos: si no responde, el puente
+        arranca igual y se reintenta más tarde (antes podía tardar hasta ~30 s en arrancar)."""
+        for _ in range(2):
             try:
                 ntptime.settime()
+                estado.con_hora = True
                 return True
             except OSError:
-                time.sleep(1)
+                time.sleep_ms(500)
         print("Hora: sin respuesta del servidor de hora")
         return False
 
@@ -497,16 +538,25 @@ class Puente:
 
     def senal(self):
         """Señal de cada minuto (o en cuanto el servidor avisa con 205): reporta la red y recibe ajustes y redes."""
-        cuerpo = {"redes": [s for s, _ in _redes()], "red_error": self.red_error}
+        cuerpo = {"redes": [s for s, _ in _redes()], "red_error": self.red_error, "version": leer_version()}
+        if self.error_ota:
+            cuerpo["error_actualizacion"] = self.error_ota
         red = self._red()
         if red:
             cuerpo["red"] = red
         codigo, respuesta = self.servidor("POST", "/api/dispositivo/conexion/", cuerpo)
         if codigo == 200:
+            self.error_ota = None  # ya quedó reportado
             try:
                 datos = json.loads(respuesta)
                 if credenciales.aplicar_ajustes(datos.get("ajustes")):
                     print("Ajustes:", credenciales.ajustes)
+                    estado.reaccion = "feliz"  # la carita celebra el cambio que se hizo en la web
+                    estado.actividad = time.ticks_ms()
+                pedida = (datos.get("actualizar") or {}).get("version") if isinstance(datos.get("actualizar"),
+                                                                                       dict) else None
+                if pedida and pedida != leer_version():
+                    self.actualizar = pedida
                 if aplicar_cambios_de_red(datos.get("redes")):
                     self.servidor("POST", "/api/dispositivo/conexion/", {"redes": [s for s, _ in _redes()]})
                 if "red_preferida" in datos and datos["red_preferida"] != self.preferida:
@@ -518,6 +568,128 @@ class Puente:
             except (ValueError, AttributeError, OSError):
                 pass
         return codigo
+
+    # ── Actualización por Wi-Fi ──────────────────────────────────────────────────────
+    def actualizar_firmware(self, perro):
+        """Descarga la versión que pidió el servidor y, solo si todo llegó bien, la instala y reinicia."""
+        pedida, self.actualizar = self.actualizar, None
+        descargados = []
+        estado.actualizando, estado.progreso = True, 0.0
+        print("Actualización: descargando", pedida)
+        try:
+            if self.local:
+                raise ValueError("no disponible con servidor local")
+            codigo, cuerpo = self.servidor("GET", "/api/dispositivo/firmware/", espera=20)
+            if codigo != 200:
+                raise ValueError("lista %d" % codigo)
+            lista = json.loads(cuerpo)
+            del cuerpo
+            archivos = lista["archivos"]
+            if not archivos:
+                raise ValueError("lista vacía")
+            for a in archivos:
+                if not _ruta_valida(a.get("ruta")):
+                    raise ValueError("ruta no permitida")
+            gc.collect()
+            for i, a in enumerate(archivos):
+                perro.feed()
+                destino = "/" + a["ruta"] + ".nuevo"
+                descargados.append(destino)
+                self._descargar(a["ruta"], destino, int(a["tamano"]), a["sha256"], perro)
+                estado.progreso = (i + 1) / len(archivos)
+            for a in archivos:  # todo llegó bien: se pone encima
+                final = "/" + a["ruta"]
+                if a["ruta"].startswith("tmo/"):
+                    try:
+                        os.mkdir("/tmo")
+                    except OSError:
+                        pass
+                try:
+                    os.rename(final + ".nuevo", final)
+                except OSError:  # algunos sistemas de archivos no reemplazan al renombrar
+                    _borrar(final)
+                    os.rename(final + ".nuevo", final)
+            with open(VERSION, "w") as f:
+                f.write(lista.get("version") or pedida)
+            print("Actualización: instalada", lista.get("version") or pedida, "; reiniciando")
+            time.sleep_ms(300)
+            machine.reset()
+        except Exception as e:  # noqa: cualquier falla deja la versión actual intacta
+            for ruta in descargados:
+                _borrar(ruta)
+            self.error_ota = ("%s" % e)[:80] or type(e).__name__
+            print("Actualización: falló:", self.error_ota)
+            self._cerrar()
+        finally:
+            estado.actualizando = False
+            gc.collect()
+
+    def _descargar(self, ruta, destino, tamano, sha256, perro):
+        """GET del archivo, escrito por trozos de 4 KB directo a `destino`, verificando tamaño y SHA-256."""
+        if self.sock is None:
+            self._abrir(20)
+        self.crudo.settimeout(20)
+        cabeza = ("GET /api/dispositivo/firmware/archivo/?ruta=%s HTTP/1.1\r\nHost: %s\r\n"
+                  "User-Agent: tmo-puente\r\n" % (ruta, self.host))
+        for clave, valor in self._cabeceras():
+            cabeza += "%s: %s\r\n" % (clave, valor)
+        self.sock.write((cabeza + "Connection: keep-alive\r\n\r\n").encode())
+        linea = self.sock.readline()
+        if not linea:
+            raise OSError("el servidor cerró la conexión")
+        codigo = int(linea.split()[1])
+        largo, trozos, cerrar = None, False, False
+        while True:
+            h = self.sock.readline()
+            if not h or h == b"\r\n":
+                break
+            clave, _, valor = h.decode().partition(":")
+            clave, valor = clave.strip().lower(), valor.strip().lower()
+            if clave == "content-length":
+                largo = int(valor)
+            elif clave == "transfer-encoding" and "chunked" in valor:
+                trozos = True
+            elif clave == "connection" and valor == "close":
+                cerrar = True
+        if codigo != 200:
+            self._cerrar()
+            raise ValueError("%s: %d" % (ruta, codigo))
+        resumen = hashlib.sha256()
+        total = 0
+        bufer = bytearray(TROZO_DESCARGA)
+        vista = memoryview(bufer)
+        with open(destino, "wb") as f:
+
+            def copiar(n):
+                nonlocal total
+                while n > 0:
+                    leido = self.sock.readinto(vista[:min(n, TROZO_DESCARGA)])
+                    if not leido:
+                        raise OSError("descarga cortada")
+                    f.write(vista[:leido])
+                    resumen.update(vista[:leido])
+                    total += leido
+                    n -= leido
+                    perro.feed()
+
+            if trozos:
+                while True:
+                    tam = int(self.sock.readline().split(b";")[0].strip(), 16)
+                    if tam == 0:
+                        self.sock.readline()
+                        break
+                    copiar(tam)
+                    self.sock.readline()
+            elif largo is not None:
+                copiar(largo)
+            else:
+                raise ValueError("%s: sin tamaño" % ruta)
+        if cerrar:
+            self._cerrar()
+        if total != tamano:
+            raise ValueError("%s: tamaño %d de %d" % (ruta, total, tamano))
+        if binascii.hexlify(resumen.digest()).decode() != str(sha256).lower():
+            raise ValueError("%s: no coincide el SHA-256" % ruta)
 
     def rechazado(self, codigo, perro):
         """Cuenta los 401: con MAX_RECHAZOS seguidos olvida la clave y vuelve a pedir código."""
@@ -593,11 +765,14 @@ class Puente:
                 if self.cambiar:
                     self.cambiar_red(perro)
                     continue
+                if self.actualizar:
+                    self.actualizar_firmware(perro)
+                    continue
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 self.rechazado(codigo, perro)
                 self.fallos = 0
                 if codigo == 401:  # rechazado() ya decidió si hay que volver a vincular
-                    estado.puente = "Sin vincular" if self.rechazos else "Iniciando"
+                    estado.puente = "Sin vincular"
                     time.sleep(2)
                     continue
                 # 403: el servidor lo reconoce pero no es el puente de la IA; para la pantalla está conectado

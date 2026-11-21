@@ -15,6 +15,18 @@ def color(r, g, b):
     return (valor & 0xFF) << 8 | valor >> 8  # la pantalla recibe primero el byte alto
 
 
+def color_hex(texto, defecto):
+    """«#RRGGBB» de la web a RGB565 para la pantalla. Si no es válido, usa `defecto` (también «#RRGGBB»)."""
+    for valor in (texto, defecto):
+        if isinstance(valor, str) and len(valor) == 7 and valor[0] == "#":
+            try:
+                n = int(valor[1:], 16)
+            except ValueError:
+                continue
+            return color(n >> 16 & 255, n >> 8 & 255, n & 255)
+    return 0
+
+
 NEGRO, BLANCO = color(0, 0, 0), color(255, 255, 255)
 AZUL, GRIS = color(36, 76, 165), color(170, 176, 190)
 VERDE, ROJO, AMBAR = color(60, 200, 110), color(235, 80, 80), color(245, 180, 60)
@@ -60,6 +72,9 @@ class Pantalla:
         self.fb.fill(fondo)
 
     def texto(self, x, y, contenido, tinta=BLANCO, escala=1):
+        if escala == 1:  # la letra nativa del framebuffer: mucho más rápida que pintar punto por punto
+            self.fb.text(_ascii(contenido), x, y, tinta)
+            return
         for caracter in _ascii(contenido):
             if x + 8 * escala > ANCHO:
                 break
@@ -71,6 +86,13 @@ class Pantalla:
                     if bits & (0x80 >> columna):
                         self.fb.fill_rect(x + columna * escala, y + fila * escala, escala, escala, tinta)
             x += 8 * escala
+
+    def centrado(self, y, contenido, tinta=BLANCO, escala=2):
+        """Texto centrado a lo ancho; si no cabe a esta escala, baja una."""
+        contenido = _ascii(contenido)
+        while escala > 1 and len(contenido) * 8 * escala > ANCHO:
+            escala -= 1
+        self.texto(max(0, (ANCHO - len(contenido) * 8 * escala) // 2), y, contenido, tinta, escala)
 
     def mostrar(self):
         x, y = DESPLAZA_X, DESPLAZA_Y

@@ -18,6 +18,7 @@ REPRODUCIR = ((0x00, 0x80), (0x01, 0xB5), (0x02, 0x18), (0x0D, 0x01), (0x12, 0x0
 ESCUCHAR = ((0x00, 0x80), (0x01, 0xBA), (0x02, 0x18), (0x0D, 0x01), (0x0E, 0x02), (0x14, 0x10), (0x17, 0xFF),
             (0x1C, 0x6A))
 DESCARTE_MIC_MS = 200  # el códec tarda en estabilizarse al encender
+MAX_TONOS = 6  # pitidos guardados (los 4 que se usan suman unos 40 KB de la PSRAM)
 
 
 @micropython.viper
@@ -85,6 +86,7 @@ class Placa:
         self._poner(GPIO_SALIDA, AMPLIFICADOR, False)
         self.boton_a = Pin(11, Pin.IN, Pin.PULL_UP)
         self.boton_b = Pin(12, Pin.IN, Pin.PULL_UP)
+        self._tonos = {}
 
     def _escribir(self, equipo, registro, valor):
         self.i2c.writeto_mem(equipo, registro, bytes([valor]))
@@ -132,15 +134,23 @@ class Placa:
             self.cerrar_bocina(salida)
 
     def tono(self, frecuencia=880, duracion_ms=120, volumen=6000, porcentaje=100):
-        """Pitido; `porcentaje` es el volumen de la web (0-100). En 0 no suena."""
+        """Pitido; `porcentaje` es el volumen de la web (0-100). En 0 no suena. Los pitidos se calculan una vez y se
+        guardan: calcular el seno muestra por muestra retrasaba el inicio de la grabación."""
         volumen = volumen * max(0, min(100, porcentaje)) // 100
         if not volumen:
             return
-        total = TASA_BOCINA * duracion_ms // 1000
-        muestras = bytearray(total * 4)
-        for i in range(total):
-            valor = int(volumen * math.sin(2 * math.pi * frecuencia * i / TASA_BOCINA))
-            struct.pack_into("<hh", muestras, i * 4, valor, valor)
+        clave = (frecuencia, duracion_ms, volumen)
+        muestras = self._tonos.get(clave)
+        if muestras is None:
+            total = TASA_BOCINA * duracion_ms // 1000
+            muestras = bytearray(total * 4)
+            paso = 2 * math.pi * frecuencia / TASA_BOCINA
+            for i in range(total):
+                valor = int(volumen * math.sin(paso * i))
+                struct.pack_into("<hh", muestras, i * 4, valor, valor)
+            if len(self._tonos) >= MAX_TONOS:
+                self._tonos.clear()
+            self._tonos[clave] = muestras
         self.reproducir(muestras)
 
     def grabar(self, duracion_ms, seguir=None):

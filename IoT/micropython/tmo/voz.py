@@ -52,6 +52,18 @@ def _destino_local():
         return None
 
 
+_certificado = None
+
+
+def _raiz():
+    """Certificados raíz, leídos de la flash una sola vez (antes en cada pregunta y cada respuesta en voz)."""
+    global _certificado
+    if _certificado is None:
+        with open(RAIZ, "rb") as f:
+            _certificado = f.read()
+    return _certificado
+
+
 def _abrir(local):
     host, puerto = local or (secrets.PUENTE_HOST, 443)
     crudo = socket.socket()
@@ -60,11 +72,9 @@ def _abrir(local):
         crudo.connect(socket.getaddrinfo(host, puerto, 0, socket.SOCK_STREAM)[0][-1])
         if local:
             return crudo, "%s:%d" % (host, puerto), crudo
-        with open(RAIZ, "rb") as f:
-            raiz = f.read()
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
         ctx.verify_mode = ssl.CERT_REQUIRED
-        ctx.load_verify_locations(cadata=raiz)
+        ctx.load_verify_locations(cadata=_raiz())
         return ctx.wrap_socket(crudo, server_hostname=host), host, crudo
     except Exception:
         crudo.close()
