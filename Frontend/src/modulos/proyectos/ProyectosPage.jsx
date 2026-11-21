@@ -28,6 +28,7 @@ import { ESTADOS_PROYECTO, fechaLarga, moneda, PRIORIDADES, ROLES_PROYECTO } fro
 import DetalleProyecto from './DetalleProyecto'
 import FormProyecto from './FormProyecto'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const FILTROS = [['', 'Todos'], ['lider', 'Lidero'], ['miembro', 'Soy miembro']]
 
@@ -90,7 +91,7 @@ export default function ProyectosPage() {
       </Selector>
     </BarraFiltros>
 
-    {cargando ? <EstadoContenido cargando titulo="Cargando proyectos" /> : <>
+    {cargando ? <Esqueleto forma="tarjetas" etiqueta="Cargando proyectos" /> : <>
       {!visibles.length && <EstadoContenido titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}
         descripcion={proyectos.length ? 'Prueba otro nombre, cambia el rol o el estado, o incluye los proyectos archivados.' : 'Crea uno con el botón Nuevo proyecto o acepta una invitación de tu equipo.'} />}
       <div className="proyectos-cards mod-mosaicos">

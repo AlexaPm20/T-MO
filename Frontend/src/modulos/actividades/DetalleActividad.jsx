@@ -26,6 +26,7 @@ import { CLASE_PRIORIDAD, refrescarActividades, vencida } from './comun'
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaHora, fechaLarga, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const TAMANO_MAXIMO = 10 * 1024 * 1024
 const URL_VALIDA = /^https?:\/\/\S+$/i
@@ -57,7 +58,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   if (isLoading || error || !a) {
     return (
       <Marco titulo="Actividad" onCerrar={onCerrar}>
-        {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <p className="sub">Cargando…</p>}
+        {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <Esqueleto forma="detalle" />}
       </Marco>
     )
   }

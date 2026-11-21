@@ -33,6 +33,7 @@ import EditorDocumento from './EditorDocumento'
 import Plantillas from './Plantillas'
 import { TIPOS } from './tipos'
 import VerDocumento from './VerDocumento'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Vista elegida (tarjetas o lista); se recuerda en este navegador
 const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
@@ -144,7 +145,7 @@ export default function DocumentosPage({ tipo }) {
       </BarraFiltros>
 
       {error ? <EstadoContenido error titulo={error.message} />
-        : isLoading ? <EstadoContenido cargando titulo="Cargando…" />
+        : isLoading ? <Esqueleto forma={vista === 'lista' ? 'tabla' : 'tarjetas'} />
           : documentos.length ? vista === 'lista' ? (
             <div className="card llena columna">
               <div className="tabla desplaza mod-lista-docs">

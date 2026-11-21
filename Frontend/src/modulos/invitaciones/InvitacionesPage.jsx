@@ -20,6 +20,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Invitaciones pendientes a proyectos: al aceptar, entras como miembro en el área indicada
 export default function InvitacionesPage() {
@@ -51,7 +52,7 @@ export default function InvitacionesPage() {
     <>
       <Encabezado titulo="Invitaciones" sub="Proyectos a los que te invitaron; al aceptar, entras como miembro del área indicada" />
       {error ? <EstadoContenido error titulo={error.message} />
-        : isLoading ? <EstadoContenido cargando titulo="Cargando…" />
+        : isLoading ? <Esqueleto forma="lista" />
           : lista.length ? (
             <div className="mod-mosaicos desplaza">
               {lista.map((i) => (

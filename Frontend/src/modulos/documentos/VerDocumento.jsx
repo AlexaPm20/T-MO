@@ -17,6 +17,7 @@ import Modal from '../../componentes/Modal'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Muestra un reporte o minuta con comentarios y descargas
 export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onEliminar, onCambio, onCerrar }) {
@@ -54,7 +55,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
           <button className="btn sec" onClick={() => onPdf(r)}>Descargar PDF</button>
         </>
       )}>
-      {isLoading ? <p className="sub" style={{ marginTop: 16 }}>Cargando…</p>
+      {isLoading ? <Esqueleto forma="detalle" className="esq-con-margen" />
         : error ? <p className="error">{error.message}</p>
           : (
             // El documento ocupa el alto a la izquierda (solo él se desplaza) y los comentarios van en su propia columna

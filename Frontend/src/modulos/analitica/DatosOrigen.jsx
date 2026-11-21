@@ -9,6 +9,7 @@ import { ANALITICA_DATASET } from '../api'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, PRIORIDADES } from '../../utilidades/formato'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Componentes
 
@@ -44,7 +45,7 @@ export default function DatosOrigen() {
         {filas.length} actividades de todos los proyectos. La extracción filtra por periodo y prepara estas columnas;
         <b className="resalte">Vencida</b> es el dato que el modelo supervisado aprende a predecir.
       </p>
-      {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : (
+      {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
             <thead><tr>{COLUMNAS.map(([c, e, n]) => <th key={c} className={n}>{e}</th>)}</tr></thead>

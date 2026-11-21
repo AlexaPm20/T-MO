@@ -18,6 +18,7 @@ import BarraFiltros, { Busqueda } from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const VACIOS = { estado: '', tipo: '', riesgo: '', usuario: '', desde: '', hasta: '', q: '' }
 
@@ -73,7 +74,7 @@ export default function HistorialAgentePage() {
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta">
-        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? 'Cargando…' : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
+        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? <Esqueleto forma="linea" /> : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
         {error ? <p className="error">{error.message}</p> : peticiones.length ? (
           <ul className="historial-agente desplaza">
             {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}

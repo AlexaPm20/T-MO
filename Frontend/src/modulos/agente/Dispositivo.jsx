@@ -23,6 +23,7 @@ import { webSerialDisponible } from './serial'
 // Utilidades
 import { fechaHora } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // El instalador (y esptool-js) solo se descarga al abrirlo
 const InstalarStick = lazy(() => import('./InstalarStick'))
@@ -67,7 +68,7 @@ export function MiDispositivo({ esLider }) {
 
   return (
     <div className="dispositivo">
-      {isLoading ? <p className="sub">Cargando…</p> : agente ? (
+      {isLoading ? <Esqueleto forma="detalle" filas={4} /> : agente ? (
         <>
           <div className={`dispositivo-tarjeta${conectado ? ' conectado' : ''}`}>
             <span className="dispositivo-icono"><Cpu size={22} /></span>

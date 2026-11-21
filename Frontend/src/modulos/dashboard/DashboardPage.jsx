@@ -19,6 +19,7 @@ import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
 
 // Archivos del módulo
 import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from './graficas'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Dashboard del proyecto activo
 export default function DashboardPage() {
@@ -33,7 +34,7 @@ export default function DashboardPage() {
     return <><Encabezado titulo="Dashboard" /><div className="card vacio">Aún no hay proyectos. Crea uno en el módulo de Proyectos.</div></>
   }
   const sub = `${proyecto.nombre} · estado al ${fechaLarga(hoyIso())}`
-  if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><div className="card vacio">Cargando…</div></>
+  if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="kpis" /></>
   if (error) return <><Encabezado titulo="Dashboard" sub={sub} /><div className="card error">{error.message}</div></>
 
   const { resumen: r, carga, burndown, por_vencer: porVencer, peticiones_pendientes: peticiones } = data

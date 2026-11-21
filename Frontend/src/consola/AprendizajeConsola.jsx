@@ -18,6 +18,7 @@ import '../modulos/agente/calificacion.css'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
+import Esqueleto from '../componentes/Esqueleto'
 
 const ORIGENES = {
   like: { etiqueta: 'Buena respuesta', clase: 'ok' },
@@ -85,7 +86,7 @@ export default function AprendizajeConsola() {
             onClick={() => setFiltros((f) => ({ ...f, por_revisar: f.por_revisar ? '' : '1' }))}>Por revisar</button>
           {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
           <small className="sub" style={{ marginLeft: 'auto' }}>
-            {isLoading ? 'Cargando…' : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
+            {isLoading ? <Esqueleto forma="linea" /> : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
           </small>
         </div>
 

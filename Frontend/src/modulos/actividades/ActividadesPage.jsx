@@ -28,6 +28,7 @@ import { VistaCronograma, VistaLista, VistaResponsables } from './Vistas'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const ICONO_ESTADO = { pendiente: ListTodo, en_proceso: Timer, terminada: CheckCircle2 }
 
@@ -101,8 +102,8 @@ export default function ActividadesPage() {
         {/* Todas o solo las mías, junto a «Nueva actividad»; con una actividad abierta no aplica */}
         {!abierta && (
           <div className="selector-vista selector-alcance" role="group" aria-label="Alcance">
-            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas <span className="cuenta">{actividades.length}</span></button>
-            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades <span className="cuenta">{mias}</span></button>
+            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas {!isLoading && <span className="cuenta">{actividades.length}</span>}</button>
+            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades {!isLoading && <span className="cuenta">{mias}</span>}</button>
           </div>
         )}
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
@@ -123,10 +124,10 @@ export default function ActividadesPage() {
           <Interruptor etiqueta="Estado" valor={estado} onCambio={setEstado}
             opciones={opcionesEstado.map(([clave, etiqueta]) => {
               const n = porEstado(clave)
-              return { valor: clave, etiqueta, cuenta: n, alerta: clave === 'vencidas' && n > 0 }
+              return { valor: clave, etiqueta, cuenta: isLoading ? null : n, alerta: clave === 'vencidas' && n > 0 }
             })} />
           <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
-            <option value="">Prioridad: todas · {porPrioridad('')}</option>
+            <option value="">{isLoading ? 'Prioridad: todas' : `Prioridad: todas · ${porPrioridad('')}`}</option>
             {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
               <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} · {porPrioridad(clave)}</option>
             ))}
@@ -134,7 +135,7 @@ export default function ActividadesPage() {
         </BarraFiltros>
 
         {error && <p className="error" role="alert">{error.message}</p>}
-        {isLoading ? <div className="card vacio">Cargando actividades…</div> : vista === 'lista' ? (
+        {isLoading ? <Esqueleto forma={vista === 'kanban' ? 'tablero' : 'tabla'} etiqueta="Cargando actividades" /> : vista === 'lista' ? (
           <VistaLista actividades={visibles} nombre={miembros.nombre} area={area} onAbrir={abrir} />
         ) : vista === 'responsables' ? (
           <VistaResponsables actividades={visibles} miembros={miembros} onAbrir={abrir} />

@@ -22,6 +22,7 @@ import { BarraMetrica, Importancia, MatrizConfusion } from './graficas'
 import { NOMBRES_ALGORITMO, PARAMETROS, TIPOS_MODELO, textoParametros } from './textos'
 import Selector from '../../componentes/Selector'
 import Resaltado from '../../componentes/Resaltado'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const DESCRIPCIONES = {
   arbol_decision: 'Supervisado. Aprende reglas del tipo «si la carga es alta y la prioridad urgente → riesgo». Fácil de explicar.',
@@ -133,7 +134,7 @@ export default function Modelos({ inicial, onReentrenar }) {
             ))}
           </div>
         </div>
-        {isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
+        {isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
           <div className="tabla desplaza"><table>
             <thead>
               <tr><th>Modelo</th><th>Tipo</th><th>Parámetros</th><th>Extracción</th><th className="num">Resultado</th><th>Fecha</th></tr>

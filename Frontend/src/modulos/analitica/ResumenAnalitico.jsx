@@ -15,6 +15,7 @@ import { porcentaje } from '../../utilidades/formato'
 // Archivos del módulo
 import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficas'
 import { NOMBRES_ALGORITMO } from './textos'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Nombre del modelo con su algoritmo
 const conAlgoritmo = (m) => {
@@ -25,7 +26,7 @@ const conAlgoritmo = (m) => {
 // Últimos resultados de cada modelo
 export default function ResumenAnalitico({ onIr }) {
   const { data, isLoading, error } = useQuery({ queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN) })
-  if (isLoading) return <div className="card vacio">Cargando…</div>
+  if (isLoading) return <Esqueleto forma="kpis" />
   if (error) return <div className="card error">{error.message}</div>
 
   const { supervisado: s, no_supervisado: n } = data

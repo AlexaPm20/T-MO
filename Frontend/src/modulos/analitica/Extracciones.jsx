@@ -21,6 +21,7 @@ import Modal from '../../componentes/Modal'
 import { fechaCorta, fechaHora, hoyIso } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const TIPOS_CONJUNTO = { objetivo: 'Objetivo', entrenamiento: 'Entrenamiento', prueba: 'Prueba' }
 
@@ -96,7 +97,7 @@ export default function Extracciones({ onEntrenar }) {
 
       <div className="card s-12 columna sis-tabla-mosaico">
         <h2>Extracciones realizadas</h2>
-        {isLoading ? <p className="sub">Cargando…</p> : extracciones.length ? (
+        {isLoading ? <Esqueleto forma="tabla" /> : extracciones.length ? (
           <div className="tabla desplaza"><table>
             <thead>
               <tr><th>#</th><th>Fecha</th><th>Periodo</th><th>Proyecto</th><th className="num">Registros</th>

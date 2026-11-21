@@ -17,6 +17,7 @@ import FormRespuesta from './FormRespuesta'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
+import Esqueleto from '../componentes/Esqueleto'
 
 // Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
 export default function BancoConsola() {
@@ -67,7 +68,7 @@ export default function BancoConsola() {
         </div>
 
         {pestana === 'personalizadas' ? (
-          error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : personalizadas.length ? (
+          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" /> : personalizadas.length ? (
             <ul className="consola-lista desplaza">
               {personalizadas.map((r) => (
                 <li key={r.id} className={r.activa ? '' : 'apagada'}>

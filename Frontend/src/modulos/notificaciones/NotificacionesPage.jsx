@@ -18,6 +18,7 @@ import Encabezado from '../../componentes/Encabezado'
 import { TIPOS_NOTIFICACION, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Pantalla de notificaciones: todas, con filtros y orden
 export default function NotificacionesPage() {
@@ -68,7 +69,7 @@ export default function NotificacionesPage() {
             {visibles.length} {visibles.length === 1 ? 'notificación' : 'notificaciones'}{!noLeidas && ` · ${pendientes} sin leer`}
           </p>
           <div className="desplaza lista-notif">
-            {isLoading ? <p className="sub">Cargando…</p>
+            {isLoading ? <Esqueleto forma="lista" />
               : error ? <p className="error">{error.message}</p>
                 : visibles.length ? visibles.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
                   : <p className="sub vacio">{noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'}</p>}

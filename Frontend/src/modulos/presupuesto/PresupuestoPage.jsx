@@ -29,6 +29,7 @@ import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes
 // Utilidades
 import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
@@ -94,7 +95,7 @@ export default function PresupuestoPage() {
             </Selector>
             <Alternar activo={archivados} onCambio={(v) => { setArchivados(v); setViendo(null) }} icono={Archive} etiqueta="Archivados" />
           </div>
-          {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
+          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
                 <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>

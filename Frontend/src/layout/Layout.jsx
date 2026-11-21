@@ -8,6 +8,7 @@ import Cabecera from './Cabecera'
 import { RanuraCabecera } from './ranuraCabecera'
 import ProyectoProvider from './ProyectoProvider'
 import Sidebar from './Sidebar'
+import Esqueleto from '../componentes/Esqueleto'
 
 // Estructura de la app: sidebar y contenido
 export default function Layout() {
@@ -16,7 +17,7 @@ export default function Layout() {
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
   useLatido(Boolean(usuario))
-  if (cargando) return <div className="cargando">Cargando…</div>
+  if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
   return (
     <ProyectoProvider>

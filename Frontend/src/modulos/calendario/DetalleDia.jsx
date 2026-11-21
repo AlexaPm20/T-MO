@@ -15,6 +15,7 @@ import { Panel } from '../../componentes/Modal'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, ESTADOS_REUNION, MODALIDADES, PRIORIDADES, deIso, fechaLarga, hora } from '../../utilidades/formato'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Eventos de un día
 export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, textoBoton, usuarioId, esLider,
@@ -89,7 +90,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 // Detalle de una actividad
 function DetalleActividad({ id, nombre }) {
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
-  if (isLoading) return <p className="vacio op-vacio">Cargando…</p>
+  if (isLoading) return <Esqueleto forma="lista" filas={3} />
   if (error) return <p className="error">{error.message}</p>
   const fila = (etiqueta, valor) => (
     <div className="row"><span className="sub etq">{etiqueta}</span><span className="flex1">{valor}</span></div>

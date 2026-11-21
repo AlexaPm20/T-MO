@@ -13,6 +13,7 @@ import { CONSOLA_RESUMEN } from '../modulos/api'
 import Encabezado from '../componentes/Encabezado'
 import Indicador from '../layout/Indicador'
 import { VIAS } from '../modulos/agente/vias'
+import Esqueleto from '../componentes/Esqueleto'
 
 const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
 const porcentaje = (n, total) => (total ? Math.round((n / total) * 100) : 0)
@@ -26,7 +27,7 @@ export default function InicioConsola() {
       {d && <span className={`tag ${d.activo ? 'ok' : 'bad'}`}>{d.activo ? 'Agente activo' : 'Agente inactivo'}</span>}
     </Encabezado>
   )
-  if (isLoading) return <>{encabezado}<div className="card vacio">Cargando…</div></>
+  if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" /></>
   if (error) return <>{encabezado}<div className="card error">{error.message}</div></>
 
   const resueltas = d.preguntas - d.no_entendidas

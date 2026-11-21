@@ -14,6 +14,7 @@ import { RanuraCabecera } from '../layout/ranuraCabecera'
 
 // Recursos
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
+import Esqueleto from '../componentes/Esqueleto'
 
 const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
@@ -28,7 +29,7 @@ export default function ConsolaLayout() {
   const { usuario, cargando, salir } = useSesion()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
-  if (cargando) return <div className="cargando">Cargando…</div>
+  if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
 
   return (

@@ -20,6 +20,7 @@ import FormRespuesta from './FormRespuesta'
 
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
+import Esqueleto from '../componentes/Esqueleto'
 
 const VACIOS = { via: '', canal: '', usuario: '', q: '', desde: '', hasta: '' }
 // Filas donde conviene enseñarle: no la entendió, no había IA o la calificaron mal
@@ -68,7 +69,7 @@ export default function RegistroConsola() {
 
       <section className="card columna llena historial-tarjeta">
         <p className="sub" style={{ margin: '0 0 10px' }}>
-          {isLoading ? 'Cargando…' : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
+          {isLoading ? <Esqueleto forma="linea" /> : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
         {error ? <p className="error">{error.message}</p> : preguntas.length ? (
           <ul className="historial-agente desplaza">

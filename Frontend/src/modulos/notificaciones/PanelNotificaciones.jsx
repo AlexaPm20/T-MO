@@ -11,6 +11,7 @@ import { NOTIFICACIONES } from '../api'
 // Archivos del módulo
 import { useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const MAXIMO = 10
 
@@ -42,7 +43,7 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
         )}
       </div>
       <div className="lista-notif en-panel">
-        {isLoading ? <p className="sub vacio">Cargando…</p>
+        {isLoading ? <Esqueleto forma="lista" filas={3} className="esq-en-panel" />
           : error ? <p className="error">{error.message}</p>
             : lista.length ? lista.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
               : <p className="sub vacio">No tienes notificaciones.</p>}

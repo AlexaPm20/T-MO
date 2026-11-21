@@ -91,6 +91,60 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .toast { animation: anim-aviso-entra var(--anim-media) var(--curva) both }
 .toast.saliendo { animation: anim-aviso-sale var(--anim-rapida) ease-in both }
 
+/* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) ===== */
+@keyframes anim-brillo { to { transform: translateX(100%) } }
+.esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: anim-aparece var(--anim-media) var(--curva) both }
+.esq-barra { position: relative; display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ln) 75%, var(--card)); overflow: hidden; flex: none }
+.esq-barra.redonda { border-radius: 99px }
+.esq-barra::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); animation: anim-brillo 1.4s ease-in-out infinite }
+.esq-circulo { flex: none; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
+.esq-fila { display: flex; align-items: center; gap: 10px; justify-content: space-between }
+.esq-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--card); min-width: 0 }
+.esq-alta { min-height: 220px }
+.esq-linea-suelta { display: inline-block; vertical-align: middle; width: 90px }
+.esq-linea-suelta .esq-barra { height: 10px }
+/* Formas */
+.esq-pagina { position: fixed; inset: 0; background: var(--bg); z-index: 1 }
+.esq-pagina-cuerpo { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100% }
+.esq-lateral { display: flex; flex-direction: column; gap: 18px; padding: 28px 22px; background: var(--side) }
+.esq-lateral .esq-barra { background: rgba(255, 255, 255, .12) }
+.esq-principal { display: flex; flex-direction: column; gap: 16px; padding: 28px 32px; min-width: 0 }
+.esq-kpis-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--bento, 16px) }
+.esq-dos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--bento, 16px) }
+.esq-grafica { flex: 1; display: flex; align-items: flex-end; gap: 10px; min-height: 140px }
+.esq-grafica i { flex: 1; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
+.esq-columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento, 16px) }
+.esq-columna { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: var(--card) }
+.esq-columna .esq-tarjeta { background: var(--gris-claro) }
+.esq-columna .esq-barra, .esq-columna .esq-circulo { background: var(--ln) }
+.esq-mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento, 16px) }
+.esq-mosaico .esq-tarjeta { border: 1px solid var(--ln) }
+.esq-tabla-cuerpo { display: flex; flex-direction: column }
+.esq-tabla-fila { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr 1fr; gap: 16px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--ln) }
+.esq-tabla-fila.esq-cab { padding-top: 4px }
+.esq-lista-cuerpo, .esq-detalle-cuerpo { display: flex; flex-direction: column; gap: 14px }
+.esq-renglon { display: flex; align-items: center; gap: 12px }
+.esq-renglon-texto { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+@media (max-width: 1000px) {
+  .esq-pagina-cuerpo { grid-template-columns: minmax(0, 1fr) } .esq-lateral { display: none }
+  .esq-kpis-fila { grid-template-columns: repeat(2, minmax(0, 1fr)) } .esq-dos, .esq-columnas { grid-template-columns: minmax(0, 1fr) }
+  .esq-mosaico { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 560px) {
+  .esq-principal { padding: 18px 16px } .esq-mosaico { grid-template-columns: minmax(0, 1fr) }
+  .esq-tabla-fila { grid-template-columns: 2fr 1fr 1fr } .esq-tabla-fila > :nth-child(n + 4) { display: none }
+}
+
+.esq-con-margen { margin-top: 16px }
+.esq-en-panel { padding: 14px 16px }
+
+/* ===== 2D · Barras de avance: se llenan desde 0 al aparecer (solo al montar, no al recargar datos) ===== */
+@keyframes anim-llenar { from { transform: scaleX(0) } }
+.medidor-barra > i, .crono-barra > i, .bar > i, .barra-h-pista > i {
+  transform-origin: left center; animation: anim-llenar 600ms var(--curva) both;
+}
+
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

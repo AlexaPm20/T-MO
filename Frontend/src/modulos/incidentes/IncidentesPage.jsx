@@ -28,6 +28,7 @@ import Ticket, { BotonArchivar, Evidencia, TicketParte } from '../../componentes
 import { fechaNumerica, PRIORIDADES } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Resuelto' }
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
@@ -84,7 +85,7 @@ export default function IncidentesPage() {
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
       <div className="card columna">
-        {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : visibles.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
               <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Prioridad</th><th>Estado</th></tr></thead>

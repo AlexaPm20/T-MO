@@ -29,6 +29,7 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import Selector from '../../componentes/Selector'
+import Esqueleto from '../../componentes/Esqueleto'
 
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const COLORES = ['#1D3F8F', '#3A3F47', '#2A8A68', '#B97612', '#21306D', '#B3413A']
@@ -156,7 +157,7 @@ export default function UsuariosEquiposPage() {
           </span>
         </div>
       )}
-      {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : (
+      {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
             <thead><tr><th>Persona</th><th>Área de trabajo</th><th>Equipo</th><th>Rol</th>{esLider && <th aria-label="Acciones" />}</tr></thead>

@@ -22,6 +22,7 @@ import { PeticionPendiente, useEsLider } from './comun'
 import Conversacion from './Conversacion'
 import { MiDispositivo } from './Dispositivo'
 import './conversaciones.css'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
@@ -177,7 +178,7 @@ function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocu
         </div>
       </div>
       <div className="cajon-cuerpo">
-        {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando…</p> : recientes.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} /> : recientes.length ? (
           <ul className="peticiones">
             {recientes.map((p) => (
               <FilaConversacion key={p.id} conversacion={p} activa={p.id === idActivo} ocupado={ocupado}
