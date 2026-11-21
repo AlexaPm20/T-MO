@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
 import { useLatido } from '../utilidades/latido'
 import Confirmacion from '../componentes/Confirmacion'
@@ -16,6 +16,9 @@ export default function Layout() {
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
+  // Sección de la ruta (/actividades, /documentos…): al cambiar, el contenido entra con un desvanecido corto. Moverse
+  // dentro de la misma sección no lo repite.
+  const seccion = useLocation().pathname.split('/')[1]
   useLatido(Boolean(usuario))
   if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
@@ -27,7 +30,7 @@ export default function Layout() {
         <div className="contenido">
           <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} />
           <RanuraCabecera.Provider value={ranura}>
-            <main><Outlet /></main>
+            <main key={seccion} className="pagina-entra"><Outlet /></main>
           </RanuraCabecera.Provider>
         </div>
       </div>
