@@ -182,8 +182,8 @@ MAX_REDES = 10  # las que el Stick guarda (IoT/micropython/tmo/interfaz.py)
 
 
 class RedSerializer(serializers.Serializer):
-    accion = serializers.ChoiceField(choices=['agregar', 'quitar'])
-    ssid = serializers.CharField(max_length=32, trim_whitespace=False)
+    accion = serializers.ChoiceField(choices=['agregar', 'quitar', 'conectar', 'automatica'])
+    ssid = serializers.CharField(max_length=32, trim_whitespace=False, required=False)
     clave = serializers.CharField(max_length=63, required=False, allow_blank=True, trim_whitespace=False)
 
     def validate_ssid(self, valor):
@@ -192,6 +192,12 @@ class RedSerializer(serializers.Serializer):
         return valor
 
     def validate(self, datos):
+        if datos['accion'] == 'automatica':
+            return {'accion': 'automatica'}
+        if not datos.get('ssid'):
+            raise serializers.ValidationError({'ssid': 'Escribe el nombre de la red.'})
+        if datos['accion'] == 'conectar':
+            return {'accion': 'conectar', 'ssid': datos['ssid']}
         clave = datos.get('clave') or ''
         if datos['accion'] == 'agregar' and clave and len(clave) < 8:
             raise serializers.ValidationError({'clave': 'La contraseña de una red Wi-Fi tiene al menos 8 caracteres.'})
@@ -207,6 +213,8 @@ def redes_de(agente):
         'senal': agente.red_senal,
         'guardadas': agente.redes_guardadas or [],
         'pendientes': [{'accion': c['accion'], 'ssid': c['ssid']} for c in agente.redes_pendientes or []],
+        'preferida': agente.red_preferida,
+        'error': agente.red_error,
         'ultima_conexion': agente.ultima_conexion,
     }
 
@@ -219,6 +227,7 @@ class RedesAgenteView(APIView):
         'actual': serializers.CharField(allow_null=True), 'senal': serializers.IntegerField(allow_null=True),
         'guardadas': serializers.ListField(child=serializers.CharField()),
         'pendientes': serializers.ListField(child=serializers.DictField()),
+        'preferida': serializers.CharField(allow_null=True), 'error': serializers.CharField(allow_null=True),
         'ultima_conexion': serializers.DateTimeField(allow_null=True)}))
     def get(self, request):
         return Response(redes_de(_agente_de(request.user)))
@@ -231,6 +240,15 @@ class RedesAgenteView(APIView):
         with transaction.atomic():
             agente = Agente.objects.select_for_update().get(pk=_agente_de(request.user).pk)
             guardadas = agente.redes_guardadas or []
+            if cambio['accion'] in ('conectar', 'automatica'):
+                por_agregar = {c['ssid'] for c in agente.redes_pendientes or [] if c['accion'] == 'agregar'}
+                if cambio['accion'] == 'conectar' and cambio['ssid'] not in set(guardadas) | por_agregar:
+                    raise ValidationError({'ssid': 'El dispositivo no tiene guardada esa red.'})
+                agente.red_preferida = cambio.get('ssid')
+                agente.red_error = None
+                agente.ajustes_pendientes = True
+                agente.save(update_fields=['red_preferida', 'red_error', 'ajustes_pendientes'])
+                return Response(redes_de(agente))
             pendientes = [c for c in agente.redes_pendientes or [] if c['ssid'] != cambio['ssid']]
             if cambio['accion'] == 'agregar':
                 nuevas = {c['ssid'] for c in pendientes if c['accion'] == 'agregar'}
@@ -240,13 +258,17 @@ class RedesAgenteView(APIView):
                 raise ValidationError({'ssid': 'El dispositivo no tiene guardada esa red.'})
             agente.redes_pendientes = pendientes + [cambio]
             agente.ajustes_pendientes = True
-            agente.save(update_fields=['redes_pendientes', 'ajustes_pendientes'])
+            campos = ['redes_pendientes', 'ajustes_pendientes']
+            if cambio['accion'] == 'quitar' and agente.red_preferida == cambio['ssid']:
+                agente.red_preferida = agente.red_error = None  # sin esa red vuelve a la conexión automática
+                campos += ['red_preferida', 'red_error']
+            agente.save(update_fields=campos)
         return Response(redes_de(agente))
 
 
 def senal_de_dispositivo(agente, cuerpo):
-    """Señal periódica: guarda la red que reporta el dispositivo y le entrega sus ajustes y los cambios de red
-    pendientes, que se borran del servidor en ese momento."""
+    """Señal periódica: guarda la red que reporta el dispositivo (y si no pudo conectarse a la preferida) y le entrega
+    sus ajustes, los cambios de red pendientes (se borran del servidor en ese momento) y la red preferida."""
     cuerpo = cuerpo if isinstance(cuerpo, dict) else {}
     red = cuerpo.get('red') if isinstance(cuerpo.get('red'), dict) else None
     redes = cuerpo.get('redes')
@@ -258,6 +280,10 @@ def senal_de_dispositivo(agente, cuerpo):
             senal = red.get('senal')
             agente.red_senal = senal if isinstance(senal, int) and -127 <= senal <= 0 else None
             campos += ['red_actual', 'red_senal']
+        if 'red_error' in cuerpo:
+            error = cuerpo.get('red_error')
+            agente.red_error = str(error)[:32] if error and error == agente.red_preferida else None
+            campos.append('red_error')
         if isinstance(redes, list):
             agente.redes_guardadas = [str(r)[:32] for r in redes if isinstance(r, str) and r][:MAX_REDES * 2]
             campos.append('redes_guardadas')
@@ -265,4 +291,4 @@ def senal_de_dispositivo(agente, cuerpo):
         agente.redes_pendientes = None
         agente.ajustes_pendientes = False
         agente.save(update_fields=campos)
-    return ajustes_de(agente), cambios
+    return ajustes_de(agente), cambios, agente.red_preferida

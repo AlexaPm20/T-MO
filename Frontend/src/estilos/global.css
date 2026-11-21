@@ -889,13 +889,21 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .carita-previa > rect { fill: var(--side); stroke: none }
 .carita-previa .rasgo { fill: #fff }
 .carita-previa .trazo { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round }
-.dispositivo-red h4 { display: flex; align-items: center; gap: 6px }
-.red-actual { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px }
-.redes-guardadas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px }
-.redes-guardadas li { display: flex; align-items: center; gap: 8px; padding: 2px 2px 2px 10px; border-radius: var(--r-s); background: var(--neutro-soft) }
-.red-actual .tag.ok { color: var(--ok) }
-.red-actual .tag.warn { color: var(--warn) }
-.red-actual .tag.bad { color: var(--bad) }
+.red-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.red-cab h4 { display: flex; align-items: center; gap: 6px }
+.red-cab .tag.ok { color: var(--ok) } .red-cab .tag.warn { color: var(--warn) } .red-cab .tag.bad { color: var(--bad) }
+.red-estado { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-s); background: var(--neutro-soft); font-size: 13px }
+.red-estado .flex1 { min-width: 0; display: flex; flex-direction: column; gap: 2px }
+.red-estado b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.red-estado .sub { margin: 0; font-size: 12px }
+.red-estado .punto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--mu) }
+.red-estado .punto.activo { background: var(--ok) }
+.red-aviso { margin: 0; font-size: 12px }
+.red-aviso.error { color: var(--bad) }
+.red-menu { display: flex; flex-direction: column; gap: 6px; font-size: 13px }
+.red-acciones { display: flex; align-items: center; gap: 8px }
+.red-acciones .btn:first-child { flex: 1; justify-content: center }
+.red-acciones .icono-solo { padding-inline: 10px }
 .red-nueva { gap: 10px }
 .red-nueva .acciones { margin: 0 }
 .dispositivo-avanzado { font-size: 13px }

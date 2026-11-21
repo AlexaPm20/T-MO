@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Volume2, Wifi } from 'lucide-react'
+import { ArrowLeftRight, Cpu, KeyRound, Link2, Plus, Trash2, Unlink, Volume2, Wifi } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -290,64 +290,98 @@ function calidad(dbm) {
   return dbm >= -60 ? { texto: 'Buena', clase: 'ok' } : dbm >= -72 ? { texto: 'Regular', clase: 'warn' } : { texto: 'Débil', clase: 'bad' }
 }
 
-// Red Wi-Fi del Stick: a cuál está conectado, cuáles tiene guardadas, y agregar o quitar redes. Nunca muestra la IP.
-// Las contraseñas solo viajan al Stick: el servidor las borra en cuanto se las entrega.
+// Red Wi-Fi del Stick: a cuál está conectado, en qué modo (automática o una red elegida), y elegir, quitar o agregar
+// redes desde un menú. Nunca muestra la IP. Las contraseñas solo viajan al Stick: el servidor las borra al entregarlas.
+const AUTOMATICA = '__automatica__'
+
 function RedStick() {
   const cliente = useQueryClient()
+  const [elegida, setElegida] = useState(null) // opción del menú; null: la que está en uso
   const [nueva, setNueva] = useState(null) // formulario abierto: { ssid, clave }
   const { data: red } = useQuery({
     queryKey: ['agente-redes'], queryFn: () => api(AGENTE_REDES),
-    // Mientras haya cambios por entregar se consulta seguido para ver cuando el Stick los aplica
-    refetchInterval: (q) => (q.state.data?.pendientes?.length ? 5000 : 30000),
+    // Mientras haya cambios por entregar o un cambio de red en curso se consulta seguido
+    refetchInterval: (q) => {
+      const d = q.state.data
+      return d?.pendientes?.length || (d?.preferida && d.preferida !== d.actual && !d.error) ? 4000 : 30000
+    },
   })
 
   const cambiar = useMutation({
     mutationFn: (datos) => api(AGENTE_REDES, { metodo: 'POST', datos }),
     onSuccess: (r, datos) => {
       cliente.setQueryData(['agente-redes'], r)
+      setElegida(null)
       if (datos.accion === 'agregar') setNueva(null)
-      aviso(datos.accion === 'agregar' ? `Red «${datos.ssid}» enviada al Stick` : `Red «${datos.ssid}» se quitará del Stick`)
+      aviso({
+        agregar: `Red «${datos.ssid}» enviada al Stick`,
+        quitar: `La red «${datos.ssid}» se quitará del Stick`,
+        conectar: `El Stick se cambiará a «${datos.ssid}» en unos segundos`,
+        automatica: 'El Stick elegirá la red con mejor señal',
+      }[datos.accion])
     },
     onError: (e) => aviso(e.message),
   })
-
-  const quitar = async (ssid) => {
-    const actual = ssid === red?.actual
-    if (await confirmar({ titulo: 'Quitar red', aceptar: 'Quitar', peligro: true,
-      mensaje: actual ? `El Stick está conectado a «${ssid}». Seguirá conectado hasta que pierda la señal, pero ya no volverá a usarla.`
-        : `¿Quitar «${ssid}» de las redes guardadas del Stick?` })) cambiar.mutate({ accion: 'quitar', ssid })
-  }
 
   if (!red) return null
   const senal = calidad(red.senal)
   const pendiente = (ssid) => red.pendientes.find((p) => p.ssid === ssid)
   const nombres = [...new Set([...red.guardadas, ...red.pendientes.filter((p) => p.accion === 'agregar').map((p) => p.ssid)])]
+  const modo = red.preferida ?? AUTOMATICA
+  const seleccion = elegida ?? (red.preferida || red.actual || AUTOMATICA)
+  const esRed = seleccion !== AUTOMATICA && nombres.includes(seleccion)
+  const cambiando = red.preferida && red.preferida !== red.actual && !red.error
+  const yaAplicada = seleccion === AUTOMATICA ? modo === AUTOMATICA : seleccion === red.preferida
+  const porQuitar = esRed && pendiente(seleccion)?.accion === 'quitar'
+
+  const detalle = (ssid) => [
+    ssid === red.actual && 'En uso', ssid === red.preferida && 'Elegida',
+    pendiente(ssid) && (pendiente(ssid).accion === 'agregar' ? 'Por enviar' : 'Por quitar'),
+  ].filter(Boolean).join(' · ') || undefined
+
+  const conectar = () => cambiar.mutate(seleccion === AUTOMATICA ? { accion: 'automatica' } : { accion: 'conectar', ssid: seleccion })
+
+  const quitar = async () => {
+    const enUso = seleccion === red.actual
+    if (await confirmar({ titulo: 'Quitar red', aceptar: 'Quitar', peligro: true,
+      mensaje: enUso ? `El Stick está conectado a «${seleccion}». Seguirá conectado hasta que pierda la señal, pero ya no volverá a usarla.`
+        : `¿Quitar «${seleccion}» de las redes guardadas del Stick?` })) cambiar.mutate({ accion: 'quitar', ssid: seleccion })
+  }
 
   return (
     <section className="dispositivo-ajustes dispositivo-red">
-      <h4><Wifi size={15} /> Red Wi-Fi</h4>
-      <p className="red-actual">
-        {red.actual ? <>Conectado a <b>{red.actual}</b>{senal && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}</>
-          : 'El Stick todavía no reporta su red. Aparecerá en cuanto se conecte.'}
-      </p>
-      {nombres.length > 0 && (
-        <ul className="redes-guardadas">
-          {nombres.map((ssid) => {
-            const p = pendiente(ssid)
-            return (
-              <li key={ssid}>
-                <span className="flex1">{ssid}{ssid === red.actual && <span className="sub"> · en uso</span>}</span>
-                {p && <span className="tag">{p.accion === 'agregar' ? 'Por enviar' : 'Por quitar'}</span>}
-                {p?.accion !== 'quitar' && (
-                  <button type="button" className="btn-icono" title={`Quitar ${ssid}`} aria-label={`Quitar ${ssid}`}
-                    disabled={cambiar.isPending} onClick={() => quitar(ssid)}><Trash2 size={15} /></button>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {nueva ? (
+      <div className="red-cab">
+        <h4><Wifi size={15} /> Red Wi-Fi</h4>
+        {senal && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}
+      </div>
+      <div className="red-estado">
+        <span className={`punto${red.actual ? ' activo' : ''}`} />
+        <div className="flex1">
+          <b>{red.actual ?? 'Sin reportar'}</b>
+          <span className="sub">{red.preferida ? `Red elegida: ${red.preferida}` : 'Automática: usa la red con mejor señal'}</span>
+        </div>
+      </div>
+      {cambiando && <p className="nota red-aviso" role="status">Cambiando a «{red.preferida}»…</p>}
+      {red.error && <p className="nota red-aviso error" role="alert">No se pudo conectar a «{red.error}». El Stick sigue con la conexión automática y la volverá a intentar al reconectarse.</p>}
+
+      <label className="red-menu">Redes guardadas
+        <Selector value={seleccion} onChange={(e) => setElegida(e.target.value)}>
+          {nombres.map((ssid) => <option key={ssid} value={ssid} data-detalle={detalle(ssid)}>{ssid}</option>)}
+          <option value={AUTOMATICA} data-detalle={modo === AUTOMATICA ? 'Activa' : 'La de mejor señal'}>Automática</option>
+        </Selector>
+      </label>
+      <div className="red-acciones">
+        <button className="btn" disabled={cambiar.isPending || yaAplicada || porQuitar} onClick={conectar}>
+          <ArrowLeftRight size={15} /> {seleccion === AUTOMATICA ? 'Usar automática' : 'Conectar'}
+        </button>
+        <button type="button" className="btn ghost peligro-suave icono-solo" title={esRed ? `Quitar ${seleccion}` : 'Elige una red para quitarla'}
+          aria-label="Quitar red" disabled={cambiar.isPending || !esRed || porQuitar} onClick={quitar}><Trash2 size={15} /></button>
+        <button type="button" className="btn ghost" aria-expanded={Boolean(nueva)} onClick={() => setNueva(nueva ? null : { ssid: '', clave: '' })}>
+          <Plus size={15} /> Agregar
+        </button>
+      </div>
+
+      {nueva && (
         <form className="frm red-nueva" onSubmit={(e) => { e.preventDefault(); cambiar.mutate({ accion: 'agregar', ...nueva }) }}>
           <label className="w">Nombre de la red *
             <input value={nueva.ssid} maxLength={32} autoFocus required onChange={(e) => setNueva({ ...nueva, ssid: e.target.value })} />
@@ -362,8 +396,6 @@ function RedStick() {
             <button className="btn" disabled={cambiar.isPending || !nueva.ssid.trim()}>Agregar red</button>
           </div>
         </form>
-      ) : (
-        <button className="btn ghost" onClick={() => setNueva({ ssid: '', clave: '' })}><Plus size={15} /> Agregar red</button>
       )}
     </section>
   )

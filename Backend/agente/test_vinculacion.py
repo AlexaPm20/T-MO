@@ -256,3 +256,28 @@ class RedesYAvisoRapido(ApiTestCase):
             self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 205)
             self.senal()
             self.assertEqual(self.stick.get('/api/dispositivo/puente/tomar/').status_code, 204)
+
+    def test_elegir_red_preferida_y_volver_a_automatica(self):
+        self.senal({'red': {'ssid': 'Casa', 'senal': -55}, 'redes': ['Casa', 'Oficina']})
+        r = self.client.post('/api/agente/redes/', {'accion': 'conectar', 'ssid': 'Oficina'}, format='json')
+        self.assertEqual((r.status_code, r.json()['preferida']), (200, 'Oficina'))
+        self.assertTrue(Agente.objects.get(usuario_id=1).ajustes_pendientes)
+        self.assertEqual(self.senal().json()['red_preferida'], 'Oficina')
+
+        # El Stick reporta que no pudo conectarse: la web lo muestra; otra red que no es la preferida se ignora
+        self.senal({'red': {'ssid': 'Casa', 'senal': -55}, 'red_error': 'Oficina'})
+        self.assertEqual(self.redes()['error'], 'Oficina')
+        self.senal({'red_error': 'Otra'})
+        self.assertIsNone(self.redes()['error'])
+
+        r = self.client.post('/api/agente/redes/', {'accion': 'automatica'}, format='json')
+        self.assertEqual((r.json()['preferida'], r.json()['error']), (None, None))
+        self.assertIsNone(self.senal().json()['red_preferida'])
+
+    def test_preferida_debe_estar_guardada_y_se_olvida_al_quitarla(self):
+        self.senal({'redes': ['Casa', 'Oficina']})
+        r = self.client.post('/api/agente/redes/', {'accion': 'conectar', 'ssid': 'Desconocida'}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.client.post('/api/agente/redes/', {'accion': 'conectar', 'ssid': 'Oficina'}, format='json')
+        r = self.client.post('/api/agente/redes/', {'accion': 'quitar', 'ssid': 'Oficina'}, format='json')
+        self.assertIsNone(r.json()['preferida'])

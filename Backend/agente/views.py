@@ -90,15 +90,16 @@ class DispositivoView(APIView):
 
 class DispositivoConexionView(DispositivoView):
     """Señal periódica del dispositivo (cada minuto, o en cuanto hay cambios): lo marca conectado, guarda la red Wi-Fi que
-    reporta ({red: {ssid, senal}, redes: [ssid]}) y le entrega sus avisos, sus ajustes y los cambios de red pendientes."""
+    reporta ({red: {ssid, senal}, redes: [ssid], red_error}) y le entrega sus avisos, sus ajustes, los cambios de red
+    pendientes y la red preferida (null: automática)."""
 
     @extend_schema(request=None, responses=ConexionSerializer, tags=['dispositivo'])
     def post(self, request):
         from .vinculacion import senal_de_dispositivo
 
-        ajustes, redes = senal_de_dispositivo(request.auth, request.data)
+        ajustes, redes, preferida = senal_de_dispositivo(request.auth, request.data)
         return Response(ConexionSerializer({'avisos': servicio.avisos_pendientes(request.user), 'ajustes': ajustes,
-                                            'redes': redes}).data)
+                                            'redes': redes, 'red_preferida': preferida}).data)
 
 
 class DispositivoEntradaView(DispositivoView):

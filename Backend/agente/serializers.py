@@ -72,3 +72,4 @@ class ConexionSerializer(serializers.Serializer):
         'volumen': serializers.IntegerField(), 'carita': serializers.CharField()})
     redes = serializers.ListField(child=serializers.DictField(), help_text='Cambios de red pendientes: '
                                   '[{accion: agregar, ssid, clave} | {accion: quitar, ssid}]')
+    red_preferida = serializers.CharField(allow_null=True, help_text='Red elegida en la web; null: automática')

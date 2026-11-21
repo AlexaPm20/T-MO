@@ -246,6 +246,9 @@ La red Wi-Fi se ve y se gestiona en `GET/POST /api/agente/redes/`: `actual`, `se
 última señal del Stick (`{red: {ssid, senal}, redes: [ssid]}`, sin IP). `POST {accion: agregar, ssid, clave}` o
 `{accion: quitar, ssid}` guarda el cambio en `AGENTE.redesPendientes`; la señal siguiente lo entrega en `redes` y lo
 borra del servidor, así la contraseña no se queda guardada. Máximo 10 redes.
+`POST {accion: conectar, ssid}` elige una red guardada (`AGENTE.redPreferida`) y `{accion: automatica}` vuelve a la
+conexión automática; la señal entrega `red_preferida` y el Stick se cambia en segundos. Si no puede usarla, lo reporta
+en `red_error` (`AGENTE.redError`) y la web lo muestra. Quitar la red elegida regresa a la automática.
 La clave manual («Generar clave») queda en «Opciones avanzadas».
 
 ## Permisos por rol (`agente/permisos.py`)

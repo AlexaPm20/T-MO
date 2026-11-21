@@ -55,6 +55,10 @@ class Agente(models.Model):
     # Cambios de red pedidos desde la web: [{accion: agregar, ssid, clave} | {accion: quitar, ssid}]. Se borran en
     # cuanto se entregan al dispositivo, así la contraseña no se queda en el servidor.
     redes_pendientes = models.JSONField(null=True, blank=True, db_column='redesPendientes')
+    # Red elegida desde la web: el dispositivo se cambia a ella y la prueba primero al reconectar; sin ella, automática.
+    # red_error es la red preferida a la que el dispositivo no pudo conectarse (la reporta él mismo).
+    red_preferida = models.CharField(max_length=32, null=True, blank=True, db_column='redPreferida')
+    red_error = models.CharField(max_length=32, null=True, blank=True, db_column='redError')
 
     class Meta:
         db_table = 'AGENTE'

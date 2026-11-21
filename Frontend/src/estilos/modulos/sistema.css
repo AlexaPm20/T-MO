@@ -46,7 +46,7 @@
 @media (max-width: 760px) { .sis-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100% } .sis-pestanas .chip { white-space: normal; line-height: 1.25 } }
 
 /* Agente: chat como mosaico principal y, a un lado, una fila de accesos compactos sobre el panel elegido (siempre abierto) */
-.agente-bento { flex: 1 1 0; min-height: 500px; display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 340px }
+.agente-bento { flex: 1 1 0; min-height: 500px; display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 400px }
 .agente-lateral { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
 .agente-accesos { flex: none; display: grid; gap: var(--bento); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) }
 .agente-acceso { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; padding: 10px; border: 0; border-radius: var(--r);
@@ -90,7 +90,7 @@
 .dispositivo-datos > div { background: var(--hoja); border: 0; border-radius: var(--r-s) }
 .dispositivo-acciones .btn { padding-inline: 8px; font-size: 13px }
 .clave-dispositivo { background: var(--card); border: 0; font-family: ui-monospace, monospace }
-@media (max-width: 1200px) { .agente-bento { grid-template-columns: minmax(0, 1fr) 290px } }
+@media (max-width: 1200px) { .agente-bento { grid-template-columns: minmax(0, 1fr) 340px } }
 @media (max-width: 1000px) {
   .agente-bento { flex: none; min-height: 0; grid-template-columns: minmax(0, 1fr) }
   .agente-lateral { order: -1 }
