@@ -14,7 +14,9 @@ muestra en pantalla y consulta cada 3 s (POST /api/dispositivo/vincular/estado/)
 web; entonces guarda la clave que entrega el servidor. Si el servidor deja de reconocer la clave (dos 401 seguidos),
 la olvida y vuelve a pedir código.
 
-Cada minuto manda la señal POST /api/dispositivo/conexion/; su respuesta trae los ajustes de la web (volumen y carita).
+Cada minuto manda la señal POST /api/dispositivo/conexion/ con la red a la que está conectado y los nombres de sus redes
+guardadas (nunca la IP ni contraseñas); su respuesta trae los ajustes de la web (volumen y carita) y las redes que se
+agregaron o quitaron desde la web. Si la espera larga de puente/tomar/ responde 205, hay cambios: manda la señal ya.
 
 Todo va por HTTPS validando el certificado (raíces ISRG de Let's Encrypt en isrg_raiz.pem), así que
 funciona desde cualquier red con internet.
@@ -36,6 +38,8 @@ from . import credenciales, estado
 
 RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
+REDES_QUITADAS = "/redes_quitadas.json"  # redes de secrets.py que se quitaron desde la web
+MAX_REDES = 10
 SERVIDOR_LOCAL = "/servidor_local.json"
 ESPERA_TOMAR = 25  # el servidor responde a más tardar en ~15 s
 ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
@@ -70,12 +74,58 @@ def _red_usb():
         return []
 
 
+def _quitadas():
+    try:
+        with open(REDES_QUITADAS) as f:
+            return set(json.load(f))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
 def _redes():
-    """Redes conocidas, en orden: la de la laptop, REDES = [(ssid, clave), ...] y la de WIFI_SSID."""
-    redes = _red_usb() + list(getattr(secrets, "REDES", []))
+    """Redes conocidas, en orden: la de la laptop o la web, REDES = [(ssid, clave), ...] y la de WIFI_SSID, sin las
+    de secrets.py que se quitaron desde la web."""
+    fijas = list(getattr(secrets, "REDES", []))
     if getattr(secrets, "WIFI_SSID", None):
-        redes.append((secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", None)))
+        fijas.append((secrets.WIFI_SSID, getattr(secrets, "WIFI_PASSWORD", None)))
+    quitadas = _quitadas()
+    redes, vistas = [], set()
+    for ssid, clave in _red_usb() + [r for r in fijas if r[0] not in quitadas]:
+        if ssid not in vistas:
+            vistas.add(ssid)
+            redes.append((ssid, clave))
     return redes
+
+
+def aplicar_cambios_de_red(cambios):
+    """Agrega o quita redes pedidas desde la web en /wifi_usb.json. La red actual sigue conectada hasta que se pierda.
+    Regresa True si cambió algo."""
+    if not cambios:
+        return False
+    try:
+        with open(WIFI_USB) as f:
+            guardado = json.load(f)
+        redes = guardado.get("redes") if "redes" in guardado else [guardado]
+        redes = [r for r in redes if isinstance(r, dict) and r.get("ssid")]
+    except (OSError, ValueError, AttributeError):
+        redes = []
+    quitadas = _quitadas()
+    for cambio in cambios:
+        ssid = cambio.get("ssid") if isinstance(cambio, dict) else None
+        if not ssid:
+            continue
+        redes = [r for r in redes if r["ssid"] != ssid]
+        if cambio.get("accion") == "agregar":
+            redes.insert(0, {"ssid": ssid, "clave": cambio.get("clave") or ""})
+            quitadas.discard(ssid)
+        elif cambio.get("accion") == "quitar":
+            quitadas.add(ssid)
+    with open(WIFI_USB, "w") as f:
+        json.dump({"redes": redes[:MAX_REDES]}, f)
+    with open(REDES_QUITADAS, "w") as f:
+        json.dump(sorted(quitadas), f)
+    print("Wi-Fi: redes actualizadas desde la web")
+    return True
 
 
 class Puente:
@@ -353,14 +403,28 @@ class Puente:
                 return False
         return False
 
+    def _red(self):
+        """Red actual para la web: nombre y señal en dBm. Sin IP."""
+        try:
+            return {"ssid": self.wlan.config("essid"), "senal": self.wlan.status("rssi")}
+        except (ValueError, OSError):
+            return None
+
     def senal(self):
-        """Señal de cada minuto: el servidor marca al Stick conectado y le manda sus ajustes de la web."""
-        codigo, cuerpo = self.servidor("POST", "/api/dispositivo/conexion/", {})
+        """Señal de cada minuto (o en cuanto el servidor avisa con 205): reporta la red y recibe ajustes y redes."""
+        cuerpo = {"redes": [s for s, _ in _redes()]}
+        red = self._red()
+        if red:
+            cuerpo["red"] = red
+        codigo, respuesta = self.servidor("POST", "/api/dispositivo/conexion/", cuerpo)
         if codigo == 200:
             try:
-                if credenciales.aplicar_ajustes(json.loads(cuerpo).get("ajustes")):
+                datos = json.loads(respuesta)
+                if credenciales.aplicar_ajustes(datos.get("ajustes")):
                     print("Ajustes:", credenciales.ajustes)
-            except (ValueError, AttributeError):
+                if aplicar_cambios_de_red(datos.get("redes")):
+                    self.servidor("POST", "/api/dispositivo/conexion/", {"redes": [s for s, _ in _redes()]})
+            except (ValueError, AttributeError, OSError):
                 pass
         return codigo
 
@@ -446,6 +510,9 @@ class Puente:
                 estado.puente = "Conectado" if codigo in (200, 204, 403) else "Rechazado %d" % codigo
                 if codigo == 200:
                     self.atender(json.loads(cuerpo))
+                elif codigo == 205:  # cambiaron los ajustes o las redes en la web: se piden ya, sin esperar el minuto
+                    ultima_senal = time.ticks_ms()
+                    self.rechazado(self.senal(), perro)
                 elif codigo != 204:
                     print("Servidor:", codigo, cuerpo[:120])
                     time.sleep(5)

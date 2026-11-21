@@ -71,6 +71,18 @@ guarda en `/ajustes.json` para el próximo arranque. El volumen 100 equivale al 
 señal: más volumen reinicia el Stick por caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue
 moviendo.
 
+Los cambios llegan en segundos: cuando se cambian en la web, la espera larga de `puente/tomar/` responde `205` y el
+Stick manda la señal de inmediato (un Stick que no es puente también espera ahí hasta 15 s antes de recibir `403`).
+
+### Red Wi-Fi desde la web
+
+En cada señal el Stick reporta `{"red": {"ssid", "senal"}, "redes": [nombres]}`: la red a la que está conectado, la
+señal en dBm y los nombres de sus redes guardadas, sin IP ni contraseñas. La web («Mis dispositivos» → «Red Wi-Fi»)
+lo muestra y permite agregar o quitar redes; el Stick recibe los cambios en `"redes"` de la respuesta y los guarda en
+`/wifi_usb.json`. Las redes de `secrets.py` que se quitan desde la web se recuerdan en `/redes_quitadas.json`. Quitar la
+red en uso no la desconecta: deja de usarla cuando pierda la señal. Si `sincronizar_wifi.py` vuelve a copiar las redes
+de la laptop, reemplaza `/wifi_usb.json` con las de la laptop.
+
 ## Wi-Fi de la laptop
 
 `sincronizar_wifi.py` vigila el USB y, cuando el ESP está conectado, le copia la red Wi-Fi activa de la laptop en
