@@ -203,6 +203,9 @@ class RedesYAvisoRapido(ApiTestCase):
         self.assertEqual((r['actual'], r['senal'], r['guardadas'], r['pendientes']),
                          ('UTT-CUERVOS', -61, ['UTT-CUERVOS', 'Casa'], []))
         self.assertNotIn('ip', r)
+        self.assertTrue(r['en_linea'])
+        Agente.objects.filter(usuario_id=1).update(ultima_conexion=timezone.now() - timedelta(minutes=5))
+        self.assertFalse(self.redes()['en_linea'])
 
     def test_agregar_red_se_entrega_una_vez_y_borra_la_clave(self):
         self.senal({'redes': ['Casa']})

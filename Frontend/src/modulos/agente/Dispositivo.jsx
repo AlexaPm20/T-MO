@@ -315,7 +315,7 @@ function RedStick() {
     // Mientras haya cambios por entregar o un cambio de red en curso se consulta seguido
     refetchInterval: (q) => {
       const d = q.state.data
-      return d?.pendientes?.length || (d?.preferida && d.preferida !== d.actual && !d.error) ? 4000 : 30000
+      return d?.pendientes?.length || (d?.preferida && d.preferida !== d.actual && !d.error) ? 4000 : 15000
     },
   })
 
@@ -342,7 +342,9 @@ function RedStick() {
   const modo = red.preferida ?? AUTOMATICA
   const seleccion = elegida ?? (red.preferida || red.actual || AUTOMATICA)
   const esRed = seleccion !== AUTOMATICA && nombres.includes(seleccion)
-  const cambiando = red.preferida && red.preferida !== red.actual && !red.error
+  const enLinea = red.en_linea // el servidor lo calcula: dio señal en los últimos 2 minutos
+  const pendienteRed = red.preferida && red.preferida !== red.actual && !red.error
+  const cambiando = pendienteRed && enLinea
   const yaAplicada = seleccion === AUTOMATICA ? modo === AUTOMATICA : seleccion === red.preferida
   const porQuitar = esRed && pendiente(seleccion)?.accion === 'quitar'
 
@@ -364,16 +366,17 @@ function RedStick() {
     <section className="dispositivo-ajustes dispositivo-red">
       <div className="red-cab">
         <h4><Wifi size={15} /> Red Wi-Fi</h4>
-        {senal && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}
+        {senal && enLinea && <span className={`tag ${senal.clase}`}>Señal {senal.texto.toLowerCase()}</span>}
       </div>
       <div className="red-estado">
-        <span className={`punto${red.actual ? ' activo' : ''}`} />
+        <span className={`punto${red.actual && enLinea ? ' activo' : ''}`} />
         <div className="flex1">
-          <b>{red.actual ?? 'Sin reportar'}</b>
+          <b>{red.actual ? (enLinea ? red.actual : `${red.actual} (última red conocida)`) : 'Sin reportar'}</b>
           <span className="sub">{red.preferida ? `Red elegida: ${red.preferida}` : 'Automática: usa la red con mejor señal'}</span>
         </div>
       </div>
       {cambiando && <p className="nota red-aviso" role="status">Cambiando a «{red.preferida}»…</p>}
+      {pendienteRed && !enLinea && <p className="nota red-aviso" role="status">El Stick está desconectado: se cambiará a «{red.preferida}» en cuanto se conecte.</p>}
       {red.error && <p className="nota red-aviso error" role="alert">No se pudo conectar a «{red.error}». El Stick sigue con la conexión automática y la volverá a intentar al reconectarse.</p>}
 
       <label className="red-menu">Redes guardadas

@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 
 from .models import Agente, VinculacionDispositivo
 from .serializers import AgenteSerializer
+from .servicio import SIN_SENAL
 from .views import _agente_de
 
 
@@ -221,6 +222,7 @@ def redes_de(agente):
         'preferida': agente.red_preferida,
         'error': agente.red_error,
         'ultima_conexion': agente.ultima_conexion,
+        'en_linea': bool(agente.ultima_conexion and timezone.now() - agente.ultima_conexion < SIN_SENAL),
     }
 
 
@@ -233,7 +235,7 @@ class RedesAgenteView(APIView):
         'guardadas': serializers.ListField(child=serializers.CharField()),
         'pendientes': serializers.ListField(child=serializers.DictField()),
         'preferida': serializers.CharField(allow_null=True), 'error': serializers.CharField(allow_null=True),
-        'ultima_conexion': serializers.DateTimeField(allow_null=True)}))
+        'ultima_conexion': serializers.DateTimeField(allow_null=True), 'en_linea': serializers.BooleanField()}))
     def get(self, request):
         return Response(redes_de(_agente_de(request.user)))
 
