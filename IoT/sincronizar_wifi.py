@@ -9,6 +9,9 @@ Uso:  python sincronizar_wifi.py            (se queda vigilando)
       python sincronizar_wifi.py --forzar   (escribe aunque la red no haya cambiado)
 
 TMO_STICK_SERIE limita la sincronización al ESP cuyo número de serie USB contenga ese texto.
+
+Obsoleto: lo reemplaza laptop/tmo_laptop.py (servicio tmo-laptop), que fusiona las redes sin borrar las del Stick y
+solo escribe a Stick con firmware T-MO. Se conserva por compatibilidad mientras se migra (ver IoT/README.md).
 """
 import glob
 import hashlib
