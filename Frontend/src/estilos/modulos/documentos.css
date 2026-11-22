@@ -79,9 +79,15 @@
 .proyecto-informacion-general dt { color: var(--mu) }
 .proyecto-informacion-general dd { color: var(--cuerpo); overflow-wrap: anywhere }
 .adjuntos-detalle-cargando { background: var(--card); border-radius: var(--r); padding: 16px 20px }
-.adjuntos-detalle-total { background: var(--hoja); color: var(--p) }
-.adjunto-detalle { background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.adjunto-detalle-icono, .adjunto-detalle-icono.es-enlace { background: var(--card); border-radius: var(--r-s); color: var(--p) }
+/* Archivos y enlaces del detalle: cada uno como tarjeta para distinguirlo del título de la sección */
+.adjuntos-detalle-total { min-width: 22px; padding: 2px 8px; border-radius: 99px; background: var(--p-soft); color: var(--p); text-align: center; font-size: 12px }
+.pd-adjuntos .adjuntos-detalle-lista { margin-top: 12px }
+.adjunto-detalle { background: var(--gris-claro); border: 1px solid var(--ln); border-radius: var(--r-s); padding: 12px 14px;
+  transition: border-color var(--anim-rapida, 150ms) ease, background var(--anim-rapida, 150ms) ease }
+.adjunto-detalle:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); background: var(--card) }
+.adjunto-detalle-icono { background: var(--p-soft); border-radius: var(--r-s); color: var(--p) }
+.adjunto-detalle-icono.es-enlace { background: var(--a-soft); color: var(--a-texto) }
+.adjunto-detalle-texto b { font-size: 14px; color: var(--tx) }
 @media (max-width: 760px) {
   .proyecto-detalle-textos > .pd-objetivos, .proyecto-detalle-textos > .pd-descripcion { grid-column: 1 / -1 }
   .proyecto-detalle-hero { padding: 18px }
