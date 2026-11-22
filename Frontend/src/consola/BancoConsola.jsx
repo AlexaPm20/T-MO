@@ -18,6 +18,7 @@ import FormRespuesta from './FormRespuesta'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
+import { Interruptor } from '../componentes/BarraFiltros'
 
 // Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
 export default function BancoConsola() {
@@ -57,12 +58,9 @@ export default function BancoConsola() {
 
       <section className="card columna llena sis-tabla-mosaico">
         <div className="row entre envuelve" style={{ gap: 10 }}>
-          <div className="chips" role="tablist">
-            <button className="chip" role="tab" aria-selected={pestana === 'personalizadas'} aria-pressed={pestana === 'personalizadas'}
-              onClick={() => setPestana('personalizadas')}>Personalizadas · {banco.length}</button>
-            <button className="chip" role="tab" aria-selected={pestana === 'incluidas'} aria-pressed={pestana === 'incluidas'}
-              onClick={() => setPestana('incluidas')}>Incluidas en Tmo-T AI · {incluidas.length}</button>
-          </div>
+          <Interruptor pestanas etiqueta="Respuestas del banco" valor={pestana} onCambio={setPestana} opciones={[
+            { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: banco.length },
+            { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: incluidas.length }]} />
           <input className="campo consola-buscar" type="search" value={busqueda} placeholder="Buscar en preguntas y respuestas…"
             aria-label="Buscar" onChange={(e) => setBusqueda(e.target.value)} />
         </div>

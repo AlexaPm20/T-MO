@@ -182,7 +182,9 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .interruptor .chip.chip-icono { padding: 6px 10px }
 .interruptor .chip:hover:not([aria-pressed=true]) { color: var(--p) }
 .interruptor .chip[aria-pressed=true] { background: var(--p); color: #fff; box-shadow: none }
-.interruptor .chip:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+.interruptor .chip:focus-visible { outline: 2px solid color-mix(in srgb, var(--p) 45%, transparent); outline-offset: -2px }
+.interruptor .chip[aria-pressed=true]:focus-visible { outline-color: rgba(255, 255, 255, .7) }
+.interruptor.interruptor-blanco .chip[aria-pressed=true]:focus-visible { outline-color: color-mix(in srgb, var(--p) 45%, transparent) }
 
 /* Botones del encabezado: todos con ícono a la izquierda, mismo alto, separación y forma en todas las pantallas */
 .encabezado-acciones > .btn, .encabezado-acciones > a.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px;
@@ -200,6 +202,14 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .barra-filtros .filtro.buscar { min-width: 220px }
 .barra-filtros .filtro.buscar input { min-width: 0; width: 100% }
 .interruptor .chip.alerta:not([aria-pressed=true]) { color: var(--bad) }
+/* Variante blanca (encabezado de Actividades «Todas / Mis actividades»): pista gris y pastilla blanca con texto azul */
+.interruptor.interruptor-blanco { flex: none; background: var(--gris-claro) }
+.interruptor.interruptor-blanco .chip { white-space: nowrap }
+.interruptor.interruptor-blanco .interruptor-pastilla { background: var(--card); box-shadow: 0 1px 4px rgba(22, 26, 75, .14) }
+.interruptor.interruptor-blanco .chip[aria-pressed=true] { color: var(--p) }
+.interruptor.interruptor-blanco:not(.con-pastilla) .chip[aria-pressed=true] { background: var(--card) }
+.interruptor.interruptor-blanco .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
+@media (max-width: 560px) { .interruptor.interruptor-blanco .chip { padding: 6px 10px; font-size: 13px } }
 .interruptor .cuenta { display: inline-block; min-width: 20px; margin-left: 2px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
   color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
 .interruptor .chip[aria-pressed=true] .cuenta { background: rgba(255, 255, 255, .22); color: #fff }

@@ -18,7 +18,8 @@ export default function BarraFiltros({ children, derecha, className = '', etique
 // Con soloIcono muestra solo el ícono (la etiqueta queda como texto accesible y de ayuda).
 // Una pastilla de fondo se desliza hasta la opción elegida; si cambia el ancho de una opción (por su contador) o la pista
 // pasa a dos renglones, se reacomoda.
-export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = false, className = '' }) {
+// Con `pestanas` se anuncia como pestañas (tablist / tab) en lugar de un grupo de botones.
+export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = false, pestanas = false, className = '' }) {
   const pista = useRef(null)
   const [pastilla, setPastilla] = useState(null)
   const valorPrevio = useRef(valor)
@@ -50,13 +51,14 @@ export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = f
   }, [valor, opciones.length])
 
   return (
-    <div ref={pista} className={`interruptor${pastilla ? ' con-pastilla' : ''} ${className}`} role="group" aria-label={etiqueta}>
+    <div ref={pista} className={`interruptor${pastilla ? ' con-pastilla' : ''} ${className}`} role={pestanas ? 'tablist' : 'group'} aria-label={etiqueta}>
       {pastilla && <span className={`interruptor-pastilla${pastilla.animar ? '' : ' quieta'}`} aria-hidden="true"
         style={{ width: pastilla.ancho, height: pastilla.alto, transform: `translate(${pastilla.x}px, ${pastilla.y}px)` }} />}
       {opciones.map((o) => {
         const Icono = o.icono
         return (
           <button key={String(o.valor)} type="button" aria-pressed={valor === o.valor} onClick={() => onCambio(o.valor)}
+            role={pestanas ? 'tab' : undefined} aria-selected={pestanas ? valor === o.valor : undefined}
             className={`chip${soloIcono ? ' chip-icono' : ''}${o.alerta ? ' alerta' : ''}`}
             title={soloIcono ? o.etiqueta : o.titulo} aria-label={soloIcono ? o.etiqueta : undefined}>
             {Icono && <Icono size={soloIcono ? 16 : 14} aria-hidden="true" />}

@@ -101,10 +101,9 @@ export default function ActividadesPage() {
       <Encabezado titulo="Actividades" sub={`Tablero de trabajo · ${proyecto.nombre}`}>
         {/* Todas o solo las mías, junto a «Nueva actividad»; con una actividad abierta no aplica */}
         {!abierta && (
-          <div className="selector-vista selector-alcance" role="group" aria-label="Alcance">
-            <button className="chip" aria-pressed={!soloMias} onClick={() => setSoloMias(false)}>Todas {!isLoading && <span className="cuenta">{actividades.length}</span>}</button>
-            <button className="chip" aria-pressed={soloMias} onClick={() => setSoloMias(true)}>Mis actividades {!isLoading && <span className="cuenta">{mias}</span>}</button>
-          </div>
+          <Interruptor className="interruptor-blanco" etiqueta="Alcance" valor={soloMias} onCambio={setSoloMias} opciones={[
+            { valor: false, etiqueta: 'Todas', cuenta: isLoading ? null : actividades.length },
+            { valor: true, etiqueta: 'Mis actividades', cuenta: isLoading ? null : mias }]} />
         )}
         {esLider && <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva actividad</button>}
       </Encabezado>

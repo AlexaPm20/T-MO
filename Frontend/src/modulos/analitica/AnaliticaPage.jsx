@@ -4,6 +4,7 @@ import DatosOrigen from './DatosOrigen'
 import Extracciones from './Extracciones'
 import Modelos from './Modelos'
 import ResumenAnalitico from './ResumenAnalitico'
+import { Interruptor } from '../../componentes/BarraFiltros'
 
 const PESTANAS = [
   ['resumen', 'Dashboard analítico'],
@@ -26,15 +27,8 @@ export default function AnaliticaPage() {
     <>
       <Encabezado titulo="Extracción de conocimientos"
         sub="Riesgo de vencimiento de actividades y grupos de actividades parecidas · datos de todos los proyectos" />
-      {/* Mismo aspecto que el Interruptor compartido, pero con semántica de pestañas */}
-      <div className="interruptor analitica-pestanas" role="tablist" aria-label="Secciones del módulo analítico">
-        {PESTANAS.map(([clave, etiqueta]) => (
-          <button key={clave} className="chip" role="tab" aria-selected={pestana === clave} aria-pressed={pestana === clave}
-            onClick={() => setPestana(clave)}>
-            {etiqueta}
-          </button>
-        ))}
-      </div>
+      <Interruptor pestanas className="analitica-pestanas" etiqueta="Secciones del módulo analítico" valor={pestana} onCambio={setPestana}
+        opciones={PESTANAS.map(([clave, etiqueta]) => ({ valor: clave, etiqueta }))} />
       {pestana === 'resumen' && <ResumenAnalitico onIr={setPestana} />}
       {pestana === 'extracciones' && <Extracciones onEntrenar={(extraccion) => irAEntrenar({ extraccion })} />}
       {pestana === 'modelos' && <Modelos key={entrenar?.clave} inicial={entrenar} onReentrenar={irAEntrenar} />}
