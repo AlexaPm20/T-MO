@@ -48,7 +48,7 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 /* ===== 2B · Botón ocupado (aria-busy): indicador dentro del botón mientras guarda o envía ===== */
 @keyframes anim-gira { to { transform: rotate(360deg) } }
 .btn[aria-busy="true"] { cursor: progress }
-.btn[aria-busy="true"]::before {
+.btn[aria-busy="true"]:not(:has(.giro))::before { /* sin duplicar si el botón ya trae su propio ícono girando */
   content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%;
   border: 2px solid currentColor; border-right-color: transparent; animation: anim-gira .7s linear infinite;
 }
@@ -206,8 +206,7 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
   box-shadow: 0 0 8px 2px color-mix(in srgb, var(--ok) 60%, transparent); animation: anim-halo 2s ease-in-out infinite }
 
 /* ===== 2G · Paralaje leve en las pantallas de acceso (useParalaje escribe --px y --py entre -1 y 1) ===== */
-.login-marca img { transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px)); transition: transform 300ms var(--curva) }
-.login-marca h2, .login-marca p { transform: translate(calc(var(--px, 0) * -5px), calc(var(--py, 0) * -4px)); transition: transform 300ms var(--curva) }
+/* El logo y los textos se quedan quietos (pedido el 21/11/2026): solo se mueve el arco decorativo */
 .login-caja::after { transform: translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 12px)); transition: transform 400ms var(--curva) }
 
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */

@@ -1,5 +1,5 @@
 // Librerías
-import { Book, CalendarDays, Pencil, Target, Wallet } from 'lucide-react'
+import { AlignLeft, Book, CalendarDays, Pencil, Target, Wallet } from 'lucide-react'
 
 // Componentes
 import Modal from '../../componentes/Modal'
@@ -51,7 +51,7 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
             </div>
           </section>
           <section className="proyecto-detalle-seccion pd-objetivos"><h3><Target size={18} /> Objetivos</h3><div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.objetivos) }} /></section>
-          <section className="proyecto-detalle-seccion pd-descripcion"><h3>Descripción</h3>{proyecto.descripcion ? <div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.descripcion) }} /> : <p className="sub">Este proyecto todavía no tiene descripción.</p>}</section>
+          <section className="proyecto-detalle-seccion pd-descripcion"><h3><AlignLeft size={18} /> Descripción</h3>{proyecto.descripcion ? <div className="proyecto-texto-html" dangerouslySetInnerHTML={{ __html: htmlProyecto(proyecto.descripcion) }} /> : <p className="sub">Este proyecto todavía no tiene descripción.</p>}</section>
           <AdjuntosDetalle key={proyecto.id} proyectoId={proyecto.id} />
         </div>
       </div>

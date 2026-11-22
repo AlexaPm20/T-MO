@@ -65,13 +65,13 @@
 .proyecto-form-error { background: var(--hoja); border: 1px solid var(--bad); border-radius: var(--r-s) }
 .proyecto-detalle-hero { background: var(--p); border-radius: var(--r); padding: 22px 24px; margin-bottom: var(--bento) }
 .proyecto-detalle-hero > div { min-width: 0 }
-.proyecto-detalle-hero h2 { color: #fff; overflow-wrap: anywhere; white-space: normal }
+.proyecto-detalle-hero h2, .dlg .proyecto-detalle-hero h2 { color: #fff; overflow-wrap: anywhere; white-space: normal }
 .proyecto-detalle-hero .proyecto-etiqueta { background: var(--hoja) }
 .proyecto-detalle-grid { gap: var(--bento) }
 .proyecto-detalle-textos { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento) }
 .proyecto-detalle-textos > * { grid-column: 1 / -1; min-width: 0 }
-.proyecto-detalle-textos > .pd-objetivos { grid-column: span 7 }
-.proyecto-detalle-textos > .pd-descripcion { grid-column: span 5 }
+/* Objetivos y descripción uno debajo del otro, a todo lo ancho */
+.proyecto-detalle-textos > .pd-objetivos, .proyecto-detalle-textos > .pd-descripcion { grid-column: 1 / -1 }
 .proyecto-detalle-seccion { background: var(--card); border: 0; border-radius: var(--r); padding: 20px }
 .proyecto-detalle-seccion h3 { color: var(--p) }
 .proyecto-datos.pd-resumen { border: 0; margin: 0; padding: 20px }
