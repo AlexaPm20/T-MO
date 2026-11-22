@@ -68,32 +68,35 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 /* ===== 2C · Menús: la lista crece desde el borde del campo (hacia abajo o hacia arriba) ===== */
 @keyframes anim-menu-abajo { from { opacity: 0; transform: translateY(-4px) scale(.96) } }
 @keyframes anim-menu-arriba { from { opacity: 0; transform: translateY(4px) scale(.96) } }
-.selector-panel, .sel-fecha-panel { transform-origin: top center; animation: anim-menu-abajo var(--anim-media) var(--curva) both }
+.selector-panel, .sel-fecha-panel { transform-origin: top center; animation: anim-menu-abajo var(--anim-media) var(--curva) backwards }
 .selector-panel.hacia-arriba { transform-origin: bottom center; animation-name: anim-menu-arriba }
 
 /* ===== 2C · Paneles flotantes (notificaciones, invitaciones, propuestas): misma entrada que los menús ===== */
 @keyframes anim-sale-panel { to { opacity: 0; transform: translateY(-4px) scale(.97) } }
-.panel-notif { transform-origin: top right; animation: anim-menu-abajo var(--anim-media) var(--curva) both }
+.panel-notif { transform-origin: top right; animation: anim-menu-abajo var(--anim-media) var(--curva) backwards }
 .panel-notif.saliendo { animation: anim-sale-panel var(--anim-rapida) ease-in both; pointer-events: none }
 
+/* Las entradas usan fill-mode «backwards»: al terminar no dejan transform puesto. Con «both» la ventana conservaba
+   un transform y se volvía el bloque contenedor de lo que flota dentro (position: fixed), y el calendario del
+   selector de fecha se dibujaba fuera de su lugar. Las salidas (.saliendo) sí usan «both» porque se desmontan. */
 /* ===== 2C · Ventanas: el fondo aparece y la ventana sube un poco con escala; al cerrar, al revés y más corto ===== */
 @keyframes anim-ventana { from { opacity: 0; transform: translateY(10px) scale(.97) } }
 @keyframes anim-sale-fondo { to { opacity: 0 } }
 @keyframes anim-sale-ventana { to { opacity: 0; transform: translateY(6px) scale(.98) } }
-.modal { animation: anim-aparece var(--anim-media) var(--curva) both }
-.modal .dlg { animation: anim-ventana var(--anim-media) var(--curva) both }
+.modal { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+.modal .dlg { animation: anim-ventana var(--anim-media) var(--curva) backwards }
 .modal.saliendo { animation: anim-sale-fondo var(--anim-rapida) ease-in both; pointer-events: none }
 .modal.saliendo .dlg { animation: anim-sale-ventana var(--anim-rapida) ease-in both }
 
 /* ===== 2C · Avisos: entran deslizándose desde abajo y salen con desvanecido (conservan su centrado) ===== */
 @keyframes anim-aviso-entra { from { opacity: 0; transform: translate(-50%, 14px) } }
 @keyframes anim-aviso-sale { to { opacity: 0; transform: translate(-50%, 6px) } }
-.toast { animation: anim-aviso-entra var(--anim-media) var(--curva) both }
+.toast { animation: anim-aviso-entra var(--anim-media) var(--curva) backwards }
 .toast.saliendo { animation: anim-aviso-sale var(--anim-rapida) ease-in both }
 
 /* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) ===== */
 @keyframes anim-brillo { to { transform: translateX(100%) } }
-.esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: anim-aparece var(--anim-media) var(--curva) both }
+.esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: anim-aparece var(--anim-media) var(--curva) backwards }
 .esq-barra { position: relative; display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ln) 75%, var(--card)); overflow: hidden; flex: none }
 .esq-barra.redonda { border-radius: 99px }
 .esq-barra::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
@@ -142,7 +145,7 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 /* ===== 2D · Barras de avance: se llenan desde 0 al aparecer (solo al montar, no al recargar datos) ===== */
 @keyframes anim-llenar { from { transform: scaleX(0) } }
 .medidor-barra > i, .crono-barra > i, .bar > i, .barra-h-pista > i {
-  transform-origin: left center; animation: anim-llenar 600ms var(--curva) both;
+  transform-origin: left center; animation: anim-llenar 600ms var(--curva) backwards;
 }
 
 /* ===== 2E · Transición entre secciones: el contenido nuevo entra con un desvanecido simple (decidido) ===== */
