@@ -171,7 +171,9 @@ Sistema del servidor (Debian 13 sin escritorio): usuario administrador con `sudo
 instalador dejó el Wi-Fi en `/etc/network/interfaces` con su propio cliente DHCP, quitarlo de ahí
 y enmascarar ese cliente), sin suspensión (`systemctl mask sleep.target suspend.target
 hibernate.target hybrid-sleep.target` y `HandleLidSwitch=ignore` en logind), Docker, uv, nvm,
-Caddy y rclone. Instala Tailscale, autoriza las llaves SSH y prueba entrar por Tailscale antes
+Caddy y rclone. `uv` se instala en `~/.local/bin`, que las sesiones de tmux abiertas por SSH no cargan:
+enlázalo con `sudo ln -sf ~/.local/bin/uv ~/.local/bin/uvx /usr/local/bin/` o `instalar.sh` falla con
+«uv: orden no encontrada». Instala Tailscale, autoriza las llaves SSH y prueba entrar por Tailscale antes
 de activar ufw (`ufw default deny incoming`, `ufw allow in on tailscale0`,
 `ufw allow 41641/udp`, `ufw enable`).
 
