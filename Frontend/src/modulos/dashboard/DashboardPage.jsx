@@ -20,6 +20,7 @@ import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
 // Archivos del módulo
 import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from './graficas'
 import Esqueleto from '../../componentes/Esqueleto'
+import { useAparecerAlScroll } from '../../utilidades/scroll'
 
 // Dashboard del proyecto activo
 export default function DashboardPage() {
@@ -29,6 +30,7 @@ export default function DashboardPage() {
     queryFn: () => api(PROYECTO_DASHBOARD(proyecto.id)),
     enabled: !!proyecto,
   })
+  useAparecerAlScroll('.bento-dashboard > *', data)
 
   if (!proyecto) {
     return <><Encabezado titulo="Dashboard" /><div className="card vacio">Aún no hay proyectos. Crea uno en el módulo de Proyectos.</div></>

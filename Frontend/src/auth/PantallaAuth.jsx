@@ -1,3 +1,7 @@
+import { useRef } from 'react'
+
+import { useParalaje } from '../utilidades/scroll'
+
 // Logos
 import logotipoClaro from '../assets/logos/tmo-logotipo-claro.svg'
 import logotipoOscuro from '../assets/logos/tmo-logotipo-oscuro.svg'
@@ -5,8 +9,10 @@ import logotipoOscuro from '../assets/logos/tmo-logotipo-oscuro.svg'
 // Marco de las pantallas de acceso: marca a la izquierda y el contenido a la derecha
 export default function PantallaAuth({ titulo, sub, compacto, onSubmit, formulario, children }) {
   const Contenido = onSubmit ? 'form' : 'div'
+  const marco = useRef(null)
+  useParalaje(marco)
   return (
-    <div className="login">
+    <div className="login" ref={marco}>
       <div className="login-caja">
         <section className="login-marca">
           <img src={logotipoOscuro} alt="T'MO · Teammates Multi Organizational" />

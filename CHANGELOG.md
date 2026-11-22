@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Detalles de movimiento: barra de progreso al leer reportes y minutas largos, tarjetas del dashboard y secciones del detalle de proyecto que aparecen al hacer scroll, brillo suave en el micrófono mientras escucha, en el «pensando» del agente y en el punto de conectado del Stick, y un paralaje leve con el mouse en las pantallas de acceso.
 - Los formularios guían mientras se llenan: cada campo se revisa al salir de él y se corrige en vivo después del primer error, con mensajes concretos («Te falta el final del dominio, por ejemplo gmail.com»); al enviar con errores el cursor va al primero; los requisitos de la contraseña se ven desde el inicio y se palomean mientras se escribe, y los botones ya no se deshabilitan sin explicar qué falta.
 - El StickS3 saluda al encender con el nombre de su dueño y según la hora («¡Buenas tardes, Alexa! Aquí Tmo-T AI.»). El audio se genera en el servidor con Piper y queda guardado en el Stick, así suena aunque el servidor o la voz tarden; se vuelve a descargar solo si cambia el nombre, la cuenta vinculada o las frases.
 - «Mis dispositivos» personaliza la pantalla del Stick (carita nueva «Consola», fondos oscuros y profundos con caritas claras, animaciones, hora en reposo y zona horaria) y lo actualiza por Wi-Fi con «Actualizar Stick» cuando hay firmware nuevo. El panel lateral del agente es más ancho y sus accesos, más altos.

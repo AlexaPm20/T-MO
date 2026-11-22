@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 // Librerías
 import { useQuery } from '@tanstack/react-query'
 
@@ -18,9 +19,12 @@ import Modal from '../../componentes/Modal'
 import Documento from './Documento'
 import { TIPOS } from './tipos'
 import Esqueleto from '../../componentes/Esqueleto'
+import { useProgresoLectura } from '../../utilidades/scroll'
 
 // Muestra un reporte o minuta con comentarios y descargas
 export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onEliminar, onCambio, onCerrar }) {
+  const papel = useRef(null)
+  const barraLectura = useRef(null)
   const t = TIPOS[tipo]
   const { usuario } = useSesion()
   const rol = useRol()
@@ -32,6 +36,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
       return documento
     },
   })
+  useProgresoLectura(papel, barraLectura, r?.id)
 
   const puedeEditar = r && (r.creado_por === usuario.id || rol === 'lider')
   const lateral = r && (
@@ -66,7 +71,8 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
                   <EditorWord documento={r.archivo} soloLectura />
                 </div>
               ) : (
-                <div className="desplaza ver-papel">
+                <div className="desplaza ver-papel" ref={papel}>
+                  <div className="progreso-lectura" ref={barraLectura} aria-hidden="true"><i /></div>
                   <div className="paper">
                     <Documento plantilla={plantillaDe(r.plantilla_documento)} nombre={r.nombre} meta={meta(r)} contenido={r.contenido} />
                   </div>

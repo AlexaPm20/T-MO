@@ -10,9 +10,11 @@ import { ESTADOS_PROYECTO, fechaLarga, moneda, PRIORIDADES } from '../../utilida
 // Archivos del módulo
 import AdjuntosDetalle from './AdjuntosDetalle'
 import { htmlProyecto } from './texto'
+import { useAparecerAlScroll } from '../../utilidades/scroll'
 
 // Detalle de solo lectura del proyecto; onEditar solo llega si lo lidero
 export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
+  useAparecerAlScroll('.proyecto-detalle-seccion', proyecto?.id)
   return <Modal titulo="Detalle del proyecto" ancho={1020} className="proyecto-modal" onCerrar={onCerrar}>
     <div className="proyecto-modal-cuerpo">
       <div className="proyecto-detalle-hero"><div><div className="proyecto-etiquetas">

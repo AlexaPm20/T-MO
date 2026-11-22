@@ -154,19 +154,19 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 /* ===== 2E · Listas escalonadas: tarjetas, filas y columnas aparecen en cascada al montarse (no al recargar datos).
    Solo se escalonan los primeros 12; el resto entra junto con el último. fill-mode backwards: al terminar no pisa el
    transform del hover. ===== */
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr) { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(2) { animation-delay: 35ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(3) { animation-delay: 70ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(4) { animation-delay: 105ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(5) { animation-delay: 140ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(6) { animation-delay: 175ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(7) { animation-delay: 210ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(8) { animation-delay: 245ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(9) { animation-delay: 280ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(10) { animation-delay: 315ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(11) { animation-delay: 350ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(12) { animation-delay: 385ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .bento-dashboard > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(n + 13) { animation-delay: 385ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr) { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(2) { animation-delay: 35ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(3) { animation-delay: 70ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(4) { animation-delay: 105ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(5) { animation-delay: 140ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(6) { animation-delay: 175ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(7) { animation-delay: 210ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(8) { animation-delay: 245ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(9) { animation-delay: 280ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(10) { animation-delay: 315ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(11) { animation-delay: 350ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(12) { animation-delay: 385ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(n + 13) { animation-delay: 385ms }
 
 /* ===== 2E · Detalle de actividad y cambio de vista: lo que aparece en su lugar entra con desvanecido ===== */
 .op-pagina > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }
@@ -182,6 +182,33 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 /* Campo con error recién marcado: un pequeño aviso sin sacudir la pantalla */
 @keyframes anim-error { from { opacity: 0; transform: translateY(-2px) } }
 .error-campo, [id^="error-"] { animation: anim-error var(--anim-media) var(--curva) backwards }
+
+/* ===== 2G · Progreso de lectura: barra delgada pegada arriba del documento que se llena al bajar ===== */
+.progreso-lectura { position: sticky; top: 0; z-index: 2; height: 3px; margin-bottom: -3px; background: transparent; pointer-events: none }
+.progreso-lectura > i { display: block; height: 100%; border-radius: 0 3px 3px 0; background: linear-gradient(90deg, var(--p), var(--a));
+  transform: scaleX(var(--progreso, 0)); transform-origin: left center; transition: transform 80ms linear }
+
+/* ===== 2G · Aparecer al hacer scroll (dashboard y detalle de proyecto): una sola vez por elemento ===== */
+[data-aparece-scroll]:not([data-visible]) { opacity: 0 }
+[data-aparece-scroll][data-visible] { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
+
+/* ===== 2G · Brillo en el agente: solo opacidad de un halo (pseudo-elemento), sin animar sombras ===== */
+@keyframes anim-halo { 0%, 100% { opacity: .15 } 50% { opacity: .65 } }
+.agente-microfono .btn.peligro { position: relative; isolation: isolate }
+.agente-microfono .btn.peligro::after { content: ''; position: absolute; inset: -5px; z-index: -1; border-radius: inherit;
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--bad) 35%, transparent), 0 0 18px color-mix(in srgb, var(--bad) 45%, transparent);
+  animation: anim-halo 1.4s ease-in-out infinite }
+.burbuja.pensando { position: relative; isolation: isolate }
+.burbuja.pensando::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--a) 40%, transparent); animation: anim-halo 1.8s ease-in-out infinite }
+.dispositivo-tarjeta.conectado .tag .punto { position: relative }
+.dispositivo-tarjeta.conectado .tag .punto::after { content: ''; position: absolute; inset: -4px; border-radius: 50%;
+  box-shadow: 0 0 8px 2px color-mix(in srgb, var(--ok) 60%, transparent); animation: anim-halo 2s ease-in-out infinite }
+
+/* ===== 2G · Paralaje leve en las pantallas de acceso (useParalaje escribe --px y --py entre -1 y 1) ===== */
+.login-marca img { transform: translate(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -8px)); transition: transform 300ms var(--curva) }
+.login-marca h2, .login-marca p { transform: translate(calc(var(--px, 0) * -5px), calc(var(--py, 0) * -4px)); transition: transform 300ms var(--curva) }
+.login-caja::after { transform: translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 12px)); transition: transform 400ms var(--curva) }
 
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
 @media (prefers-reduced-motion: reduce) {
