@@ -111,22 +111,35 @@ verificar.py          Verificación antes de integrar
 CHANGELOG.md          Cambios por versión
 ```
 
-## Agente y dispositivo (ESP32)
+## Agente y dispositivo (StickS3)
 
-Cada usuario vincula su M5Stack S3 en «Agente» → «Vincular dispositivo». Al vincularlo, o con «Generar clave nueva», se muestra una sola vez la clave que se configura en el ESP. El dispositivo se autentica en cada llamada con `Authorization: Dispositivo <identificador>:<clave>`:
+En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Lo que modifica datos se prepara y espera un «sí». Si se pregunta un dato y en medio llega otra consulta, la pregunta pendiente se conserva. El dictado del chat se transcribe en el servidor con Whisper (también en Firefox). Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
+
+La IA solo responde mientras el ESP32 puente esté conectado: lleva las peticiones del agente a la IA y devuelve la respuesta. Sin él, el chat atiende sin IA las consultas conocidas y los atajos.
+
+Cada usuario puede tener su propio M5Stack StickS3, que se administra en «Agente» → «Mis dispositivos»:
+
+- **Vincular:** el Stick muestra un código de 6 dígitos que se escribe en «Vincular dispositivo»; también se puede instalar uno nuevo por USB desde la web (Chrome o Edge).
+- **Red Wi-Fi:** las redes llegan por USB con el programa de la laptop (`IoT/laptop/`) o por el instalador; desde la web se ve la red y la señal, se elige una red o se deja en automático.
+- **Ajustes:** volumen, carita, fondo, animaciones, hora en reposo y zona horaria; llegan al Stick en segundos.
+- **Actualización:** «Actualizar Stick» instala el firmware nuevo por Wi-Fi.
+- **Voz:** se mantiene presionado un botón y se habla; el servidor lo transcribe y lo atiende como un mensaje del chat. Al encender, saluda con el nombre de su dueño según la hora.
+
+El dispositivo se autentica con `Authorization: Dispositivo <identificador>:<clave>`:
 
 | Ruta | Uso |
 | --- | --- |
-| `POST /api/dispositivo/conexion/` | Señal cada minuto. Marca el dispositivo como conectado y regresa `avisos` para leer en voz alta. |
-| `POST /api/dispositivo/entrada/` | `{ "texto": "..." }` con lo que dijo el usuario, ya transcrito. Regresa `{ respuesta, peticion }`. |
+| `POST /api/dispositivo/conexion/` | Señal de conexión; regresa avisos y ajustes. |
+| `POST /api/dispositivo/entrada/` | Texto ya transcrito; regresa `{ respuesta, peticion }`. |
+| `POST /api/dispositivo/voz/` | Audio grabado; se transcribe y se atiende como el chat. |
+| `GET /api/dispositivo/saludo/` | Saludo de encendido (audio guardado en el Stick). |
+| `GET /api/dispositivo/firmware/` | Versión y archivos del firmware para actualizar por Wi-Fi. |
 
-Por ahora el dispositivo usa la interpretación por reglas en español. Las consultas se responden al momento; asignar actividades y agendar reuniones quedan pendientes hasta que un líder las aprueba, y al aprobarlas se ejecutan. El detalle de cada ruta está en `/api/docs/`.
-
-En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Solo funciona con su ESP32 puente conectado, que lleva las peticiones a la IA (firmware en `IoT/micropython/`). Lo que modifica datos se prepara y espera un «sí». Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
+Firmware, instalación, puente y voz en [IoT/README.md](IoT/README.md); el detalle de cada ruta está en `/api/docs/`.
 
 ## Versionamiento
 
-Versión actual: **v0.5.0** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Versión actual: **v0.15.1** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 - **Versiones:** `MAJOR.MINOR.PATCH`. Un módulo nuevo sube MINOR y una corrección sube PATCH. Durante el desarrollo se usa `0.x.x`; `1.0.0` será la primera versión estable.
 - **Ramas:** cada integrante trabaja en su rama, la actualiza desde `dev` y entra a `dev` por Pull Request. `dev` se mezcla a `main` y ahí se etiqueta la versión (`git tag -a vX.Y.Z`).
@@ -160,8 +173,12 @@ gitGraph
 
 ## Servidor
 
-TMO está publicado en **https://tmo.tailb3f7d8.ts.net**. Corre en un servidor propio: una laptop
-con Debian 13 sin escritorio (4 GB de RAM, disco de 698 GB) que funciona como VPS casero.
+TMO está publicado en **https://tmo.tailb3f7d8.ts.net**. Corre en dos laptops con Debian 13 sin
+escritorio que funcionan como VPS casero:
+
+- **Servidor** (`lenovo`: Intel Core i5-12450H, 8 GB de RAM, disco de 512 GB): atiende a los usuarios.
+- **Equipo de respaldo** (`asus`): no atiende usuarios; hace los respaldos, la prueba de
+  restauración mensual y vigila el servidor desde fuera.
 
 **Cómo llega una visita**
 
@@ -179,14 +196,17 @@ Navegador ──HTTPS──▶ Tailscale Funnel ──▶ Caddy :8080 ──┬�
 - **Base de datos:** PostgreSQL en Docker (`gestion_equipos_db`), con límite de memoria y solo
   en `127.0.0.1`.
 - **Correo:** Gmail por SMTP con una contraseña de aplicación de la cuenta del proyecto.
-- **Respaldos:** `tmo-respaldo.timer` respalda a diario la base y `media`: guarda 7 días en el
-  servidor y 30 en Google Drive.
-- **Disponibilidad:** el equipo no se suspende con la tapa cerrada ni por inactividad, usa el
-  cable de red si está conectado y el Wi-Fi como respaldo, y aplica solo las actualizaciones de
-  seguridad.
+- **Respaldos:** el equipo de respaldo copia la base y `media` cada día a las 23:00 y los guarda
+  10 días. Cada lunes junta la semana en un zip (una carpeta por día) y lo sube a Google Drive,
+  donde se guardan unas 5 semanas.
+- **Descanso diario:** de 06:00 a 12:00 el servidor instala las actualizaciones, se reinicia si
+  hace falta y queda suspendido; a las 12:00 despierta solo. En ese horario TMO no responde.
+- **Red:** los dos equipos van por Wi-Fi (con una segunda red de respaldo) y además están unidos
+  por un cable de red directo que acelera la comunicación entre ellos; si se desconecta, siguen
+  por Wi-Fi.
 
 **Actualizar el servidor** después de subir cambios a `dev`: desde el servidor,
-`bash deploy/desplegar.sh` (trae `dev`, migra, recompila y reinicia).
+`bash deploy/desplegar.sh` (trae `dev`, migra, recompila y reinicia), fuera del descanso diario.
 
-El acceso por SSH desde cualquier red, los comandos de operación y la instalación desde cero
-están en [`deploy/README.md`](deploy/README.md).
+El acceso por SSH desde cualquier red, los comandos de operación, los respaldos y la instalación
+desde cero están en [`deploy/README.md`](deploy/README.md).

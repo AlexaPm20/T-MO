@@ -66,21 +66,47 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   servicio para que Ollama no recargue el modelo) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
   con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando, el chat web atiende
   sin IA las consultas conocidas y atajos. Firmware y pasos para cargarlo en `IoT/README.md`.
-- El servidor no se suspende con la tapa cerrada ni por inactividad. Va por Wi-Fi con IP fija
-  (NetworkManager, con una segunda red de respaldo), tiene tope de carga en la batería y, sin
-  corriente y con poca batería, se apaga en orden.
+- El servidor no se suspende con la tapa cerrada ni por inactividad; solo en su descanso diario
+  (ver abajo). Va por Wi-Fi con IP fija (NetworkManager, con una segunda red de respaldo), tiene
+  tope de carga en la batería y, sin corriente y con poca batería, se apaga en orden. La pantalla
+  interna queda apagada (`pantalla-apagada.service`; `systemctl stop` la enciende) y
+  `termica-servidor.service` limita el procesador para evitar los arranques del ventilador
+  (`sudo systemctl disable --now termica-servidor` lo quita).
+- **Cable directo entre los dos equipos:** un adaptador USB-Ethernet del servidor
+  (`enlace-asus`, `10.77.77.1/30`) va por cable al equipo de respaldo (`enlace-lenovo`,
+  `10.77.77.2/30`), sin ruta por defecto ni DNS. Tailscale lo usa solo (ping de ~13 ms a ~2 ms);
+  internet sigue saliendo por el Wi-Fi de cada uno y ufw no deja entrar nada directo por el cable,
+  solo Tailscale. Si se desconecta, los equipos siguen hablando por Wi-Fi.
 - Firewall `ufw` en el servidor y en el equipo de respaldo: niega todo lo entrante, también desde
   la red de la casa, salvo Tailscale (`tailscale0` y el puerto `41641/udp` de sus conexiones
   directas). El Funnel no necesita puertos abiertos porque sale desde el servidor. Además:
-  `fail2ban` para SSH, actualizaciones de seguridad automáticas de madrugada (sin reinicio
-  automático) y `auditd`.
+  `fail2ban` para SSH, actualizaciones de seguridad automáticas y `auditd`. El servidor instala
+  además todas las actualizaciones en su descanso diario; el equipo de respaldo se actualiza a mano.
+
+## Descanso diario del servidor
+
+De 06:00 a 12:00 el servidor descansa (`descanso-lenovo.timer` → `/usr/local/sbin/descanso-lenovo`,
+fuera del repo; registro en `/var/log/descanso-lenovo.log`):
+
+1. A las 06:00 corre `apt update` y `apt upgrade`. Si hay un despliegue en curso, no descansa ese día.
+2. Si se instaló algo, se reinicia; al arrancar, `descanso-lenovo-arranque.service` espera a que
+   todos los servicios respondan.
+3. Se suspende (s2idle, con `rtcwake`) y despierta solo a las 12:00.
+
+En ese horario TMO no responde y no se debe desplegar. El vigilante no revisa de 06:00 a 12:10
+si el servidor no contesta.
+
+- **Despertarlo antes:** el botón de encendido, o desde el equipo de respaldo `despertar-lenovo`
+  (paquete mágico Wake-on-WLAN por el Wi-Fi).
+- **Saltar el descanso:** `sudo touch /etc/descanso-lenovo.desactivado` (borrarlo lo reactiva).
 
 ## Avisos y vigilancia
 
 - **Vigilante externo** (`vigia`, en el equipo de respaldo, fuera del repo; timer cada 60 s):
   como corre en otro equipo, avisa aunque el servidor esté caído o sin red. Revisa la web y la API
   públicas, `tmo-gunicorn`, `tmo-recordatorios` (activo y sin reinicios en bucle),
-  `gestion_equipos_db`, Ollama, la edad del último respaldo (< 26 h), el certificado HTTPS, el
+  `gestion_equipos_db`, Ollama, la edad del último respaldo (< 26 h) y del último zip semanal en
+  Drive (< 8 días), el certificado HTTPS, el
   espacio en Drive y el propio servidor (responde, disco, memoria, temperatura, batería). Un fallo
   cuenta tras 2 revisiones seguidas. Manda por correo, a la responsable del proyecto, «Falla»,
   «Sigue fallando» cada hora mientras dure y «Resuelto», y a las 08:00 un resumen del día anterior.
@@ -95,7 +121,8 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
 Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tmo` (rama `dev`):
 
 - Desplegar: `git pull` y `bash deploy/instalar.sh` (o `bash deploy/desplegar.sh`, que hace las
-  dos cosas); se puede repetir. Mejor dentro de `tmux` y con `umask 022`.
+  dos cosas); se puede repetir. Mejor dentro de `tmux` y con `umask 022`, y fuera del descanso
+  diario (06:00 a 12:00).
 - `systemctl status tmo-gunicorn caddy --no-pager` — estado de los servicios.
 - `journalctl -u tmo-gunicorn -n 50 --no-pager` — últimos mensajes de la API.
 - `tailscale funnel status` — qué está publicado.
@@ -107,21 +134,33 @@ Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tm
 
 Los hace el equipo de respaldo, que saca los datos del servidor por SSH (Tailscale) sin
 guardar nada allá. Sus scripts viven fuera del repo (`/usr/local/bin`, con copia en el equipo de
-administración):
+administración). Estos son los únicos respaldos: el servidor no respalda por su cuenta.
 
-- `respaldo-tmo-remoto.timer` (diario, 03:30): `pg_dump -Fc` de `gestion_equipos` y la carpeta
-  `Backend/media`, con los mismos nombres que `respaldar.sh` (`tmo_<fecha>.dump`,
-  `tmo_media_<fecha>.tar.gz`), así que `restaurar.sh` sirve igual. Guarda 7 días en
-  `~/respaldos/tmo` y 30 en Google Drive (`gdrive-tmo:servidor/tmo`). Reintenta si el Wi-Fi entre
-  equipos falla.
+- **Diario** — `respaldo-tmo-remoto.timer` (23:00, para guardar lo del día): `pg_dump -Fc` de
+  `gestion_equipos` y la carpeta `Backend/media`, con los mismos nombres que `respaldar.sh`
+  (`tmo_<fecha>.dump`, `tmo_media_<fecha>.tar.gz`), así que `restaurar.sh` sirve igual. Se
+  guardan 10 días en `~/respaldos/tmo` del equipo de respaldo; no se suben a Drive. Reintenta si
+  la conexión entre equipos falla.
+- **Semanal** — `respaldo-tmo-semanal.timer` (lunes 00:45): junta la semana que terminó en
+  `tmo_semana_<lunes>_al_<domingo>.zip`, con una carpeta por día (`lunes/` … `domingo/`) y
+  `CONTENIDO.txt`. De cada día entra solo su último respaldo. La base entra completa todos los
+  días; `media` entra completa el primer día y después solo si cambió. Si no cambió, la carpeta
+  del día lleva una nota `media - igual que <día>.txt` con el archivo que hay que usar.
+  El zip se comprueba, se guarda en `~/respaldos/tmo-semanal` y se sube a Google Drive
+  (`gdrive-tmo:servidor/tmo/semanal`), verificado con `rclone check`. Se guardan unas 5 semanas
+  en los dos lados. Así, Drive puede ir hasta una semana atrás del servidor.
+- **Restaurar un día desde el zip:** de la carpeta del día se toma el `.dump`; el tar de `media` es
+  el de esa carpeta o el de la carpeta que diga su nota (la tabla de `CONTENIDO.txt` lo indica
+  para cada día). Se juntan en `~/traspaso` y se corre `bash deploy/restaurar.sh ~/traspaso`.
 - `prueba-restauracion-tmo-remoto.timer` (primer domingo del mes, 05:15): restaura el último
   volcado en un PostgreSQL temporal sin red, cuenta tablas, vistas, funciones, procedimientos y
-  triggers, los compara con producción (solo lectura) y revisa el tar de media. Manda el
-  resultado a la cuenta de avisos del proyecto.
+  triggers, los compara con producción (solo lectura), revisa el tar de media y que el último zip
+  semanal esté completo y en Drive. Manda el resultado a la cuenta de avisos del proyecto.
 - Si un respaldo o una prueba falla, llega un correo con las últimas líneas de su bitácora (como
   mucho uno por hora).
 
 En el equipo de respaldo: `sudo systemctl start respaldo-tmo-remoto` (respaldo inmediato),
+`sudo systemctl start respaldo-tmo-semanal` (zip de la semana pasada),
 `prueba-restauracion-tmo` (prueba inmediata) y
 `journalctl -u respaldo-tmo-remoto -n 50 --no-pager` (último resultado).
 
@@ -146,8 +185,9 @@ Luego, en `/var/www/html/Tmo` (rama `dev`):
 5. `sudo tailscale up --hostname=tmo` y `sudo tailscale funnel --bg 8080`.
 6. Deshabilita el respaldo local (`sudo systemctl disable --now tmo-respaldo.timer`) y, en el
    equipo de respaldo, crea el remoto `rclone config create gdrive-tmo drive scope=drive.file` e
-   instala los scripts y timers de respaldo y prueba de restauración desde la copia del equipo de
-   administración. Sin equipo de respaldo, deja `tmo-respaldo.timer` habilitado y crea el remoto
+   instala los scripts y timers de respaldo (diario y semanal) y prueba de restauración desde la
+   copia del equipo de administración. El descanso diario (`descanso-lenovo` y sus unidades) también
+   se instala desde esa copia. Sin equipo de respaldo, deja `tmo-respaldo.timer` habilitado y crea el remoto
    en el servidor.
 
 | Archivo | Para qué |
