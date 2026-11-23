@@ -142,6 +142,7 @@ Frontend/src/
 └── main.jsx         QueryClient (staleTime 30 s) y estilos
 ```
 
+- **Estándar de la interfaz:** componentes, íconos, colores, movimiento y confirmaciones en [estandar-frontend.md](estandar-frontend.md).
 - **Rutas de la API:** todas son constantes en `src/modulos/api/*.js`, cada una con un comentario
   que dice método, para qué sirve y en qué parte de la pantalla se usa. Se llaman con
   `api(ruta, { metodo, datos })` de `conexion/cliente.js` (con `FormData` no pone

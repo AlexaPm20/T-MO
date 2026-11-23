@@ -1,0 +1,121 @@
+# Estándar de la interfaz
+
+Qué componente, ícono, color y movimiento usar en el frontend. Las rutas son relativas a
+`Frontend/src/`. El resto de la arquitectura está en [arquitectura.md](arquitectura.md).
+
+El menú lateral y los paneles flotantes se documentan al terminar el Paso 9.
+
+## Componentes
+
+| Necesito… | Uso | Archivo |
+| --- | --- | --- |
+| Barra de filtros de una lista | `BarraFiltros` (`derecha` para lo que va al final) | `componentes/BarraFiltros.jsx` |
+| Elegir una opción entre varias (filtro, vista, pestañas) | `Interruptor` (`opciones: [{ valor, etiqueta, icono, cuenta }]`; `pestanas` para anunciarse como pestañas; `soloIcono`). Variante `interruptor-blanco` en encabezados y `interruptor-blanco chico` dentro de formularios. Mientras carga, `cuenta: null` oculta el contador | `componentes/BarraFiltros.jsx` |
+| Activar o desactivar un filtro suelto («Archivados», «Por revisar») | `Alternar` (`activo`, `onCambio`, `icono`, `etiqueta`) | `componentes/BarraFiltros.jsx` |
+| Buscar dentro de la lista | `Busqueda` | `componentes/BarraFiltros.jsx` |
+| Encabezado de página con sus botones | `Encabezado` (`titulo`, `sub`, botones como hijos) | `componentes/Encabezado.jsx` |
+| Lista vacía o con error | `EstadoContenido` (`titulo`, `descripcion`, `icono`, `compacto` en columnas y paneles, `pie`, botones como hijos). Sin `style` en línea | `componentes/EstadoContenido.jsx` |
+| Cargando | `Esqueleto` con `forma`: `pagina`, `kpis`, `tablero`, `tarjetas`, `tabla`, `lista`, `detalle` o `linea`. Solo se dibuja si tarda más de 300 ms (`demora`). No se escribe «Cargando…» | `componentes/Esqueleto.jsx` |
+| Tarjeta de cifra (KPI) | `Indicador` (`icono`, `titulo`, `valor`, `claseValor`, `base`; la barra va como hijo) | `layout/Indicador.jsx` |
+| Ícono de la cabecera con contador y panel | `Flotante` (`icono`, `titulo`, `cuenta`, `abierto`, `onCambio`) | `componentes/Flotante.jsx` |
+| Formulario o vista encima de la página | `Modal` (`titulo`, `ancho`, `extra`, `documento` para Word) | `componentes/Modal.jsx` |
+| Detalle lateral del calendario | `Panel` | `componentes/Modal.jsx` |
+| Detalle junto a una tabla (incidentes, presupuesto, proyectos) | `Ticket` con `TicketParte`, `Renglones`, `BotonArchivar` y `Evidencia` | `componentes/Ticket.jsx` |
+| Menú desplegable / fecha | `Selector` / `SelectorFecha` | `componentes/Selector.jsx`, `componentes/SelectorFecha.jsx` |
+| Preguntar antes de una acción | `await confirmar({ titulo, mensaje, aceptar, peligro })` | `componentes/confirmar.js` |
+| Mensaje breve de resultado | `aviso(texto)` (dura 2.5 s) | `componentes/aviso.js` |
+| Requisitos de contraseña | `ReglasContrasena` | `componentes/ReglasContrasena.jsx` |
+
+`Confirmacion` y `Toast` ya están montados una vez en `layout/Layout.jsx`; las pantallas solo llaman
+`confirmar()` y `aviso()`.
+
+## Formularios
+
+- `useErrores(revisar)` e `invalido(errores, campo)` de `utilidades/validacion.js`: cada campo se revisa al
+  salir de él y, si tuvo error, en vivo hasta quedar bien; al enviar con errores el foco va al primero.
+- Reglas comunes en `utilidades/reglas.js`: `obligatorio`, `correo`, `telefono`, `rangoFechas`, `monto`,
+  `contrasena` y `requisitosContrasena`, con mensajes concretos («Faltan 4 números»).
+- Los botones se quedan habilitados: al pulsar se señalan los campos que faltan. Solo se deshabilitan mientras
+  guardan (`disabled` + `aria-busy`, que muestra el indicador que gira) o cuando falta una sola cosa evidente,
+  con el texto de lo que falta debajo.
+
+## Íconos
+
+Todos de `lucide-react`.
+
+| Acción | Ícono |
+| --- | --- |
+| Crear | `Plus` |
+| Editar | `Pencil` |
+| Eliminar (se borra en el servidor, con confirmación) | `Trash2` |
+| Quitar de una lista o de un formulario sin guardar | `X` |
+| Cerrar | `X` |
+| Volver | `ArrowLeft` |
+| Descargar | `Download` |
+
+- **Tamaño:** 16 px en todos los botones de acción, también en los `chico`.
+- **Excepciones:** la X de cerrar de `Modal`, `Panel` y `Ticket` y el botón de enviar del chat del agente
+  miden 18; el ícono de `Indicador` mide 20.
+- Los botones del encabezado llevan ícono a la izquierda. Cancelar, Guardar y el «Cerrar» del pie de una
+  ventana van solo con texto.
+- Un mismo elemento guardado o sin guardar cambia de ícono: con `referenciaId` (ya está en el servidor) usa
+  `Trash2` y pide confirmación; recién agregado usa `X` y se quita sin preguntar.
+
+## Colores y sombras
+
+Todas las variables están en `:root` de `estilos/global.css`; ningún otro archivo redefine los colores.
+
+| Variable | Para qué |
+| --- | --- |
+| `--p`, `--p-dark`, `--p-soft` | Azul principal: botón principal, *hover*, fondos suaves |
+| `--a`, `--a-soft`, `--a-soft-fuerte`, `--a-oscuro`, `--a-texto` | Lila de acento; `--a-soft-fuerte` es el *hover* del botón secundario |
+| `--side`, `--side-grad` | Fondo oscuro del menú lateral |
+| `--grad`, `--grad-acento` | Degradados de chips activos y elementos destacados |
+| `--bg`, `--fondo`, `--card`, `--hoja`, `--gris-claro` | Fondos de página, tarjetas y hojas |
+| `--tx`, `--cuerpo`, `--mu` | Texto: títulos, cuerpo y secundario |
+| `--ln`, `--ln-fuerte` | Bordes y líneas, normal y marcado |
+| `--neutro-soft`, `--neutro` | Fondo y texto de etiquetas y estados neutros |
+| `--ok`, `--warn`, `--bad` | Estados: bien, aviso, error o peligro (`.btn.peligro`) |
+| `--velo` | Fondo oscurecido detrás de capas |
+| `--grafica-ideal`, `--grafica-alerta` | Línea ideal y avisos de las gráficas |
+| `--sombra-baja` | Chips y pastillas |
+| `--sombra`, `--sombra-media` | Tarjetas (reposo y *hover*) |
+| `--sombra-flotante` | Paneles que flotan |
+| `--sombra-alta` | Ventanas |
+| `--sombra-p` | Brillo azul del botón principal |
+
+Donde las variables no llegan (iframes del editor, PDF, paletas guardadas en el servidor) se usan las
+constantes de `utilidades/colores.js`: `COLOR_TEXTO` (el mismo valor de `--tx`) y `COLORES_AREA`
+(paleta de las áreas de trabajo). Los colores y sombras nuevos se agregan como variable, no como valor suelto.
+
+## Movimiento
+
+CSS puro en `estilos/modulos/animaciones.css`. Solo se animan `transform` y `opacity`.
+
+| Variable | Valor | Para qué |
+| --- | --- | --- |
+| `--anim-rapida` | 150 ms | Colores, *hover* y salidas |
+| `--anim-media` | 220 ms | Entradas de menús, ventanas, avisos y listas |
+| `--curva` | `cubic-bezier(.2, .7, .2, 1)` | Salida suave, sin rebote |
+| `--anim-desliza` | 300 ms | Lo que recorre distancia (pastilla del `Interruptor`) |
+| `--curva-desliza` | `cubic-bezier(.45, 0, .2, 1)` | Acompaña a `--anim-desliza` |
+
+- Nada pasa de 220 ms salvo la pastilla del `Interruptor` y las barras de avance que se llenan (600 ms).
+- Utilidades: `.aparece`, `.aparece-arriba` y `.escala-entrada`. Las salidas usan `usePresencia` de
+  `utilidades/presencia.js` (`SALIDA_MS` = 140 ms) y la clase `saliendo`.
+- Las entradas solo corren al montar, nunca al recargar datos.
+- Con `prefers-reduced-motion: reduce` todo queda instantáneo.
+- Efectos de scroll en `utilidades/scroll.js`: `useProgresoLectura`, `useAparecerAlScroll` y `useParalaje`
+  (este solo en las pantallas de acceso).
+
+## Confirmaciones
+
+Se usa `confirmar()`, nunca la ventana del navegador. Piden confirmación:
+
+- Eliminar o quitar algo guardado, desvincular o salir de un proyecto (con `peligro: true`: botón rojo e
+  ícono de aviso).
+- Archivar un gasto o un incidente (desarchivar no pregunta).
+- Quitar un archivo o enlace ya guardado del proyecto (lo que aún no se guarda se quita sin preguntar).
+- Eliminar un comentario.
+
+Si el componente padre ya confirma antes de llamar `onEliminar`, el hijo no vuelve a preguntar.
