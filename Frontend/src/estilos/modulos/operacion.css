@@ -61,9 +61,6 @@
 .op-cal-nota svg { flex: none }
 /* Escritorio: la rejilla del mes (con la fila LUN–DOM, que vive dentro) deja un margen lateral moderado para que los días no luzcan tan rectangulares; el alto no cambia */
 @media (min-width: 901px) { .op-cal .cal { margin-inline: clamp(0px, 6%, 88px) } }
-.card.op-aviso { flex: none }
-.op-aviso h2 { margin: 0 0 8px }
-.op-lista > * { min-width: 0; padding: 12px 0 }
 
 /* Detalle del día */
 .op-dia-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
@@ -157,11 +154,6 @@
   .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
 }
 
-/* Selector de vista (tablero, lista, por responsable y cronograma), al final de la barra de filtros */
-.selector-vista { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--ln); border-radius: 99px; background: var(--gris-claro) }
-.selector-vista .chip { border: 0; background: none; padding: 6px 10px; color: var(--mu) }
-.selector-vista .chip[aria-pressed=true] { background: var(--card); color: var(--p); box-shadow: 0 1px 4px rgba(22, 26, 75, .12) }
-.selector-vista .chip:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
 
 /* Barra de avance con su porcentaje (lista, responsables) */
 .medidor-avance { display: inline-flex; align-items: center; gap: 10px; min-width: 140px; width: 100%; max-width: 220px }
@@ -238,16 +230,6 @@ button.crono-nombre:hover strong { color: var(--p) }
   .vista-cronograma { --crono-nombre: 150px; overflow-x: auto }
 }
 
-/* Contadores del alcance «Todas / Mis actividades» */
-.selector-alcance .cuenta { display: inline-block; min-width: 20px; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
-  color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
-.selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
-.selector-alcance { flex: none; background: var(--gris-claro) }
-.selector-alcance .chip { white-space: nowrap }
-/* Como un switch: la elegida es una pastilla blanca con sombra ligera, sin competir con «Nueva actividad» */
-.selector-alcance .chip[aria-pressed=true] { background: var(--card); color: var(--p); box-shadow: 0 1px 4px rgba(22, 26, 75, .14) }
-.selector-alcance .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
-@media (max-width: 560px) { .selector-alcance .chip { padding: 6px 10px; font-size: 13px } }
 
 /* Calendario: filtros y propuestas */
 .op-cal .cal-filtro { min-width: 170px }
