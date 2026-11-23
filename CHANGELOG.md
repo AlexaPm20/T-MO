@@ -5,6 +5,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Menú lateral flotante: tarjeta oscura separada del borde, opción activa como píldora azul que se desliza al navegar, tarjeta del usuario abajo con «Cerrar sesión» y modo colapsado a solo íconos (con el nombre al pasar el mouse) que se recuerda. En teléfono es un cajón flotante que se cierra con la X, Escape, clic fuera o al navegar, con el foco bien llevado.
+- Estándar del frontend documentado en `docs/estandar-frontend.md` (componentes, íconos, colores, movimiento, confirmaciones, menú y paneles).
 - Tmo-T AI entiende sin IA las peticiones dichas completas y los datos sueltos: «agenda una reunión de planeación el jueves a las 4 virtual con todo el equipo» llega directo al resumen; «marca X como terminada», «pon X en proceso», «reasigna X a Luis», «avísale a Ana por correo que…», «¿qué tiene Luis?» y «¿qué tengo el jueves?» se atienden sin modelo. Al preguntar un dato entiende «alta», «virtual», «la segunda», «el otro», «la de por defecto», «sí/no» a avisar al líder, «en 2 semanas», «fin de mes», «a las 5» y títulos que empiezan con «ayuda» o «cómo».
 - Las listas largas terminan con «¿Quieres que siga con las demás?» y los avisos con «¿Los marco como leídos?»; un «sí» basta. «Márcala como terminada la segunda» actúa sobre la lista que se acaba de mostrar.
 - La consola de Tmo-T AI muestra «Caen a la IA» junto a «No entiende»: las frases que gastaron tokens, qué dato se estaba preguntando y cuánto tardó la IA y la cola del puente. `manage.py candidatos_banco --dias 30` lista lo mismo desde la terminal.
@@ -46,6 +48,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- Paneles y ventanas como tarjeta flotante: radio de 24 px, 12 px de separación del borde y borde suave; el panel del Calendario ya no va pegado a la derecha y el detalle tipo ticket en teléfono deja margen. Las sombras con color fijo pasaron a variables.
 - Confirmar una acción: «sí», «ok», «listo», «adelante» u «ok gracias» la confirman si el mensaje es solo eso; «sí, pero el martes» la corrige y «no, mejor a las 5» pregunta «¿La cambio a las 17:00?» antes de tocarla («no» la deja igual, «cancela» la cancela). Una consulta a mitad de una acción la conserva («Sigue pendiente: …») y el siguiente «sí» la confirma.
 - Las listas largas del chat, además de «¿Quieres que siga con las demás?», ofrecen el botón «Ver todas en Actividades / Calendario / Notificaciones». El chat de la consola guarda su conversación como el chat principal (sin aparecer en su lista), para probar lo mismo que vive la persona.
 - Una acción por confirmar dura 15 minutos también en las conversaciones guardadas; si venció, el «sí» avisa y la vuelve a preparar con los mismos datos. Si cambia el proyecto activo a la mitad, sigue con el proyecto donde empezó y lo dice una vez.
