@@ -94,19 +94,39 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .toast { animation: anim-aviso-entra var(--anim-media) var(--curva) backwards }
 .toast.saliendo { animation: anim-aviso-sale var(--anim-rapida) ease-in both }
 
-/* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) ===== */
+/* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) =====
+   El boceto se dibuja desde el primer momento para apartar su lugar (nada salta), pero oculto (visibility) hasta que
+   pasa la demora de Esqueleto.jsx; entonces entra con un desvanecido. La etiqueta .oculto sigue para los lectores. */
 @keyframes anim-brillo { to { transform: translateX(100%) } }
-.esq { display: flex; flex-direction: column; gap: 12px; min-width: 0; animation: anim-aparece var(--anim-media) var(--curva) backwards }
+.esq { display: flex; flex-direction: column; gap: 12px; min-width: 0 }
+.esq:not(.esq-visible) > :not(.oculto) { visibility: hidden }
+.esq.esq-visible > :not(.oculto) { animation: anim-aparece var(--anim-media) var(--curva) backwards }
 .esq-barra { position: relative; display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ln) 75%, var(--card)); overflow: hidden; flex: none }
 .esq-barra.redonda { border-radius: 99px }
 .esq-barra::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); animation: anim-brillo 1.4s ease-in-out infinite }
-.esq-circulo { flex: none; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
+.esq-circulo, .esq-cuadro, .esq-dona { flex: none; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
+.esq-cuadro { width: 36px; height: 36px; border-radius: 10px }
 .esq-fila { display: flex; align-items: center; gap: 10px; justify-content: space-between }
+.esq-fila.esq-izq { justify-content: flex-start }
 .esq-tarjeta { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 20px; background: var(--card); min-width: 0 }
 .esq-alta { min-height: 220px }
-.esq-linea-suelta { display: inline-block; vertical-align: middle; width: 90px }
-.esq-linea-suelta .esq-barra { height: 10px }
+/* Renglón de texto y cifra de indicador: en línea, del alto del texto que reemplazan */
+.esq-linea, .esq-cifra { display: inline-block; vertical-align: middle; width: 90px; animation: none }
+.esq-linea .esq-barra { height: 10px }
+.esq-cifra { width: min(140px, 70%); height: 1.1em; vertical-align: top }
+.esq-cifra .esq-barra { height: 100%; border-radius: 8px }
+.esq-linea:not(.esq-visible) .esq-barra, .esq-cifra:not(.esq-visible) .esq-barra { visibility: hidden }
+.esq-linea.esq-visible .esq-barra, .esq-cifra.esq-visible .esq-barra { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+/* Dentro de una tarjeta o que llena el alto disponible, igual que el contenido que reemplaza */
+.esq.card { gap: 14px }
+.esq.llena, .esq-dashboard, .esq-tablero { flex: 1 1 0; min-height: 0 }
+.esq-dashboard > .bento-dashboard, .esq-tablero > .tablero-actividades { flex: 1 1 0 }
+.esq-caja { display: flex; flex-direction: column; gap: 12px }
+.esq-dona-fila { flex: 1; gap: 24px }
+.esq-dona { width: 140px; height: 140px; background: none; border: 26px solid color-mix(in srgb, var(--ln) 75%, var(--card)) }
+.esq-fila-graf { justify-content: flex-start }
+.esq-fila-graf > :first-child { flex: none }
 /* Formas */
 .esq-pagina { position: fixed; inset: 0; background: var(--bg); z-index: 1 }
 .esq-pagina-cuerpo { display: grid; grid-template-columns: 272px minmax(0, 1fr); height: 100% }
@@ -118,26 +138,53 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .esq-dos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--bento, 16px) }
 .esq-grafica { flex: 1; display: flex; align-items: flex-end; gap: 10px; min-height: 140px }
 .esq-grafica i { flex: 1; border-radius: 8px 8px 0 0; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
-.esq-columnas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento, 16px) }
-.esq-columna { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: var(--card) }
 .esq-columna .esq-tarjeta { background: var(--gris-claro) }
 .esq-columna .esq-barra, .esq-columna .esq-circulo { background: var(--ln) }
+/* Mosaico: mismas columnas que .proyectos-cards y .doc-tarjetas (3, 2 desde 1200 px y 1 desde 760 px) */
 .esq-mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento, 16px) }
 .esq-mosaico .esq-tarjeta { border: 1px solid var(--ln) }
+.esq-tarjeta-alta { min-height: 248px; padding: 20px; gap: 12px }
+.esq-tarjeta-alta .esq-pie { margin-top: auto }
 .esq-tabla-cuerpo { display: flex; flex-direction: column }
-.esq-tabla-fila { display: grid; grid-template-columns: 2fr 1.4fr 1fr 1fr 1fr; gap: 16px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--ln) }
+.esq-tabla-fila { display: grid; grid-template-columns: var(--esq-plantilla, 2fr 1.4fr 1fr 1fr 1fr); gap: 16px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--ln) }
+.esq-tabla-fila.con-avatar { padding-block: 12px }
 .esq-tabla-fila.esq-cab { padding-top: 4px }
+.esq-celda { display: block; min-width: 0 }
 .esq-lista-cuerpo, .esq-detalle-cuerpo { display: flex; flex-direction: column; gap: 14px }
 .esq-renglon { display: flex; align-items: center; gap: 12px }
 .esq-renglon-texto { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+/* Calendario: la misma cuadrícula de 7 columnas; dentro de un día, renglones del alto de un evento */
+.esq-calendario { display: flex; flex-direction: column; gap: 14px; flex: 1 }
+.esq-cal-rejilla { flex: 1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-auto-rows: minmax(84px, 1fr); gap: 1px; min-height: 420px }
+.esq-cal-rejilla > div { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--ln); background: var(--card) }
+/* Eventos del calendario mientras cargan: la misma demora de 300 ms, pero en CSS (invisibles hasta entonces) */
+.esq-ev { margin-top: 4px; height: 18px; border-radius: 4px; animation: anim-aparece var(--anim-media) var(--curva) 300ms backwards }
+/* Conversación: burbujas alternadas como las del chat */
+.esq-conversacion { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 4px 6px 4px 0 }
+.esq-burbuja { display: flex; flex-direction: column; gap: 8px; width: min(420px, 70%); padding: 12px 14px; border-radius: var(--r-s, 10px); border: 1px solid var(--ln) }
+.esq-burbuja.yo { align-self: flex-end; width: min(260px, 50%); background: color-mix(in srgb, var(--p) 10%, var(--card)); border-color: transparent }
+.esq-burbuja.agente { align-self: flex-start; background: var(--card) }
+@media (max-width: 1200px) { .esq-mosaico { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 1000px) {
   .esq-pagina-cuerpo { grid-template-columns: minmax(0, 1fr) } .esq-lateral { display: none }
-  .esq-kpis-fila { grid-template-columns: repeat(2, minmax(0, 1fr)) } .esq-dos, .esq-columnas { grid-template-columns: minmax(0, 1fr) }
-  .esq-mosaico { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .esq-kpis-fila { grid-template-columns: repeat(2, minmax(0, 1fr)) } .esq-dos { grid-template-columns: minmax(0, 1fr) }
 }
+@media (max-width: 760px) { .esq-mosaico { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 900px) { .esq-cal-rejilla { min-height: 0 } }
 @media (max-width: 560px) {
-  .esq-principal { padding: 18px 16px } .esq-mosaico { grid-template-columns: minmax(0, 1fr) }
-  .esq-tabla-fila { grid-template-columns: 2fr 1fr 1fr } .esq-tabla-fila > :nth-child(n + 4) { display: none }
+  .esq-principal { padding: 18px 16px }
+  .esq-dona { width: 110px; height: 110px; border-width: 20px }
+  /* Tabla como tarjetas, igual que las tablas reales en teléfono (utilidades/tablasMovil.js) */
+  .esq-tabla-cuerpo { gap: 8px }
+  .esq-tabla-fila.esq-cab { display: none }
+  .esq-tabla-fila, .esq-tabla-fila.con-avatar { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: var(--bg) }
+  .esq-tabla-fila > :first-child { grid-column: 1 / -1 }
+  .esq-tabla-fila > .esq-celda:not(:first-child)::before { content: ''; display: block; width: 45%; height: 8px; margin-bottom: 6px; border-radius: 4px;
+    background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
+  .esq-cal-rejilla { grid-auto-rows: minmax(56px, auto) }
+  .esq-cal-rejilla > div { padding: 4px }
+  .esq-cal-rejilla > div > .esq-barra + .esq-barra, .esq-ev { height: 6px }
+  .esq-burbuja { width: 80% } .esq-burbuja.yo { width: 60% }
 }
 
 .esq-con-margen { margin-top: 16px }
@@ -154,20 +201,20 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 
 /* ===== 2E · Listas escalonadas: tarjetas, filas y columnas aparecen en cascada al montarse (no al recargar datos).
    Solo se escalonan los primeros 12; el resto entra junto con el último. fill-mode backwards: al terminar no pisa el
-   transform del hover. ===== */
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr) { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(2) { animation-delay: 35ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(3) { animation-delay: 70ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(4) { animation-delay: 105ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(5) { animation-delay: 140ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(6) { animation-delay: 175ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(7) { animation-delay: 210ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(8) { animation-delay: 245ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(9) { animation-delay: 280ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(10) { animation-delay: 315ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(11) { animation-delay: 350ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(12) { animation-delay: 385ms }
-:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr):nth-child(n + 13) { animation-delay: 385ms }
+   transform del hover. «.escalonada» en un contenedor escalona a sus hijos directos (o en un tbody, sus filas). ===== */
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *) { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(2) { animation-delay: 35ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(3) { animation-delay: 70ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(4) { animation-delay: 105ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(5) { animation-delay: 140ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(6) { animation-delay: 175ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(7) { animation-delay: 210ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(8) { animation-delay: 245ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(9) { animation-delay: 280ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(10) { animation-delay: 315ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(11) { animation-delay: 350ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(12) { animation-delay: 385ms }
+:is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(n + 13) { animation-delay: 385ms }
 
 /* ===== 2E · Detalle de actividad y cambio de vista: lo que aparece en su lugar entra con desvanecido ===== */
 .op-pagina > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }

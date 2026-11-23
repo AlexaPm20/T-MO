@@ -1,25 +1,25 @@
-// Librerías
-import { useEffect, useState } from 'react'
+// Archivos del componente
+import { useDemora } from './cargaSuave'
 
 // Pantalla esqueleto (pendientes.md, fase 2D): un boceto gris del contenido que va a aparecer, en lugar de «Cargando…».
-// Solo aparece si la carga tarda más de `demora` ms, para que no parpadee en cargas rápidas.
-// formas: pagina (app completa), kpis (indicadores y gráficas), tablero (columnas de tarjetas), tarjetas (mosaico),
-// tabla (filas con columnas), lista (renglones con avatar), detalle (título y párrafos) y linea (texto en un renglón).
-export default function Esqueleto({ forma = 'lista', filas, demora = 300, etiqueta = 'Cargando…', className = '' }) {
-  const [visible, setVisible] = useState(demora <= 0)
-  useEffect(() => {
-    if (demora <= 0) return undefined
-    const t = setTimeout(() => setVisible(true), demora)
-    return () => clearTimeout(t)
-  }, [demora])
+// El boceto ocupa su lugar desde el primer momento (así nada salta), pero solo se deja ver si la carga tarda más de
+// `demora` ms, para que no parpadee en cargas rápidas.
+// formas: pagina (app completa), dashboard (la rejilla del dashboard), kpis (indicadores y gráficas), tablero (columnas
+// de tarjetas), tarjetas (mosaico de tarjetas altas), tabla (filas con columnas; en teléfono, tarjetas), lista (renglones
+// con avatar), detalle (título y párrafos), calendario (cuadrícula del mes), conversacion (burbujas de chat),
+// linea (texto en un renglón) y cifra (el número de un indicador).
+// columnas y avatar: solo para «tabla» (cuántas columnas y si la primera lleva avatar con dos renglones).
+export default function Esqueleto({ forma = 'lista', filas, columnas, avatar = false, demora = 300, etiqueta = 'Cargando…', className = '' }) {
+  const visible = useDemora(demora)
+  const clases = ['esq', `esq-${forma}`, visible && 'esq-visible', className].filter(Boolean).join(' ')
 
-  if (forma === 'linea') {
-    return <span className={`esq esq-linea-suelta ${className}`} role="status" aria-label={etiqueta}>{visible && <i className="esq-barra" />}</span>
+  if (forma === 'linea' || forma === 'cifra') {
+    return <span className={clases} role="status" aria-label={etiqueta}><i className="esq-barra" aria-hidden="true" /></span>
   }
   return (
-    <div className={`esq esq-${forma} ${className}`} role="status" aria-busy="true" aria-label={etiqueta}>
+    <div className={clases} role="status" aria-busy="true" aria-label={etiqueta}>
       <span className="oculto">{etiqueta}</span>
-      {visible && <Forma forma={forma} filas={filas} />}
+      <Forma forma={forma} filas={filas} columnas={columnas} avatar={avatar} />
     </div>
   )
 }
@@ -28,10 +28,11 @@ const repetir = (n, f) => Array.from({ length: n }, (_, i) => f(i))
 // Anchos variados para que el boceto se parezca a texto real
 const ANCHOS = ['92%', '78%', '85%', '64%', '88%', '72%']
 
-function Barra({ ancho = '100%', alto, className = '' }) {
-  return <i className={`esq-barra ${className}`} style={{ width: ancho, height: alto }} />
+export function Barra({ ancho = '100%', alto, className = '' }) {
+  return <i className={`esq-barra ${className}`} style={{ width: ancho, height: alto }} aria-hidden="true" />
 }
 
+// Tarjeta chica (tablero de actividades)
 function Tarjeta({ i = 0 }) {
   return (
     <div className="esq-tarjeta">
@@ -43,7 +44,32 @@ function Tarjeta({ i = 0 }) {
   )
 }
 
-function Forma({ forma, filas }) {
+// Tarjeta alta (proyectos, reportes, minutas, invitaciones): etiquetas, título, datos y botones al pie
+function TarjetaAlta({ i = 0 }) {
+  return (
+    <div className="esq-tarjeta esq-tarjeta-alta">
+      <div className="esq-fila esq-izq"><i className="esq-cuadro" /><Barra ancho="26%" alto={22} className="redonda" /><Barra ancho="18%" alto={22} className="redonda" /></div>
+      <Barra ancho={['62%', '48%', '56%'][i % 3]} alto={20} />
+      <Barra ancho={ANCHOS[i % ANCHOS.length]} />
+      <Barra ancho={ANCHOS[(i + 3) % ANCHOS.length]} />
+      <div className="esq-fila esq-izq"><i className="esq-circulo" /><Barra ancho="42%" alto={10} /></div>
+      <div className="esq-fila esq-izq esq-pie"><Barra ancho="36%" alto={36} className="redonda" /><Barra ancho="20%" alto={36} className="redonda" /></div>
+    </div>
+  )
+}
+
+function Grafica({ barras = 7 }) {
+  return <div className="esq-grafica">{repetir(barras, (i) => <i key={i} style={{ height: `${30 + ((i * 37) % 60)}%` }} />)}</div>
+}
+
+// Renglones de una gráfica de barras horizontales (carga de trabajo, por vencer)
+function FilasGrafica({ n = 5 }) {
+  return repetir(n, (i) => (
+    <div key={i} className="esq-fila esq-fila-graf"><Barra ancho="24%" alto={10} /><Barra ancho={`${70 - ((i * 13) % 40)}%`} alto={14} /></div>
+  ))
+}
+
+function Forma({ forma, filas, columnas = 5, avatar }) {
   switch (forma) {
     case 'pagina':
       return (
@@ -56,28 +82,57 @@ function Forma({ forma, filas }) {
           </div>
         </div>
       )
+    case 'dashboard':
+      // Las mismas clases de rejilla que el dashboard real: cada mosaico queda donde (y del tamaño que) va a quedar
+      return (
+        <div className="bento bento-dashboard kpis-compactas">
+          {['b-avance', 'b-proceso', 'b-vencer', 'b-presup'].map((c, i) => (
+            <div key={c} className={`card kpi esq-caja ${c}`}>
+              <div className="esq-fila esq-izq"><i className="esq-cuadro" /><Barra ancho="45%" /></div>
+              <Barra ancho={i % 2 ? '30%' : '45%'} alto={30} />
+              {i === 0 && <Barra alto={8} className="redonda" />}
+            </div>
+          ))}
+          <div className="card columna esq-caja b-burn"><Barra ancho="32%" alto={16} /><Barra ancho="54%" alto={10} /><Grafica barras={12} /></div>
+          <div className="card esq-caja b-estado">
+            <Barra ancho="40%" alto={16} />
+            <div className="esq-fila esq-izq esq-dona-fila"><i className="esq-dona" /><div className="esq-renglon-texto">{repetir(4, (i) => <Barra key={i} ancho={ANCHOS[i]} />)}</div></div>
+          </div>
+          <div className="card columna esq-caja b-carga"><Barra ancho="36%" alto={16} /><FilasGrafica /></div>
+          <div className="card columna esq-caja b-atencion">
+            <Barra ancho="34%" alto={16} />
+            <div className="esq-fila esq-izq"><Barra ancho="30%" alto={24} className="redonda" /><Barra ancho="26%" alto={24} className="redonda" /></div>
+            <FilasGrafica n={4} />
+          </div>
+        </div>
+      )
     case 'kpis':
       return (
         <>
           <div className="esq-kpis-fila">{repetir(4, (i) => <div key={i} className="esq-tarjeta"><Barra ancho="55%" /><Barra ancho="35%" alto={26} /></div>)}</div>
           <div className="esq-dos">
-            <div className="esq-tarjeta esq-alta"><Barra ancho="40%" /><div className="esq-grafica">{repetir(7, (i) => <i key={i} style={{ height: `${30 + ((i * 37) % 60)}%` }} />)}</div></div>
+            <div className="esq-tarjeta esq-alta"><Barra ancho="40%" /><Grafica /></div>
             <div className="esq-tarjeta esq-alta"><Barra ancho="45%" />{repetir(5, (i) => <Barra key={i} ancho={ANCHOS[i]} />)}</div>
           </div>
         </>
       )
     case 'tablero':
-      return <div className="esq-columnas">{repetir(3, (c) => (
-        <div key={c} className="esq-columna"><Barra ancho="45%" alto={14} />{repetir(c === 1 ? 2 : 3, (i) => <Tarjeta key={i} i={i + c} />)}</div>
+      // Mismas clases que el tablero de actividades: tres columnas que llenan el alto
+      return <div className="tablero-actividades">{repetir(3, (c) => (
+        <div key={c} className="card columna-actividades esq-columna"><Barra ancho="45%" alto={14} />{repetir(c === 1 ? 2 : 3, (i) => <Tarjeta key={i} i={i + c} />)}</div>
       ))}</div>
     case 'tarjetas':
-      return <div className="esq-mosaico">{repetir(filas ?? 6, (i) => <Tarjeta key={i} i={i} />)}</div>
+      return <div className="esq-mosaico">{repetir(filas ?? 6, (i) => <TarjetaAlta key={i} i={i} />)}</div>
     case 'tabla':
       return (
-        <div className="esq-tabla-cuerpo">
-          <div className="esq-tabla-fila esq-cab">{repetir(5, (i) => <Barra key={i} ancho="60%" alto={10} />)}</div>
+        <div className="esq-tabla-cuerpo" style={columnas === 5 ? undefined : { '--esq-plantilla': `2fr repeat(${columnas - 1}, minmax(0, 1fr))` }}>
+          <div className="esq-tabla-fila esq-cab">{repetir(columnas, (i) => <Barra key={i} ancho="60%" alto={10} />)}</div>
           {repetir(filas ?? 6, (f) => (
-            <div key={f} className="esq-tabla-fila">{repetir(5, (i) => <Barra key={i} ancho={ANCHOS[(f + i) % ANCHOS.length]} />)}</div>
+            <div key={f} className={`esq-tabla-fila${avatar ? ' con-avatar' : ''}`}>
+              {repetir(columnas, (i) => (i === 0 && avatar
+                ? <span key={i} className="esq-celda esq-renglon"><i className="esq-circulo" /><span className="esq-renglon-texto"><Barra ancho={ANCHOS[f % ANCHOS.length]} /><Barra ancho="55%" alto={10} /></span></span>
+                : <span key={i} className="esq-celda"><Barra ancho={ANCHOS[(f + i) % ANCHOS.length]} /></span>))}
+            </div>
           ))}
         </div>
       )
@@ -85,8 +140,28 @@ function Forma({ forma, filas }) {
       return (
         <div className="esq-detalle-cuerpo">
           <Barra ancho="45%" alto={22} />
-          <div className="esq-fila"><Barra ancho="18%" alto={18} className="redonda" /><Barra ancho="22%" alto={18} className="redonda" /></div>
+          <div className="esq-fila esq-izq"><Barra ancho="18%" alto={18} className="redonda" /><Barra ancho="22%" alto={18} className="redonda" /></div>
           {repetir(filas ?? 6, (i) => <Barra key={i} ancho={ANCHOS[i % ANCHOS.length]} />)}
+        </div>
+      )
+    case 'calendario':
+      return (
+        <div className="esq-calendario">
+          <div className="esq-fila esq-izq"><Barra ancho="34px" alto={32} className="redonda" /><Barra ancho="120px" alto={32} className="redonda" /><Barra ancho="80px" alto={32} className="redonda" /><Barra ancho="34px" alto={32} className="redonda" /></div>
+          <div className="esq-cal-rejilla">{repetir(35, (i) => (
+            <div key={i}><Barra ancho="18px" alto={12} />{i % 4 === 1 && <Barra alto={16} />}{i % 9 === 3 && <Barra ancho="80%" alto={16} />}</div>
+          ))}</div>
+        </div>
+      )
+    case 'conversacion':
+      return (
+        <div className="esq-conversacion">
+          {['agente', 'yo', 'agente', 'yo', 'agente'].map((de, i) => (
+            <div key={i} className={`esq-burbuja ${de}`}>
+              <Barra ancho={ANCHOS[(i + 1) % ANCHOS.length]} />
+              {de === 'agente' && <Barra ancho={ANCHOS[(i + 3) % ANCHOS.length]} />}
+            </div>
+          ))}
         </div>
       )
     default: // lista
