@@ -9,6 +9,7 @@ import { api } from '../conexion/cliente'
 import { CONSOLA_BANCO, CONSOLA_RESPUESTA } from '../modulos/api'
 
 // Componentes
+import TextoAviso from '../modulos/TextoAviso'
 import { aviso } from '../componentes/aviso'
 import ErrorCampo from '../componentes/ErrorCampo'
 import Modal from '../componentes/Modal'
@@ -65,7 +66,7 @@ export default function FormRespuesta({ respuesta, inicial = {}, onCerrar }) {
             (crear o asignar actividades, confirmar o cancelar): esas siempre las atiende el agente.
           </p>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar'}</button>

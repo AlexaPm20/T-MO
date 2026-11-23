@@ -9,6 +9,7 @@ import { api } from '../conexion/cliente'
 import { CONSOLA_ENSENAR, CONSOLA_ENSENAR_OPCIONES } from '../modulos/api'
 
 // Componentes
+import TextoAviso from '../modulos/TextoAviso'
 import { aviso } from '../componentes/aviso'
 import Modal from '../componentes/Modal'
 import Esqueleto from '../componentes/Esqueleto'
@@ -130,7 +131,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
           </>
         )}
 
-        <p className="error" role="alert">{falla}</p>
+        <p className="error" role="alert"><TextoAviso texto={falla} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={!tool || ensenar.isPending}>{ensenar.isPending ? 'Enseñando…' : 'Enseñar'}</button>

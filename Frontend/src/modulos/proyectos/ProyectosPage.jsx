@@ -29,6 +29,7 @@ import DetalleProyecto from './DetalleProyecto'
 import FormProyecto from './FormProyecto'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 const FILTROS = [['', 'Todos'], ['lider', 'Lidero'], ['miembro', 'Soy miembro']]
 
@@ -47,6 +48,7 @@ export default function ProyectosPage() {
   const seleccionado = proyectos.find((p) => p.id === detalle)
   const visibles = proyectos.filter((p) => (verArchivados || !p.archivado) && (!rol || p.mi_rol === rol) && (!estado || p.estado === estado)
     && p.nombre.toLocaleLowerCase('es').includes(busqueda.toLocaleLowerCase('es')))
+  const tarjetas = useListaPresente(visibles)
 
   const salir = useMutation({
     mutationFn: (p) => api(PROYECTO_COLABORADOR(p.id, usuario.id), { metodo: 'DELETE' }),
@@ -72,7 +74,7 @@ export default function ProyectosPage() {
     </Encabezado>
 
     {invitaciones.length > 0 && (
-      <div className="card aviso-invitaciones">
+      <div className="card aviso-invitaciones aparece">
         <span>Tienes {invitaciones.length === 1 ? 'una invitación pendiente' : `${invitaciones.length} invitaciones pendientes`}
           {' '}a {invitaciones.map((i, n) => <span key={i.id ?? n}>{n ? ', ' : ''}<b className="resalte">{i.proyecto_nombre}</b></span>)}.</span>
         <Link className="btn sec" to="/invitaciones">Ver invitaciones</Link>
@@ -92,10 +94,10 @@ export default function ProyectosPage() {
     </BarraFiltros>
 
     {cargando ? <Esqueleto forma="tarjetas" etiqueta="Cargando proyectos" /> : <>
-      {!visibles.length && <EstadoContenido titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}
+      {!tarjetas.length && <EstadoContenido className="aparece" titulo={proyectos.length ? 'No hay proyectos con estos filtros' : 'Aún no eres parte de ningún proyecto'}
         descripcion={proyectos.length ? 'Prueba otro nombre, cambia el rol o el estado, o incluye los proyectos archivados.' : 'Crea uno con el botón Nuevo proyecto o acepta una invitación de tu equipo.'} />}
       <div className="proyectos-cards mod-mosaicos">
-        {visibles.map((p) => <article className={`proyecto-card${p.id === activo?.id ? ' activo' : ''}`} key={p.id}>
+        {tarjetas.map(({ item: p, clave, ...presencia }) => <article className={`proyecto-card${p.id === activo?.id ? ' activo' : ''}${clasePresencia(presencia)}`} key={clave}>
           <div className="proyecto-card-cab"><div className="proyecto-etiquetas">
             <div className={`proyecto-etiqueta rol-${p.mi_rol}`}>{ROLES_PROYECTO[p.mi_rol]}</div>
             <div className={`proyecto-etiqueta estado-${p.estado}`}><span aria-hidden="true" />{ESTADOS_PROYECTO[p.estado]}</div>

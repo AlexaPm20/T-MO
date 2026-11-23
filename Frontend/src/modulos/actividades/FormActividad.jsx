@@ -9,6 +9,7 @@ import { api } from '../../conexion/cliente'
 import { ACTIVIDAD, ACTIVIDADES } from '../api'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import SelectorFecha from '../../componentes/SelectorFecha'
@@ -133,7 +134,7 @@ export default function FormActividad({ actividad, proyectoId, miembros, funcion
             </Selector>
           </label>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : actividad ? 'Guardar cambios' : 'Crear actividad'}</button>

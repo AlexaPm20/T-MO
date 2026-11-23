@@ -1,0 +1,51 @@
+/* Movimiento dentro de los módulos (complementa animaciones.css, que se carga antes). Mismas reglas: solo transform y
+   opacity (expandir/colapsar con grid-template-rows), duraciones y curvas de las variables --anim-*, y con «reducir
+   movimiento» todo es instantáneo (la regla global de animaciones.css lo cubre). Los ganchos están en
+   modulos/presenciaLista.js: useListaPresente (entra-lista / sale-lista), useCruce (cruce-a / cruce-b) y useCambio. */
+
+/* ===== Elementos de listas, tablas, tarjetas y tablero que se agregan o se quitan =====
+   La entrada usa la misma animación que la cascada (anim-aparece-arriba) para que quitar o poner la clase no la repita;
+   solo se le quita la demora. La salida usa «both» porque el elemento se desmonta al terminar (SALIDA_MS = 140 ms). */
+@keyframes anim-mod-sale { to { opacity: 0; transform: translateY(-4px) scale(.98) } }
+.entra-lista.entra-lista.entra-lista { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards; animation-delay: 0ms }
+.sale-lista.sale-lista.sale-lista { animation: anim-mod-sale var(--anim-rapida) ease-in both; animation-delay: 0ms; pointer-events: none }
+tr.sale-lista td { pointer-events: none }
+
+/* ===== Cruce suave al cambiar de pestaña, vista, filtro o mes: el contenido vuelve a entrar sin desmontarse =====
+   Dos nombres para la misma animación: al alternar la clase el navegador la corre de nuevo. */
+@keyframes anim-cruce-a { from { opacity: 0; transform: translateY(4px) } }
+@keyframes anim-cruce-b { from { opacity: 0; transform: translateY(4px) } }
+.cruce-a { animation: anim-cruce-a var(--anim-media) var(--curva) backwards }
+.cruce-b { animation: anim-cruce-b var(--anim-media) var(--curva) backwards }
+/* El mes del calendario entra desde el lado hacia el que se avanzó */
+@keyframes anim-mes-adelante-a { from { opacity: 0; transform: translateX(12px) } }
+@keyframes anim-mes-adelante-b { from { opacity: 0; transform: translateX(12px) } }
+@keyframes anim-mes-atras-a { from { opacity: 0; transform: translateX(-12px) } }
+@keyframes anim-mes-atras-b { from { opacity: 0; transform: translateX(-12px) } }
+.mes-adelante.cruce-a { animation-name: anim-mes-adelante-a }
+.mes-adelante.cruce-b { animation-name: anim-mes-adelante-b }
+.mes-atras.cruce-a { animation-name: anim-mes-atras-a }
+.mes-atras.cruce-b { animation-name: anim-mes-atras-b }
+
+/* ===== Cifras que cambian: el número nuevo sube un poco y aparece (no al montar) ===== */
+@keyframes anim-cambia-a { from { opacity: .2; transform: translateY(3px) } }
+@keyframes anim-cambia-b { from { opacity: .2; transform: translateY(3px) } }
+.cifra-mov { display: inline-block } /* envoltura de una cifra suelta en el texto: transform no aplica en línea */
+.cambia-a { animation: anim-cambia-a var(--anim-media) var(--curva) backwards }
+.cambia-b { animation: anim-cambia-b var(--anim-media) var(--curva) backwards }
+
+/* ===== Secciones que se expanden y colapsan: la fila de la rejilla pasa de 0fr a 1fr y el contenido aparece =====
+   <div class="despliega [abierta]"><div>…contenido…</div></div>; el contenido queda montado o se monta con usePresencia. */
+.despliega { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--anim-media) var(--curva) }
+.despliega.abierta { grid-template-rows: 1fr }
+.despliega > * { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--anim-rapida) var(--curva) }
+.despliega.abierta > * { opacity: 1; transition-duration: var(--anim-media) }
+
+/* ===== Mensajes en línea (error, éxito, nota) que aparecen y se van ===== */
+@keyframes anim-mensaje-entra { from { opacity: 0; transform: translateY(-3px) } }
+@keyframes anim-mensaje-sale { to { opacity: 0; transform: translateY(-3px) } }
+.mensaje-entra { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
+.mensaje-sale { animation: anim-mensaje-sale var(--anim-rapida) ease-in both }
+.mensaje-entra, .mensaje-sale { display: inline-block }
+/* Los avisos que se montan solos (p. ej. «No se pudo cargar…») entran igual */
+p.error[role="alert"], .red-aviso { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }

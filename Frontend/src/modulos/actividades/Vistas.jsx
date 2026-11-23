@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, CalendarDays } from 'lucide-react'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
+import { clasePresencia, useCruce, useListaPresente } from '../presenciaLista'
 import { avance, CLASE_PRIORIDAD, dia, vencida } from './comun'
 
 // Utilidades
@@ -41,8 +42,10 @@ export function VistaLista({ actividades, nombre, area, onAbrir }) {
     return (a < b ? -1 : a > b ? 1 : 0) * (orden.asc ? 1 : -1)
   })
   const ordenar = (campo) => setOrden((o) => ({ campo, asc: o.campo === campo ? !o.asc : true }))
+  const presentes = useListaPresente(filas)
+  const cruce = useCruce(`${orden.campo}-${orden.asc}`) // al reordenar, las filas aparecen en su nuevo orden
 
-  if (!actividades.length) return <div className="card vacio">Nada aquí con este filtro</div>
+  if (!presentes.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
   return (
     <div className="card vista-actividades vista-lista">
       <table>
@@ -58,11 +61,12 @@ export function VistaLista({ actividades, nombre, area, onAbrir }) {
             ))}
           </tr>
         </thead>
-        <tbody>
-          {filas.map((a) => {
+        <tbody className={cruce || undefined}>
+          {presentes.map((p) => {
+            const a = p.item
             const funcion = area(a.funcion)
             return (
-              <tr key={a.id} className="clic" onClick={() => onAbrir(a.id)}>
+              <tr key={p.clave} className={`clic${clasePresencia(p)}`} onClick={() => onAbrir(a.id)}>
                 <td>
                   <button className="lista-titulo" onClick={(e) => { e.stopPropagation(); onAbrir(a.id) }}>{a.titulo}</button>
                   {funcion && <span className="area-etiqueta"><i style={{ background: funcion.color }} />{funcion.nombre}</span>}
@@ -95,16 +99,17 @@ export function VistaResponsables({ actividades, miembros, onAbrir }) {
       .filter((g) => g.lista.length)
       .sort((x, y) => y.lista.length - x.lista.length || x.nombre.localeCompare(y.nombre))
   }, [actividades, miembros])
+  const presentes = useListaPresente(grupos)
 
-  if (!grupos.length) return <div className="card vacio">Nada aquí con este filtro</div>
+  if (!presentes.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
   return (
     <div className="vista-actividades vista-responsables">
-      {grupos.map((g) => {
+      {presentes.map(({ item: g, clave, ...p }) => {
         const cuenta = (estado) => g.lista.filter((a) => a.estado === estado).length
         const promedio = g.lista.length ? Math.round(g.lista.reduce((s, a) => s + avance(a), 0) / g.lista.length) : 0
         const atrasadas = g.lista.filter(vencida).length
         return (
-          <section className="card responsable-tarjeta" key={g.id} aria-label={g.nombre}>
+          <section className={`card responsable-tarjeta${clasePresencia(p)}`} key={clave} aria-label={g.nombre}>
             <div className="row responsable-cab">
               <Avatar nombre={g.nombre} />
               <div className="flex1">
@@ -119,21 +124,29 @@ export function VistaResponsables({ actividades, miembros, onAbrir }) {
                 <span key={estado} className={`tag ${CLASE_ESTADO[estado]}`}>{etiqueta} · {cuenta(estado)}</span>
               ))}
             </div>
-            <ul className="responsable-lista">
-              {g.lista.map((a) => (
-                <li key={a.id}>
-                  <button onClick={() => onAbrir(a.id)}>
-                    <i className={`punto-estado ${a.estado}`} aria-label={ESTADOS_ACTIVIDAD[a.estado]} />
-                    <span className="flex1">{a.titulo}</span>
-                    <span className={`row tarjeta-meta${vencida(a) ? ' pill-bad' : ''}`}><CalendarDays size={13} aria-hidden="true" />{fechaCorta(a.fecha_limite)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ListaResponsable lista={g.lista} onAbrir={onAbrir} />
           </section>
         )
       })}
     </div>
+  )
+}
+
+// Actividades de un integrante dentro de su tarjeta: las que se agregan o se van entran y salen
+function ListaResponsable({ lista, onAbrir }) {
+  const presentes = useListaPresente(lista)
+  return (
+    <ul className="responsable-lista">
+      {presentes.map(({ item: a, clave, ...p }) => (
+        <li key={clave} className={clasePresencia(p).trim() || undefined}>
+          <button onClick={() => onAbrir(a.id)}>
+            <i className={`punto-estado ${a.estado}`} aria-label={ESTADOS_ACTIVIDAD[a.estado]} />
+            <span className="flex1">{a.titulo}</span>
+            <span className={`row tarjeta-meta${vencida(a) ? ' pill-bad' : ''}`}><CalendarDays size={13} aria-hidden="true" />{fechaCorta(a.fecha_limite)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -142,7 +155,8 @@ export function VistaCronograma({ actividades, nombre, area, onAbrir }) {
   const hoy = dia(hoyIso())
   const filas = useMemo(() => [...actividades].sort((x, y) => x.fecha_inicio.localeCompare(y.fecha_inicio)
     || x.fecha_limite.localeCompare(y.fecha_limite)), [actividades])
-  if (!filas.length) return <div className="card vacio">Nada aquí con este filtro</div>
+  const presentes = useListaPresente(filas)
+  if (!filas.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
 
   // Rango: de la primera fecha de inicio a la última fecha límite, con hoy incluido y un día de margen
   const desde = Math.min(hoy, ...filas.map((a) => dia(a.fecha_inicio))) - 1
@@ -173,13 +187,13 @@ export function VistaCronograma({ actividades, nombre, area, onAbrir }) {
         <div className="crono-cuerpo">
           <i className="crono-hoy" style={{ left: `calc(var(--crono-nombre) + (100% - var(--crono-nombre)) * ${(hoy - desde + 0.5) / total})` }}
             title="Hoy" />
-          {filas.map((a) => {
+          {presentes.map(({ item: a, clave, ...p }) => {
             const inicio = dia(a.fecha_inicio)
             const fin = dia(a.fecha_limite) + 1
             const funcion = area(a.funcion)
             const valor = avance(a)
             return (
-              <div className="crono-fila" key={a.id}>
+              <div className={`crono-fila${clasePresencia(p)}`} key={clave}>
                 <button className="crono-nombre" onClick={() => onAbrir(a.id)} title={a.titulo}>
                   <strong>{a.titulo}</strong>
                   <span className="sub">{nombre(a.responsable)}</span>

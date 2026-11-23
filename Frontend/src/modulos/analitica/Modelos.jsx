@@ -9,6 +9,7 @@ import { api } from '../../conexion/cliente'
 import { ANALITICA_ALGORITMOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS } from '../api'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
@@ -126,7 +127,7 @@ export default function Modelos({ inicial, onReentrenar }) {
           ))}
           <p className="w nota"><Resaltado texto={DESCRIPCIONES[v.algoritmo]} /></p>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button className="btn" disabled={entrenar.isPending || !algoritmo}>{entrenar.isPending ? 'Entrenando…' : 'Entrenar'}</button>
         </div>

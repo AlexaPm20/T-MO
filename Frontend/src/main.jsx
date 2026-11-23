@@ -15,6 +15,7 @@ import './estilos/modulos/estructura.css'
 import './estilos/modulos/componentes.css'
 import './estilos/modulos/filtros-sistema.css'
 import './estilos/modulos/animaciones.css'
+import './estilos/modulos/movimiento-modulos.css'
 import { etiquetarTablas } from './utilidades/tablasMovil'
 
 const queryClient = new QueryClient({

@@ -24,6 +24,7 @@ import DetalleActividad from './DetalleActividad'
 import FormActividad from './FormActividad'
 import { CLASE_PRIORIDAD, vencida } from './comun'
 import { VistaCronograma, VistaLista, VistaResponsables } from './Vistas'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
@@ -145,25 +146,10 @@ export default function ActividadesPage() {
           <VistaCronograma actividades={visibles} nombre={miembros.nombre} area={area} onAbrir={abrir} />
         ) : (
           <div className="tablero-actividades">
-            {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => {
-              const columna = visibles.filter((a) => a.estado === estado)
-              const Icono = ICONO_ESTADO[estado] ?? ListTodo
-              return (
-                <section className="card columna-actividades" key={estado} aria-label={etiqueta}>
-                  <div className="row entre columna-cab">
-                    <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2>
-                  </div>
-                  {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
-                  <div className="columna-lista">
-                    {columna.map((a) => (
-                      <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
-                        onAbrir={() => abrir(a.id)} />
-                    ))}
-                    {!columna.length && <EstadoContenido compacto icono={Inbox} className="columna-vacia" titulo={actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'} />}
-                  </div>
-                </section>
-              )
-            })}
+            {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => (
+              <ColumnaActividades key={estado} estado={estado} etiqueta={etiqueta} actividades={visibles.filter((a) => a.estado === estado)}
+                hayActividades={actividades.length > 0} area={area} nombre={miembros.nombre} onAbrir={abrir} />
+            ))}
           </div>
         )}
         </>)}
@@ -177,11 +163,32 @@ export default function ActividadesPage() {
   )
 }
 
+// Columna del tablero: las tarjetas que llegan (nuevas o movidas desde otra columna) entran y las que se van salen
+function ColumnaActividades({ estado, etiqueta, actividades, hayActividades, area, nombre, onAbrir }) {
+  const Icono = ICONO_ESTADO[estado] ?? ListTodo
+  const tarjetas = useListaPresente(actividades)
+  return (
+    <section className="card columna-actividades" aria-label={etiqueta}>
+      <div className="row entre columna-cab">
+        <h2 className="op-tit"><Icono size={16} aria-hidden="true" />{etiqueta}</h2>
+      </div>
+      {/* Cada columna se desplaza por dentro: el tablero llena el alto de la pantalla */}
+      <div className="columna-lista">
+        {tarjetas.map((t) => (
+          <TarjetaActividad key={t.clave} actividad={t.item} area={area(t.item.funcion)} responsable={nombre(t.item.responsable)}
+            onAbrir={() => onAbrir(t.item.id)} clase={clasePresencia(t)} />
+        ))}
+        {!tarjetas.length && <EstadoContenido compacto icono={Inbox} className="columna-vacia aparece" titulo={hayActividades ? 'Nada aquí con este filtro' : 'Sin actividades'} />}
+      </div>
+    </section>
+  )
+}
+
 // Tarjeta de una actividad en su columna
-function TarjetaActividad({ actividad: a, area, responsable, onAbrir }) {
+function TarjetaActividad({ actividad: a, area, responsable, onAbrir, clase = '' }) {
   const atrasada = vencida(a)
   return (
-    <button className="tarjeta-actividad" onClick={onAbrir} aria-label={`Abrir actividad ${a.titulo}`}>
+    <button className={`tarjeta-actividad${clase}`} onClick={onAbrir} tabIndex={clase.includes('sale') ? -1 : undefined} aria-label={`Abrir actividad ${a.titulo}`}>
       <div className="row entre">
         <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>{PRIORIDADES[a.prioridad].etiqueta}</span>
         {area && <span className="area-etiqueta tarjeta-area"><i style={{ background: area.color }} />{area.nombre}</span>}

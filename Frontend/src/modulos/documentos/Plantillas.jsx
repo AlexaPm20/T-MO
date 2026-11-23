@@ -10,6 +10,7 @@ import { api } from '../../conexion/cliente'
 import { PLANTILLA, PLANTILLAS } from '../api'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
@@ -160,7 +161,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
           </label>
         </div>
         <EditorWord documento={vista.archivo} ref={word} />
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={volver}><ArrowLeft size={16} /> Volver</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={guardarCopia}>
@@ -261,7 +262,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
             )}
           </div>
           {v.tipo === 'word' && v.word && <EditorWord documento={v.word.size ? v.word : null} ref={word} />}
-          <p className="error" role="alert">{errores.general}</p>
+          <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
           <div className="acciones">
             <button type="button" className="btn ghost" onClick={volver}><ArrowLeft size={16} /> Volver</button>
             <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
@@ -288,7 +289,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
               </div>
             )) : <p className="sub">Aún no hay plantillas.</p>}
           </div>
-          <p className="error" role="alert">{errores.general}</p>
+          <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
           <div className="acciones">
             <button className="btn" onClick={() => { setVista('nueva'); general('') }}>Nueva plantilla</button>
           </div>

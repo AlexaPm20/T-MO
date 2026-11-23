@@ -13,6 +13,7 @@ import { ANALITICA_EXTRACCIONES } from '../api'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import SelectorFecha from '../../componentes/SelectorFecha'
@@ -89,7 +90,7 @@ export default function Extracciones({ onEntrenar }) {
             {...invalido(errores, 'porcentaje_prueba')} />
             <ErrorCampo campo="porcentaje_prueba" errores={errores} /></label>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button className="btn" disabled={extraer.isPending} aria-busy={extraer.isPending}>{extraer.isPending ? 'Extrayendo…' : 'Extraer y preparar'}</button>
         </div>

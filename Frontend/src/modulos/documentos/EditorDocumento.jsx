@@ -10,6 +10,7 @@ import { api } from '../../conexion/cliente'
 import { MINUTAS_DEL_PROYECTO, REUNIONES_DEL_PROYECTO } from '../api'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import EditorConFormato from '../../componentes/EditorConFormato'
 import EditorWord from '../../componentes/EditorWord'
@@ -172,7 +173,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
             <button className="btn" style={{ width: '100%' }} disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={publicar}>
               {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
             </button>
-            <p className="error" role="alert">{errores.general ?? errores.contenido}</p>
+            <p className="error" role="alert"><TextoAviso texto={errores.general ?? errores.contenido} /></p>
           </div>
         </div>
 

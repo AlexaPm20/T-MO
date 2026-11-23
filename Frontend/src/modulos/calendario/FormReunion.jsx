@@ -12,6 +12,7 @@ import { REUNION, REUNIONES } from '../api'
 import { useSesion } from '../../auth/contexto'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import SelectorFecha from '../../componentes/SelectorFecha'
@@ -119,7 +120,7 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
             <p className="w nota">El líder recibirá tu propuesta para aprobarla o rechazarla. Mientras tanto aparece en el calendario como propuesta.</p>
           )}
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{reunion ? 'Guardar cambios' : esLider ? 'Agendar reunión' : 'Enviar propuesta'}</button>

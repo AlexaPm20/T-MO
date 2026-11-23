@@ -15,6 +15,7 @@ import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
@@ -146,7 +147,7 @@ function DatosPersonales({ usuario }) {
           <label className="w">Correo<input value={usuario.correo} disabled />
             <span className="sub-campo">Es tu usuario para entrar; no se puede cambiar.</span></label>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           {cambiado && <button type="button" className="btn ghost" onClick={() => setV(inicial)}>Descartar</button>}
           <button className="btn" disabled={!cambiado || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar cambios'}</button>
@@ -204,7 +205,7 @@ function Contrasena() {
             <ErrorCampo campo="confirmar" errores={errores} /></label>
           <ReglasContrasena id="reglas-nueva" clave={v.nueva} confirmar={v.confirmar} datos={datosPersona} />
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Cambiando…' : 'Cambiar contraseña'}</button>
         </div>

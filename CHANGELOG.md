@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Entrada y salida suaves dentro de los módulos: tarjetas del tablero, filas de la lista y del cronograma, proyectos, entregables y enlaces entran y salen (la salida termina antes de quitarlos), cruce al reordenar y al cambiar de pestaña, contadores con relevo y mensajes de error en línea que aparecen y se van con suavidad.
 - Las pantallas ya no cargan de golpe: mientras llegan los datos muestran un esqueleto con la forma de su contenido (dashboard, tablas, tarjetas, calendario, tablero, comentarios, adjuntos, vistas previas, agente y consola) que aparta su espacio, se ve a los 300 ms y deja entrar el contenido con un desvanecido; las listas entran escalonadas. Solo en la primera carga, no en recargas de fondo.
 - El menú lateral se colapsa con un clic en el logo o el nombre del sistema y se anima al cambiar de ancho.
 - Menú lateral flotante: tarjeta oscura separada del borde, opción activa como píldora azul que se desliza al navegar, tarjeta del usuario abajo con «Cerrar sesión» y modo colapsado a solo íconos (con el nombre al pasar el mouse) que se recuerda. En teléfono es un cajón flotante que se cierra con la X, Escape, clic fuera o al navegar, con el foco bien llevado.

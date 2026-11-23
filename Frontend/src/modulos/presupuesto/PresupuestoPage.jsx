@@ -14,6 +14,7 @@ import { GASTO_ARCHIVAR, GASTOS, GASTOS_DEL_PROYECTO, PROYECTO_PRESUPUESTO } fro
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
@@ -227,7 +228,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
             <ErrorCampo campo="evidencia" errores={errores} /></div>
           <label className="w">Descripción<textarea rows={3} value={v.detalles} placeholder="Detalles del gasto (opcional)" onChange={cambiar('detalles')} /></label>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending || subiendo}>{guardar.isPending ? 'Guardando…' : subiendo ? 'Subiendo evidencia…' : 'Registrar gasto'}</button>

@@ -25,6 +25,7 @@ import { textoDe } from '../../utilidades/html'
 import ArchivosProyecto from './ArchivosProyecto'
 import { htmlProyecto } from './texto'
 import Selector from '../../componentes/Selector'
+import { useCambio, useCruce } from '../presenciaLista'
 
 // Crea un proyecto (quien lo crea queda como su líder) o edita uno que lidero, con sus archivos y enlaces
 export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
@@ -32,6 +33,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
   const [v, setV] = useState({ nombre: '', archivado: false, prioridad: 'media', estado: 'pendiente', presupuesto: '0.00', fecha_fin: '', ...proyecto,
     objetivos: htmlProyecto(proyecto.objetivos), descripcion: htmlProyecto(proyecto.descripcion) })
   const [tab, setTab] = useState('informacion')
+  const cruceTab = useCruce(tab) // el panel de la pestaña elegida entra con un desvanecido
   const [pendientes, setPendientes] = useState([])
   const [enlaces, setEnlaces] = useState(() => [{ id: crypto.randomUUID(), nombre: '', url: '' }])
   const [eliminados, setEliminados] = useState([])
@@ -136,16 +138,17 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
     guardar.mutate({ adjuntos: [...pendientes, ...nuevosEnlaces] })
   }
   const cantidad = (archivos.data || []).filter((archivo) => !eliminados.includes(archivo.id)).length + pendientes.length + enlaces.filter((e) => e.nombre.trim() || e.url.trim()).length
+  const cambioCantidad = useCambio(cantidad)
   return <Modal titulo={proyecto.id ? 'Editar proyecto' : 'Crear proyecto'} ancho={960} className="proyecto-modal" onCerrar={cerrar}>
     <div className="proyecto-form-sub">{proyecto.id ? 'Actualiza la información y los recursos de tu proyecto.' : 'Serás el líder de este proyecto y podrás invitar a tu equipo por correo.'}</div>
     <form className="proyecto-form" onSubmit={enviar} noValidate>
       <div className="proyecto-tabs" role="tablist" aria-label="Secciones del proyecto">
         <button type="button" id="tab-informacion" role="tab" aria-selected={tab === 'informacion'} aria-controls="panel-informacion" onClick={() => setTab('informacion')}><FileText size={17} /> Información general</button>
-        <button type="button" id="tab-archivos" role="tab" aria-selected={tab === 'archivos'} aria-controls="panel-archivos" onClick={() => setTab('archivos')}><Paperclip size={17} /> Archivos y enlaces <span>{cantidad}</span></button>
+        <button type="button" id="tab-archivos" role="tab" aria-selected={tab === 'archivos'} aria-controls="panel-archivos" onClick={() => setTab('archivos')}><Paperclip size={17} /> Archivos y enlaces <span className={cambioCantidad || undefined}>{cantidad}</span></button>
       </div>
       <div className="proyecto-modal-cuerpo">
-        {error && <p className="proyecto-form-error">{error}</p>}
-        <div role="tabpanel" id="panel-informacion" aria-labelledby="tab-informacion" hidden={tab !== 'informacion'}>
+        {error && <p className="proyecto-form-error mensaje-entra">{error}</p>}
+        <div role="tabpanel" id="panel-informacion" aria-labelledby="tab-informacion" className={cruceTab || undefined} hidden={tab !== 'informacion'}>
           <fieldset disabled={guardar.isPending} className="proyecto-fieldset"><div className="frm proyecto-form-campos">
             <label className="w">Nombre del proyecto *<input id="proyecto-nombre" required maxLength={150} value={v.nombre} onChange={cambiar('nombre')} placeholder="Ej. Plataforma de colaboración" autoFocus /></label>
             <div className="w"><EditorTiny id="proyecto-objetivos" etiqueta="Objetivos *" valor={v.objetivos} onChange={(valor) => setV((prev) => ({ ...prev, objetivos: valor }))} onDisponible={(listo) => setDisponibles((prev) => ({ ...prev, objetivos: listo }))} disabled={guardar.isPending} /></div>
@@ -159,7 +162,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
           </div></fieldset>
           {!proyecto.id && <p className="proyecto-form-nota">La fecha de creación se registra automáticamente. El proyecto iniciará en estado Pendiente.</p>}
         </div>
-        <div role="tabpanel" id="panel-archivos" aria-labelledby="tab-archivos" hidden={tab !== 'archivos'}>
+        <div role="tabpanel" id="panel-archivos" aria-labelledby="tab-archivos" className={cruceTab || undefined} hidden={tab !== 'archivos'}>
           <ArchivosProyecto existentes={archivos.data || []} pendientes={pendientes} enlaces={enlaces} onEnlacesChange={setEnlaces} eliminados={eliminados} cargando={archivos.isLoading} errorConsulta={archivos.error} disabled={guardar.isPending}
             onAgregar={(nuevos) => setPendientes((prev) => [...prev, ...nuevos])} onQuitar={(id, referenciaId) => { setPendientes((prev) => prev.filter((a) => a.id !== id)); if (referenciaId) setEliminados((prev) => [...prev, referenciaId]) }}
             onQuitarEnlace={(id, referenciaId) => { setEnlaces((prev) => prev.filter((e) => e.id !== id)); if (referenciaId) setEliminados((prev) => [...prev, referenciaId]) }}

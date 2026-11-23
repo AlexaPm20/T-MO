@@ -29,6 +29,8 @@ import { ESTADOS_ACTIVIDAD, fechaHora, fechaLarga, PRIORIDADES } from '../../uti
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
+import { useAparece } from '../../componentes/cargaSuave'
+import { clasePresencia, useCambio, useCruce, useListaPresente } from '../presenciaLista'
 
 const TAMANO_MAXIMO = 10 * 1024 * 1024
 const URL_VALIDA = /^https?:\/\/\S+$/i
@@ -40,6 +42,8 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   const { setProyectoId } = useProyectoActivo()
   const cliente = useQueryClient()
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
+  const entrada = useAparece(isLoading)
+  const cambioEstado = useCambio(a?.estado)
   const refrescar = () => refrescarActividades(cliente, proyectoId)
 
   // Si se abrió desde una notificación de otro proyecto, ese proyecto pasa a ser el activo
@@ -85,14 +89,14 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   return (
     // En el lugar del tablero: la actividad (resumen y entrega) y los comentarios, cada columna con su desplazamiento
     <Marco titulo={a.titulo} onCerrar={onCerrar}>
-      <div className="actividad-cuerpo">
+      <div className={`actividad-cuerpo ${entrada}`}>
         <div className="actividad-principal">
           {/* Resumen: etiquetas, descripción, datos y estado/acciones en un mismo bloque */}
           <section className="actividad-bloque actividad-resumen" aria-label="Datos de la actividad">
             <div className="row envuelve detalle-actividad-tags">
               <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
-              <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
-              {vencida(a) && <span className="tag bad">Vencida</span>}
+              <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''} ${cambioEstado}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
+              {vencida(a) && <span className="tag bad aparece">Vencida</span>}
               {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
             </div>
             {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
@@ -219,6 +223,11 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
   const listos = borradores.filter((b) => b.estado === 'listo')
   const subiendo = borradores.some((b) => b.estado === 'subiendo')
   const total = a.entregables.length + listos.length
+  const cambioTotal = useCambio(total)
+  const cruceAgregar = useCruce(!!enlace)
+  // Entregables guardados y borradores en una sola lista: lo que se agrega o se quita entra y sale
+  const archivos = useListaPresente([...a.entregables.map((e) => ({ ...e, guardado: true })), ...borradores],
+    (x) => `${x.guardado ? 'g' : 'b'}${x.id}`)
 
   const entregar = useMutation({
     mutationFn: () => api(ACTIVIDAD_ENTREGAR(a.id), { metodo: 'POST',
@@ -262,38 +271,41 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
       onDragOver={(e) => { if (puedeEntregar) { e.preventDefault(); setArrastrando(true) } }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setArrastrando(false)} onDrop={soltar}>
       <div className="row entre entrega-cab">
-        <h3 className="op-tit"><Paperclip size={16} aria-hidden="true" />{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · {total}</h3>
-        {terminada ? <span className="tag ok"><CheckCircle2 size={13} /> Entregada</span>
+        <h3 className="op-tit"><Paperclip size={16} aria-hidden="true" />{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · <span className={`cifra-mov ${cambioTotal}`}>{total}</span></h3>
+        {terminada ? <span className="tag ok aparece"><CheckCircle2 size={13} /> Entregada</span>
           : vencida(a) ? <span className="tag bad">Sin entregar · vencida</span> : <span className="tag">Asignada</span>}
       </div>
 
-      {total > 0 || borradores.length ? (
+      {archivos.length ? (
         <ul className="archivos-entrega">
-          {a.entregables.map((e) => (
-            <li key={e.id}>
-              <IconoArchivo archivo={e} />
-              <span className="flex1 archivo-texto">
-                <BotonArchivo archivo={e} onVer={setViendo} />
-                <small>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
-              </span>
-              {puedeEntregar && (esLider || e.usuario === usuario.id) && (
-                <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending} aria-busy={quitar.isPending}
-                  onClick={() => confirmarQuitar(e)}><Trash2 size={16} /></button>
-              )}
-            </li>
-          ))}
-          {borradores.map((b) => (
-            <li key={b.id} className={`borrador ${b.estado}`}>
-              {b.estado === 'subiendo' ? <span className="icono-archivo"><LoaderCircle className="gira" size={18} /></span> : <IconoArchivo archivo={b} />}
-              <span className="flex1 archivo-texto">
-                {b.estado === 'listo' ? <BotonArchivo archivo={b} onVer={setViendo} /> : <span className="archivo-nombre">{b.nombre}</span>}
-                <small>{b.estado === 'subiendo' ? 'Subiendo…' : b.estado === 'error' ? b.error : 'Sin entregar · se guarda al marcarla como terminada'}</small>
-              </span>
-              <button className="btn-icono" aria-label={`Quitar ${b.nombre}`} title="Quitar" onClick={() => quitarBorrador(b.id)}><X size={16} /></button>
-            </li>
-          ))}
+          {archivos.map((p) => {
+            const e = p.item
+            const sale = clasePresencia(p)
+            return e.guardado ? (
+              <li key={p.clave} className={sale.trim() || undefined}>
+                <IconoArchivo archivo={e} />
+                <span className="flex1 archivo-texto">
+                  <BotonArchivo archivo={e} onVer={setViendo} />
+                  <small>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
+                </span>
+                {puedeEntregar && (esLider || e.usuario === usuario.id) && (
+                  <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending} aria-busy={quitar.isPending}
+                    onClick={() => confirmarQuitar(e)}><Trash2 size={16} /></button>
+                )}
+              </li>
+            ) : (
+              <li key={p.clave} className={`borrador ${e.estado}${sale}`}>
+                {e.estado === 'subiendo' ? <span className="icono-archivo"><LoaderCircle className="gira" size={18} /></span> : <IconoArchivo archivo={e} />}
+                <span className="flex1 archivo-texto">
+                  {e.estado === 'listo' ? <BotonArchivo archivo={e} onVer={setViendo} /> : <span className="archivo-nombre">{e.nombre}</span>}
+                  <small>{e.estado === 'subiendo' ? 'Subiendo…' : e.estado === 'error' ? e.error : 'Sin entregar · se guarda al marcarla como terminada'}</small>
+                </span>
+                <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" onClick={() => quitarBorrador(e.id)}><X size={16} /></button>
+              </li>
+            )
+          })}
         </ul>
-      ) : <p className="sub entrega-vacia">{puedeEntregar ? 'Aún no agregas archivos ni enlaces.' : 'Aún sin entregables.'}</p>}
+      ) : <p className="sub entrega-vacia aparece">{puedeEntregar ? 'Aún no agregas archivos ni enlaces.' : 'Aún sin entregables.'}</p>}
 
       {puedeEntregar && (
         <>
@@ -306,7 +318,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 { valor: 'enlace', etiqueta: 'Enlace', icono: Link2 },
               ]} />
             {enlace ? (
-              <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate {...formulario}>
+              <form className={`frm entrega-enlace ${cruceAgregar}`} onSubmit={agregarEnlace} noValidate {...formulario}>
                 <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
                   onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
                   <ErrorCampo campo="enlace_nombre" errores={errores} /></label>
@@ -319,7 +331,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 </div>
               </form>
             ) : (
-              <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} onClick={() => selector.current?.click()}>
+              <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''} ${cruceAgregar}`} onClick={() => selector.current?.click()}>
                 <Upload size={18} aria-hidden="true" /><span><b>Agrega tus archivos</b><small>Puedes elegir varios · máximo 10 MB cada uno · o arrástralos aquí</small></span>
               </button>
             )}

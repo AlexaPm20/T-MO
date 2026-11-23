@@ -15,6 +15,7 @@ import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import TextoAviso from '../TextoAviso'
 import Avatar from '../../componentes/Avatar'
 import BarraFiltros, { Alternar, Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
@@ -282,7 +283,7 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
               onSubiendo={setSubiendo} texto="Elige una captura, foto o documento" invalido={invalido(errores, 'evidencia')} />
             <ErrorCampo campo="evidencia" errores={errores} /></div>
         </div>
-        <p className="error" role="alert">{errores.general}</p>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
           <button className="btn" disabled={guardar.isPending || subiendo}>{subiendo ? 'Subiendo evidencia…' : guardar.isPending ? 'Guardando…' : 'Reportar incidente'}</button>
