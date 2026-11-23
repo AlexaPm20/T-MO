@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -19,6 +19,7 @@ import FormRespuesta from './FormRespuesta'
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
 import { Interruptor } from '../componentes/BarraFiltros'
+import EstadoContenido from '../componentes/EstadoContenido'
 
 // Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
 export default function BancoConsola() {
@@ -91,9 +92,8 @@ export default function BancoConsola() {
               ))}
             </ul>
           ) : (
-            <p className="vacio sub" style={{ padding: '40px 0' }}>
-              {q ? 'Ninguna respuesta coincide con la búsqueda.' : 'Aún no hay respuestas personalizadas. Agrega una o enséñala desde el registro de preguntas.'}
-            </p>
+            <EstadoContenido compacto icono={BookOpen} titulo={q ? 'Ninguna respuesta coincide con la búsqueda.'
+              : 'Aún no hay respuestas personalizadas. Agrega una o enséñala desde el registro de preguntas.'} />
           )
         ) : (
           <ul className="consola-lista desplaza">

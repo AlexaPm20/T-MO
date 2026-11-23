@@ -21,6 +21,7 @@ import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
 import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from './graficas'
 import Esqueleto from '../../componentes/Esqueleto'
 import { useAparecerAlScroll } from '../../utilidades/scroll'
+import Indicador from '../../layout/Indicador'
 
 // Dashboard del proyecto activo
 export default function DashboardPage() {
@@ -48,20 +49,16 @@ export default function DashboardPage() {
       <Encabezado titulo="Dashboard" sub={sub} />
 
       <div className="bento bento-dashboard kpis-compactas">
-        <div className="card kpi b-avance">
-          <span className="kpi-tit"><i className="kpi-ico"><Gauge size={20} /></i>Avance general</span><b>{avance}%</b>
+        <Indicador base="" className="b-avance" icono={Gauge} titulo="Avance general" valor={`${avance}%`}>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
-        </div>
-        <div className="card kpi b-proceso"><span className="kpi-tit"><i className="kpi-ico"><ListTodo size={20} /></i>En proceso</span><b>{r.en_proceso}</b></div>
-        <div className="card kpi b-vencer" title={`Aviso a ${r.dias_alerta} días`}>
-          <span className="kpi-tit"><i className="kpi-ico"><CalendarClock size={20} /></i>Próximas a vencer</span><b className="pill-warn">{r.por_vencer}</b>
-        </div>
-        <div className="card kpi b-presup">
-          <span className="kpi-tit"><i className="kpi-ico"><Wallet size={20} /></i>Presupuesto disponible</span>
-          <b className={disponible < 0 ? 'pill-bad' : ''}>{moneda(disponible)}</b>
-        </div>
+        </Indicador>
+        <Indicador base="" className="b-proceso" icono={ListTodo} titulo="En proceso" valor={r.en_proceso} />
+        <Indicador base="" className="b-vencer" icono={CalendarClock} titulo="Próximas a vencer" valor={r.por_vencer}
+          claseValor="pill-warn" nota={`Aviso a ${r.dias_alerta} días`} />
+        <Indicador base="" className="b-presup" icono={Wallet} titulo="Presupuesto disponible" valor={moneda(disponible)}
+          claseValor={disponible < 0 ? 'pill-bad' : ''} />
 
         <CargaTrabajo carga={carga} />
         <PorEstado resumen={r} />

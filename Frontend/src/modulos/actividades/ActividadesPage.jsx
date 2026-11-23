@@ -2,8 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CheckCircle2, ChartGantt, Columns3, List, ListTodo, MessageSquare, Paperclip, Plus, Timer,
-  Users } from 'lucide-react'
+import { CalendarDays, ChartGantt, CheckCircle2, Columns3, Inbox, List, ListTodo, MessageSquare, Paperclip, Plus, Timer, Users } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -29,6 +28,7 @@ import { VistaCronograma, VistaLista, VistaResponsables } from './Vistas'
 // Utilidades
 import { ESTADOS_ACTIVIDAD, fechaCorta, PRIORIDADES } from '../../utilidades/formato'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 const ICONO_ESTADO = { pendiente: ListTodo, en_proceso: Timer, terminada: CheckCircle2 }
 
@@ -89,7 +89,7 @@ export default function ActividadesPage() {
   }, [actividades, soloMias, estado, prioridad, busqueda, usuario.id, miembros])
 
   if (!proyecto) {
-    return <><Encabezado titulo="Actividades" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+    return <><Encabezado titulo="Actividades" /><EstadoContenido titulo="Aún no participas en ningún proyecto." /></>
   }
 
   const mias = actividades.filter((a) => a.responsable === usuario.id).length
@@ -156,7 +156,7 @@ export default function ActividadesPage() {
                       <TarjetaActividad key={a.id} actividad={a} area={area(a.funcion)} responsable={miembros.nombre(a.responsable)}
                         onAbrir={() => abrir(a.id)} />
                     ))}
-                    {!columna.length && <p className="vacio columna-vacia">{actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'}</p>}
+                    {!columna.length && <EstadoContenido compacto icono={Inbox} className="columna-vacia" titulo={actividades.length ? 'Nada aquí con este filtro' : 'Sin actividades'} />}
                   </div>
                 </section>
               )

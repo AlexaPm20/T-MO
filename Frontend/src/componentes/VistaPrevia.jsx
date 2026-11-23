@@ -7,6 +7,7 @@ import Modal from './Modal'
 
 // Utilidades
 import { rutaDe } from '../utilidades/word'
+import EstadoContenido from './EstadoContenido'
 
 // SuperDoc pesa: solo se carga cuando se previsualiza un Word
 const EditorWord = lazy(() => import('./EditorWord'))
@@ -64,11 +65,9 @@ export default function VistaPrevia({ archivo, onCerrar }) {
         </Suspense>
       )}
       {!['imagen', 'pdf', 'word'].includes(t) && (
-        <div className="vacio vista-previa-sin">
-          <FileText size={32} />
-          <p>Este tipo de archivo no se puede ver aquí.</p>
+        <EstadoContenido icono={FileText} className="vista-previa-sin" titulo="Este tipo de archivo no se puede ver aquí.">
           {abrir}
-        </div>
+        </EstadoContenido>
       )}
     </Modal>
   )

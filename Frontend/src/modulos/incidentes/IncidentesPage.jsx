@@ -30,6 +30,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Resuelto' }
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
@@ -57,7 +58,7 @@ export default function IncidentesPage() {
   })
 
   if (!proyecto) {
-    return <><Encabezado titulo="Incidentes" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+    return <><Encabezado titulo="Incidentes" /><EstadoContenido titulo="Aún no participas en ningún proyecto." /></>
   }
 
   const tituloActividad = (id) => actividades.find((a) => a.id === id)?.titulo ?? `Actividad #${id}`
@@ -105,11 +106,8 @@ export default function IncidentesPage() {
             </table>
           </div>
         ) : (
-          <div className="vacio op-vacio">
-            <i className="kpi-ico"><ShieldCheck size={20} aria-hidden="true" /></i>
-            <span>{archivados ? 'No hay incidentes archivados.' : filtro
-              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}</span>
-          </div>
+          <EstadoContenido compacto icono={ShieldCheck} titulo={archivados ? 'No hay incidentes archivados.' : filtro
+            ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'} />
         )}
       </div>
 

@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, X } from 'lucide-react'
+import { ArrowLeft, History, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -19,6 +19,7 @@ import Encabezado from '../../componentes/Encabezado'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 const VACIOS = { estado: '', tipo: '', riesgo: '', usuario: '', desde: '', hasta: '', q: '' }
 
@@ -79,7 +80,7 @@ export default function HistorialAgentePage() {
           <ul className="historial-agente desplaza">
             {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}
           </ul>
-        ) : !isLoading && <p className="vacio" style={{ padding: '32px 0' }}>{hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'}</p>}
+        ) : !isLoading && <EstadoContenido compacto icono={History} titulo={hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'} />}
       </section>
     </>
   )

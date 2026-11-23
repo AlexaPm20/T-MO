@@ -119,6 +119,12 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .estado-contenido-icono { width: 64px; height: 64px; border-radius: 50%; background: var(--p-soft); color: var(--p); margin-bottom: 4px }
 .estado-contenido-icono.fallo { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
 .estado-contenido-icono.girando { background: none }
+/* Versión compacta (columnas del tablero, paneles y listas cortas): sin tarjeta ni alto mínimo */
+.estado-contenido.compacto { flex: none; min-height: 0; padding: 18px 12px; gap: 6px; background: none; border-radius: var(--r-s) }
+.estado-contenido.compacto .estado-contenido-icono { width: 36px; height: 36px; margin: 0 }
+.estado-contenido-titulo { margin: 0; color: var(--mu); font-size: 13px; overflow-wrap: anywhere }
+.estado-contenido.compacto .sub { font-size: 12px }
+.estado-contenido-pie { font-size: 12px }
 
 /* ===== Comentarios ===== */
 .comentarios { gap: 10px }

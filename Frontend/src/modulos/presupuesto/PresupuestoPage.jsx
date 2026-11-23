@@ -31,6 +31,7 @@ import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { monto, obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
+import Indicador from '../../layout/Indicador'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
@@ -73,14 +74,13 @@ export default function PresupuestoPage() {
       <div className="op-pagina">
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
         <div className="bento op-kpis op-kpis-dinero kpis-compactas">
-          <div className="card kpi b-3"><span className="kpi-tit"><i className="kpi-ico"><Wallet size={20} /></i>Presupuesto total</span><b>{r ? moneda(r.presupuesto) : '—'}</b></div>
-          <div className="card kpi b-5" title={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
-            <span className="kpi-tit"><i className="kpi-ico"><TrendingUp size={20} /></i>Utilizado</span><b>{r ? moneda(r.utilizado) : '—'}</b>
+          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? moneda(r.presupuesto) : '—'} />
+          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? moneda(r.utilizado) : '—'}
+            nota={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
-          </div>
-          <div className={`card kpi b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`}>
-            <span className="kpi-tit"><i className="kpi-ico"><PiggyBank size={20} /></i>{Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'}</span><b>{r ? moneda(r.disponible) : '—'}</b>
-          </div>
+          </Indicador>
+          <Indicador base="" className={`b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`} icono={PiggyBank}
+            titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? moneda(r.disponible) : '—'} />
         </div>
       )}
 

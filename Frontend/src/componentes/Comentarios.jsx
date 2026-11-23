@@ -19,6 +19,7 @@ import { aviso } from './aviso'
 
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
+import EstadoContenido from './EstadoContenido'
 
 // Comentarios de una actividad, reporte o minuta
 export default function Comentarios({ tipo, id, nombre, alCambiar }) {
@@ -56,7 +57,7 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
   return (
     <div className="comentarios">
       {isLoading ? <p className="vacio op-vacio">Cargando comentarios…</p>
-        : comentarios.length === 0 ? <p className="vacio op-vacio"><i className="kpi-ico"><MessageSquare size={20} aria-hidden="true" /></i>Aún no hay comentarios.</p>
+        : comentarios.length === 0 ? <EstadoContenido compacto icono={MessageSquare} titulo="Aún no hay comentarios." />
           : comentarios.map((c) => (
             <div className="cm" key={c.id}>
               <div className="cm-cab">

@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cpu, Ellipsis, Gauge, History, MessageSquare, Pencil, Plus, ShieldAlert, Trash2 } from 'lucide-react'
+import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -26,6 +26,7 @@ import './conversaciones.css'
 import Esqueleto from '../../componentes/Esqueleto'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
@@ -188,7 +189,7 @@ function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocu
                 onAbrir={onAbrir} onEditar={onEditar} onEliminar={onEliminar} />
             ))}
           </ul>
-        ) : <p className="vacio" style={{ padding: '28px 0' }}>Envía un mensaje para guardar tu primera conversación.</p>}
+        ) : <EstadoContenido compacto icono={MessagesSquare} titulo="Envía un mensaje para guardar tu primera conversación." />}
       </div>
       <Link className="cajon-pie" to="/agente/historial">Ver registro de peticiones</Link>
     </section>
@@ -277,7 +278,7 @@ function PanelPorAprobar({ peticiones }) {
           <ul className="peticiones">
             {peticiones.map((p) => <PeticionPendiente key={p.id} peticion={p} />)}
           </ul>
-        ) : <p className="vacio" style={{ padding: '28px 0' }}>No hay peticiones esperando tu aprobación.</p>}
+        ) : <EstadoContenido compacto icono={ShieldCheck} titulo="No hay peticiones esperando tu aprobación." />}
       </div>
     </section>
   )

@@ -25,6 +25,7 @@ import { fechaHora } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // El instalador (y esptool-js) solo se descarga al abrirlo
 const InstalarStick = lazy(() => import('./InstalarStick'))
@@ -98,17 +99,13 @@ export function MiDispositivo({ esLider }) {
           </details>
         </>
       ) : (
-        <div className="vacio">
-          <span className="dispositivo-icono"><Cpu size={22} /></span>
-          <p>No tienes un dispositivo vinculado.<br />Cada usuario puede vincular un M5Stack S3.</p>
-          <div className="vacio-acciones">
-            <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
-            <button className="btn ghost" disabled={!webSerialDisponible()} onClick={() => setInstalando(true)}><Usb size={15} /> Instalar en un Stick nuevo</button>
-          </div>
-          <p className="sub">{webSerialDisponible()
+        <EstadoContenido compacto icono={Cpu} titulo="No tienes un dispositivo vinculado." descripcion="Cada usuario puede vincular un M5Stack S3."
+          pie={webSerialDisponible()
             ? '¿Stick nuevo o sin T-MO? Conéctalo por USB: el instalador lo prepara y lo liga a tu cuenta.'
-            : 'Para instalar un Stick nuevo por USB abre esta página en Chrome o Edge: Firefox no permite conectar dispositivos USB.'}</p>
-        </div>
+            : 'Para instalar un Stick nuevo por USB abre esta página en Chrome o Edge: Firefox no permite conectar dispositivos USB.'}>
+          <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
+          <button className="btn ghost" disabled={!webSerialDisponible()} onClick={() => setInstalando(true)}><Usb size={15} /> Instalar en un Stick nuevo</button>
+        </EstadoContenido>
       )}
       <p className="nota dispositivo-nota">
         El dispositivo solo captura y reproduce audio; la transcripción, la interpretación y la respuesta se procesan en el servidor con los permisos de tu cuenta.

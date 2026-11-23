@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CheckCheck } from 'lucide-react'
+import { BellOff, CheckCheck } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -19,6 +19,7 @@ import { TIPOS_NOTIFICACION, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Pantalla de notificaciones: todas, con filtros y orden
 export default function NotificacionesPage() {
@@ -72,7 +73,7 @@ export default function NotificacionesPage() {
             {isLoading ? <Esqueleto forma="lista" />
               : error ? <p className="error">{error.message}</p>
                 : visibles.length ? visibles.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
-                  : <p className="sub vacio">{noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'}</p>}
+                  : <EstadoContenido compacto icono={BellOff} titulo={noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'} />}
           </div>
         </div>
 

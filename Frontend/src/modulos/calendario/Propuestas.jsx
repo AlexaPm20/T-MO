@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock } from 'lucide-react'
+import { CalendarCheck, CalendarClock } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -16,6 +16,7 @@ import Flotante from '../../componentes/Flotante'
 
 // Utilidades
 import { deIso, hora } from '../../utilidades/formato'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 const fechaLarga = (iso) => deIso(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })
 
@@ -60,7 +61,7 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
       aviso(aprobar ? 'Reunión aprobada' : 'Reunión rechazada')
     },
   })
-  if (!reuniones.length) return <p className="sub vacio cal-propuestas-vacio">No hay reuniones propuestas por aprobar.</p>
+  if (!reuniones.length) return <EstadoContenido compacto icono={CalendarCheck} className="cal-propuestas-vacio" titulo="No hay reuniones propuestas por aprobar." />
   return (
     <>
       <div className="lista-notif en-panel">
@@ -85,7 +86,7 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
 
 // Reuniones propuestas por el usuario
 function MisPropuestas({ reuniones }) {
-  if (!reuniones.length) return <p className="sub vacio cal-propuestas-vacio">No tienes propuestas de reunión pendientes.</p>
+  if (!reuniones.length) return <EstadoContenido compacto icono={CalendarCheck} className="cal-propuestas-vacio" titulo="No tienes propuestas de reunión pendientes." />
   return (
     <div className="lista-notif en-panel">
       {reuniones.map((r) => (

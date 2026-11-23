@@ -16,6 +16,7 @@ import { Panel } from '../../componentes/Modal'
 // Utilidades
 import { ESTADOS_ACTIVIDAD, ESTADOS_REUNION, MODALIDADES, PRIORIDADES, deIso, fechaLarga, hora } from '../../utilidades/formato'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Eventos de un día
 export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, textoBoton, usuarioId, esLider,
@@ -80,7 +81,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
               )}
             </div>
           )
-        }) : <p className="vacio op-vacio"><i className="kpi-ico"><CalendarOff size={20} aria-hidden="true" /></i>No hay eventos este día.</p>}
+        }) : <EstadoContenido compacto icono={CalendarOff} titulo="No hay eventos este día." />}
       </div>
       <button className="btn op-dia-accion" onClick={onReunion}><CalendarPlus size={16} aria-hidden="true" /> {textoBoton}</button>
     </Panel>
