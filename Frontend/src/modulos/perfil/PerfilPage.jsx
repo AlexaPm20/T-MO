@@ -35,7 +35,8 @@ export default function PerfilPage() {
   return (
     <>
       <Encabezado titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta" />
-      <div className="perfil-pagina perfil-bento">
+      {/* En escritorio la rejilla llena el alto bajo la cabecera y solo «Mis proyectos» se desplaza por dentro */}
+      <div className="perfil-pagina perfil-bento llena">
         <TarjetaPerfil usuario={usuario} />
         <DatosPersonales usuario={usuario} />
         <Contrasena />
@@ -223,11 +224,12 @@ function MisProyectos() {
   return (
     <section className="card perfil-mis-proyectos">
       <div className="row entre envuelve">
-        <h3 className="perfil-titulo"><FolderKanban size={18} /> Mis proyectos</h3>
+        <h3 className="perfil-titulo" id="perfil-mis-proyectos-titulo"><FolderKanban size={18} /> Mis proyectos</h3>
         <span className="sub">{proyectos.length} proyecto(s) · líder en {lidero}</span>
       </div>
       {proyectos.length ? (
-        <ul className="perfil-proyectos">
+        // Enfocable para desplazarla con el teclado cuando es más larga que su espacio
+        <ul className="perfil-proyectos desplaza" tabIndex={0} aria-labelledby="perfil-mis-proyectos-titulo">
           {proyectos.map((p) => (
             <li key={p.id}>
               <button type="button" className={p.id === proyecto?.id ? 'activo' : ''} onClick={() => abrir(p)}>
