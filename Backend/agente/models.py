@@ -233,6 +233,8 @@ class TrabajoPuente(models.Model):
     tomado = models.DateTimeField(null=True, blank=True)
     agente = models.ForeignKey(Agente, models.DB_SET_NULL, null=True, blank=True, db_column='agenteId',
                                related_name='trabajos_puente')
+    # El chat (0) va antes que las variantes de aprendizaje (1); a igual prioridad, la más antigua
+    prioridad = models.PositiveSmallIntegerField(default=0, db_default=0)
 
     class Meta:
         db_table = 'PUENTE_TRABAJO'
@@ -311,6 +313,13 @@ class PreguntaAgente(models.Model):
     # Mensaje con dislike que esta pregunta aclara («¿qué querías decir?»)
     aclara = models.ForeignKey('self', models.SET_NULL, null=True, blank=True, db_column='aclaraId',
                                related_name='aclaraciones')
+    # Pregunta del agente que el mensaje contestaba (tool y campo, o «confirmar» con una acción preparada): mide cuántas
+    # llamadas a la IA son solo para llenar un dato
+    pendiente_tool = models.CharField(max_length=60, null=True, blank=True, db_column='pendienteTool')
+    pendiente_campo = models.CharField(max_length=60, null=True, blank=True, db_column='pendienteCampo')
+    # Tiempo dentro de la llamada a la IA y, de él, lo que esperó en la cola a que el ESP puente la tomara
+    ms_ia = models.PositiveIntegerField(null=True, blank=True, db_column='msIa')
+    ms_cola = models.PositiveIntegerField(null=True, blank=True, db_column='msCola')
 
     class Meta:
         db_table = 'PREGUNTA_AGENTE'

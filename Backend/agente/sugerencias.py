@@ -32,7 +32,13 @@ CORTESIA = re.compile(r'\b(por favor|porfa|porfavor|oye|tmo t ai|tmo t|tmo|ai|he
 DIRECTA_ID = re.compile(r'^[a-z_]+(:\d+)?$')
 
 
-def _rol(usuario):
+def _rol(usuario, proyecto=None):
+    """Rol en el proyecto activo si se conoce (los roles son por proyecto); si no, si lidera alguno."""
+    if isinstance(proyecto, int):
+        from comun.api import proyectos_visibles
+        objetivo = proyectos_visibles(usuario).filter(pk=proyecto).first()
+        if objetivo:
+            return 'lider' if usuario.es_lider_de(objetivo) else 'miembro'
     return 'lider' if usuario.es_lider else 'miembro'
 
 
@@ -178,9 +184,10 @@ def atajo_de_texto(usuario, mensaje, *, exacto=False):
     return None
 
 
-def siguientes(usuario, tool, excluir=()):
-    """Atajos y sugerencias dinámicas que suelen seguir a la tool (máximo 3), sin texto completo de búsqueda."""
-    rol, salida = _rol(usuario), []
+def siguientes(usuario, tool, excluir=(), proyecto=None):
+    """Atajos y sugerencias dinámicas que suelen seguir a la tool (máximo 3), sin texto completo de búsqueda; con el
+    rol del proyecto activo (un líder de A que es miembro de B no ve en B las de líder)."""
+    rol, salida = _rol(usuario, proyecto), []
     for nombre in banco()['siguientes'].get(tool, []):
         if nombre in excluir:
             continue

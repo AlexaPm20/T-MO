@@ -214,14 +214,30 @@ def _hora(texto):
     return time(horas, minutos), texto.replace(m.group(0), ' ')
 
 
+CANTIDADES = {**NUMEROS, 'un': 1, 'quince': 15}
+SEMANA_SIGUIENTE = re.compile(r'\b(?:la )?(?:otra|proxima|siguiente) semana\b|\bla semana que viene\b|\bsemana entrante\b')
+
+
 def _fecha(texto, hoy):
-    """Fecha de «hoy», «mañana», «el viernes», «el 15», «el 15 de noviembre» o «15/11»."""
+    """Fecha de «hoy», «mañana», «el viernes», «el 15», «el 15 de noviembre», «15/11», «en dos días», «dentro de una
+    semana», «fin de mes» o «la próxima semana» (su lunes; con un día, ese día de la semana siguiente). «De la mañana»
+    o «en la mañana» no son mañana."""
     if re.search(r'\bpasado manana\b', texto):
         return hoy + timedelta(days=2)
-    if re.search(r'\bmanana\b', texto):
+    if re.search(r'(?<!la )\bmanana\b', texto):
         return hoy + timedelta(days=1)
     if re.search(r'\bhoy\b', texto):
         return hoy
+    if m := re.search(r'\b(?:en|dentro de) (\d+|' + '|'.join(CANTIDADES) + r') (dias?|semanas?)\b', texto):
+        cantidad = int(m[1]) if m[1].isdigit() else CANTIDADES[m[1]]
+        return hoy + timedelta(days=cantidad * (7 if m[2].startswith('semana') else 1))
+    if re.search(r'\b(?:a )?(?:fin|final|finales) de(?:l)? mes\b', texto):
+        siguiente = (hoy.replace(day=28) + timedelta(days=4)).replace(day=1)
+        return siguiente - timedelta(days=1)
+    if SEMANA_SIGUIENTE.search(texto):
+        lunes = hoy + timedelta(days=7 - hoy.weekday())
+        dia = next((i for i, d in enumerate(DIAS) if re.search(rf'\b{d}\b', texto)), 0)
+        return lunes + timedelta(days=dia)
     for i, dia in enumerate(DIAS):
         if re.search(rf'\b{dia}\b', texto):
             return hoy + timedelta(days=(i - hoy.weekday() - 1) % 7 + 1)

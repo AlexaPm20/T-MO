@@ -5,6 +5,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Tmo-T AI entiende sin IA las peticiones dichas completas y los datos sueltos: «agenda una reunión de planeación el jueves a las 4 virtual con todo el equipo» llega directo al resumen; «marca X como terminada», «pon X en proceso», «reasigna X a Luis», «avísale a Ana por correo que…», «¿qué tiene Luis?» y «¿qué tengo el jueves?» se atienden sin modelo. Al preguntar un dato entiende «alta», «virtual», «la segunda», «el otro», «la de por defecto», «sí/no» a avisar al líder, «en 2 semanas», «fin de mes», «a las 5» y títulos que empiezan con «ayuda» o «cómo».
+- Las listas largas terminan con «¿Quieres que siga con las demás?» y los avisos con «¿Los marco como leídos?»; un «sí» basta. «Márcala como terminada la segunda» actúa sobre la lista que se acaba de mostrar.
+- La consola de Tmo-T AI muestra «Caen a la IA» junto a «No entiende»: las frases que gastaron tokens, qué dato se estaba preguntando y cuánto tardó la IA y la cola del puente. `manage.py candidatos_banco --dias 30` lista lo mismo desde la terminal.
 - Detalles de movimiento: barra de progreso al leer reportes y minutas largos, tarjetas del dashboard y secciones del detalle de proyecto que aparecen al hacer scroll, brillo suave en el micrófono mientras escucha, en el «pensando» del agente y en el punto de conectado del Stick, y un paralaje leve con el mouse en las pantallas de acceso.
 - Los formularios guían mientras se llenan: cada campo se revisa al salir de él y se corrige en vivo después del primer error, con mensajes concretos («Te falta el final del dominio, por ejemplo gmail.com»); al enviar con errores el cursor va al primero; los requisitos de la contraseña se ven desde el inicio y se palomean mientras se escribe, y los botones ya no se deshabilitan sin explicar qué falta.
 - El StickS3 saluda al encender con el nombre de su dueño y según la hora («¡Buenas tardes, Alexa! Aquí Tmo-T AI.»). El audio se genera en el servidor con Piper y queda guardado en el Stick, así suena aunque el servidor o la voz tarden; se vuelve a descargar solo si cambia el nombre, la cuenta vinculada o las frases.
@@ -43,6 +46,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- La confirmación es estricta: «sí», «ok», «listo» o «adelante» confirman solo dichos solos; «ok gracias» recuerda lo pendiente y «no, mejor a las 5» o «sí, pero el martes» corrigen la acción en lugar de cancelarla o ejecutarla. Una consulta a mitad de una acción la conserva («Sigue pendiente: …») y el siguiente «sí» la confirma.
+- Una acción por confirmar dura 15 minutos también en las conversaciones guardadas; si venció, el «sí» avisa y la vuelve a preparar con los mismos datos. Si cambia el proyecto activo a la mitad, sigue con el proyecto donde empezó y lo dice una vez.
+- Los mensajes de error explican qué hacer: «Ya hay una reunión («Revisión») el jueves a las 16:00. ¿A qué otra hora?», «Entendí … y eso ya pasó», el permiso nombra el proyecto y dónde sí lidera, y sin IA dice qué sigue funcionando. Las sugerencias usan el rol del proyecto activo.
+- En la cola del puente de la IA, el chat va antes que la generación de frases parecidas, y a la IA se le manda solo el esquema de lo que falta.
 - Barra de filtros única en todas las pantallas (componentes compartidos BarraFiltros, Interruptor, Busqueda y Alternar): a la izquierda qué ver y a la derecha buscar y cómo verlo; «Archivados» es un botón con ícono, y Notificaciones lleva sus filtros arriba
 - Botones del encabezado con el mismo diseño e íconos en todas las pantallas; Proyectos usa el filtro tipo switch
 - Calendario: mes y año se eligen en menús, las áreas (con su color) y los equipos se filtran en menús, y las reuniones propuestas pasan a un ícono con contador junto a «Agendar reunión»

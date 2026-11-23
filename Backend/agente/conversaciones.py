@@ -14,7 +14,11 @@ from rest_framework.views import APIView
 from . import chat
 from .models import ConversacionAgente
 
+# Una pregunta a medias se olvida a los 5 minutos. Una acción por confirmar sigue en el contexto mientras exista: la
+# base la vence a los AccionAgente.VIGENCIA_MINUTOS (15) y, si ya venció, el «sí» responde que venció y ofrece
+# prepararla de nuevo; después de VENCE_ACCION ya no se recuerda.
 VENCE_PENDIENTE = timedelta(minutes=5)
+VENCE_ACCION = timedelta(hours=1)
 
 
 class ConversacionSerializer(serializers.ModelSerializer):
@@ -75,10 +79,15 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
         conversacion = get_object_or_404(ConversacionAgente, pk=pk, usuario=usuario)
         recientes = list(conversacion.turnos.order_by('-id')[:turnos])
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
-    if recientes and timezone.now() - recientes[0].fecha > VENCE_PENDIENTE:
-        # Una pregunta o una acción que quedó sin responder ya no se toma como contexto: la petición empieza limpia
-        contexto = {k: v for k, v in contexto.items()
-                    if k not in ('pendiente', 'pendiente_previo', 'accion', 'opciones_clave')}
+    transcurrido = timezone.now() - recientes[0].fecha if recientes else timedelta(0)
+    if transcurrido > VENCE_PENDIENTE:
+        # Una pregunta que quedó sin responder ya no se toma como contexto: la petición empieza limpia. La acción por
+        # confirmar (y lo que la describe) se conserva hasta VENCE_ACCION.
+        con_accion = bool(contexto.get('accion')) and transcurrido <= VENCE_ACCION
+        quitar = {'pendiente_previo', 'opciones_clave', 'seguimiento', 'entidades'}
+        if not con_accion:
+            quitar |= {'pendiente', 'accion'}
+        contexto = {k: v for k, v in contexto.items() if k not in quitar}
     if proyecto_activo is not None:
         contexto = {**contexto, 'proyecto_sidebar': serializers.IntegerField(min_value=1).run_validation(proyecto_activo)}
     historial = []

@@ -55,17 +55,17 @@ la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
 | `datos_faltantes` | 400 | Hace la pregunta de `faltantes[0]`. «¿De cuál proyecto?» trae `opciones`. |
 | `ambiguo` | 400 | «¿Te refieres a … o …?» con `opciones`; no adivina. |
 | `invalido` | 400 | Lee el `mensaje` (p. ej. fecha no entendida, la reunión ya tiene minuta). |
-| `fecha_pasada` | 400 | «Esa fecha ya pasó. ¿Quieres indicar otra?» |
+| `fecha_pasada` | 400 | «Entendí el jueves 12 a las 9:00 y eso ya pasó. ¿A qué otra hora?» (o «¿Qué otro día?»); el dato queda a medias (`faltantes`) y la siguiente respuesta lo corrige. |
 | `ya_asignada` | 400 | «Esa actividad ya tiene responsable. ¿Deseas reasignarla?» Con «sí», repite con `reasignar: true`. |
 | `funcion_distinta` | 400 | Menciona la función del responsable y pregunta si continúa; con «sí», `ignorar_funcion: true`. |
 | `sin_entregables` | 400 | Una actividad solo se termina con al menos un entregable. |
-| `sin_permiso` | 403 | «Esa acción solo la puede realizar el líder.» |
+| `sin_permiso` | 403 | Nombra el proyecto y el rol: «En «App de inventario» eres miembro…», y dónde sí puede hacerlo. |
 | `no_encontrado` | 404 | No existe o el usuario no tiene acceso. |
-| `accion_vencida` | 404 | La acción ya se confirmó o canceló, venció (15 min) o es de otro usuario. |
-| `conflicto_horario` | 409 | «Ya hay una reunión en ese horario. ¿Elegimos otro?» |
+| `accion_vencida` | 404 | La acción ya se confirmó o canceló, venció (15 min) o es de otro usuario. En el chat, un «sí» la prepara de nuevo con los mismos datos. |
+| `conflicto_horario` | 409 | «Ya hay una reunión («Revisión») el jueves a las 16:00. ¿A qué otra hora?»; la hora queda a medias y «a las 5» la completa. |
 | `correo_fallido` | 502 | «No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?» |
 | `agente_inactivo` | 503 | El ESP puente no está conectado: el agente no atiende (ver «Puente»). |
-| `ia_no_disponible` | 503 | La IA no respondió a tiempo, la cola está llena o el ESP reportó un error. |
+| `ia_no_disponible` | 503 | La IA no respondió a tiempo, la cola está llena o el ESP reportó un error. El texto dice qué sigue funcionando sin IA. |
 | `fuera_de_alcance` | 404 | Tool desconocida; texto fijo del banco. |
 
 `datos.campo_para_continuar` indica qué argumento poner en `true` cuando el usuario acepta continuar.
@@ -150,7 +150,36 @@ conteste (una de sus opciones o un nombre de proyecto, también aproximado como 
 petición original sin modelo. Si la consulta intermedia fue justo la lista de proyectos que hacía falta, la respuesta
 termina repitiendo la pregunta («Tus proyectos son … ¿De cuál proyecto?»). «Cancela» la descarta, igual que una acción
 nueva que deje su propia pregunta o los turnos agotados. En las conversaciones guardadas (web y StickS3) también vence
-a los 5 minutos, como el `pendiente`. Código: `_conversar` y `_retomar` en `agente/chat.py`.
+a los 5 minutos, como el `pendiente` (la acción por confirmar, a los 15). Código: `_conversar` y `_retomar` en `agente/chat.py`.
+
+**Orden de lectura de un mensaje** (`_atender` en `agente/chat.py`). Cada paso que responde termina ahí; la IA es el
+último recurso:
+
+1. Acción por confirmar (`contexto.accion`): «sí», «ok», «listo», «adelante» confirman solo si el mensaje entero es eso
+   («ok gracias» recuerda lo pendiente, no confirma); «no» cancela; «no, mejor a las 5» o «sí, pero el martes» corrigen
+   el dato y vuelven a preparar el resumen. Una acción vencida responde `accion_vencida` y el siguiente «sí» la rehace.
+2. Seguimiento de la respuesta anterior (`contexto.seguimiento`): «¿Quieres que siga con las demás?», «¿Los marco como
+   leídos?» se contestan con «sí».
+3. «Cancela» descarta todo (acción, pregunta y lo apartado).
+4. Una petición nueva en medio aparta la pregunta o la acción (`pendiente_previo`) y, al responder, añade «Sigue
+   pendiente: …». El siguiente «sí» confirma la acción apartada.
+5. Dato que contesta la pregunta pendiente (`_llenar`, sin IA): opciones por texto, ordinal («la segunda», «el otro»),
+   plantilla por defecto, sí/no en campos booleanos (`avisar_lider`), sinónimos de prioridad, modalidad, canal y estado,
+   fechas y horas («el viernes», «a las 4», «en 2 semanas», «fin de mes»), nombres de personas y textos libres (título,
+   descripción, puntos clave) aunque empiecen con «ayuda», «cómo» o mencionen «objetivos». Si el dato no es válido, la
+   tool lo explica y la pregunta sigue a medias con lo demás que ya tenía.
+6. Atajos, consultas breves, objetivos, permisos e integrantes del banco.
+7. Peticiones completas en un solo mensaje (`agente/extraer.py`): reunión con día, hora, modalidad y participantes;
+   «marca X como terminada», «pon X en proceso», «ya terminé X», «márcala como terminada la segunda» (sobre la lista que
+   se acaba de mostrar); «reasigna X a Y»; «avísale a Ana por correo que …»; «¿qué tiene Luis?», «¿qué reuniones tengo el
+   jueves?». Las que modifican datos llegan al resumen de confirmación.
+8. IA (una llamada) con solo las tools que reconoció el banco y, si había una tool a medias, su esquema reducido.
+
+Una acción preparada vive 15 minutos también en las conversaciones guardadas; la pregunta a medias, 5. Si el proyecto
+activo cambia a la mitad, se sigue con el proyecto donde empezó y se avisa una vez. Cada pregunta registra en
+`PreguntaAgente` qué tool y campo contestaba (`pendienteTool`, `pendienteCampo`) y cuánto tardó la IA y la cola del
+puente (`msIa`, `msCola`); la consola los muestra en «Caen a la IA» y `manage.py candidatos_banco --dias 30` lista lo que
+más cae a la IA. En la cola del puente, el chat va antes que la generación de variantes del aprendizaje.
 
 ### Atajos y sugerencias
 
@@ -284,7 +313,8 @@ proyecto abierto y qué rol tiene en él, y responde de inmediato, sin pedir dat
 
 | Acción | Líder | Miembro |
 |---|---|---|
-| Asignar o reasignar actividades, agendar reuniones | Sí | Como propuesta: se le avisa desde la primera respuesta |
+| Crear, asignar o reasignar actividades | Sí | No: se niega antes de pedir datos, nombrando el proyecto y dónde sí lidera |
+| Agendar reuniones | Sí | Como propuesta: se le avisa desde la primera respuesta |
 | Cambiar el estado de una actividad | Sí | Solo las suyas (el aviso sale si intenta otra) |
 | Cambiar el estado de un incidente, consultar el presupuesto | Sí | No: se niega antes de pedir datos (`sin_permiso`) |
 | Enviar avisos, crear reportes y minutas, registrar incidentes | Sí | Sí (avisos solo urgentes; reportes y minutas de sus equipos) |

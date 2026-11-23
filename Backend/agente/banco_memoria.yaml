@@ -81,6 +81,47 @@ intenciones:
     opcionales: {}
     frases: ['Léeme mis avisos', '¿Tengo avisos nuevos?']
 
+  marcar_avisos_leidos:
+    tool: marcar_avisos_leidos
+    descripcion: Marca como leídos los avisos indicados o todos; normalmente después de leerlos («¿Los marco como leídos?»).
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      ids: {pregunta: '¿Cuáles avisos?'}
+    frases: ['Marca mis avisos como leídos', 'Ya los leí, márcalos']
+
+  consultar_datos:
+    tool: consultar_datos
+    descripcion: Consulta flexible de solo lectura para contar, listar o sumar actividades, reuniones, incidentes, gastos o proyectos, con filtros y agrupaciones.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      recurso: {pregunta: '¿Qué quieres consultar: actividades, reuniones, incidentes, gastos o proyectos?'}
+    opcionales: {}
+    frases: ['¿Cuántas actividades urgentes hay?', '¿Cuánto se gastó en octubre?', '¿Cuántos incidentes abiertos hay por proyecto?']
+
+  buscar_proyecto:
+    tool: buscar_proyecto
+    descripcion: Ficha de un proyecto visible; con campo, sus objetivos o su descripción.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    opcionales:
+      campo: {pregunta: '¿Los objetivos o la descripción?'}
+    frases: ['¿Cuáles son los objetivos del proyecto?', '¿De qué trata el proyecto?']
+
+  listar_integrantes:
+    tool: listar_integrantes
+    descripcion: Nombres y roles de quienes participan en un proyecto visible.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    opcionales: {}
+    frases: ['¿Quiénes están en el proyecto?', '¿Quién es el líder del proyecto?']
+
   asignar_actividad:
     tool: preparar_asignar_actividad
     descripcion: Crea una actividad con un solo responsable o reasigna una existente. El miembro solo puede proponerla.
@@ -285,25 +326,25 @@ permisos:
   apoyo_cognitivo: {lider: si, miembro: si}
 
 errores:
-  datos_faltantes: Pregunta solo por lo que falta, una cosa a la vez.
+  datos_faltantes: Me falta un dato para continuar.
   ambiguo: '¿Te refieres a {opciones}?'
-  sin_permiso: Esa acción solo la puede realizar el líder.
-  sin_permiso_propuesta: Esa acción solo la puede realizar el líder. ¿Quieres que la proponga para su aprobación?
+  sin_permiso: Esa acción solo la puede hacer un líder del proyecto.
+  sin_permiso_propuesta: Esa acción solo la puede hacer un líder del proyecto. ¿Quieres que la proponga para su aprobación?
   proyecto_no_indicado: ¿De cuál proyecto?
   ya_asignada: Esa actividad ya tiene responsable. ¿Deseas reasignarla?
   funcion_distinta: '{persona} es de {funcion_persona} y la actividad es de {funcion}. ¿Quieres continuar?'
-  fecha_pasada: Esa fecha ya pasó. ¿Quieres indicar otra?
-  conflicto_horario: Ya hay una reunión en ese horario. ¿Elegimos otro?
+  fecha_pasada: Esa fecha ya pasó. ¿Qué otra fecha?
+  conflicto_horario: Ya hay una reunión en ese horario. ¿A qué otra hora?
   correo_fallido: No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?
   sin_entregables: Sube al menos un entregable antes de marcar la actividad como terminada. Puedes hacerlo desde la web.
   no_encontrado: No encontré {que}.
-  accion_vencida: Esa acción ya no está vigente. ¿La preparo de nuevo?
+  accion_vencida: Esa acción ya venció (duran 15 minutos sin confirmar). ¿La preparo de nuevo con los mismos datos?
   invalido: '{detalle}'
-  ia_no_disponible: No puedo procesar tu petición en este momento. Intenta de nuevo en unos minutos.
+  ia_no_disponible: 'La IA no está respondiendo en este momento. Sin ella atiendo consultas como «¿qué actividades tengo?» o «mis avisos» y peticiones completas como «agenda una reunión el jueves a las 4». Lo demás, intenta en unos minutos.'
   agente_inactivo: Tmo-T AI no está disponible porque su dispositivo puente no está conectado. Intenta más tarde.
   sin_conexion: No tengo conexión en este momento; no ejecuté ninguna acción.
   sin_respuesta: Repite la pregunta una vez; si sigue sin respuesta, cancela la acción.
-  fuera_de_alcance: Eso no lo puedo hacer, pero puedo ayudarte con actividades, reuniones, reportes, minutas e incidentes.
+  fuera_de_alcance: 'Eso no lo puedo hacer. Te ayudo con actividades, reuniones, avisos, reportes, minutas, incidentes, presupuesto y avance; por ejemplo «¿qué vence esta semana?» o «agenda una reunión el jueves a las 4».'
 
 # ===================== Atajos: preguntas y respuestas predefinidas =====================
 # Se atienden sin modelo (0 tokens) cuando el usuario elige la sugerencia o escribe el texto o una de sus frases

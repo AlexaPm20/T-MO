@@ -75,6 +75,29 @@ class ResumenView(ConsolaMixin, APIView):
             clave = normalizar(mensaje)
             fila = no_entendidas.setdefault(clave, {'mensaje': mensaje, 'total': 0})
             fila['total'] += 1
+
+        # Lo que más cae a la IA (gastó tokens de salida): candidatos a resolver sin IA. Con la tool que terminó usando,
+        # el campo que se estaba preguntando y su tiempo promedio de IA y de cola del puente.
+        caen_ia = {}
+        filas = (recientes.filter(tokens_salida__gt=0)
+                 .values_list('mensaje', 'tool', 'pendiente_tool', 'pendiente_campo', 'ms_ia', 'ms_cola')[:1000])
+        for mensaje, tool, pendiente_tool, pendiente_campo, ms_ia, ms_cola in filas:
+            fila = caen_ia.setdefault((normalizar(mensaje), tool or ''), {
+                'mensaje': mensaje, 'tool': tool or '', 'pendiente_tool': pendiente_tool or '',
+                'pendiente_campo': pendiente_campo or '', 'total': 0, 'ms': [], 'cola': []})
+            fila['total'] += 1
+            if ms_ia is not None:
+                fila['ms'].append(ms_ia)
+            if ms_cola is not None:
+                fila['cola'].append(ms_cola)
+        caen_ia_top = [{**{k: v for k, v in f.items() if k not in ('ms', 'cola')},
+                        'segundos_ia': round(sum(f['ms']) / len(f['ms']) / 1000, 1) if f['ms'] else None,
+                        'segundos_cola': round(sum(f['cola']) / len(f['cola']) / 1000, 1) if f['cola'] else None}
+                       for f in sorted(caen_ia.values(), key=lambda f: -f['total'])[:6]]
+        # Respuestas a una pregunta del agente que aun así fueron a la IA, por campo («¿a qué hora?» → hora)
+        por_campo = list(recientes.filter(tokens_salida__gt=0).exclude(pendiente_campo='')
+                         .exclude(pendiente_campo__isnull=True).values('pendiente_tool', 'pendiente_campo')
+                         .annotate(total=Count('id')).order_by('-total')[:8])
         return Response({
             'activo': puente.activo(),
             'dias': DIAS_RESUMEN,
@@ -93,6 +116,8 @@ class ResumenView(ConsolaMixin, APIView):
                         for v, etiqueta in PreguntaAgente.Via.choices],
             'herramientas': herramientas,
             'no_entendidas_top': sorted(no_entendidas.values(), key=lambda f: -f['total'])[:6],
+            'caen_ia_top': caen_ia_top,
+            'caen_ia_por_campo': por_campo,
         })
 
 

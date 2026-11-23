@@ -8,6 +8,7 @@ Cada consulta marca al ESP como vivo; si deja de consultar ACTIVO_SEGUNDOS, el a
 """
 import re
 import time
+from contextvars import ContextVar
 from datetime import timedelta
 
 from django.conf import settings
@@ -22,6 +23,11 @@ INTERVALO = 0.3  # cada cuánto se revisa la cola o la respuesta
 MAX_EN_COLA = 4  # con más peticiones esperando, el agente responde que está ocupado
 ARCHIVO_PAUSA = '.ia_pausada'  # la crea deploy/instalar.sh mientras dura el despliegue
 PAUSA_MAXIMA = 1800
+# Prioridad en la cola: el chat va antes que las variantes de aprendizaje (menor número, antes)
+PRIORIDAD_CHAT = 0
+PRIORIDAD_FONDO = 1
+# Milisegundos que esperó en la cola la última petición de este contexto hasta que un ESP la tomó (consola)
+espera_cola = ContextVar('puente_espera_cola', default=None)
 
 
 class AgenteInactivo(Exception):
@@ -97,8 +103,9 @@ def pausada():
         return False
 
 
-def pedir(cuerpo_ollama, espera=None):
-    """Pone la petición en la cola y espera la respuesta del ESP. Regresa (mensaje, tokens_entrada, tokens_salida)."""
+def pedir(cuerpo_ollama, espera=None, prioridad=PRIORIDAD_CHAT):
+    """Pone la petición en la cola y espera la respuesta del ESP. Regresa (mensaje, tokens_entrada, tokens_salida).
+    Deja en espera_cola cuánto tardó el ESP en tomarla, para separar la espera de la inferencia."""
     if pausada():
         raise IANoDisponible('IA en pausa por despliegue')
     if not activo():
@@ -108,13 +115,16 @@ def pedir(cuerpo_ollama, espera=None):
     if TrabajoPuente.objects.filter(respuesta__isnull=True, error__isnull=True, vence__gte=ahora).count() >= MAX_EN_COLA:
         raise IANoDisponible('cola llena')
     espera = espera or settings.IA_ESPERA_SEGUNDOS
-    trabajo = TrabajoPuente.objects.create(cuerpo=cuerpo_ollama, vence=ahora + timedelta(seconds=espera))
+    trabajo = TrabajoPuente.objects.create(cuerpo=cuerpo_ollama, vence=ahora + timedelta(seconds=espera),
+                                           prioridad=prioridad)
     fin = time.monotonic() + espera
     try:
         while time.monotonic() < fin:
             listo = (TrabajoPuente.objects.filter(pk=trabajo.pk)
                      .exclude(respuesta__isnull=True, error__isnull=True).first())
             if listo:
+                if listo.tomado:
+                    espera_cola.set(max(int((listo.tomado - listo.fecha_registro).total_seconds() * 1000), 0))
                 if listo.error or not isinstance(listo.respuesta, dict):
                     raise IANoDisponible(listo.error or 'respuesta vacía')
                 return limpiar(listo.respuesta), listo.tokens_entrada or 0, listo.tokens_salida or 0
@@ -146,8 +156,8 @@ def esperar_ajustes(agente, espera=None):
 
 
 def tomar(agente, espera=None):
-    """Lo llama el ESP: queda como puente vivo y recibe la petición más antigua sin tomar, AJUSTES si tiene ajustes
-    por recoger, o None."""
+    """Lo llama el ESP: queda como puente vivo y recibe la petición sin tomar de mayor prioridad (el chat antes que las
+    variantes de aprendizaje) y, entre ellas, la más antigua; AJUSTES si tiene ajustes por recoger, o None."""
     fin = time.monotonic() + (ESPERA_TOMAR if espera is None else espera)
     while True:
         marcar_vivo(agente)
@@ -155,7 +165,8 @@ def tomar(agente, espera=None):
             return AJUSTES
         with transaction.atomic():
             trabajo = (TrabajoPuente.objects.select_for_update(skip_locked=True)
-                       .filter(tomado__isnull=True, vence__gt=timezone.now()).order_by('fecha_registro').first())
+                       .filter(tomado__isnull=True, vence__gt=timezone.now()).order_by('prioridad', 'fecha_registro')
+                       .first())
             if trabajo:
                 trabajo.tomado, trabajo.agente = timezone.now(), agente
                 trabajo.save(update_fields=['tomado', 'agente'])

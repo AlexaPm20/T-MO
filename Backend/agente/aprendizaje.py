@@ -18,6 +18,7 @@ Los permisos no cambian: las tools los vuelven a aplicar con la cuenta de quien 
 import json
 import logging
 import threading
+from contextvars import ContextVar
 from difflib import SequenceMatcher
 
 from django.db import close_old_connections, connection, transaction
@@ -27,6 +28,9 @@ from django.utils import timezone
 
 from . import puente, tools
 from .banco import banco
+
+# Búsquedas ya hechas en el mensaje en curso del chat (chat.conversar lo abre y lo cierra)
+memo = ContextVar('aprendizaje_memo', default=None)
 from .interprete import normalizar
 from .models import AprendizajeAgente, CalificacionPregunta, OrigenAprendizaje, PreguntaAgente, TrabajoPuente
 from .puente import AgenteInactivo, IANoDisponible
@@ -297,10 +301,20 @@ PALABRAS_VACIAS = {'la', 'el', 'los', 'las', 'de', 'del', 'que', 'a', 'al', 'en'
 
 def buscar(mensaje):
     """Frase aprendida activa igual al mensaje (sin acentos ni signos), o None. Si no hay una igual, compara sin
-    espacios: «que chambatengo» encuentra «que chamba tengo» y al revés."""
+    espacios: «que chambatengo» encuentra «que chamba tengo» y al revés. Dentro de un mismo mensaje del chat se busca
+    una sola vez (memo): el chat la consulta en varios pasos."""
     normal = normalizar(mensaje or '')
     if not normal:
         return None
+    vistos = memo.get()
+    if vistos is not None:
+        if normal not in vistos:
+            vistos[normal] = _buscar(normal)
+        return vistos[normal]
+    return _buscar(normal)
+
+
+def _buscar(normal):
     activas = AprendizajeAgente.objects.filter(activa=True)
     if exacta := activas.filter(frase_normal=normal[:300]).first():
         return exacta
@@ -382,7 +396,7 @@ def generar_variantes(aprendizaje):
                            formato={'type': 'array', 'items': {'type': 'string'}}, num_predict=300)
     cuerpo['options']['temperature'] = 0.7
     try:
-        mensaje, _, _ = puente.pedir(cuerpo)
+        mensaje, _, _ = puente.pedir(cuerpo, prioridad=puente.PRIORIDAD_FONDO)
     except (AgenteInactivo, IANoDisponible):
         return None
     atajos = _frases_de_atajos()

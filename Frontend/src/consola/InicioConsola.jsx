@@ -1,4 +1,5 @@
 // Librerías
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { BookOpenText, CircleHelp, MessagesSquare, Timer } from 'lucide-react'
@@ -14,6 +15,7 @@ import Encabezado from '../componentes/Encabezado'
 import Indicador from '../layout/Indicador'
 import { VIAS } from '../modulos/agente/vias'
 import Esqueleto from '../componentes/Esqueleto'
+import { Interruptor } from '../componentes/BarraFiltros'
 
 const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
 const porcentaje = (n, total) => (total ? Math.round((n / total) * 100) : 0)
@@ -22,6 +24,8 @@ const numero = (n) => Number(n ?? 0).toLocaleString('es-MX')
 // Inicio de la consola: cifras y gráficas de cómo se usa Tmo-T AI
 export default function InicioConsola() {
   const { data: d, isLoading, error } = useQuery({ queryKey: ['consola', 'resumen'], queryFn: () => api(CONSOLA_RESUMEN) })
+  // «No entiende»: lo que respondió fuera de alcance. «Caen a la IA»: lo que gastó tokens, candidato a resolverse sin IA.
+  const [top, setTop] = useState('fuera')
   const encabezado = (
     <Encabezado titulo="Inicio" sub={d ? `Uso de Tmo-T AI en los últimos ${d.dias} días` : 'Uso de Tmo-T AI'}>
       {d && <span className={`tag ${d.activo ? 'ok' : 'bad'}`}>{d.activo ? 'Agente activo' : 'Agente inactivo'}</span>}
@@ -71,16 +75,41 @@ export default function InicioConsola() {
           <Columnas filas={d.por_hora.map((x) => ({ clave: x.hora, etiqueta: x.hora % 3 === 0 ? `${x.hora} h` : '', valor: x.total }))} />
         </section>
         <section className="card columna">
-          <h2>Lo que más no entiende</h2>
-          <p className="sub">Enséñale la respuesta desde el registro.</p>
-          {d.no_entendidas_top.length ? (
-            <ol className="consola-top desplaza">
-              {d.no_entendidas_top.map((x) => (
-                <li key={x.mensaje}><span>{x.mensaje}</span><b>{x.total}</b></li>
-              ))}
-            </ol>
-          ) : <p className="sub vacio">Todo lo que le preguntaron lo entendió.</p>}
-          <Link className="enlace consola-pie" to="/consola/registro?via=fuera">Ver en el registro</Link>
+          <h2>{top === 'fuera' ? 'Lo que más no entiende' : 'Lo que más cae a la IA'}</h2>
+          <Interruptor etiqueta="Lista" valor={top} onCambio={setTop} opciones={[
+            { valor: 'fuera', etiqueta: 'No entiende' }, { valor: 'ia', etiqueta: 'Caen a la IA' }]} />
+          {top === 'fuera' ? (
+            <>
+              <p className="sub">Enséñale la respuesta desde el registro.</p>
+              {d.no_entendidas_top.length ? (
+                <ol className="consola-top desplaza">
+                  {d.no_entendidas_top.map((x) => (
+                    <li key={x.mensaje}><span>{x.mensaje}</span><b>{x.total}</b></li>
+                  ))}
+                </ol>
+              ) : <p className="sub vacio">Todo lo que le preguntaron lo entendió.</p>}
+              <Link className="enlace consola-pie" to="/consola/registro?via=fuera">Ver en el registro</Link>
+            </>
+          ) : (
+            <>
+              <p className="sub">Frases que gastaron tokens; si se repiten, conviene resolverlas sin IA.</p>
+              {d.caen_ia_top?.length ? (
+                <ol className="consola-top desplaza">
+                  {d.caen_ia_top.map((x) => (
+                    <li key={`${x.mensaje}-${x.tool}`}
+                      title={[x.tool && `Tool: ${x.tool}`, x.pendiente_campo && `Respondía: ${x.pendiente_campo}`,
+                        x.segundos_ia != null && `IA: ${x.segundos_ia} s`, x.segundos_cola != null && `Cola: ${x.segundos_cola} s`]
+                        .filter(Boolean).join(' · ')}>
+                      <span>{x.mensaje}{x.pendiente_campo ? ` (${x.pendiente_campo})` : ''}</span><b>{x.total}</b>
+                    </li>
+                  ))}
+                </ol>
+              ) : <p className="sub vacio">Nada cayó a la IA en estos días.</p>}
+              {d.caen_ia_por_campo?.length > 0 && (
+                <p className="sub">Por dato preguntado: {d.caen_ia_por_campo.map((x) => `${x.pendiente_campo} ${x.total}`).join(', ')}</p>
+              )}
+            </>
+          )}
         </section>
       </div>
     </>

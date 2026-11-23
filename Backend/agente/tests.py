@@ -515,7 +515,9 @@ class AgendarReunion(ToolsTestCase):
         estado, c = self.tool('preparar_reunion', proyecto=1, fecha=self.manana(), hora='16:00', modalidad='virtual',
                               participantes='todos')
         self.assertEqual((estado, c['codigo']), (409, 'conflicto_horario'))
-        self.assertEqual(c['mensaje'], 'Ya hay una reunión en ese horario. ¿Elegimos otro?')
+        # La hora queda a medias: la siguiente respuesta («a las 5») completa la reunión
+        self.assertEqual(c['mensaje'], 'Ya hay una reunión («Otra») mañana a las 16:00. ¿A qué otra hora?')
+        self.assertEqual(c['faltantes'][0]['campo'], 'hora')
 
     def test_fecha_pasada(self):
         self.entrar(MAURICIO)
@@ -1110,15 +1112,13 @@ class Chat(ToolsTestCase):
 
     def test_flujo_completo_faltante_y_confirmacion_por_si(self):
         self.entrar(ELIAS)
-        with mock.patch('agente.chat.ollama', return_value=llamada(
-                'preparar_reunion', proyecto=1, fecha=self.manana(), participantes='todos', modalidad='virtual')):
-            c = self.chat('Agenda reunión mañana con todo el equipo, virtual')
-        self.assertEqual(c['respuesta'], '¿A qué hora será?')
-        self.assertEqual(c['contexto']['pendiente']['tool'], 'preparar_reunion')
-        # El modelo solo recibe la tool a medias y regresa la hora; los demás datos se conservan
-        with mock.patch('agente.chat.ollama', return_value=llamada('preparar_reunion', hora='a las 4')) as ia:
+        # La petición dicha completa y la hora que faltaba se entienden sin IA; los demás datos se conservan
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('Agenda reunión mañana con todo el equipo, virtual', {'proyecto_sidebar': 1})
+            self.assertEqual(c['respuesta'], '¿A qué hora será?')
+            self.assertEqual(c['contexto']['pendiente']['tool'], 'preparar_reunion')
             c = self.chat('a las 4', c['contexto'])
-        self.assertEqual([t['function']['name'] for t in ia.call_args[0][1]], ['preparar_reunion'])
+        ia.assert_not_called()
         self.assertIn('accion', c)
         self.assertTrue(c['respuesta'].endswith('¿Confirmas?'))
         with mock.patch('agente.chat.ollama') as ia:
@@ -1221,8 +1221,11 @@ class Chat(ToolsTestCase):
         with mock.patch('agente.chat.ollama', side_effect=IANoDisponible('apagado')):
             consulta = self.chat('Léeme mis avisos')
             accion = self.chat('Agenda una reunión el jueves')
+            libre = self.chat('Redacta un poema para el cliente')
         self.assertEqual(consulta['tool'], 'leer_avisos')
-        self.assertEqual(accion['respuesta'], banco.error('ia_no_disponible'))
+        # La reunión se entiende sin IA y pregunta lo que falta; lo que solo la IA entiende avisa que no está
+        self.assertEqual(accion['contexto']['pendiente']['falta'], 'hora')
+        self.assertEqual(libre['respuesta'], banco.error('ia_no_disponible'))
 
     def test_la_ia_no_puede_llamar_tools_que_no_se_le_dieron(self):
         self.entrar(MAURICIO)
@@ -1511,6 +1514,9 @@ class Consola(ToolsTestCase):
         self.assertEqual((resumen['preguntas'], resumen['no_entendidas']), (1, 1))
         self.assertEqual(resumen['no_entendidas_top'][0]['total'], 1)
         self.assertEqual(len(resumen['por_dia']), 14)
+        # Gastó tokens de salida: aparece entre lo que cae a la IA
+        self.assertEqual([(x['mensaje'], x['total']) for x in resumen['caen_ia_top']],
+                         [('¿Cuál es la capital de Francia?', 1)])
 
     def test_chat_de_la_consola_queda_con_su_canal(self):
         self.entrar(ELIAS)
@@ -1821,7 +1827,7 @@ class AprendizajeTestCase(ToolsTestCase):
 
 
 class AprenderConLike(AprendizajeTestCase):
-    FRASE = '¿Qué reuniones tengo la próxima semana?'
+    FRASE = '¿Cuándo nos juntamos con el equipo?'
 
     def test_like_de_consulta_aprende_sin_proyecto_y_responde_sin_ia_respetando_permisos(self):
         from .models import AprendizajeAgente, PreguntaAgente
@@ -1848,7 +1854,7 @@ class AprenderConLike(AprendizajeTestCase):
         # Otra cuenta, sin IA y con su propio proyecto activo; la tool vuelve a revisar los permisos
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama') as ia:
-            propio = self.client.post('/api/agente/chat/', {'mensaje': 'que reuniones tengo la proxima semana',
+            propio = self.client.post('/api/agente/chat/', {'mensaje': 'cuando nos juntamos con el equipo',
                                                             'conversacion': None, 'proyecto_activo': 1},
                                       format='json').json()
             ajeno = self.client.post('/api/agente/chat/', {'mensaje': self.FRASE, 'conversacion': None,

@@ -329,9 +329,15 @@ def leer_hora(valor):
     if m := re.fullmatch(r'(\d{1,2}):(\d{2})', texto):
         if int(m.group(1)) < 24 and int(m.group(2)) < 60:
             return time(int(m.group(1)), int(m.group(2)))
-    normal = normalizar(texto)
+    normal = re.sub(r'^(?:mejor|como|tipo|para)\s+', '', normalizar(texto))
+    if normal.startswith(('las ', 'la ')):
+        normal = f'a {normal}'
     resultado, _ = _hora(normal if normal.startswith(('a la', 'medio', 'al medio')) else f'a las {normal}')
     if not resultado:
+        if m := re.search(r'\b(?:en|por|de|a) la (manana|tarde|noche)\b', normal):
+            parte = {'manana': 'mañana'}.get(m[1], m[1])
+            ejemplo = {'manana': 'a las 10', 'tarde': 'a las 4', 'noche': 'a las 7 de la noche'}[m[1]]
+            raise FallaTool('invalido', f'¿A qué hora de la {parte}? Dime la hora exacta, por ejemplo «{ejemplo}».')
         raise FallaTool('invalido', f'No entendí la hora «{texto}». Dime por ejemplo «a las 4 de la tarde».')
     return resultado
 
@@ -631,9 +637,16 @@ def resumen_inicio(usuario, a):
         if avisos:
             partes.append(f'También tienes {_cantidad(avisos, "aviso nuevo", "avisos nuevos", False)}. ¿Quieres que te los lea?')
         mensaje = ' '.join(partes)
-    return ok(mensaje, {'pendientes': len(pendientes), 'retrasadas': len(retrasadas), 'vencen_pronto': len(vencen),
+    # «sí» a «¿Quieres que te los lea?» lee los avisos sin pasar por la IA (chat.py, seguimiento)
+    siguiente = {'tool': 'leer_avisos', 'argumentos': {}} if avisos else None
+    return ok(mensaje, siguiente=siguiente, datos={'pendientes': len(pendientes), 'retrasadas': len(retrasadas), 'vencen_pronto': len(vencen),
                         'reuniones_hoy': len(reuniones), 'avisos_sin_leer': avisos, 'por_aprobar': por_aprobar,
                         'enlaces': _enlaces(retrasadas[:3] + vencen[:3])})
+
+
+def _siguiente(tool, a, omitir):
+    """La misma consulta desde el resultado omitir: lo que hace el «sí» a «¿Quieres que siga con las demás?»."""
+    return {'tool': tool, 'argumentos': {**{k: v for k, v in a.items() if k != 'omitir'}, 'omitir': omitir}}
 
 
 @tool('consultar_actividades', 'Actividades propias, de un integrante o de los proyectos que lidera (sin terminar por defecto). '
@@ -643,7 +656,7 @@ def resumen_inicio(usuario, a):
        'actividad': {'type': ['integer', 'string'], 'description': 'Id o título aproximado de una actividad'},
        'estado': {'type': 'string', 'enum': ESTADOS_ACTIVIDAD},
        'alcance': {'type': 'string', 'enum': ['mias', 'liderados']},
-       'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}})
+       'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}, 'omitir': {'type': 'integer', 'description': 'Cuántos saltar, para «¿sigo con las demás?»'}})
 def consultar_actividades(usuario, a):
     hoy = _hoy()
     proyecto = resolver_proyecto(usuario, a['proyecto'], 'consultar_actividades') if 'proyecto' in a else None
@@ -669,9 +682,18 @@ def consultar_actividades(usuario, a):
     else:
         qs = qs.exclude(estado=Actividad.Estado.TERMINADA)
     limite = min(_entero(a.get('limite')) or 5, 10)
-    total, primeras = qs.count(), list(qs[:limite])
+    omitir = max(_entero(a.get('omitir')) or 0, 0)
+    total, primeras = qs.count(), list(qs[omitir:omitir + limite])
+    hay_mas = total > omitir + limite
     quien = 'Tu equipo tiene' if equipo else ('Tienes' if persona == usuario else f'{persona.nombre_completo} tiene')
-    if not total:
+    if omitir and primeras:
+        mensaje = (f'Siguen {omitir + 1} a {omitir + len(primeras)} de {total}: '
+                   + '; '.join(f'«{x.titulo}» ({ESTADO_TEXTO[x.estado]}, vence {fecha_texto(x.fecha_limite, hoy)})'
+                               + (f', a cargo de {x.responsable.nombre_completo}' if equipo else '') for x in primeras)
+                   + ('… ¿Quieres que siga con las demás?' if hay_mas else '. Esas son todas.'))
+    elif omitir:
+        mensaje = 'Ya no hay más actividades que coincidan.'
+    elif not total:
         mensaje = ('No hay actividades del equipo que coincidan.' if equipo
                    else 'No hay actividades asignadas a esa persona que coincidan.' if persona != usuario
                    else 'No tienes actividades asignadas que coincidan.')
@@ -681,8 +703,9 @@ def consultar_actividades(usuario, a):
                    + '; '.join(
                        f'«{x.titulo}» ({ESTADO_TEXTO[x.estado]}, vence {fecha_texto(x.fecha_limite, hoy)})'
                        + (f', a cargo de {x.responsable.nombre_completo}' if equipo else '') for x in primeras)
-                   + ('… ¿Quieres que siga con las demás?' if total > limite else '.'))
-    return ok(mensaje, {'total': total, 'actividades': [
+                   + ('… ¿Quieres que siga con las demás?' if hay_mas else '.'))
+    siguiente = _siguiente('consultar_actividades', a, omitir + limite) if hay_mas else None
+    return ok(mensaje, siguiente=siguiente, datos={'total': total, 'actividades': [
         {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite,
          'prioridad': x.prioridad, 'responsable': x.responsable.nombre_completo}
         for x in primeras], 'enlaces': _enlaces(primeras)})
@@ -693,7 +716,7 @@ def consultar_actividades(usuario, a):
       {'proyecto': {'type': ['integer', 'string']}, 'dias': {'type': 'integer'},
        'alcance': {'type': 'string', 'enum': ['mias', 'proyecto', 'liderados']},
        'semana': {'type': 'boolean', 'description': 'Solo vencimientos desde hoy hasta el domingo de esta semana'},
-       'miembro': {'type': ['integer', 'string']}})
+       'miembro': {'type': ['integer', 'string']}, 'omitir': {'type': 'integer', 'description': 'Cuántos saltar, para «¿sigo con las demás?»'}})
 def consultar_vencimientos(usuario, a):
     hoy = _hoy()
     proyecto = resolver_proyecto(usuario, a['proyecto'], 'consultar_vencimientos') if 'proyecto' in a else None
@@ -720,25 +743,34 @@ def consultar_vencimientos(usuario, a):
 
     def texto(x):
         return _texto_actividad(x, hoy) + (f' de {x.responsable.nombre_completo}' if de_quien else '')
+    omitir = max(_entero(a.get('omitir')) or 0, 0)
     partes = []
-    if retrasadas:
-        partes.append(f'Retrasadas: {lista(texto(x) for x in retrasadas[:5])}.')
-    if proximas:
-        partes.append(f'Por vencer: {lista(texto(x) for x in proximas[:5])}.')
-    if len(retrasadas) > 5 or len(proximas) > 5:
+    if omitir:
+        partes.append('Siguen.')
+    if pagina := retrasadas[omitir:omitir + 5]:
+        partes.append(f'Retrasadas: {lista(texto(x) for x in pagina)}.')
+    if pagina := proximas[omitir:omitir + 5]:
+        partes.append(f'Por vencer: {lista(texto(x) for x in pagina)}.')
+    hay_mas = len(retrasadas) > omitir + 5 or len(proximas) > omitir + 5
+    if hay_mas:
         partes.append('¿Quieres que siga con las demás?')
+    if omitir and len(partes) == 1:
+        partes = ['Ya no hay más actividades por vencer ni retrasadas.']
     mensaje = ' '.join(partes) or ('No hay actividades que venzan en lo que queda de esta semana.' if semana
                                    else 'No hay actividades retrasadas ni por vencer.')
 
     def fila(x):
         return {'id': x.pk, 'titulo': x.titulo, 'fecha_limite': x.fecha_limite, 'responsable': x.responsable.nombre_completo}
-    return ok(mensaje, {'retrasadas': [fila(x) for x in retrasadas[:10]], 'por_vencer': [fila(x) for x in proximas[:10]],
-                        'enlaces': _enlaces(retrasadas[:5] + proximas[:5])})
+    siguiente = _siguiente('consultar_vencimientos', a, omitir + 5) if hay_mas else None
+    return ok(mensaje, siguiente=siguiente, datos={
+        'retrasadas': [fila(x) for x in retrasadas[omitir:omitir + 10]],
+        'por_vencer': [fila(x) for x in proximas[omitir:omitir + 10]],
+        'enlaces': _enlaces(retrasadas[omitir:omitir + 5] + proximas[omitir:omitir + 5])})
 
 
 @tool('consultar_reuniones', 'Reuniones aprobadas del usuario en un rango de fechas (de hoy a 7 días si no se indica).',
       {'desde': {'type': 'string', 'description': 'AAAA-MM-DD o «hoy», «el jueves»…'},
-       'hasta': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']}})
+       'hasta': {'type': 'string'}, 'proyecto': {'type': ['integer', 'string']}, 'omitir': {'type': 'integer', 'description': 'Cuántos saltar, para «¿sigo con las demás?»'}})
 def consultar_reuniones(usuario, a):
     hoy = _hoy()
     desde = leer_fecha(a['desde'], 'desde') if 'desde' in a else hoy
@@ -747,30 +779,41 @@ def consultar_reuniones(usuario, a):
                                  fecha__range=(desde, hasta)).order_by('fecha', 'hora'))
     if 'proyecto' in a:
         qs = qs.filter(proyecto=resolver_proyecto(usuario, a['proyecto'], 'consultar_reuniones'))
-    reuniones = list(qs[:6])
+    omitir = max(_entero(a.get('omitir')) or 0, 0)
+    reuniones = list(qs[omitir:omitir + 6])
     periodo = fecha_texto(desde, hoy) if desde == hasta else f'del {desde:%d/%m} al {hasta:%d/%m}'
+    hay_mas = len(reuniones) > 5
     if not reuniones:
-        mensaje = f'No tienes reuniones {periodo}.'
+        mensaje = 'Ya no hay más reuniones.' if omitir else f'No tienes reuniones {periodo}.'
     else:
-        mensaje = (f'Reuniones {periodo}: '
+        mensaje = (('Siguen: ' if omitir else f'Reuniones {periodo}: ')
                    + '; '.join(f'«{r.titulo}» {fecha_texto(r.fecha, hoy)} a las {hora_texto(r.hora)}, {r.modalidad}'
-                               for r in reuniones[:5]) + ('… ¿Quieres que siga?' if len(reuniones) > 5 else '.'))
-    return ok(mensaje, {'reuniones': [{'id': r.pk, 'titulo': r.titulo, 'fecha': r.fecha, 'hora': hora_texto(r.hora),
+                               for r in reuniones[:5]) + ('… ¿Quieres que siga?' if hay_mas else '.'))
+    siguiente = _siguiente('consultar_reuniones', a, omitir + 5) if hay_mas else None
+    return ok(mensaje, siguiente=siguiente, datos={'reuniones': [{'id': r.pk, 'titulo': r.titulo, 'fecha': r.fecha, 'hora': hora_texto(r.hora),
                                        'modalidad': r.modalidad} for r in reuniones[:5]]})
 
 
 @tool('leer_avisos', 'Avisos sin leer del usuario. Después pregunta si los marca como leídos (marcar_avisos_leidos).',
-      {'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}})
+      {'limite': {'type': 'integer', 'description': 'Máximo 10 (5 por defecto)'}, 'omitir': {'type': 'integer', 'description': 'Cuántos saltar, para «¿sigo con las demás?»'}})
 def leer_avisos(usuario, a):
     qs = avisos_visibles(usuario).filter(leida=False).order_by('-fecha_registro', '-id')
     limite = min(_entero(a.get('limite')) or 5, 10)
-    total, avisos = qs.count(), list(qs[:limite])
+    omitir = max(_entero(a.get('omitir')) or 0, 0)
+    total, avisos = qs.count(), list(qs[omitir:omitir + limite])
     if not total:
         return ok('No tienes avisos nuevos.', {'total': 0})
-    mensaje = (f'Tienes {_cantidad(total, "aviso nuevo", "avisos nuevos", False)}: '
-               + ' '.join(f'{i}) {n.mensaje}' for i, n in enumerate(avisos, 1))
-               + (' ¿Sigo con los demás?' if total > limite else ' ¿Los marco como leídos?'))
-    return ok(mensaje, {'total': total, 'avisos': [{'id': n.pk, 'mensaje': n.mensaje} for n in avisos]})
+    hay_mas = total > omitir + limite
+    inicio = f'Siguen {omitir + 1} a {omitir + len(avisos)} de {total}: ' if omitir else \
+        f'Tienes {_cantidad(total, "aviso nuevo", "avisos nuevos", False)}: '
+    mensaje = (inicio + ' '.join(f'{i}) {n.mensaje}' for i, n in enumerate(avisos, omitir + 1))
+               + (' ¿Sigo con los demás?' if hay_mas else ' ¿Los marco como leídos?'))
+    # «sí» sigue leyendo o marca como leídos los que escuchó (todos, si leyó varias páginas)
+    ids = [n.pk for n in qs[:omitir + limite]]
+    siguiente = (_siguiente('leer_avisos', a, omitir + limite) if hay_mas
+                 else {'tool': 'marcar_avisos_leidos', 'argumentos': {'ids': ids}})
+    return ok(mensaje, siguiente=siguiente, datos={'total': total, 'avisos': [{'id': n.pk, 'mensaje': n.mensaje}
+                                                                             for n in avisos]})
 
 
 @tool('marcar_avisos_leidos', 'Marca como leídos los avisos indicados (o todos). Úsala solo después de que el usuario '
@@ -916,7 +959,7 @@ def listar_integrantes(usuario, a):
 def consultar_presupuesto(usuario, a):
     proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'consultar_presupuesto')
     if not usuario.es_lider_de(proyecto):
-        raise FallaTool('sin_permiso')
+        raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» eres miembro: solo un líder puede consultar el presupuesto.')
     p = VistaPresupuestoProyecto.objects.get(proyecto_id=proyecto.pk)
     categorias = list(VistaGastosPorCategoria.objects.filter(proyecto_id=proyecto.pk).order_by('-total')[:3])
     mensaje = (f'«{proyecto.nombre}» tiene ${p.presupuesto:,.2f} de presupuesto: se han usado ${p.utilizado:,.2f} '
@@ -1133,14 +1176,15 @@ def ejecutar_asignar_actividad(lider, p):
         actividad = Actividad.objects.select_related('proyecto').get(pk=p['actividad'])
         persona = Usuario.objects.get(pk=p['responsable'])
         if not lider.es_lider_de(actividad.proyecto):
-            raise FallaTool('sin_permiso')
+            raise FallaTool('sin_permiso', f'En «{actividad.proyecto.nombre}» solo un líder puede reasignar actividades.')
         procedimientos.reasignar_actividad(actividad, persona, lider)
         return {'mensaje': f'Listo. «{actividad.titulo}» ahora es de {persona.nombre_completo} y será notificado.',
                 'actividad': actividad, 'datos': {'actividad': actividad.pk}}
     datos = {k: v for k, v in p.items() if k != 'modo'}
     serializer = _validar(ActividadSerializer, datos)
     if not lider.es_lider_de(serializer.validated_data['proyecto']):
-        raise FallaTool('sin_permiso')
+        raise FallaTool('sin_permiso', f'En «{serializer.validated_data["proyecto"].nombre}» solo un líder puede crear '
+                                       'actividades.')
     with traducir_errores():
         actividad = serializer.save(creado_por=lider)
     return {'mensaje': f'Listo. La actividad fue asignada y {actividad.responsable.nombre_completo} será notificado.',
@@ -1268,14 +1312,20 @@ def preparar_reunion(usuario, a):
     fecha = leer_fecha(a['fecha'], 'fecha')
     hora = leer_hora(a['hora'])
     if timezone.make_aware(datetime.combine(fecha, hora)) < timezone.now():
-        raise FallaTool('fecha_pasada')
+        # Se queda a medias en la fecha: la siguiente respuesta («el viernes», «a las 5») la completa
+        campo = 'hora' if fecha == _hoy() else 'fecha'
+        pregunta = (f'Entendí {fecha_texto(fecha)} a las {hora_texto(hora)} y eso ya pasó. '
+                    + ('¿A qué otra hora?' if campo == 'hora' else '¿Qué otro día?'))
+        raise FallaTool('fecha_pasada', pregunta, faltantes=[{'campo': campo, 'pregunta': pregunta}])
     modalidad = leer_opcion(a['modalidad'], MODALIDADES, nombre_tool, 'modalidad')
     personas = _participantes(a['participantes'], proyecto)
     ids = list(dict.fromkeys([usuario.pk, *(p.pk for p in personas)]))
     choque = (Reunion.objects.filter(fecha=fecha, hora=hora, estado__in=[Reunion.Estado.APROBADA, Reunion.Estado.PROPUESTA])
               .filter(Q(proyecto=proyecto) | Q(participantes__usuario__in=ids)).first())
     if choque:
-        raise FallaTool('conflicto_horario', datos={'reunion': choque.titulo})
+        pregunta = f'Ya hay una reunión («{choque.titulo}») {fecha_texto(fecha)} a las {hora_texto(hora)}. ¿A qué otra hora?'
+        raise FallaTool('conflicto_horario', pregunta, faltantes=[{'campo': 'hora', 'pregunta': pregunta}],
+                        datos={'reunion': choque.titulo})
     titulo = str(a.get('titulo') or 'Reunión de equipo').strip()[:200]
     datos = {'titulo': titulo, 'fecha': fecha.isoformat(), 'hora': hora.strftime('%H:%M'), 'modalidad': modalidad,
              'notas': a.get('notas'), 'proyecto': proyecto.pk, 'participantes': ids}
@@ -1532,7 +1582,8 @@ def preparar_estado_incidente(usuario, a):
     incidente = resolver_incidente(usuario, a['incidente'])
     estado = leer_opcion(a['estado'], ESTADOS_INCIDENTE, 'preparar_estado_incidente', 'estado')
     if not usuario.es_lider_de(incidente.equipo.proyecto):
-        raise FallaTool('sin_permiso')
+        raise FallaTool('sin_permiso', f'En «{incidente.equipo.proyecto.nombre}» solo un líder puede cambiar el estado '
+                                       'de un incidente.')
     if incidente.estado == estado:
         raise FallaTool('invalido', f'El incidente «{incidente.nombre}» ya está {ESTADO_TEXTO[estado]}.')
     return Preparacion(f'Voy a cambiar el incidente «{incidente.nombre}» a {ESTADO_TEXTO[estado]}. ¿Confirmas?',

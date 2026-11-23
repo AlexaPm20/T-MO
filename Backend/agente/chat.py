@@ -28,18 +28,23 @@ from contextvars import ContextVar
 
 import httpx
 
+from django.core.exceptions import ValidationError
 from django.db.models import F
 from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import aprendizaje, banco, guia, palabras_clave, permisos, proveedor_openai, puente, sugerencias, tools
+from . import (aprendizaje, banco, campos, extraer, guia, palabras_clave, permisos, proveedor_openai, puente,
+               sugerencias, tools)
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar, proyectos_abiertos, proyectos_aproximados
-from .models import AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
+from .interprete import lista as lista_texto
+from .models import AccionAgente, AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
 canal_web = ContextVar('agente_canal_web', default=False)
+# Tiempos de la IA del mensaje en curso (ms_ia: toda la llamada; ms_cola: lo que esperó a que el ESP la tomara)
+medicion = ContextVar('agente_medicion', default=None)
 
 
 def conversar_web(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None,
@@ -78,7 +83,21 @@ MAX_TOOLS = 2
 MAX_HISTORIAL_IA = 200  # caracteres por mensaje previo que se mandan a la IA local
 # Preguntas pendientes cuya respuesta es un texto libre: una petición nueva no las descarta
 TEXTO_LIBRE = {'titulo', 'descripcion', 'mensaje', 'asunto', 'nombre', 'texto', 'comentario', 'motivo', 'contenido',
-               'objetivos', 'respuesta', 'notas', 'detalle'}
+               'objetivos', 'respuesta', 'notas', 'detalle', 'puntos_clave'}
+# Preguntas de sí o no cuya respuesta es el dato («¿Aviso también al líder?» → «no» no cancela el incidente)
+BOOLEANOS = {'avisar_lider'}
+# Datos que se le pasan a la tool tal como los dijo la persona (ella los lee y, si no los entiende, vuelve a preguntar)
+DATO_DIRECTO = {'fecha', 'fecha_limite', 'fecha_inicio', 'desde', 'hasta', 'hora', 'responsable', 'destinatario',
+                'miembro', 'participantes', 'actividad', 'incidente', 'reunion', 'equipo', 'funcion', 'plantilla',
+                'prioridad', 'estado', 'modalidad', 'canal', 'tipo', 'alcance', 'dias'}
+PERSONAS = {'responsable', 'destinatario', 'miembro', 'participantes'}
+# Una respuesta a un dato que no se entendió se vuelve a preguntar sin IA si es corta y no es otra pregunta
+MAX_PALABRAS_DATO = 8
+PREDETERMINADA = re.compile(r'^(?:si|si (?:la|esa)|(?:la|usa la|usa|con la|esa|la que este) )?(?:(?:de|por) )*'
+                            r'(?:defecto|predeterminada|default|normal|de siempre|que (?:hay|tengas|sea))'
+                            r'(?: (?:esta bien|por favor|porfa))?$|^(?:si|sip|claro|esa|ok|va|dale)$')
+OTRA_PLANTILLA = re.compile(r'^(?:no|otra|prefiero otra|no otra|no la de defecto|cual hay|cuales hay|que otras hay|'
+                            r'dame opciones|muestrame|no se)\b')
 CREACION_ACTIVIDAD = re.compile(r'\b(crea|cree|creo|crear|creame|creeme|nueva|nuevo|agrega|agregar|anade|registra|hacer|haz|'
                                r'hacerme|realiza|realizar|genera|generar|propon|proponer)\b'
                                r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b|\b(actividad|tarea) nueva\b|\bquiero (?:una |un )(?:actividad|tarea)\b')
@@ -98,15 +117,22 @@ SALUDOS_HORA = (('buenos dias', 'Buenos días'), ('buen dia', 'Buen día'), ('bu
                 ('buenas noches', 'Buenas noches'))
 # Una pregunta pendiente que se interrumpió con otra consulta se recuerda estos turnos más
 TURNOS_PENDIENTE_PREVIO = 2
+# Palabras de «crea una actividad en este proyecto»: si el mensaje no trae nada más, no hace falta la IA
+PALABRAS_CREACION = {'crea', 'cree', 'creo', 'crear', 'creame', 'creeme', 'nueva', 'nuevo', 'agrega', 'agregar', 'anade',
+                     'registra', 'hacer', 'haz', 'hazme', 'realiza', 'realizar', 'genera', 'generar', 'una', 'un', 'la',
+                     'el', 'otra', 'actividad', 'tarea', 'en', 'este', 'proyecto', 'activo', 'actual', 'por', 'favor',
+                     'quiero', 'necesito', 'me', 'puedes', 'podrias', 'oye', 'mi', 'para', 'que', 'esta', 'tengo'}
 CREAR_ACTIVIDAD = re.compile(CREACION_ACTIVIDAD.pattern +
                              r'|\b(asigna|asignar|asignale|asignarle|reasigna|reasignar|reasignale|pasale|pasarle)\b'
                              r'(?:\s+\w+){0,3}?\s+(actividad|tarea)\b')
-SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}). '
+# Lo fijo va primero y lo que cambia (fecha, persona, rol) al final: Ollama reutiliza el prefijo idéntico del prompt
+SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. '
            'Responde siempre en español de México. Para cualquier petición sobre actividades, reuniones, avisos, '
            'plantillas, reportes, minutas, incidentes, presupuesto o avance, llama una de las tools con los datos que '
            'dio el usuario; no inventes ni adivines datos que no dijo, deja fuera los argumentos que no conozcas. '
            'Pasa fechas y horas tal como las dijo el usuario (por ejemplo «el jueves», «a las 4»). Si te piden algo '
            'fuera de eso y no es pedir ayuda con un bloqueo de trabajo, responde exactamente: «{fuera}»')
+QUIEN = ' Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}).'
 APOYO = ('Si el usuario está atorado con su trabajo, responde en máximo tres frases con una pregunta para entender el '
          'bloqueo o una sugerencia concreta, sin inventar datos del proyecto.')
 
@@ -147,8 +173,24 @@ def _proveedor():
     return ollama
 
 
-def _esquemas(nombres):
-    return [tools.TOOLS[n].esquema() for n in nombres if n in tools.TOOLS]
+def _esquemas(nombres, pendiente=None):
+    """Esquemas de las tools. Con una tool a medias se manda reducido: solo lo que ya se tiene y lo que falta (menos
+    tokens de entrada y menos campos que el modelo pequeño pueda llenar de más)."""
+    esquemas = []
+    for n in (n for n in nombres if n in tools.TOOLS):
+        esquema = tools.TOOLS[n].esquema()
+        if pendiente and pendiente.get('tool') == n:
+            usar = set(pendiente.get('argumentos') or {}) | set(pendiente.get('restantes') or [])
+            if falta := pendiente.get('falta'):
+                usar.add(falta.split('.', 1)[0])
+            propiedades = esquema['function']['parameters']['properties']
+            if usar & set(propiedades):
+                esquema['function']['parameters'] = {
+                    **esquema['function']['parameters'],
+                    'properties': {k: v for k, v in propiedades.items() if k in usar},
+                    'required': [k for k in esquema['function']['parameters']['required'] if k in usar]}
+        esquemas.append(esquema)
+    return esquemas
 
 
 def _tools_para(texto):
@@ -175,7 +217,12 @@ def saludo(usuario, normal):
     return f'¡Hola, {nombre}!' if nombre else '¡Hola!'
 
 
-def _rol(usuario):
+def _rol(usuario, proyecto=None):
+    """Rol en el proyecto de la petición (los roles son por proyecto); sin proyecto, si lidera alguno."""
+    if isinstance(proyecto, int):
+        objetivo = tools.proyectos_visibles(usuario).filter(pk=proyecto).first()
+        if objetivo:
+            return 'lider' if usuario.es_lider_de(objetivo) else 'miembro'
     return 'lider' if usuario.es_lider else 'miembro'
 
 
@@ -187,7 +234,16 @@ def _respuesta(texto, contexto, tokens=(0, 0), **extra):
 
 def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
     """Convierte el resultado de una tool en respuesta del chat y actualiza la tool a medias o la acción."""
-    contexto = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
+    contexto = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion', 'seguimiento', 'entidades')}
+    if cuerpo.get('ok') and isinstance(cuerpo.get('siguiente'), dict):
+        # La consulta terminó con una pregunta («¿Los marco como leídos?»): el «sí» siguiente la ejecuta sin IA
+        contexto['seguimiento'] = cuerpo['siguiente']
+    datos = cuerpo.get('datos') if isinstance(cuerpo.get('datos'), dict) else {}
+    filas = [f for clave in ('actividades', 'retrasadas', 'por_vencer') if isinstance(datos.get(clave), list)
+             for f in datos[clave]]
+    if cuerpo.get('ok') and filas and all(isinstance(f, dict) and 'id' in f for f in filas):
+        # «márcala como terminada la segunda» se refiere a esta lista
+        contexto['entidades'] = {'tipo': 'actividad', 'ids': [f['id'] for f in filas][:10]}
     if 'accion' in cuerpo:
         contexto['accion'] = cuerpo['accion']['id']
         contexto['pendiente'] = {'tool': nombre, 'argumentos': argumentos}
@@ -199,8 +255,10 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
             argumentos = {k: v for k, v in argumentos.items() if k != falta}
         if cuerpo.get('aviso_rol'):
             argumentos = {**argumentos, '_avisado': True}
+        # «restantes»: todos los datos que la tool dijo que faltan (para el esquema reducido que va a la IA)
+        restantes = [f['campo'].split('.', 1)[0] for f in cuerpo.get('faltantes') or [] if f.get('campo')]
         contexto['pendiente'] = {k: v for k, v in {
-            'tool': nombre, 'argumentos': argumentos, 'falta': falta,
+            'tool': nombre, 'argumentos': argumentos, 'falta': falta, 'restantes': restantes[1:] or None,
             'opciones': [{'id': o['id'], 'texto': o['texto']} for o in cuerpo.get('opciones') or []] if falta else None,
             'continuar': (cuerpo.get('datos') or {}).get('campo_para_continuar')}.items() if v not in (None, [])}
     resultado = _respuesta(cuerpo['mensaje'], contexto, tokens, tool=nombre, codigo=cuerpo.get('codigo'),
@@ -230,18 +288,30 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
     inicio = time.monotonic()
     contexto = dict(contexto or {})
     a_medias = bool(contexto.get('pendiente') or contexto.get('accion'))
+    # Qué pregunta respondía el mensaje (para medir cuántas llamadas a la IA son solo para llenar un dato)
+    previo = contexto.get('pendiente') if isinstance(contexto.get('pendiente'), dict) else {}
+    paso = {'pendiente_tool': (previo.get('tool') or '')[:60] or None, 'pendiente_campo': (previo.get('falta') or '')[:60]
+            or ('confirmar' if previo and contexto.get('accion') else None)}
     original = _por_aclarar(usuario, aclara)
-    if not canal_web.get() and not puente.activo():
-        resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
-    else:
-        resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, contexto, sugerencia, historial))
+    sidebar = contexto.get('proyecto_sidebar')
+    tiempos = {}
+    token_medicion, token_memo = medicion.set(tiempos), aprendizaje.memo.set({})
+    try:
+        if not canal_web.get() and not puente.activo():
+            resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
+        else:
+            resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, contexto, sugerencia, historial), sidebar)
+    finally:
+        medicion.reset(token_medicion)
+        aprendizaje.memo.reset(token_memo)
+    tiempos['ms_cola'] = tiempos.get('ms_cola', puente.espera_cola.get(None))
     resultado['via'] = via_de(resultado)
     argumentos = resultado.pop('argumentos', None)
     # Se puede aprender si una tool respondió bien a un mensaje escrito que no completaba una acción a medias
     aprendible = bool(resultado.pop('tool_ok', False) and resultado.get('tool') and (mensaje or '').strip()
                       and not a_medias)
     pregunta = _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio,
-                       argumentos=argumentos if aprendible else None, aclara=original)
+                       argumentos=argumentos if aprendible else None, aclara=original, extra={**paso, **tiempos})
     resultado['pregunta'] = pregunta.pk if pregunta else None
     if original and pregunta and aprendible:
         try:
@@ -294,7 +364,7 @@ def via_de(resultado):
     return Via.FIJA
 
 
-def _anotar(usuario, mensaje, resultado, canal, inicio, argumentos=None, aclara=None):
+def _anotar(usuario, mensaje, resultado, canal, inicio, argumentos=None, aclara=None, extra=None):
     """Guarda el mensaje en el registro de la consola y lo regresa; el resumen al abrir el chat (mensaje vacío) no
     cuenta. «argumentos» solo llega si la frase se puede aprender con un like."""
     if not (mensaje or '').strip():
@@ -306,7 +376,7 @@ def _anotar(usuario, mensaje, resultado, canal, inicio, argumentos=None, aclara=
             via=resultado['via'], tool=resultado.get('tool'), canal=canal,
             tokens_entrada=tokens.get('entrada') or 0, tokens_salida=tokens.get('salida') or 0,
             milisegundos=int((time.monotonic() - inicio) * 1000), respuesta_banco_id=resultado.get('respuesta_banco'),
-            argumentos=argumentos, aclara=aclara)
+            argumentos=argumentos, aclara=aclara, **{k: v for k, v in (extra or {}).items() if v is not None})
     except Exception:  # el registro nunca debe tumbar el chat
         registro.exception('No se pudo registrar la pregunta del agente')
         return None
@@ -318,22 +388,26 @@ def respuesta_del_banco(mensaje):
     return RespuestaBanco.objects.filter(pregunta_normal=normal, activa=True).first() if normal else None
 
 
-def _con_sugerencias(usuario, resultado):
-    # Siguientes pasos solo cuando no se espera un «sí», una opción o un dato
+def _con_sugerencias(usuario, resultado, proyecto=None):
+    # Siguientes pasos solo cuando no se espera un «sí», una opción o un dato; con el rol del proyecto activo
     if not resultado.get('accion') and not resultado.get('opciones') and resultado.get('codigo') not in A_MEDIAS | {'sin_permiso'}:
         resultado['sugerencias'] = sugerencias.siguientes(usuario, resultado.get('tool') or 'cancelar_accion',
-                                                          excluir={resultado.get('atajo')})
+                                                          excluir={resultado.get('atajo')}, proyecto=proyecto)
         if not resultado['sugerencias']:
             del resultado['sugerencias']
     return resultado
 
 
-def _atajo(usuario, mensaje, hecho, contexto):
-    """Atiende sin modelo un atajo del banco o una sugerencia elegida (0 tokens)."""
+def _atajo(usuario, mensaje, hecho, contexto, sidebar=None):
+    """Atiende sin modelo un atajo del banco o una sugerencia elegida (0 tokens). Una acción («haz un reporte») empieza
+    en el proyecto activo del menú, si lo hay."""
     if 'respuesta' in hecho:
         _registrar(usuario, mensaje, hecho['respuesta'], 'atajo', (0, 0))
         return _respuesta(hecho['respuesta'], contexto, atajo=hecho.get('atajo'))
-    nombre, argumentos = hecho['tool'], hecho['argumentos']
+    nombre, argumentos = hecho['tool'], dict(hecho['argumentos'])
+    if (isinstance(sidebar, int) and tools.TOOLS[nombre].modifica and 'proyecto' in tools.TOOLS[nombre].propiedades
+            and 'proyecto' not in argumentos):
+        argumentos['proyecto'] = sidebar
     cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
     sin_pendiente = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
     resultado = _de_tool(nombre, argumentos, cuerpo, sin_pendiente)
@@ -434,9 +508,14 @@ def _consulta_breve(usuario, normal, proyecto_objetivo, sidebar):
 
 def _historial_corto(historial):
     """Para la IA local (modelo pequeño en CPU) solo el último turno, recortado: cada palabra de más alarga la espera y
-    casi no le ayuda a entender."""
-    ultimos = list(historial or [])[-2:]
-    return [{**m, 'content': m['content'][:MAX_HISTORIAL_IA]} for m in ultimos]
+    casi no le ayuda a entender. De la respuesta del asistente se conserva el final, donde está su pregunta
+    («… ¿Confirmas?»); del mensaje de la persona, el principio."""
+    def recorte(m):
+        texto = m['content']
+        if len(texto) <= MAX_HISTORIAL_IA:
+            return texto
+        return '…' + texto[-MAX_HISTORIAL_IA:] if m.get('role') == 'assistant' else texto[:MAX_HISTORIAL_IA]
+    return [{**m, 'content': recorte(m)} for m in list(historial or [])[-2:]]
 
 
 def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
@@ -462,7 +541,161 @@ def _es_peticion_nueva(usuario, mensaje, normal, pendiente):
     # En una acción a medias la respuesta puede nombrar cosas («las plantillas de minuta»): las palabras clave solo
     # descartan preguntas de consultas
     herramienta = tools.TOOLS.get(pendiente.get('tool'))
+    if _es_dato(normal, pendiente):
+        return False
+    # Consultas reconocibles sin IA («¿qué tengo el jueves?», «mis avisos»): con una acción por confirmar o una
+    # pregunta que no espera texto libre, son otra petición
+    if _consulta_breve(usuario, normal, None, None) or extraer.consulta(usuario, normal):
+        return True
     return bool(herramienta and not herramienta.modifica and palabras_clave.interpretar(normal, usuario))
+
+
+def _es_dato(normal, pendiente):
+    """El mensaje se lee como el dato que se preguntó (un valor de su lista, una fecha, una hora, sí/no)."""
+    campo, nombre = pendiente.get('falta'), pendiente.get('tool')
+    if not campo:
+        return False
+    if campo in BOOLEANOS:
+        return campos.booleano(normal) is not None
+    if campo == 'plantilla' and PREDETERMINADA.match(normal):
+        return True
+    if (lista := campos.lista_de(nombre, campo)) and campos.valor_de_lista(lista, normal):
+        return True
+    if campo in ('fecha', 'fecha_limite', 'fecha_inicio', 'desde', 'hasta'):
+        return campos.fecha_en(normal, timezone.localdate()) is not None
+    if campo == 'hora':
+        return campos.hora_en(normal) is not None
+    return bool(campos.elegir_opcion(normal, pendiente.get('opciones') or []))
+
+
+def _apartar(contexto, interrupcion):
+    """Aparta la pregunta pendiente o la acción por confirmar mientras se atiende otra consulta: _conversar la guarda
+    unos turnos en «pendiente_previo» y, si era una acción, la recuerda al final de la respuesta («Sigue pendiente…»)."""
+    pendiente = contexto.pop('pendiente', None)
+    accion = contexto.pop('accion', None)
+    if isinstance(pendiente, dict) and pendiente.get('tool') and (pendiente.get('falta') or accion):
+        interrupcion.update(pendiente=pendiente, pregunta=contexto.get('ultima') or '')
+        if accion:
+            interrupcion['accion'] = accion
+
+
+def _descartar_accion(usuario, accion_id):
+    """Borra la acción preparada que se reemplaza (al corregirla se prepara otra)."""
+    try:
+        AccionAgente.objects.filter(pk=accion_id, usuario=usuario).delete()
+    except (ValueError, TypeError, ValidationError):
+        pass
+
+
+def _resumen_accion(usuario, accion_id):
+    try:
+        return AccionAgente.objects.filter(pk=accion_id, usuario=usuario).values_list('resumen', flat=True).first()
+    except (ValueError, TypeError, ValidationError):
+        return None
+
+
+def _llamar_dato(usuario, nombre, argumentos, pendiente, contexto, campo):
+    """Llama la tool con el dato nuevo. Si no lo entendió (fecha inválida, persona que no existe) y no volvió a
+    preguntar por un campo, la pregunta sigue pendiente: así no se pierde lo que ya se tenía."""
+    cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+    resultado = _de_tool(nombre, argumentos, cuerpo, contexto)
+    if (cuerpo.get('codigo') in {'invalido', 'fecha_pasada', 'no_encontrado'}
+            and not (resultado['contexto'].get('pendiente') or {}).get('falta')):
+        previos = {k: v for k, v in (pendiente.get('argumentos') or {}).items() if k != campo}
+        resultado['contexto']['pendiente'] = {**pendiente, 'argumentos': previos, 'falta': campo}
+    return resultado
+
+
+def _llenar(usuario, mensaje, normal, pendiente, contexto):
+    """Responde sin IA la pregunta pendiente cuando el mensaje es el dato: una opción ofrecida (por texto, número,
+    «el segundo» o «el otro»), sí/no a una pregunta booleana, la plantilla por defecto, un texto libre, una fecha, una
+    hora o un valor de lista («virtual», «alta»). Regresa la respuesta, o None si el mensaje parece otra cosa."""
+    campo, nombre = pendiente.get('falta'), pendiente.get('tool')
+    if (not campo or nombre not in tools.TOOLS or SALUDO.fullmatch(normal) or REPITE.match(normal)
+            or CANCELA.match(normal) or normal == 'que pasa'):
+        return None
+    pregunta = bool(re.search(r'[¿?]', mensaje))
+    opciones = pendiente.get('opciones') or []
+    herramienta = tools.TOOLS[nombre]
+    argumentos = dict(pendiente.get('argumentos') or {})
+    if campo == 'plantilla' and PREDETERMINADA.match(normal):
+        nuevos = {'usar_predeterminada': True}
+    elif campo == 'plantilla' and opciones and OTRA_PLANTILLA.match(normal):
+        texto = f'Las plantillas disponibles son: {lista_texto(o["texto"] for o in opciones)}. ¿Cuál usamos?'
+        return _respuesta(texto, contexto, tool=nombre, codigo='datos_faltantes', opciones=opciones)
+    elif opciones and (opcion := campos.elegir_opcion(normal, opciones, contexto.get('proyecto_actual'))):
+        nuevos = {campo: opcion['id']}
+    elif campo in BOOLEANOS:
+        if (valor := campos.booleano(normal)) is None:
+            return None
+        nuevos = {campo: valor}
+    elif campo.startswith('campos.') or campo in TEXTO_LIBRE:
+        # Un título o una descripción pueden decir «ayuda», «cómo» u «objetivos»; solo una pregunta los interrumpe
+        if pregunta or campos.es_negacion(normal) or campos.es_confirmacion(normal):
+            return None
+        if campo.startswith('campos.'):
+            nuevos = {'campos': {**(argumentos.get('campos') or {}), campo.split('.', 1)[1]: mensaje}}
+        else:
+            nuevos = {campo: mensaje}
+    elif campo in DATO_DIRECTO:
+        if (pregunta or len(normal.split()) > MAX_PALABRAS_DATO or campos.es_negacion(normal)
+                or campos.es_confirmacion(normal)):
+            return None
+        valor = mensaje
+        dichos = campos.extraer(nombre, normal, timezone.localdate(), herramienta.propiedades)
+        if (lista := campos.lista_de(nombre, campo)) and (leido := campos.valor_de_lista(lista, normal)):
+            valor = leido
+        elif campo in PERSONAS:
+            dictado = RESPONSABLE_DICTADO.search(mensaje) or re.match(r'^(.{1,80}?)\s+es el nombre\b', mensaje, re.I)
+            valor = dictado[1].strip() if dictado else re.sub(r'^(?:a|para|con)\s+', '', mensaje.strip(), flags=re.I)
+        elif dichos and campo not in ('fecha', 'fecha_limite', 'hora'):
+            # «las plantillas de minuta, en proceso»: trae el dato y algo más; eso lo interpreta la IA
+            return None
+        nuevos = {campo: valor}
+        if campo in ('fecha', 'fecha_limite', 'hora'):
+            # «el viernes a las 5» completa la fecha y la hora a la vez; «el viernes» a «¿qué otra hora?» cambia el día
+            dichos = campos.extraer(nombre, normal, timezone.localdate(), herramienta.propiedades)
+            if dichos and campo not in dichos:
+                argumentos.pop(campo, None)
+            nuevos = {**dichos, campo: valor} if campo in dichos or not dichos else dichos
+    else:
+        return None
+    argumentos.update(nuevos)
+    return _llamar_dato(usuario, nombre, argumentos, pendiente, contexto, campo)
+
+
+def _corregir(usuario, normal, pendiente, contexto):
+    """Corrección de una acción preparada sin confirmarla ni cancelarla: «sí, pero mejor el martes», «no, mejor a las
+    5», «que sea alta» vuelven a preparar con el dato nuevo; «cambia la hora» pregunta la hora."""
+    nombre = pendiente.get('tool')
+    if nombre not in tools.TOOLS:
+        return None
+    datos, campo = campos.correccion(nombre, normal, timezone.localdate(), tools.TOOLS[nombre].propiedades)
+    if not datos and not campo:
+        return None
+    _descartar_accion(usuario, contexto.pop('accion', None))
+    argumentos = dict(pendiente.get('argumentos') or {})
+    if campo:
+        argumentos.pop(campo, None)
+        contexto['pendiente'] = {'tool': nombre, 'argumentos': argumentos, 'falta': campo}
+        return _respuesta(banco.pregunta(nombre, campo), contexto, tool=nombre, codigo='datos_faltantes')
+    argumentos.update(datos)
+    return _llamar_dato(usuario, nombre, argumentos, pendiente, contexto, next(iter(datos)))
+
+
+def _seguimiento(usuario, normal, seguimiento, contexto):
+    """«Sí» a la pregunta con que terminó una consulta («¿Los marco como leídos?», «¿Quieres que siga con las
+    demás?», «¿Quieres que te los lea?»): ejecuta lo que sigue sin IA. «No» la cierra."""
+    if not isinstance(seguimiento, dict) or seguimiento.get('tool') not in tools.TOOLS:
+        return None
+    if campos.es_confirmacion(normal) or re.fullmatch(r'(?:si )?(?:sigue|siguele|continua|las demas|los demas|mas|'
+                                                      r'leelos|lee(?:los)?|marcalos|marcalos como leidos)', normal):
+        nombre, argumentos = seguimiento['tool'], dict(seguimiento.get('argumentos') or {})
+        cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+        return _de_tool(nombre, argumentos, cuerpo, contexto)
+    if campos.es_negacion(normal):
+        return _respuesta('Entendido. ¿Te ayudo con algo más?', contexto)
+    return None
 
 
 def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
@@ -473,18 +706,40 @@ def _conversar(usuario, mensaje, contexto, sugerencia, historial=None):
     previo = contexto.pop('pendiente_previo', None)
     if not isinstance(previo, dict) or not isinstance(previo.get('pendiente'), dict) or not previo['pendiente'].get('tool'):
         previo = None
-    if (previo and normal and not sugerencia and not contexto.get('pendiente') and not contexto.get('accion')
-            and not CANCELA.match(normal) and previo['pendiente']['tool'] in tools.TOOLS
+    libre = previo and normal and not sugerencia and not contexto.get('pendiente') and not contexto.get('accion')
+    if (libre and not CANCELA.match(normal) and previo['pendiente']['tool'] in tools.TOOLS
             and _responde_al_pendiente(usuario, mensaje, normal, previo['pendiente'])):
         contexto['pendiente'] = previo['pendiente']
         previo = None
+    elif libre and previo.get('accion') and (campos.es_confirmacion(normal) or campos.es_negacion(normal)):
+        # «sí» después de la consulta que interrumpió una acción por confirmar: se confirma la acción original
+        contexto.update(pendiente=previo['pendiente'], accion=previo['accion'])
+        previo = None
+    sidebar, antes = contexto.get('proyecto_sidebar'), contexto.get('pendiente')
     interrupcion = {}
     resultado = _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion)
     if interrupcion:
         previo = {**interrupcion, 'turnos': TURNOS_PENDIENTE_PREVIO}
     elif previo:
         previo = {**previo, 'turnos': int(previo.get('turnos') or 1) - 1}
-    return _retomar(resultado, previo, normal)
+    return _aviso_de_proyecto(usuario, _retomar(resultado, previo, normal), antes, sidebar)
+
+
+def _aviso_de_proyecto(usuario, resultado, antes, sidebar):
+    """Si cambió el proyecto activo del menú a mitad de una petición, se sigue con el proyecto donde empezó y se dice
+    una vez: «Sigo con «App de inventario», donde empezaste…»."""
+    contexto = resultado.get('contexto')
+    ahora = (contexto or {}).get('pendiente') if isinstance(contexto, dict) else None
+    original = ((antes or {}).get('argumentos') or {}).get('proyecto') if isinstance(antes, dict) else None
+    if (not isinstance(sidebar, int) or not isinstance(original, int) or original == sidebar or not ahora
+            or ahora.get('tool') != antes.get('tool') or contexto.get('proyecto_avisado') == sidebar):
+        return resultado
+    nombres = dict(tools.proyectos_visibles(usuario).filter(pk__in=[original, sidebar]).values_list('pk', 'nombre'))
+    if original in nombres and sidebar in nombres:
+        resultado['respuesta'] += (f' (Sigo con «{nombres[original]}», donde empezaste. Si lo querías en '
+                                   f'«{nombres[sidebar]}», di «cancela» y vuelve a pedirlo.)')
+        contexto.update(ultima=resultado['respuesta'], proyecto_avisado=sidebar)
+    return resultado
 
 
 def _retomar(resultado, previo, normal):
@@ -498,7 +753,11 @@ def _retomar(resultado, previo, normal):
             or CANCELA.match(normal) or resultado.get('codigo') == 'agente_inactivo'):
         return resultado
     contexto['pendiente_previo'] = previo
-    if (previo['pendiente'].get('falta') == 'proyecto' and resultado.get('tool') == 'listar_mis_proyectos'
+    if previo.get('accion') and previo['turnos'] == TURNOS_PENDIENTE_PREVIO and previo.get('pregunta'):
+        # La consulta interrumpió una acción por confirmar: se recuerda y el siguiente «sí» la confirma
+        resultado['respuesta'] = f'{resultado["respuesta"]} Sigue pendiente: {previo["pregunta"]}'
+        contexto['ultima'] = resultado['respuesta']
+    elif (previo['pendiente'].get('falta') == 'proyecto' and resultado.get('tool') == 'listar_mis_proyectos'
             and not resultado.get('codigo')):
         preguntas = re.findall(r'¿[^¿?]*\?', previo.get('pregunta') or '')
         resultado['respuesta'] = f'{resultado["respuesta"]} {preguntas[-1] if preguntas else "¿De cuál proyecto?"}'
@@ -511,23 +770,46 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     normal = normalizar(mensaje)
     pendiente = contexto.get('pendiente') or {}
     sidebar = contexto.pop('proyecto_sidebar', None)
-    # Opciones de la pregunta anterior por palabras clave: solo valen para este mensaje
+    # Opciones de la pregunta anterior por palabras clave, lo que sigue a una consulta («¿Los marco como leídos?») y la
+    # lista que se acaba de mostrar («la segunda»): solo valen para este mensaje
     opciones_clave = contexto.pop('opciones_clave', None)
+    seguimiento = contexto.pop('seguimiento', None)
+    entidades = contexto.pop('entidades', None)
 
     # Sugerencia elegida en la web: se ejecuta tal cual, sin modelo
     if sugerencia and (hecho := sugerencias.resolver(usuario, sugerencia)):
-        return _atajo(usuario, mensaje or sugerencia, hecho, contexto)
+        return _atajo(usuario, mensaje or sugerencia, hecho, contexto, sidebar)
 
     if not normal:
         cuerpo, _ = tools.llamar('resumen_inicio', usuario, {})
         return _de_tool('resumen_inicio', {}, cuerpo, {})
 
     rechaza = canal_web.get() and RECHAZA_ACCION.match(normal) and not guia.ACLARA_PREGUNTA.match(normal)
-    # Acción preparada: valida la confirmación o la cancelación antes de completar otros campos.
-    if contexto.get('accion') and (rechaza or SI.match(normal) or NO.match(normal)):
-        nombre = 'cancelar_accion' if rechaza or NO.match(normal) else 'confirmar_accion'
-        cuerpo, _ = tools.llamar(nombre, usuario, {'accion_id': contexto['accion']})
-        return _de_tool(nombre, {}, cuerpo, {})
+    # Acción preparada: solo un «sí» o un «no» completos la confirman o la cancelan («sí, pero mejor el martes» y
+    # «no, mejor a las 5» la corrigen)
+    if contexto.get('accion'):
+        if rechaza or campos.es_negacion(normal) or campos.es_confirmacion(normal):
+            nombre = 'confirmar_accion' if campos.es_confirmacion(normal) and not rechaza else 'cancelar_accion'
+            cuerpo, _ = tools.llamar(nombre, usuario, {'accion_id': contexto['accion']})
+            resultado = _de_tool(nombre, {}, cuerpo, {})
+            if cuerpo.get('codigo') == 'accion_vencida' and nombre == 'confirmar_accion' and pendiente.get('tool') in tools.TOOLS:
+                # «¿La preparo de nuevo?»: el siguiente «sí» la vuelve a preparar con los mismos datos
+                resultado['contexto']['pendiente'] = {'tool': pendiente['tool'], 'argumentos': pendiente.get('argumentos') or {},
+                                                      'rehacer': True}
+            return resultado
+        if corregida := _corregir(usuario, normal, pendiente, contexto):
+            return corregida
+    elif pendiente.get('rehacer'):
+        if campos.es_confirmacion(normal):
+            nombre, argumentos = pendiente['tool'], pendiente.get('argumentos') or {}
+            cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+            return _de_tool(nombre, argumentos, cuerpo, contexto)
+        contexto.pop('pendiente', None)
+        pendiente = {}
+        if campos.es_negacion(normal):
+            return _respuesta(banco.respuesta_fija('cancelar'), contexto)
+    if not pendiente and not contexto.get('accion') and (seguida := _seguimiento(usuario, normal, seguimiento, contexto)):
+        return seguida
     if CANCELA.match(normal) or rechaza:
         contexto.pop('pendiente', None)
         contexto.pop('accion', None)
@@ -535,15 +817,22 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _respuesta(texto, contexto)
     # Una petición nueva gana a una pregunta que quedó sin responder: si no, todo se tomaría como su respuesta
     if pendiente and _es_peticion_nueva(usuario, mensaje, normal, pendiente):
-        # La pregunta no se olvida: _conversar la guarda unos turnos por si la siguiente respuesta la contesta
-        if pendiente.get('falta') and not contexto.get('accion'):
-            interrupcion.update(pendiente=pendiente, pregunta=contexto.get('ultima') or '')
-        contexto.pop('pendiente', None)
+        # La pregunta (o la acción por confirmar) no se olvida: _conversar la guarda unos turnos por si la siguiente
+        # respuesta la contesta, y una acción se recuerda al final de la respuesta
+        _apartar(contexto, interrupcion)
         pendiente = {}
     if canal_web.get() and normal == 'que pasa':
         return _respuesta('¿Quieres saber qué está pasando en tu proyecto o tienes otra pregunta?', contexto)
     if REPITE.match(normal) and contexto.get('ultima'):
         return _respuesta(contexto['ultima'], contexto)
+    # La respuesta a la pregunta pendiente: el dato se lee sin IA (fecha, hora, opción, sí/no, texto libre…)
+    if pendiente.get('falta') and not contexto.get('accion') and (llenado := _llenar(usuario, mensaje, normal, pendiente, contexto)):
+        return llenado
+    # Con una acción por confirmar, un mensaje corto que no es sí, no ni una corrección («ok gracias») la recuerda
+    if contexto.get('accion') and len(normal.split()) <= 3 and not PUEDO.match(normal) and not SALUDO.fullmatch(normal) and (
+            resumen := _resumen_accion(usuario, contexto['accion'])):
+        return _respuesta(f'Sigue pendiente: {resumen} Responde «sí» para confirmar o «no» para cancelar.', contexto,
+                          tool=pendiente.get('tool'), accion={'id': contexto['accion']})
     proyecto_objetivo = None
     activo_explicito = canal_web.get() and PROYECTO_ACTIVO.search(normal)
     tema = guia.buscar(normal) if canal_web.get() else None
@@ -568,8 +857,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         contexto['proyecto_actual'] = proyecto_objetivo.pk
 
     if tema:
-        contexto.pop('pendiente', None)
-        contexto.pop('accion', None)
+        _apartar(contexto, interrupcion)
         if tema.miembro is None:
             return _respuesta(tema.guia, contexto)
         proyecto = proyecto_objetivo
@@ -591,6 +879,10 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _respuesta(cuerpo.replace('{proyecto}', proyecto.nombre), contexto, codigo=codigo)
 
     if canal_web.get() and (consulta := _consulta_breve(usuario, normal, proyecto_objetivo, sidebar)):
+        _apartar(contexto, interrupcion)
+        # Un atajo con la misma frase gana: tiene los argumentos afinados (p. ej. incidentes abiertos)
+        if hecho := sugerencias.atajo_de_texto(usuario, mensaje, exacto=True):
+            return _atajo(usuario, mensaje, hecho, contexto)
         nombre, argumentos = consulta
         cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
         return _de_tool(nombre, argumentos, cuerpo, contexto)
@@ -610,12 +902,19 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             return _respuesta(f'Sí. Eres líder de «{proyecto_objetivo.nombre}» y puedes crear actividades allí.', contexto)
         nombre = 'preparar_asignar_actividad'
         argumentos = {'proyecto': proyecto_objetivo.pk}
+        resto = mensaje
         if titulo := TITULO_ACTIVIDAD.search(mensaje):
             argumentos['titulo'] = re.split(r',|\s+y\s+as[ií]gn', titulo[1], maxsplit=1, flags=re.I)[0].strip()
+            resto = resto.replace(argumentos['titulo'], ' ')
         if responsable := RESPONSABLE_DICTADO.search(mensaje):
             argumentos['responsable'] = responsable[1].strip()
+        # Fecha límite y prioridad dichas fuera del título («… para el viernes, prioridad alta»)
+        dichos = campos.extraer(nombre, normalizar(resto), timezone.localdate(), tools.TOOLS[nombre].propiedades)
+        argumentos.update({k: v for k, v in dichos.items() if k in ('fecha_limite', 'prioridad')})
         proveedor = _proveedor()
-        if proveedor is ollama and not puente.activo():
+        # «crea una actividad» (sin más) o con su título: la tool pregunta lo que falta, sin IA
+        sobrantes = set(normal.split()) - PALABRAS_CREACION
+        if (proveedor is ollama and not puente.activo()) or 'titulo' in argumentos or not sobrantes:
             cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
             return _de_tool(nombre, argumentos, cuerpo, contexto)
         # La petición con proyecto activo inicia una creación con el destino fijado.
@@ -635,6 +934,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     if (canal_web.get() and re.search(r'\b(?:objetivos?|proposito|descripcion)\b', normal)
             and re.search(r'\b(?:proyectos?|que tiene|cuales son|dime|muestrame)\b', normal)
             and not re.search(r'\b(?:crear?|edita\w*|actualiz\w*|cambia\w*|agrega\w*|defin\w*)\b', normal)):
+        _apartar(contexto, interrupcion)
         proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
         indicado = re.search(r'\b(?:(?:del|el) proyecto|proyecto (?:llamado|de nombre)) (.+)$', normal)
         proyecto = proyecto or (indicado[1] if indicado else None) or sidebar or contexto.get('proyecto_actual')
@@ -644,13 +944,18 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         if cuerpo.get('ok'):
             _registrar(usuario, mensaje, cuerpo['mensaje'], 'buscar_proyecto', (0, 0))
         return _de_tool('buscar_proyecto', argumentos, cuerpo, contexto)
+    # Ayuda y permisos no borran lo que estaba a medias: se aparta y se retoma (o se recuerda la acción)
     if QUE_PUEDO.search(normal) and len(normal.split()) <= 8:
-        return _respuesta(permisos.capacidades(usuario), {})
+        _apartar(contexto, interrupcion)
+        return _respuesta(permisos.capacidades(usuario), contexto)
     if PUEDO.match(normal) and (preguntada := permisos.accion_preguntada(normal)):
-        return _respuesta(permisos.puede(usuario, preguntada), {})
+        _apartar(contexto, interrupcion)
+        return _respuesta(permisos.puede(usuario, preguntada), contexto)
     if AYUDA.search(normal) and len(normal.split()) <= 6:
-        return _respuesta(permisos.capacidades(usuario), {})
+        _apartar(contexto, interrupcion)
+        return _respuesta(permisos.capacidades(usuario), contexto)
     if canal_web.get() and _pregunta_integrantes(normal):
+        _apartar(contexto, interrupcion)
         proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
         nombre = re.search(r'\bproyecto (?:llamado |de nombre )?(.+)$', normal)
         if proyecto is None and nombre:
@@ -674,7 +979,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         argumentos = {**pendiente['argumentos'], pendiente['continuar']: True}
         cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
-    if pendiente and NO.match(normal):
+    if pendiente and campos.es_negacion(normal):
         return _respuesta(banco.respuesta_fija('cancelar'), {})
     if (pendiente.get('tool') == 'preparar_asignar_actividad' and pendiente.get('falta') == 'responsable'
             and re.search(r'\b(quien(?:es)?|opciones|integrantes|personas)\b', normal)
@@ -712,12 +1017,24 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
             return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
 
+    # Petición frecuente dicha completa («agenda una reunión el jueves a las 4 virtual», «marca Login como terminada»,
+    # «avísale a Ana que…», «¿qué tiene Luis?»): sin IA, la tool pregunta lo que falte y pide confirmación
+    if canal_web.get() and not pendiente and not contexto.get('accion') and (
+            leida := extraer.peticion(usuario, mensaje, normal, proyecto_objetivo.pk if proyecto_objetivo else sidebar,
+                                      entidades)):
+        nombre, argumentos = leida
+        cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+        resultado = _de_tool(nombre, argumentos, cuerpo, contexto)
+        if not tools.TOOLS[nombre].modifica and cuerpo.get('ok'):
+            _registrar(usuario, mensaje, cuerpo['mensaje'], nombre, (0, 0))
+        return resultado
+
     # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
     proveedor = _proveedor()
     catalogo_amplio = proveedor is not ollama
     if (not catalogo_amplio and not pendiente and not CREAR_ACTIVIDAD.search(normal)
             and (hecho := sugerencias.atajo_de_texto(usuario, mensaje, exacto=historial is not None))):
-        return _atajo(usuario, mensaje, hecho, contexto)
+        return _atajo(usuario, mensaje, hecho, contexto, sidebar)
 
     # Palabras clave (sin IA): consultas claras aunque vengan con errores de transcripción o habla coloquial
     if not catalogo_amplio and not pendiente and not contexto.get('accion') and not CREAR_ACTIVIDAD.search(normal):
@@ -738,14 +1055,9 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     if proyecto_objetivo:
         nombres = [n for n in nombres if n in tools.TOOLS and 'proyecto' in tools.TOOLS[n].propiedades]
     ahora = timezone.localtime()
-    sistema = SISTEMA.format(dia=DIAS[ahora.weekday()], fecha=f'{ahora:%Y-%m-%d}', nombre=usuario.nombre_completo,
-                             rol=_rol(usuario), fuera=banco.error('fuera_de_alcance'))
+    sistema = SISTEMA.format(fuera=banco.error('fuera_de_alcance'))
     if catalogo_amplio:
         sistema += ' ' + guia.repositorio()[0] + '\nMapa de consultas:\n' + guia.mapa_consultas()
-    if pendiente:
-        sistema += (f' Estás completando {pendiente["tool"]}; ya tienes estos argumentos: '
-                    f'{json.dumps(pendiente["argumentos"], ensure_ascii=False, default=str)}. Llama la tool con ellos '
-                    'más lo que responda el usuario.')
     if not nombres or catalogo_amplio:
         sistema += ' ' + APOYO
     if catalogo_amplio:
@@ -760,14 +1072,27 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                     'Si solo piden información, elige una herramienta de lectura.')
     if historial:
         sistema += ' Usa los turnos previos para entender referencias. Consulta las herramientas para datos actuales.'
+    # Lo variable al final, para no romper el prefijo que Ollama ya tiene en caché
+    proyecto_rol = (proyecto_objetivo.pk if proyecto_objetivo
+                    else (pendiente.get('argumentos') or {}).get('proyecto') if pendiente else None) or sidebar
+    sistema += QUIEN.format(dia=DIAS[ahora.weekday()], fecha=f'{ahora:%Y-%m-%d}', nombre=usuario.nombre_completo,
+                            rol=_rol(usuario, proyecto_rol))
+    if pendiente:
+        sistema += (f' Estás completando {pendiente["tool"]}; ya tienes estos argumentos: '
+                    f'{json.dumps(pendiente["argumentos"], ensure_ascii=False, default=str)}. Llama la tool con ellos '
+                    'más lo que responda el usuario.')
     if proyecto_objetivo:
         sistema += f' La petición se refiere al proyecto activo, ID {proyecto_objetivo.pk}.'
     try:
         if canal_web.get() and proveedor is ollama and not puente.activo():
             return _sin_ia(usuario, mensaje, [] if historial is not None else sugeridas, contexto)
         previos = _historial_corto(historial) if proveedor is ollama else (historial or [])
-        respuesta, entrada, salida = proveedor([{'role': 'system', 'content': sistema}, *previos,
-                                               {'role': 'user', 'content': mensaje}], _esquemas(nombres))
+        inicio_ia = time.monotonic()
+        try:
+            respuesta, entrada, salida = proveedor([{'role': 'system', 'content': sistema}, *previos,
+                                                   {'role': 'user', 'content': mensaje}], _esquemas(nombres, pendiente))
+        finally:
+            medicion.get()['ms_ia'] = int((time.monotonic() - inicio_ia) * 1000)
     except AgenteInactivo:
         if creacion_activa:
             argumentos = pendiente['argumentos']
