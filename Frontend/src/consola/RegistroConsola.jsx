@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { GraduationCap, MessageSquarePlus } from 'lucide-react'
+import { GraduationCap, MessageSquarePlus, X } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -11,6 +11,7 @@ import { api } from '../conexion/cliente'
 import { CONSOLA_REGISTRO } from '../modulos/api'
 
 // Componentes
+import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
@@ -45,27 +46,26 @@ export default function RegistroConsola() {
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
 
-      <section className="card sis-filtros">
-        <div className="filtros-historial">
-          <input className="campo" type="search" value={filtros.q} placeholder="Buscar en la pregunta o la respuesta…" aria-label="Buscar" onChange={cambiar('q')} />
-          <Selector className="campo" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
-            <option value="">Todas las vías</option>
-            {Object.entries(VIAS).map(([clave, v]) => <option key={clave} value={clave} data-color={v.color}>{v.etiqueta}</option>)}
-          </Selector>
-          <Selector className="campo" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
-            <option value="">Todas las personas</option>
-            {(data?.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
-          </Selector>
-          <Selector className="campo" value={filtros.canal} aria-label="Canal" onChange={cambiar('canal')}>
-            <option value="">Web y consola</option>
-            <option value="web">Chat web</option>
-            <option value="consola">Consola</option>
-          </Selector>
-          <label className="filtro-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-          <label className="filtro-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
-          {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
-        </div>
-      </section>
+      <BarraFiltros etiqueta="Filtros del registro" derecha={<>
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en la pregunta o la respuesta…" />
+        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={14} aria-hidden="true" /> Limpiar filtros</button>}
+      </>}>
+        <Selector className="chico" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
+          <option value="">Todas las vías</option>
+          {Object.entries(VIAS).map(([clave, v]) => <option key={clave} value={clave} data-color={v.color}>{v.etiqueta}</option>)}
+        </Selector>
+        <Selector className="chico" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
+          <option value="">Todas las personas</option>
+          {(data?.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
+        </Selector>
+        <Selector className="chico" value={filtros.canal} aria-label="Canal" onChange={cambiar('canal')}>
+          <option value="">Web y consola</option>
+          <option value="web">Chat web</option>
+          <option value="consola">Consola</option>
+        </Selector>
+        <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
+        <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+      </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta">
         <p className="sub" style={{ margin: '0 0 10px' }}>

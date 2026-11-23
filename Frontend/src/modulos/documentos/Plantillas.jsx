@@ -27,6 +27,7 @@ import { obligatorio } from '../../utilidades/reglas'
 import Documento from './Documento'
 import { TIPOS } from './tipos'
 import Selector from '../../componentes/Selector'
+import { Interruptor } from '../../componentes/BarraFiltros'
 
 let consecutivo = 0
 // Campo vacío de plantilla
@@ -190,12 +191,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
             <div className="w">
               <span className="lbl">Tipo de plantilla</span>
               <div className="chips" style={{ margin: '6px 0 0' }}>
-                <button type="button" className="chip" aria-pressed={v.tipo === 'campos'} onClick={() => setV({ ...v, tipo: 'campos' })}>
-                  Campos
-                </button>
-                <button type="button" className="chip" aria-pressed={v.tipo === 'word'} onClick={() => setV({ ...v, tipo: 'word' })}>
-                  Documento Word
-                </button>
+                <Interruptor className="interruptor-blanco chico" etiqueta="Tipo de plantilla" valor={v.tipo} onCambio={(tipo) => setV({ ...v, tipo })}
+                  opciones={[{ valor: 'campos', etiqueta: 'Campos' }, { valor: 'word', etiqueta: 'Documento Word' }]} />
               </div>
             </div>
 

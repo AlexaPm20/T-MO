@@ -28,6 +28,7 @@ import { subirDocx } from '../../utilidades/word'
 import Documento from './Documento'
 import { TIPOS } from './tipos'
 import Selector from '../../componentes/Selector'
+import { Interruptor } from '../../componentes/BarraFiltros'
 import FormReunion from '../calendario/FormReunion'
 import { useMiembros } from '../../conexion/consultas'
 import { useRol } from '../../layout/proyectoActivo'
@@ -178,8 +179,8 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
         {documentoWord ? <EditorWord documento={documentoWord} ref={word} /> : (
           <div className="card columna">
             <div className="chips">
-              <button className="chip" aria-pressed={pestana === 'redactar'} onClick={() => setPestana('redactar')}>Redactar</button>
-              <button className="chip" aria-pressed={pestana === 'final'} onClick={() => setPestana('final')}>Vista previa</button>
+              <Interruptor className="interruptor-blanco chico" pestanas etiqueta="Vista del documento" valor={pestana} onCambio={setPestana}
+                opciones={[{ valor: 'redactar', etiqueta: 'Redactar' }, { valor: 'final', etiqueta: 'Vista previa' }]} />
             </div>
             <div className="desplaza">
               {pestana === 'redactar' ? plantilla?.campos.map((c) => (

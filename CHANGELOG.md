@@ -56,6 +56,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Una pregunta del agente que queda sin responder vence a los 5 minutos, y una petición nueva reconocible (frase aprendida, atajo o palabras clave) la descarta; antes todo lo siguiente se tomaba como su respuesta. El proyecto se encuentra también dentro de una frase larga, y lo enseñado con errores de transcripción coincide de forma aproximada.
 - Sin el ESP32 puente conectado, el chat web sigue abierto y atiende sin IA las consultas conocidas, guías y atajos.
 - La caja del chat admite varias líneas con Shift+Enter.
+- Filtros iguales en la consola y en Modelos: el registro de la consola usa la barra de filtros compartida, el tipo de modelo se elige con el switch, «Por revisar» es un botón con ícono, y las etiquetas del editor de documentos y de «Enseñar» pasan a switch chico
+- Una sola zona para subir archivos (arrastrar o elegir, con borde punteado) en evidencias, archivos del proyecto, plantillas y «Tu trabajo» del detalle de una actividad, que alterna entre archivo y enlace con un switch; el switch ya no muestra contorno al hacer clic
 
 ### Corregido
 - El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».

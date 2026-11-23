@@ -12,6 +12,7 @@ import { CONSOLA_ENSENAR, CONSOLA_ENSENAR_OPCIONES } from '../modulos/api'
 import { aviso } from '../componentes/aviso'
 import Modal from '../componentes/Modal'
 import Selector from '../componentes/Selector'
+import { Interruptor } from '../componentes/BarraFiltros'
 
 const AYUDA_TIPO = { numero: 'Número', booleano: 'Sí o no', lista: 'Separa los valores con comas', texto: 'Texto' }
 
@@ -76,13 +77,8 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
         {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando funciones…</p> : (
           <>
             <p className="lbl ensenar-paso">1. Rama</p>
-            <div className="chips sis-pestanas ensenar-ramas" role="group" aria-label="Rama">
-              {ramas.map((r) => (
-                <button key={r.rama} type="button" className="chip" aria-pressed={ramaActual?.rama === r.rama} onClick={() => elegirRama(r.rama)}>
-                  {r.rama}
-                </button>
-              ))}
-            </div>
+            <Interruptor className="interruptor-blanco chico" etiqueta="Rama" valor={ramaActual?.rama} onCambio={elegirRama}
+              opciones={ramas.map((r) => ({ valor: r.rama, etiqueta: r.rama }))} />
 
             <p className="lbl ensenar-paso">2. Función</p>
             <ul className="ensenar-tools" role="radiogroup" aria-label="Función">

@@ -94,8 +94,6 @@
 }
 
 /* Archivos y enlaces del formulario */
-.zona-archivos, .zona-archivos.compacta { background: var(--card); border: 1.5px dashed var(--ln); border-radius: var(--r) }
-.zona-archivos:hover, .zona-archivos:focus-within { background: var(--p-soft); border-color: var(--p) }
 .proyecto-enlaces-form, .proyecto-archivos .proyecto-enlaces-form { background: var(--card); border: 0; border-radius: var(--r) }
 .proyecto-enlaces-cab h4 { color: var(--p) }
 .archivo-proyecto-item { background: var(--card); border: 0; border-radius: var(--r-s) }

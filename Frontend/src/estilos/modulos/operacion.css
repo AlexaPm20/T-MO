@@ -92,12 +92,10 @@
 .op-form + .error:empty { display: none }
 .dlg form > .acciones { margin-top: 16px }
 .op-form .chk label { min-width: 0; overflow-wrap: anywhere }
-.op-form .evidencia-modo .chip { display: inline-flex; align-items: center; gap: 5px }
 
 /* Evidencia */
 .evidencia-soltar { background: var(--hoja); border: 1px dashed var(--ln); border-radius: var(--r-s); color: var(--p); text-align: left }
 .evidencia-soltar:hover, .evidencia-soltar.arrastrando { background: var(--p-soft) }
-.evidencia-soltar .kpi-ico { background: var(--card) }
 .evidencia-soltar span { min-width: 0 }
 .evidencia-archivo { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
 .evidencia-archivo .archivo-texto { min-width: 0; overflow-wrap: anywhere }

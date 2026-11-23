@@ -1,8 +1,8 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, LoaderCircle, MessageSquare, Paperclip, Pencil, Plus,
-  Trash2, Undo2, UserCheck, UserPen, X } from 'lucide-react'
+import { ArrowLeft, CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Eye, Link2, LoaderCircle, MessageSquare, Paperclip, Pencil,
+  Trash2, Undo2, Upload, UserCheck, UserPen, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -15,6 +15,7 @@ import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
+import { Interruptor } from '../../componentes/BarraFiltros'
 import Comentarios from '../../componentes/Comentarios'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
@@ -292,32 +293,38 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
             </li>
           ))}
         </ul>
-      ) : <p className="sub entrega-vacia">{puedeEntregar ? 'Agrega tus archivos o enlaces; también puedes arrastrarlos aquí.' : 'Aún sin entregables.'}</p>}
+      ) : <p className="sub entrega-vacia">{puedeEntregar ? 'Aún no agregas archivos ni enlaces.' : 'Aún sin entregables.'}</p>}
 
       {puedeEntregar && (
         <>
-          {/* Los botones de agregar siempre se ven; el formulario del enlace aparece debajo cuando se usa */}
-          <div className="row envuelve entrega-agregar">
-            <button type="button" className="btn ghost chico" onClick={() => selector.current?.click()}><Paperclip size={15} /> Agregar archivo</button>
-            <button type="button" className="btn ghost chico" aria-pressed={!!enlace} onClick={() => setEnlace(enlace ? null : { nombre: '', url: '' })}>
-              <Plus size={15} /> Agregar enlace</button>
-            <span className="sub">Máximo 10 MB por archivo</span>
+          {/* Archivo o enlace, como en la evidencia: la zona punteada abre el selector y también recibe lo que se suelta
+              (el soltar lo atiende toda la sección) */}
+          <div className="evidencia entrega-agregar">
+            <Interruptor className="interruptor-blanco chico" etiqueta="Qué agregar" valor={enlace ? 'enlace' : 'archivo'}
+              onCambio={(m) => setEnlace(m === 'enlace' ? (enlace ?? { nombre: '', url: '' }) : null)} opciones={[
+                { valor: 'archivo', etiqueta: 'Archivo', icono: Paperclip },
+                { valor: 'enlace', etiqueta: 'Enlace', icono: Link2 },
+              ]} />
+            {enlace ? (
+              <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate {...formulario}>
+                <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
+                  onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
+                  <ErrorCampo campo="enlace_nombre" errores={errores} /></label>
+                <label>Enlace *<input type="url" value={enlace.url} placeholder="https://…"
+                  onChange={(e) => { setEnlace({ ...enlace, url: e.target.value }); limpiar('enlace_url') }} {...invalido(errores, 'enlace_url')} />
+                  <ErrorCampo campo="enlace_url" errores={errores} /></label>
+                <div className="w row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+                  <button type="button" className="btn ghost chico" onClick={() => setEnlace(null)}>Cancelar</button>
+                  <button className="btn chico">Agregar enlace</button>
+                </div>
+              </form>
+            ) : (
+              <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} onClick={() => selector.current?.click()}>
+                <Upload size={18} aria-hidden="true" /><span><b>Agrega tus archivos</b><small>Puedes elegir varios · máximo 10 MB cada uno · o arrástralos aquí</small></span>
+              </button>
+            )}
             <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />
           </div>
-          {enlace && (
-            <form className="frm entrega-enlace" onSubmit={agregarEnlace} noValidate {...formulario}>
-              <label>Nombre del enlace *<input autoFocus value={enlace.nombre} maxLength={200} placeholder="Ej. Prototipo en Figma"
-                onChange={(e) => { setEnlace({ ...enlace, nombre: e.target.value }); limpiar('enlace_nombre') }} {...invalido(errores, 'enlace_nombre')} />
-                <ErrorCampo campo="enlace_nombre" errores={errores} /></label>
-              <label>Enlace *<input type="url" value={enlace.url} placeholder="https://…"
-                onChange={(e) => { setEnlace({ ...enlace, url: e.target.value }); limpiar('enlace_url') }} {...invalido(errores, 'enlace_url')} />
-                <ErrorCampo campo="enlace_url" errores={errores} /></label>
-              <div className="w row" style={{ justifyContent: 'flex-end', gap: 8 }}>
-                <button type="button" className="btn ghost chico" onClick={() => setEnlace(null)}>Cancelar</button>
-                <button className="btn chico">Agregar enlace</button>
-              </div>
-            </form>
-          )}
           <button className="btn entrega-boton" disabled={!total || subiendo || entregar.isPending} onClick={() => entregar.mutate()}>
             <CheckCircle2 size={17} /> {entregar.isPending ? 'Entregando…' : subiendo ? 'Esperando a que suban los archivos…' : 'Marcar como terminada'}
           </button>

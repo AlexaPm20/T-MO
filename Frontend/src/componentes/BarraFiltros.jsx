@@ -91,10 +91,10 @@ export function Busqueda({ valor, onCambio, placeholder = 'Buscar…', etiqueta 
   )
 }
 
-// Botón con ícono que se activa y desactiva (por ejemplo «Archivados»)
-export function Alternar({ activo, onCambio, icono: Icono, etiqueta }) {
+// Botón con ícono que se activa y desactiva (por ejemplo «Archivados»). titulo: ayuda opcional al pasar el cursor
+export function Alternar({ activo, onCambio, icono: Icono, etiqueta, titulo }) {
   return (
-    <button type="button" className="chip alternar" aria-pressed={activo} onClick={() => onCambio(!activo)} title={etiqueta}>
+    <button type="button" className="chip alternar" aria-pressed={activo} onClick={() => onCambio(!activo)} title={titulo ?? etiqueta}>
       {Icono && <Icono size={15} aria-hidden="true" />}{etiqueta}
     </button>
   )

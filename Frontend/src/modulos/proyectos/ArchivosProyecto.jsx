@@ -1,6 +1,6 @@
 // Librerías
 import { FileText, Link, Plus, Trash2, Upload } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
@@ -13,18 +13,19 @@ function urlWeb(valor) {
 // Pestaña «Archivos y enlaces» del formulario; los cambios se aplican al guardar el proyecto
 export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEnlacesChange, eliminados, onAgregar, onQuitar, onQuitarEnlace, onAlternarExistente, errorConsulta, cargando, disabled }) {
   const [error, setError] = useState('')
+  const [arrastrando, setArrastrando] = useState(false)
+  const selector = useRef(null)
   useEffect(() => { if (errorConsulta) aviso(`No se pudieron consultar los archivos: ${errorConsulta.message}`) }, [errorConsulta])
   const fallar = (mensaje) => { setError(mensaje); aviso(mensaje) }
-  const seleccionar = (e) => {
-    const archivos = [...e.target.files]
+  // Los archivos llegan del selector o al soltarlos sobre la zona
+  const seleccionar = (archivos) => {
+    if (!archivos.length) return
     if (archivos.some((archivo) => archivo.size > 10 * 1024 * 1024)) {
       fallar('Cada archivo debe pesar como máximo 10 MB.')
-      e.target.value = ''
       return
     }
     onAgregar(archivos.map((archivo) => ({ id: crypto.randomUUID(), nombre: archivo.name, archivo })))
     setError('')
-    e.target.value = ''
   }
   const agregarFila = () => {
     const id = crypto.randomUUID()
@@ -33,11 +34,14 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
   }
   const cambiarEnlace = (id, campo, valor) => onEnlacesChange((prev) => prev.map((e) => e.id === id ? { ...e, [campo]: valor } : e))
   return <section className="proyecto-archivos" aria-label="Archivos y enlaces del proyecto">
-    {/* Compacto para que la pestaña quepa sin desplazarse: zona punteada en una línea y enlaces en filas */}
-    <label className={`zona-archivos compacta${disabled ? ' deshabilitada' : ''}`}>
-      <Upload size={20} aria-hidden="true" /><span className="zona-texto"><b>Seleccionar archivos</b><span>Documentos de referencia para tu equipo · puedes elegir varios · máximo 10 MB cada uno</span></span>
-      <input className="oculto" type="file" multiple aria-label="Seleccionar archivos del proyecto" disabled={disabled} onChange={seleccionar} />
-    </label>
+    {/* Zona punteada de una línea (como en Plantillas) para que la pestaña quepa sin desplazarse */}
+    <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''}`} disabled={disabled} onClick={() => selector.current?.click()}
+      onDragOver={(e) => { e.preventDefault(); if (!disabled) setArrastrando(true) }} onDragLeave={() => setArrastrando(false)}
+      onDrop={(e) => { e.preventDefault(); setArrastrando(false); if (!disabled) seleccionar([...(e.dataTransfer.files ?? [])]) }}>
+      <Upload size={18} aria-hidden="true" /><span><b>Seleccionar archivos</b><small>Documentos de referencia para tu equipo · puedes elegir varios · máximo 10 MB cada uno · o arrástralos aquí</small></span>
+    </button>
+    <input ref={selector} type="file" multiple hidden aria-label="Seleccionar archivos del proyecto" disabled={disabled}
+      onChange={(e) => { seleccionar([...e.target.files]); e.target.value = '' }} />
     <div className="proyecto-enlaces-form">
       <div className="proyecto-enlaces-cab"><h4><Link size={15} /> Enlaces externos</h4><span className="ayuda-campo">Se guardan al guardar el proyecto</span></div>
       <div className="proyecto-enlaces-filas">{enlaces.map((enlace, i) => <div className="proyecto-enlace-fila" key={enlace.id}>

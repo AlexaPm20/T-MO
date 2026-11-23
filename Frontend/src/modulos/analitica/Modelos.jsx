@@ -21,6 +21,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { BarraMetrica, Importancia, MatrizConfusion } from './graficas'
 import { NOMBRES_ALGORITMO, PARAMETROS, TIPOS_MODELO, textoParametros } from './textos'
 import Selector from '../../componentes/Selector'
+import { Interruptor } from '../../componentes/BarraFiltros'
 import Resaltado from '../../componentes/Resaltado'
 import Esqueleto from '../../componentes/Esqueleto'
 
@@ -135,11 +136,8 @@ export default function Modelos({ inicial, onReentrenar }) {
       <div className="card s-12 columna sis-tabla-mosaico">
         <div className="row entre envuelve" style={{ marginBottom: 12 }}>
           <h2 style={{ margin: 0 }}>Modelos y versiones</h2>
-          <div className="row envuelve" style={{ gap: 8 }}>
-            {[['', 'Todos'], ...Object.entries(TIPOS_MODELO)].map(([clave, etiqueta]) => (
-              <button key={clave || 'todos'} className="chip" aria-pressed={filtro === clave} onClick={() => setFiltro(clave)}>{etiqueta}</button>
-            ))}
-          </div>
+          <Interruptor etiqueta="Tipo de modelo" valor={filtro} onCambio={setFiltro}
+            opciones={[['', 'Todos'], ...Object.entries(TIPOS_MODELO)].map(([valor, etiqueta]) => ({ valor, etiqueta }))} />
         </div>
         {isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
           <div className="tabla desplaza"><table>

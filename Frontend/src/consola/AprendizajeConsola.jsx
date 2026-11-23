@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CornerDownRight, Trash2 } from 'lucide-react'
+import { CornerDownRight, ListChecks, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -12,6 +12,7 @@ import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE } from '../modulos/api'
 // Componentes
 import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
+import { Alternar } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
 import '../modulos/agente/calificacion.css'
@@ -81,9 +82,9 @@ export default function AprendizajeConsola() {
             <option value="">Todos los orígenes</option>
             {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
           </Selector>
-          <button type="button" className="chip chico" aria-pressed={!!filtros.por_revisar}
-            title="Variantes que propuso la IA y nadie ha aprobado"
-            onClick={() => setFiltros((f) => ({ ...f, por_revisar: f.por_revisar ? '' : '1' }))}>Por revisar</button>
+          <Alternar activo={!!filtros.por_revisar} icono={ListChecks} etiqueta="Por revisar"
+            titulo="Variantes que propuso la IA y nadie ha aprobado"
+            onCambio={(activo) => setFiltros((f) => ({ ...f, por_revisar: activo ? '1' : '' }))} />
           {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
           <small className="sub" style={{ marginLeft: 'auto' }}>
             {isLoading ? <Esqueleto forma="linea" /> : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
