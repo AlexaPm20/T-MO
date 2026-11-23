@@ -178,6 +178,13 @@
 .perfil-clave { grid-column: 1 / span 8 }
 .perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 1 / span 2 }
 .perfil-proyectos:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: var(--r-s) }
+/* La contraseña va a lo ancho bajo los datos: sus tres campos en una fila y las reglas en tres columnas, para que la
+   página quepa en el alto de una laptop de 1080 px (unos 945 px útiles con las barras del navegador) */
+@media (min-width: 1201px) {
+  .perfil-clave .frm { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+  .perfil-clave .frm > label.w { grid-column: auto }
+  .perfil-clave .reglas-contrasena { grid-template-columns: repeat(3, minmax(0, 1fr)) }
+}
 @media (min-width: 1201px) and (max-height: 759px) {
   .perfil-mis-proyectos { align-self: start }
 }
@@ -201,6 +208,14 @@
 .perfil-proyectos button:hover, .perfil-proyectos button.activo { border-color: var(--p) }
 .perfil-proyectos button.activo { background: var(--hoja) }
 .perfil-proyectos .archivo-texto { min-width: 0; overflow-wrap: anywhere }
+/* En una columna angosta (la tarjeta va a la derecha en escritorio) el nombre va en su propio renglón y la barra, el
+   porcentaje y el rol debajo; así el nombre no se parte letra por letra */
+.perfil-mis-proyectos { container-type: inline-size }
+@container (max-width: 440px) {
+  .perfil-proyectos button { flex-wrap: wrap; row-gap: 8px }
+  .perfil-proyectos .archivo-texto { flex: 1 0 100% }
+  .perfil-proyectos .perfil-avance { flex: 1 }
+}
 .perfil-avance { background: var(--p-soft) }
 .perfil-avance i { background: var(--p) }
 @media (max-width: 1200px) {
