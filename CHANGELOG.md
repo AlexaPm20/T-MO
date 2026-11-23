@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Ajustes de las capas: al cerrar una ventana el foco vuelve al botón que la abrió; la salida de las ventanas ya no redibuja el desenfoque (sin tirones), y los avisos, ventanas, paneles y menús abiertos siguen visibles encima durante el cambio de página.
 - Movimiento suave en dashboard, analítica, perfil, agente y consola: cifras del dashboard con relevo, pestañas de analítica y paneles del agente que entran al cambiar, burbujas del chat que entran desde su lado con sus botones en cascada, autocompletado y atajos que entran y salen, filas del historial, por aprobar, registro, banco y aprendizaje con entrada y salida, ajustes del Stick que se despliegan y cruce al cambiar la foto de perfil.
 - Cambio de página suave: la página anterior sale mientras entra la nueva, cruzadas (View Transitions de React), y el título de la barra superior cambia con el mismo cruce; también en la consola. En navegadores sin esa función la página nueva entra con su desvanecido de siempre.
 - Más movimiento suave en los módulos: el mes del calendario entra desde el lado al que se avanzó y los eventos cruzan al filtrar; filas, tarjetas, propuestas, plantillas, áreas, equipos, invitaciones y notificaciones entran y salen; «Invitar» y el aviso de enlace manual se despliegan; las pestañas Redactar/Vista previa cruzan; las cifras del presupuesto y los contadores cambian con relevo, y el punto de «sin leer» se desvanece.

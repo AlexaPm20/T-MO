@@ -131,6 +131,8 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .modal[data-relevo] { animation: none }
 .modal.fantasma { animation: anim-sale-fondo var(--anim-rapida) var(--curva-salida) both !important }
 .modal.fantasma > .dlg { animation: anim-sale-ventana var(--anim-rapida) var(--curva-salida) both !important }
+/* El desenfoque del fondo se quita al salir: redibujarlo en cada cuadro mientras se desvanece trababa la salida */
+.modal.fantasma { backdrop-filter: none }
 .modal.fantasma[data-relevo] { background: transparent; backdrop-filter: none }
 
 /* --- Panel lateral (calendario): entra deslizándose desde la derecha y sale hacia ella --- */
@@ -156,6 +158,19 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 }
 .ticket[data-relevo] { animation: anim-aparece var(--anim-media) var(--curva) backwards }
 .ticket.fantasma[data-relevo] { animation: anim-sale-desvanece var(--anim-rapida) var(--curva-salida) both !important }
+
+/* --- Durante el cambio de página (View Transition de layout/transicionPagina.js) las capas abiertas siguen encima y en
+   vivo: cada una se captura aparte (match-element le da un nombre único; navegadores sin soporte las ignoran) y no
+   recibe animación propia de la transición. Si la capa estaba en la página anterior y ya no está, su imagen se
+   desvanece en vez de desaparecer de golpe. El ticket solo flota en teléfono; en escritorio va con la página. --- */
+.modal, .panel, .panel-notif, .toast, .selector-panel, .sel-fecha-panel { view-transition-name: match-element; view-transition-class: capa }
+@media (max-width: 900px) { .ticket { view-transition-name: match-element; view-transition-class: capa } }
+@keyframes anim-capa-vt-sale { to { opacity: 0 } }
+/* z-index: las capas siempre por encima de las imágenes de la página, sin depender del orden de captura */
+::view-transition-group(.capa) { animation: none; z-index: 1 }
+::view-transition-new(.capa) { animation: none }
+::view-transition-old(.capa) { display: none }
+::view-transition-old(.capa):only-child { display: block; animation: anim-capa-vt-sale var(--anim-rapida) var(--curva-salida) both }
 
 /* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) =====
    El boceto se dibuja desde el primer momento para apartar su lugar (nada salta), pero oculto (visibility) hasta que

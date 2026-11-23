@@ -124,10 +124,11 @@ function salir(nodo, origen, { tipo, partes, fijar }) {
 // la página (ticket en escritorio); su copia flota encima en la misma posición mientras el resto se acomoda.
 export function useSalida(ref, { tipo, partes = [], fijar = false } = {}) {
   const opciones = useRef({ tipo, partes, fijar })
+  // El origen del foco se lee en el primer render: en los efectos ya lo tomó el campo con autoFocus de la capa
+  const [origen] = useState(() => document.activeElement)
   useLayoutEffect(() => {
     const nodo = ref.current
     if (!nodo) return undefined
-    const origen = document.activeElement
     const op = opciones.current
     const saliendo = vivas.filter((v) => v.tipo === op.tipo && v.nodo !== nodo)
     if (saliendo.length) {
@@ -138,5 +139,5 @@ export function useSalida(ref, { tipo, partes = [], fijar = false } = {}) {
       })
     }
     return () => salir(nodo, origen, op)
-  }, [ref])
+  }, [ref, origen])
 }
