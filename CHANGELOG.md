@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Cambio de página suave: la página anterior sale mientras entra la nueva, cruzadas (View Transitions de React), y el título de la barra superior cambia con el mismo cruce; también en la consola. En navegadores sin esa función la página nueva entra con su desvanecido de siempre.
 - Más movimiento suave en los módulos: el mes del calendario entra desde el lado al que se avanzó y los eventos cruzan al filtrar; filas, tarjetas, propuestas, plantillas, áreas, equipos, invitaciones y notificaciones entran y salen; «Invitar» y el aviso de enlace manual se despliegan; las pestañas Redactar/Vista previa cruzan; las cifras del presupuesto y los contadores cambian con relevo, y el punto de «sin leer» se desvanece.
 - En teléfono, el menú lateral sale deslizándose y el fondo oscurecido se desvanece al cerrarlo (con la X, Escape, clic fuera o al navegar). La consola usa el mismo cajón, con el foco bien llevado.
 - El menú lateral se colapsa y expande sin brincos: la píldora activa sigue al ancho en el mismo cuadro, el logo y las opciones largas no saltan, el pie del menú se desvanece y reaparece con su nuevo arreglo, y los globos se deslizan de una opción a otra.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
 import { useLatido } from '../utilidades/latido'
@@ -10,21 +10,19 @@ import ProyectoProvider from './ProyectoProvider'
 import Sidebar from './Sidebar'
 import Esqueleto from '../componentes/Esqueleto'
 import { CONSULTA_MOVIL, useMenuColapsado } from './menuColapsado'
-import { usePresencia } from '../utilidades/presencia'
+import { CLASES_PAGINA, claseEntradaPagina } from './transicionPagina'
 
 // Estructura de la app: sidebar y contenido
 export default function Layout() {
   const { usuario, cargando } = useSesion()
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
-  // El velo del cajón sigue montado mientras se desvanece al cerrar (el cajón sale deslizándose por CSS)
-  const velo = usePresencia(menuAbierto)
   // En escritorio el menú se puede colapsar a solo íconos (se recuerda la elección)
   const [colapsado, alternarColapsado, animandoMenu, pieColapsado] = useMenuColapsado()
   const botonMenu = useRef(null)
   const [ranura, setRanura] = useState(null)
-  // Sección de la ruta (/actividades, /documentos…): al cambiar, el contenido entra con un desvanecido corto. Moverse
-  // dentro de la misma sección no lo repite.
+  // Sección de la ruta (/actividades, /documentos…): al cambiar, la página anterior se desvanece rápido mientras entra la
+  // nueva (transicionPagina.js). Moverse dentro de la misma sección no lo repite.
   const { pathname } = useLocation()
   const seccion = pathname.split('/')[1]
   useLatido(Boolean(usuario))
@@ -55,14 +53,18 @@ export default function Layout() {
   return (
     <ProyectoProvider>
       <div className={`app${colapsado ? ' menu-colapsado' : ''}${animandoMenu ? ' menu-anima' : ''}${pieColapsado ? ' pie-colapsado' : ''}`}>
-        {velo.montado && <div className={`velo${velo.saliendo ? ' saliendo' : ''}`} onClick={cerrarMenu} aria-hidden="true" />}
+        {/* Velo del cajón: siempre montado (transparente y sin clics cerrado), así se desvanece al cerrar y nunca sale del DOM a
+            media transición de página (el navegador la cancelaría) */}
+        <div className={`velo${menuAbierto ? ' visible' : ''}`} onClick={cerrarMenu} aria-hidden="true" />
         <Sidebar abierto={menuAbierto} onCerrar={cerrarMenu} colapsado={colapsado} animando={animandoMenu}
           onColapsar={alternarColapsado} />
         {/* Con el cajón abierto (teléfono) el resto de la pantalla queda inerte: ni foco ni clics llegan detrás */}
         <div className="contenido" inert={menuAbierto || undefined}>
           <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} botonMenu={botonMenu} />
           <RanuraCabecera.Provider value={ranura}>
-            <main key={seccion} className="pagina-entra"><Outlet /></main>
+            <ViewTransition key={seccion} {...CLASES_PAGINA}>
+              <main className={claseEntradaPagina}><Outlet /></main>
+            </ViewTransition>
           </RanuraCabecera.Provider>
         </div>
       </div>

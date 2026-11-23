@@ -207,8 +207,35 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .ranura-cab .encabezado > .row { flex-wrap: wrap; min-width: 0; max-width: 100% }
 }
 
+/* ===== Cambio de página (layout/transicionPagina.js) =====
+   React hace la View Transition al navegar: la página anterior (su <main>) se desvanece en --anim-rapida y la nueva entra
+   subiendo 6 px en --anim-media, cruzadas (la nueva empieza 40 ms después). El título de la barra superior (.ranura-cab,
+   donde Encabezado pone el título en escritorio) se cruza igual. Lo demás (menú, píldora, cabecera) sigue vivo debajo. */
+@keyframes pagina-vt-sale { to { opacity: 0 } }
+@keyframes pagina-vt-entra { from { opacity: 0; transform: translateY(6px) } }
+::view-transition-old(.vt-pagina-sale), ::view-transition-old(cabecera-titulo) { animation: pagina-vt-sale var(--anim-rapida) ease-in both }
+::view-transition-new(.vt-pagina-entra), ::view-transition-new(cabecera-titulo) { animation: pagina-vt-entra var(--anim-media) var(--curva) 40ms both }
+::view-transition-group(cabecera-titulo) { animation: none }
+@media (min-width: 901px) { .ranura-cab { view-transition-name: cabecera-titulo } }
+/* Teléfono: la cabecera fija, el cajón y su velo quedan encima de la página aunque se esté animando (si no, la imagen de la
+   página los taparía un instante). Se capturan, pero se ven en vivo: sin imagen vieja y sin animación propia */
+@media (max-width: 900px) {
+  .app > .cabecera, .contenido > .cabecera { view-transition-name: cabecera-barra }
+  .app > aside { view-transition-name: menu-cajon }
+  .app > .velo { view-transition-name: menu-velo }
+}
+::view-transition-group(cabecera-barra), ::view-transition-group(menu-cajon), ::view-transition-group(menu-velo),
+::view-transition-new(cabecera-barra), ::view-transition-new(menu-cajon), ::view-transition-new(menu-velo) { animation: none }
+::view-transition-old(cabecera-barra), ::view-transition-old(menu-cajon), ::view-transition-old(menu-velo) { display: none }
+/* Sin View Transitions: el título nuevo entra con el mismo desvanecido que la página (.pagina-entra) */
+@supports not (view-transition-name: none) {
+  .ranura-cab > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important }
+}
+
 /* ===== Tabletas y teléfonos: barra superior oscura y menú como cajón ===== */
-@keyframes velo-sale { to { opacity: 0 } }
 @media (max-width: 900px) {
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; overflow: visible }
   .contenido { height: auto }
@@ -228,9 +255,11 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .perfil-cab { padding: 3px; background: rgba(255, 255, 255, .1) }
   .perfil-cab:hover, .perfil-cab.active { background: rgba(255, 255, 255, .22) }
   .nombre-cab { display: none }
-  .velo { display: block; position: fixed; inset: 0; z-index: 24; background: var(--velo) }
-  /* Al cerrar el cajón (X, Escape, clic fuera o al navegar) el velo se desvanece mientras el cajón sale deslizándose */
-  .velo.saliendo { animation: velo-sale var(--anim-rapida) ease-in both; pointer-events: none }
+  /* Velo del cajón: siempre montado; cerrado es transparente y no recibe clics. Al abrir aparece con el cajón y al cerrar
+     (X, Escape, clic fuera o al navegar) se desvanece, más corto, mientras el cajón sale deslizándose */
+  .velo { display: block; position: fixed; inset: 0; z-index: 24; background: var(--velo); opacity: 0; pointer-events: none;
+    transition: opacity var(--anim-rapida) ease-in }
+  .velo.visible { opacity: 1; pointer-events: auto; transition: opacity var(--anim-media) var(--curva) }
   /* Cajón flotante: separado 12 px de arriba, abajo y la izquierda; cerrado queda fuera de la pantalla y oculto (sin foco) */
   aside { position: fixed; top: var(--menu-separacion); left: var(--menu-separacion); bottom: var(--menu-separacion); z-index: 25;
     width: 272px; max-width: calc(100vw - 2 * var(--menu-separacion)); height: auto; margin: 0; overscroll-behavior: contain;

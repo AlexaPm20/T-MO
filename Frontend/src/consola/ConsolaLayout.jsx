@@ -1,5 +1,5 @@
 // Librerías
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft, BookOpenText, Brain, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare, X } from 'lucide-react'
 
@@ -17,8 +17,8 @@ import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
 import Esqueleto from '../componentes/Esqueleto'
 
 // Utilidades
-import { usePresencia } from '../utilidades/presencia'
 import { CONSULTA_MOVIL } from '../layout/menuColapsado'
+import { CLASES_PAGINA, claseEntradaPagina } from '../layout/transicionPagina'
 
 const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
@@ -35,7 +35,6 @@ export default function ConsolaLayout() {
   const [ranura, setRanura] = useState(null)
   // Cajón del teléfono, con el mismo trato que el menú de la app (layout/Layout.jsx): el velo se desvanece al cerrar, el
   // cajón sale deslizándose, Escape lo cierra, el foco va a la primera opción y vuelve al botón de menú, y el resto queda inerte
-  const velo = usePresencia(menuAbierto)
   const botonMenu = useRef(null)
   const nav = useRef(null)
   const cerrarMenu = useCallback(() => {
@@ -69,7 +68,7 @@ export default function ConsolaLayout() {
 
   return (
     <div className="app consola">
-      {velo.montado && <div className={`velo${velo.saliendo ? ' saliendo' : ''}`} onClick={cerrarMenu} aria-hidden="true" />}
+      <div className={`velo${menuAbierto ? ' visible' : ''}`} onClick={cerrarMenu} aria-hidden="true" />
       <aside id="menu-consola" aria-label="Menú de la consola" className={menuAbierto ? 'abierto' : ''}>
         <div className="brand">
           <div className="marca"><img src={isotipo} alt="T'MO" />Consola de Tmo-T AI</div>
@@ -119,16 +118,19 @@ export default function ConsolaLayout() {
           <div className="ranura-cab" ref={setRanura} />
         </header>
         <RanuraCabecera.Provider value={ranura}>
-          <main>
-            {usuario.admin_agente ? <Outlet /> : (
-              <div className="card vacio consola-sin-acceso">
-                <i className="kpi-ico"><LockKeyhole size={20} aria-hidden="true" /></i>
-                <h2>Sin acceso a la consola</h2>
-                <p className="sub">La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T&apos;MO.</p>
-                <Link className="btn" to="/" style={{ marginTop: 12 }}>Volver a T&apos;MO</Link>
-              </div>
-            )}
-          </main>
+          {/* Al cambiar de sección la página se cruza con la anterior, como en la app (layout/transicionPagina.js) */}
+          <ViewTransition key={pathname.split('/')[2] ?? ''} {...CLASES_PAGINA}>
+            <main className={claseEntradaPagina}>
+              {usuario.admin_agente ? <Outlet /> : (
+                <div className="card vacio consola-sin-acceso">
+                  <i className="kpi-ico"><LockKeyhole size={20} aria-hidden="true" /></i>
+                  <h2>Sin acceso a la consola</h2>
+                  <p className="sub">La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T&apos;MO.</p>
+                  <Link className="btn" to="/" style={{ marginTop: 12 }}>Volver a T&apos;MO</Link>
+                </div>
+              )}
+            </main>
+          </ViewTransition>
         </RanuraCabecera.Provider>
       </div>
       <Toast />
