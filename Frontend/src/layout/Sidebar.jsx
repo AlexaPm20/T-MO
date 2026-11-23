@@ -1,5 +1,5 @@
 // Librerías
-import { ChevronLeft, ChevronRight, Folder, LogOut, TriangleAlert, X } from 'lucide-react'
+import { Folder, LogOut, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
@@ -16,7 +16,7 @@ import { deIso, fechaLarga } from '../utilidades/formato'
 // Archivos del layout
 import Icono from './Icono'
 import { agruparMenu, etiquetaDe, menuLateral, requiereProyecto } from './menu'
-import { esMovil } from './menuColapsado'
+import { esMovil, useEsMovil } from './menuColapsado'
 import { usePastillaMenu } from './pastillaMenu'
 
 const ROLES = { lider: 'Líder', miembro: 'Miembro' }
@@ -35,8 +35,8 @@ function avisoFin(p) {
 }
 
 // Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta.
-// Escritorio: tarjeta oscura flotante que se puede colapsar a solo íconos (con globos de ayuda al pasar el mouse o con el
-// foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
+// Escritorio: tarjeta oscura flotante que se colapsa a solo íconos con un clic en el logo o el nombre (con globos de ayuda
+// al pasar el mouse o con el foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
 export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
   const { usuario, salir } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
@@ -80,18 +80,24 @@ export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
   }, [abierto, onCerrar])
 
   const textoProyecto = proyecto?.nombre ?? 'Sin proyectos'
+  const movil = useEsMovil()
+  const leyendaColapsar = colapsado ? 'Expandir menú' : 'Colapsar menú'
+  const marca = <><img src={isotipo} alt="T'MO" /><span className="menu-texto">Teammates Multi Organizational</span></>
 
   return (
     <aside id="menu-lateral" aria-label="Menú lateral" className={abierto ? 'abierto' : ''}>
       <div className="brand">
-        <div className="marca"><img src={isotipo} alt="T'MO" /><span className="menu-texto">Teammates Multi Organizational</span></div>
+        {/* Escritorio: el logo y el nombre colapsan o expanden el menú. Teléfono: solo marca (el cajón se cierra con la X) */}
+        {movil ? (
+          <div className="marca">{marca}</div>
+        ) : (
+          <button type="button" className="marca" onClick={onColapsar} aria-controls="menu-lateral" aria-expanded={!colapsado}
+            aria-label={leyendaColapsar} title={leyendaColapsar}>
+            {marca}
+          </button>
+        )}
         <button type="button" className="menu-cerrar" onClick={onCerrar} aria-label="Cerrar menú">
           <X size={20} aria-hidden="true" />
-        </button>
-        <button type="button" className="menu-colapsar" onClick={onColapsar} aria-controls="menu-lateral"
-          aria-expanded={!colapsado} aria-label={colapsado ? 'Expandir menú' : 'Colapsar menú'}
-          {...conGlobo(colapsado ? 'Expandir menú' : 'Colapsar menú')}>
-          {colapsado ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
         </button>
       </div>
 

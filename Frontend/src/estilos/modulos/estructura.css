@@ -22,12 +22,12 @@ aside { display: flex; flex-direction: column; gap: 14px; height: calc(100vh - 2
 .brand { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px 8px; font-weight: 700; font-size: 15px; line-height: 1.25; letter-spacing: -.005em }
 .brand .marca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px }
 .brand .marca img { width: 34px; height: 34px; flex: none }
-/* Botón circular para colapsar o expandir (escritorio) y X para cerrar el cajón (teléfono) */
-.menu-colapsar, .menu-cerrar { flex: none; display: grid; place-items: center; padding: 0; border-radius: 50%; color: #fff; cursor: pointer;
-  transition: background var(--anim-rapida) var(--curva), border-color var(--anim-rapida) var(--curva) }
-.menu-colapsar { width: 32px; height: 32px; border: 1px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .08) }
-.menu-colapsar:hover { background: rgba(255, 255, 255, .16); border-color: rgba(255, 255, 255, .4) }
-.menu-cerrar { display: none; width: 36px; height: 36px; border: 0; background: rgba(255, 255, 255, .08) }
+/* Escritorio: el logo con el nombre es el botón que colapsa o expande el menú (sin fondo ni borde; foco blanco de aside) */
+.brand button.marca { flex: 0 1 auto; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit;
+  letter-spacing: inherit; text-align: left; cursor: pointer }
+/* X para cerrar el cajón (teléfono) */
+.menu-cerrar { flex: none; display: none; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; transition: background var(--anim-rapida) var(--curva) }
 .menu-cerrar:hover { background: rgba(255, 255, 255, .16) }
 
 /* Proyecto activo: dato informativo al pie del menú (se elige en el módulo Proyectos) */
@@ -107,7 +107,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 
 /* ===== Barra superior ===== */
 .cabecera { flex: none; position: relative; z-index: 2; display: flex; align-items: center; gap: 16px; min-height: 76px;
-  padding: 12px 32px; border-bottom: 1px solid var(--ln) }
+  padding: 12px 32px }
 .cabecera .menu-movil, .titulo-movil { display: none }
 .ranura-cab { flex: 1; min-width: 0 }
 .acciones-cabecera { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none }
@@ -157,7 +157,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; height: auto; overflow: visible }
   .contenido { height: auto }
   main { height: auto; display: block; overflow: visible; padding: var(--s2) var(--s2) 40px }
-  .cabecera { position: sticky; top: 0; z-index: 15; min-height: 0; padding: 10px 16px; gap: 12px; border-bottom: 0;
+  .cabecera { position: sticky; top: 0; z-index: 15; min-height: 0; padding: 10px 16px; gap: 12px;
     background: var(--side); color: #fff }
   .cabecera .menu-movil { display: inline-grid; place-items: center; padding: 6px 10px; border-radius: var(--r-s);
     color: #fff; background: none; border: 1px solid rgba(255, 255, 255, .3) }
@@ -178,7 +178,6 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
     width: 272px; max-width: calc(100vw - 2 * var(--menu-separacion)); height: auto; margin: 0; overscroll-behavior: contain;
     transform: translateX(calc(-100% - 2 * var(--menu-separacion))); visibility: hidden }
   aside.abierto { transform: none; visibility: visible }
-  .menu-colapsar { display: none }
   .menu-cerrar { display: grid }
   .encabezado { flex-wrap: wrap; align-items: flex-start; margin-bottom: var(--s2) }
   .encabezado h1 { font-size: 22px }
