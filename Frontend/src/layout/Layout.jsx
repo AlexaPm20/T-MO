@@ -10,12 +10,15 @@ import ProyectoProvider from './ProyectoProvider'
 import Sidebar from './Sidebar'
 import Esqueleto from '../componentes/Esqueleto'
 import { CONSULTA_MOVIL, useMenuColapsado } from './menuColapsado'
+import { usePresencia } from '../utilidades/presencia'
 
 // Estructura de la app: sidebar y contenido
 export default function Layout() {
   const { usuario, cargando } = useSesion()
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
+  // El velo del cajón sigue montado mientras se desvanece al cerrar (el cajón sale deslizándose por CSS)
+  const velo = usePresencia(menuAbierto)
   // En escritorio el menú se puede colapsar a solo íconos (se recuerda la elección)
   const [colapsado, alternarColapsado, animandoMenu, pieColapsado] = useMenuColapsado()
   const botonMenu = useRef(null)
@@ -52,7 +55,7 @@ export default function Layout() {
   return (
     <ProyectoProvider>
       <div className={`app${colapsado ? ' menu-colapsado' : ''}${animandoMenu ? ' menu-anima' : ''}${pieColapsado ? ' pie-colapsado' : ''}`}>
-        {menuAbierto && <div className="velo" onClick={cerrarMenu} aria-hidden="true" />}
+        {velo.montado && <div className={`velo${velo.saliendo ? ' saliendo' : ''}`} onClick={cerrarMenu} aria-hidden="true" />}
         <Sidebar abierto={menuAbierto} onCerrar={cerrarMenu} colapsado={colapsado} animando={animandoMenu}
           onColapsar={alternarColapsado} />
         {/* Con el cajón abierto (teléfono) el resto de la pantalla queda inerte: ni foco ni clics llegan detrás */}

@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- En teléfono, el menú lateral sale deslizándose y el fondo oscurecido se desvanece al cerrarlo (con la X, Escape, clic fuera o al navegar). La consola usa el mismo cajón, con el foco bien llevado.
 - El menú lateral se colapsa y expande sin brincos: la píldora activa sigue al ancho en el mismo cuadro, el logo y las opciones largas no saltan, el pie del menú se desvanece y reaparece con su nuevo arreglo, y los globos se deslizan de una opción a otra.
 - Ventanas, panel lateral, ticket, menús desplegables, calendario de fecha, paneles de la cabecera y avisos tienen entrada y salida suaves: la salida termina aunque la pantalla las cierre, sale desde donde iba si se interrumpe, el fondo oscurecido no parpadea al pasar de una ventana a otra y el foco vuelve a su origen.
 - Entrada y salida suaves dentro de los módulos: tarjetas del tablero, filas de la lista y del cronograma, proyectos, entregables y enlaces entran y salen (la salida termina antes de quitarlos), cruce al reordenar y al cambiar de pestaña, contadores con relevo y mensajes de error en línea que aparecen y se van con suavidad.

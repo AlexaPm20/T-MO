@@ -1,7 +1,7 @@
 // Librerías
-import { useState } from 'react'
-import { Link, Navigate, NavLink, Outlet } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, Brain, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ArrowLeft, BookOpenText, Brain, ChartColumn, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare, X } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -16,6 +16,10 @@ import { RanuraCabecera } from '../layout/ranuraCabecera'
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
 import Esqueleto from '../componentes/Esqueleto'
 
+// Utilidades
+import { usePresencia } from '../utilidades/presencia'
+import { CONSULTA_MOVIL } from '../layout/menuColapsado'
+
 const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
   { ruta: 'chat', etiqueta: 'Chat', icono: MessagesSquare },
@@ -29,15 +33,49 @@ export default function ConsolaLayout() {
   const { usuario, cargando, salir } = useSesion()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
+  // Cajón del teléfono, con el mismo trato que el menú de la app (layout/Layout.jsx): el velo se desvanece al cerrar, el
+  // cajón sale deslizándose, Escape lo cierra, el foco va a la primera opción y vuelve al botón de menú, y el resto queda inerte
+  const velo = usePresencia(menuAbierto)
+  const botonMenu = useRef(null)
+  const nav = useRef(null)
+  const cerrarMenu = useCallback(() => {
+    setMenuAbierto((abierto) => {
+      if (abierto) requestAnimationFrame(() => botonMenu.current?.focus())
+      return false
+    })
+  }, [])
+  useEffect(() => {
+    if (!menuAbierto) return undefined
+    const cuadro = requestAnimationFrame(() => nav.current?.querySelector('a')?.focus())
+    const alTeclear = (e) => { if (e.key === 'Escape') cerrarMenu() }
+    document.addEventListener('keydown', alTeclear)
+    return () => { cancelAnimationFrame(cuadro); document.removeEventListener('keydown', alTeclear) }
+  }, [menuAbierto, cerrarMenu])
+  // Se cierra al navegar y si la ventana pasa a escritorio
+  const { pathname } = useLocation()
+  const [rutaPrevia, setRutaPrevia] = useState(pathname)
+  if (rutaPrevia !== pathname) {
+    setRutaPrevia(pathname)
+    if (menuAbierto) setMenuAbierto(false)
+  }
+  useEffect(() => {
+    const consulta = window.matchMedia(CONSULTA_MOVIL)
+    const alCambiar = () => { if (!consulta.matches) setMenuAbierto(false) }
+    consulta.addEventListener('change', alCambiar)
+    return () => consulta.removeEventListener('change', alCambiar)
+  }, [])
   if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
 
   return (
     <div className="app consola">
-      {menuAbierto && <div className="velo" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
-      <aside className={menuAbierto ? 'abierto' : ''}>
+      {velo.montado && <div className={`velo${velo.saliendo ? ' saliendo' : ''}`} onClick={cerrarMenu} aria-hidden="true" />}
+      <aside id="menu-consola" aria-label="Menú de la consola" className={menuAbierto ? 'abierto' : ''}>
         <div className="brand">
           <div className="marca"><img src={isotipo} alt="T'MO" />Consola de Tmo-T AI</div>
+          <button type="button" className="menu-cerrar" onClick={cerrarMenu} aria-label="Cerrar menú">
+            <X size={20} aria-hidden="true" />
+          </button>
         </div>
         <Link className="consola-volver" to="/">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -46,11 +84,11 @@ export default function ConsolaLayout() {
             <b>Volver a T&apos;MO</b>
           </span>
         </Link>
-        <nav aria-label="Menú de la consola">
+        <nav ref={nav} aria-label="Secciones de la consola">
           <div className="grupo-menu">
             <span className="rotulo-menu">Tmo-T AI</span>
             {SECCIONES.map(({ ruta, etiqueta, icono: Icono }) => (
-              <NavLink key={ruta} to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={() => setMenuAbierto(false)}>
+              <NavLink key={ruta} to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={cerrarMenu}>
                 <Icono aria-hidden="true" /><span>{etiqueta}</span>
               </NavLink>
             ))}
@@ -70,10 +108,12 @@ export default function ConsolaLayout() {
           <small className="version-app">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
         </div>
       </aside>
-      <div className="contenido">
+      {/* Con el cajón abierto (teléfono) el resto de la pantalla queda inerte */}
+      <div className="contenido" inert={menuAbierto || undefined}>
         <header className="cabecera">
-          <button className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={() => setMenuAbierto(true)}>
-            <Menu size={20} />
+          <button ref={botonMenu} type="button" className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto}
+            aria-controls="menu-consola" onClick={() => setMenuAbierto(true)}>
+            <Menu size={20} aria-hidden="true" />
           </button>
           <b className="titulo-movil"><img src={isotipo} alt="" />Consola de Tmo-T AI</b>
           <div className="ranura-cab" ref={setRanura} />
