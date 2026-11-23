@@ -28,7 +28,7 @@ export default function BancoConsola() {
   const [busqueda, setBusqueda] = useState('')
   const [editando, setEditando] = useState(null) // {} nueva o la respuesta
   const { data: banco = [], isLoading, error } = useQuery({ queryKey: ['consola', 'banco'], queryFn: () => api(CONSOLA_BANCO) })
-  const { data: incluidas = [] } = useQuery({ queryKey: ['consola', 'incluidas'], queryFn: () => api(CONSOLA_INCLUIDAS), staleTime: Infinity })
+  const { data: incluidas = [], isLoading: cargandoIncluidas } = useQuery({ queryKey: ['consola', 'incluidas'], queryFn: () => api(CONSOLA_INCLUIDAS), staleTime: Infinity })
 
   const cambiar = useMutation({
     mutationFn: ({ id, ...datos }) => api(CONSOLA_RESPUESTA(id), { metodo: 'PATCH', datos }),
@@ -60,8 +60,8 @@ export default function BancoConsola() {
       <section className="card columna llena sis-tabla-mosaico">
         <div className="row entre envuelve" style={{ gap: 10 }}>
           <Interruptor pestanas etiqueta="Respuestas del banco" valor={pestana} onCambio={setPestana} opciones={[
-            { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: banco.length },
-            { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: incluidas.length }]} />
+            { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: isLoading ? null : banco.length },
+            { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: cargandoIncluidas ? null : incluidas.length }]} />
           <input className="campo consola-buscar" type="search" value={busqueda} placeholder="Buscar en preguntas y respuestas…"
             aria-label="Buscar" onChange={(e) => setBusqueda(e.target.value)} />
         </div>
@@ -85,8 +85,8 @@ export default function BancoConsola() {
                     <span>{r.activa ? 'Activa' : 'Apagada'}</span>
                   </label>
                   <span className="acciones-fila">
-                    <button className="btn ghost chico" aria-label={`Editar ${r.pregunta}`} onClick={() => setEditando(r)}><Pencil size={15} /></button>
-                    <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={15} /></button>
+                    <button className="btn ghost chico" aria-label={`Editar ${r.pregunta}`} onClick={() => setEditando(r)}><Pencil size={16} /></button>
+                    <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={16} /></button>
                   </span>
                 </li>
               ))}

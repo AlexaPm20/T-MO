@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Check, Eye, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -129,7 +129,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
           </div>
         )}
         <div className="acciones">
-          <button type="button" className="btn ghost" onClick={() => setViendo(null)}>Volver</button>
+          <button type="button" className="btn ghost" onClick={() => setViendo(null)}><ArrowLeft size={16} /> Volver</button>
         </div>
       </Modal>
     )
@@ -162,7 +162,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
         <EditorWord documento={vista.archivo} ref={word} />
         <p className="error" role="alert">{errores.general}</p>
         <div className="acciones">
-          <button type="button" className="btn ghost" onClick={volver}>Volver</button>
+          <button type="button" className="btn ghost" onClick={volver}><ArrowLeft size={16} /> Volver</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={guardarCopia}>
             {guardar.isPending ? 'Guardando…' : 'Guardar como nueva plantilla'}
           </button>
@@ -238,13 +238,13 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                         <input className="campo flex1" style={{ marginTop: 0 }} value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
                           aria-invalid={(errores.campos && !c.etiqueta.trim()) || undefined}
                           onChange={(e) => { cambiarCampo(i, { etiqueta: e.target.value }); limpiar('campos') }} />
-                        <button type="button" className="btn ghost chico" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={14} /></button>
-                        <button type="button" className="btn ghost chico" aria-label="Bajar" disabled={i === v.campos.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={14} /></button>
+                        <button type="button" className="btn ghost chico" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} /></button>
+                        <button type="button" className="btn ghost chico" aria-label="Bajar" disabled={i === v.campos.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={16} /></button>
                         <button type="button" className="btn ghost chico" aria-expanded={abierto === c.clave}
                           onClick={() => setAbierto(abierto === c.clave ? null : c.clave)}>
                           Contenido{textoDe(c.contenido) && <> <Check size={14} /></>}
                         </button>
-                        <button type="button" className="btn ghost chico" aria-label={`Quitar ${c.etiqueta}`} onClick={() => quitar(i)}><Trash2 size={14} /></button>
+                        <button type="button" className="btn ghost chico" aria-label={`Quitar ${c.etiqueta}`} onClick={() => quitar(i)}><X size={16} /></button>
                       </div>
                       {abierto === c.clave && (
                         <EditorConFormato etiqueta={`Contenido inicial de ${c.etiqueta}`} valor={c.contenido}
@@ -253,7 +253,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     </div>
                   ))}
                   <button type="button" className="btn ghost chico" style={{ marginTop: 8 }}
-                    onClick={() => { setV({ ...v, campos: [...v.campos, nuevoCampo()] }); limpiar('campos') }}><Plus size={14} /> Agregar campo</button>
+                    onClick={() => { setV({ ...v, campos: [...v.campos, nuevoCampo()] }); limpiar('campos') }}><Plus size={16} /> Agregar campo</button>
                   <ErrorCampo campo="campos" errores={errores} />
                 </div>
                 <p className="w nota">El contenido inicial aparece ya escrito al crear {t.el} y el equipo lo puede editar.</p>
@@ -263,7 +263,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
           {v.tipo === 'word' && v.word && <EditorWord documento={v.word.size ? v.word : null} ref={word} />}
           <p className="error" role="alert">{errores.general}</p>
           <div className="acciones">
-            <button type="button" className="btn ghost" onClick={volver}>Volver</button>
+            <button type="button" className="btn ghost" onClick={volver}><ArrowLeft size={16} /> Volver</button>
             <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>{guardar.isPending ? 'Guardando…' : v.copiaDe ? 'Guardar como nueva plantilla' : 'Crear plantilla'}</button>
           </div>
         </form>

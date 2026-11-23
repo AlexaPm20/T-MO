@@ -116,7 +116,7 @@ export default function ProyectosPage() {
             <div className="proyecto-card-acciones">
               <button className="proyecto-editar" aria-label={`Ver ${p.nombre}`} title="Ver proyecto" onClick={() => setDetalle(p.id)}><Eye size={17} /></button>
               {p.mi_rol === 'lider'
-                ? <button className="proyecto-editar" aria-label={`Editar ${p.nombre}`} title="Editar proyecto" onClick={() => setFormulario(p)}><Pencil size={17} /></button>
+                ? <button className="proyecto-editar" aria-label={`Editar ${p.nombre}`} title="Editar proyecto" onClick={() => setFormulario(p)}><Pencil size={16} /></button>
                 : p.salida_pendiente ? <span className="tag warn" title="El líder aún no aprueba tu salida">Salida pendiente</span>
                   : <button className="proyecto-editar" aria-label={`Salir de ${p.nombre}`} title="Pedir salir del proyecto" disabled={salir.isPending} onClick={() => confirmarSalida(p)}><LogOut size={17} /></button>}
             </div>

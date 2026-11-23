@@ -293,11 +293,11 @@ export default function InstalarStick({ onCerrar }) {
       <div className="acciones">
         {paso === 'inicio' && <>
           <button type="button" className="btn ghost" onClick={cerrar}>Cancelar</button>
-          <button type="button" className="btn" onClick={empezar}><Usb size={15} /> Conectar e instalar</button>
+          <button type="button" className="btn" onClick={empezar}><Usb size={16} /> Conectar e instalar</button>
         </>}
         {paso === 'micropython' && error && <button type="button" className="btn" onClick={empezar}>Intentar de nuevo</button>}
         {(paso === 'reconectar' || (paso === 'firmware' && error)) &&
-          <button type="button" className="btn" disabled={!wifiValido} onClick={continuar}><Cpu size={15} /> {error ? 'Intentar de nuevo' : 'Continuar'}</button>}
+          <button type="button" className="btn" disabled={!wifiValido} onClick={continuar}><Cpu size={16} /> {error ? 'Intentar de nuevo' : 'Continuar'}</button>}
         {paso === 'listo' && <button type="button" className="btn" onClick={onCerrar}>Listo</button>}
       </div>
     </Modal>

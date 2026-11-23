@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 // Librerías
 import { useQuery } from '@tanstack/react-query'
+import { Download, Pencil, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -54,10 +55,10 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
     <Modal titulo={r?.nombre ?? t.titulo} ancho={r?.archivo ? 1240 : 1100} documento onCerrar={onCerrar}
       extra={r && (
         <>
-          {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}>Editar</button>}
-          {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}>Eliminar</button>}
-          {r.archivo && <a className="btn ghost" href={r.archivo} download={`${r.nombre}.docx`} style={{ textDecoration: 'none' }}>Word</a>}
-          <button className="btn sec" onClick={() => onPdf(r)}>Descargar PDF</button>
+          {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}><Pencil size={16} /> Editar</button>}
+          {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}><Trash2 size={16} /> Eliminar</button>}
+          {r.archivo && <a className="btn ghost" href={r.archivo} download={`${r.nombre}.docx`} style={{ textDecoration: 'none' }}><Download size={16} /> Word</a>}
+          <button className="btn sec" onClick={() => onPdf(r)}><Download size={16} /> Descargar PDF</button>
         </>
       )}>
       {isLoading ? <Esqueleto forma="detalle" className="esq-con-margen" />

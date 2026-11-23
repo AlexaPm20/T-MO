@@ -51,7 +51,7 @@ export default function VistaPrevia({ archivo, onCerrar }) {
   const url = rutaDe(archivo.url)
   const abrir = (
     <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noreferrer">
-      {t === 'imagen' || t === 'pdf' ? <><ExternalLink size={14} /> Abrir</> : <><Download size={14} /> Descargar</>}
+      {t === 'imagen' || t === 'pdf' ? <><ExternalLink size={14} /> Abrir</> : <><Download size={16} /> Descargar</>}
     </a>
   )
   return (

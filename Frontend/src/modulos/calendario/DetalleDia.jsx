@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { CalendarOff, CalendarPlus, ChevronLeft, ExternalLink, Pencil, Video } from 'lucide-react'
+import { ArrowLeft, CalendarOff, CalendarPlus, ExternalLink, Pencil, Video } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -28,7 +28,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
   if (actividad) {
     return (
       <Panel titulo="Actividad" onCerrar={onCerrar}>
-        <button className="btn ghost chico op-volver" onClick={() => setActividad(null)}><ChevronLeft size={14} /> Volver al {titulo}</button>
+        <button className="btn ghost chico op-volver" onClick={() => setActividad(null)}><ArrowLeft size={16} /> Volver al {titulo}</button>
         <DetalleActividad id={actividad} nombre={nombre} />
       </Panel>
     )
@@ -73,7 +73,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
                     )}
                     {reunion.estado === 'aprobada' && (reunion.creado_por === usuarioId || esLider) && (
                       <button className="btn ghost chico" onClick={() => onEditar(reunion)}>
-                        <Pencil size={14} aria-hidden="true" /> Editar
+                        <Pencil size={16} aria-hidden="true" /> Editar
                       </button>
                     )}
                   </div>

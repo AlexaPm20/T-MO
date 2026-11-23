@@ -89,13 +89,13 @@ export function MiDispositivo({ esLider }) {
           <AjustesStick agente={agente} />
           <FirmwareStick agente={agente} />
           <div className="dispositivo-acciones">
-            <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={15} /> Vincular con código</button>
-            <button className="btn ghost peligro-suave" disabled={desvincular.isPending} aria-busy={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={15} /> Desvincular</button>
+            <button className="btn ghost" onClick={() => setVinculando(true)}><Link2 size={16} /> Vincular con código</button>
+            <button className="btn ghost peligro-suave" disabled={desvincular.isPending} aria-busy={desvincular.isPending} onClick={pedirDesvincular}><Unlink size={16} /> Desvincular</button>
           </div>
           <details className="dispositivo-avanzado">
             <summary>Opciones avanzadas</summary>
             <p className="sub">Solo si configuras el dispositivo a mano: genera una clave para escribirla en su configuración.</p>
-            <button className="btn ghost" disabled={generarClave.isPending} aria-busy={generarClave.isPending} onClick={pedirClave}><KeyRound size={15} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
+            <button className="btn ghost" disabled={generarClave.isPending} aria-busy={generarClave.isPending} onClick={pedirClave}><KeyRound size={16} /> {agente.tiene_clave ? 'Generar clave nueva' : 'Generar clave'}</button>
           </details>
         </>
       ) : (
@@ -104,7 +104,7 @@ export function MiDispositivo({ esLider }) {
             ? '¿Stick nuevo o sin T-MO? Conéctalo por USB: el instalador lo prepara y lo liga a tu cuenta.'
             : 'Para instalar un Stick nuevo por USB abre esta página en Chrome o Edge: Firefox no permite conectar dispositivos USB.'}>
           <button className="btn" onClick={() => setVinculando(true)}>Vincular dispositivo</button>
-          <button className="btn ghost" disabled={!webSerialDisponible()} onClick={() => setInstalando(true)}><Usb size={15} /> Instalar en un Stick nuevo</button>
+          <button className="btn ghost" disabled={!webSerialDisponible()} onClick={() => setInstalando(true)}><Usb size={16} /> Instalar en un Stick nuevo</button>
         </EstadoContenido>
       )}
       <p className="nota dispositivo-nota">
@@ -166,7 +166,7 @@ function FormCodigo({ onCerrar, onManual }) {
         <div className="acciones">
           <button type="button" className="btn ghost enlace-manual" onClick={onManual}>Vincular a mano</button>
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={vincular.isPending} aria-busy={vincular.isPending}><Link2 size={15} /> Vincular</button>
+          <button className="btn" disabled={vincular.isPending} aria-busy={vincular.isPending}><Link2 size={16} /> Vincular</button>
         </div>
       </form>
     </Modal>
@@ -507,7 +507,7 @@ function RedStick() {
         </label>
         {!yaAplicada && (
           <button className="btn" disabled={cambiar.isPending || porQuitar} onClick={aplicar}>
-            <ArrowLeftRight size={15} /> {seleccion === AUTOMATICA ? 'Usar automático' : 'Usar esta red'}
+            <ArrowLeftRight size={16} /> {seleccion === AUTOMATICA ? 'Usar automático' : 'Usar esta red'}
           </button>
         )}
       </div>
@@ -515,7 +515,7 @@ function RedStick() {
       {esRed && !porQuitar && (
         <div className="red-enlaces">
           <button type="button" className="enlace peligro" disabled={cambiar.isPending} onClick={quitar}>
-            <Trash2 size={14} /> Quitar «{seleccion}» de las guardadas
+            <Trash2 size={16} /> Quitar «{seleccion}» de las guardadas
           </button>
         </div>
       )}

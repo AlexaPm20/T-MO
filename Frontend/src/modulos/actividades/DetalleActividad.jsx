@@ -121,8 +121,8 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
               ) : <span />}
               {esLider && (
                 <div className="row" style={{ gap: 6 }}>
-                  <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={14} /> Editar</button>
-                  <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending} aria-busy={eliminar.isPending}><Trash2 size={14} /> Eliminar</button>
+                  <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={16} /> Editar</button>
+                  <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending} aria-busy={eliminar.isPending}><Trash2 size={16} /> Eliminar</button>
                 </div>
               )}
             </div>
@@ -278,7 +278,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
               </span>
               {puedeEntregar && (esLider || e.usuario === usuario.id) && (
                 <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending} aria-busy={quitar.isPending}
-                  onClick={() => confirmarQuitar(e)}><X size={16} /></button>
+                  onClick={() => confirmarQuitar(e)}><Trash2 size={16} /></button>
               )}
             </li>
           ))}

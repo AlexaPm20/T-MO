@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarPlus, X } from 'lucide-react'
+import { CalendarPlus } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -134,7 +134,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
   return (
     <>
       <Encabezado titulo={documento ? t.editar : t.nuevo} sub="Elige una plantilla, redacta cada campo y revisa cómo quedará">
-        <button className="btn ghost" onClick={onSalir}><X size={16} /> Cancelar</button>
+        <button className="btn ghost" onClick={onSalir}>Cancelar</button>
       </Encabezado>
 
       <div className="grid editor llena">

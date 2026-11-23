@@ -108,7 +108,7 @@ export function Evidencia({ url, grande = false }) {
         </div>
         <div className="evidencia-documento-pie">
           <IconoArchivo archivo={{ url }} size={16} /><b className="flex1">{archivo.nombre}</b>
-          <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer"><Download size={14} /> Descargar</a>
+          <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer"><Download size={16} /> Descargar</a>
         </div>
         {vista}
       </>
@@ -122,9 +122,9 @@ export function Evidencia({ url, grande = false }) {
         <b className="archivo-nombre">{esArchivo ? archivo.nombre : subido ? nombre : dominio || 'Enlace'}</b>
         <small title={url}>{esArchivo || subido ? `Archivo adjunto${dominio ? ` · ${dominio}` : ''}` : url}</small>
       </span>
-      {esArchivo && <button className="btn sec chico" onClick={() => setViendo(true)}><Eye size={14} /> Ver</button>}
+      {esArchivo && <button className="btn sec chico" onClick={() => setViendo(true)}><Eye size={16} /> Ver</button>}
       <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer">
-        {esArchivo || subido ? <><Download size={14} /> Descargar</> : <><ExternalLink size={14} /> Abrir enlace</>}
+        {esArchivo || subido ? <><Download size={16} /> Descargar</> : <><ExternalLink size={14} /> Abrir enlace</>}
       </a>
       {vista}
     </div>

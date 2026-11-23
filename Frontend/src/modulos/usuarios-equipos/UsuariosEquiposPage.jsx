@@ -141,7 +141,7 @@ export default function UsuariosEquiposPage() {
           </Selector>
           {esLider && (
             <button className={`btn chico boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
-              {invitando ? <><X size={15} /> Cerrar</> : <><UserPlus size={15} /> Invitar</>}
+              {invitando ? <><X size={16} /> Cerrar</> : <><UserPlus size={16} /> Invitar</>}
             </button>
           )}
         </div>
@@ -153,7 +153,7 @@ export default function UsuariosEquiposPage() {
           <code>{enlaceManual.enlace}</code>
           <span className="row" style={{ gap: 6 }}>
             <button className="btn ghost chico" onClick={() => copiar(enlaceManual.enlace)}>Copiar enlace</button>
-            <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={14} /></button>
+            <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={16} /></button>
           </span>
         </div>
       )}
@@ -226,7 +226,7 @@ export default function UsuariosEquiposPage() {
               </div>
               <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
                 <button className="btn ghost chico" title="Reenviar el correo" aria-label={`Reenviar a ${i.correo}`}
-                  disabled={reenviar.isPending} aria-busy={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={14} /></button>
+                  disabled={reenviar.isPending} aria-busy={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={16} /></button>
                 <button className="btn ghost chico" disabled={cancelar.isPending} aria-busy={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
               </span>
             </div>
@@ -325,8 +325,8 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
               <span className="sub">{a.integrantes} {a.integrantes === 1 ? 'persona' : 'personas'} · {a.actividades} {a.actividades === 1 ? 'actividad' : 'actividades'}</span>
               {esLider && (
                 <span className="acciones-fila">
-                  <button className="btn ghost chico" aria-label={`Editar ${a.nombre}`} title="Editar" onClick={() => setEditando({ id: a.id, nombre: a.nombre, color: a.color })}><Pencil size={15} /></button>
-                  <button className="btn ghost chico" aria-label={`Eliminar ${a.nombre}`} title="Eliminar" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(a)}><Trash2 size={15} /></button>
+                  <button className="btn ghost chico" aria-label={`Editar ${a.nombre}`} title="Editar" onClick={() => setEditando({ id: a.id, nombre: a.nombre, color: a.color })}><Pencil size={16} /></button>
+                  <button className="btn ghost chico" aria-label={`Eliminar ${a.nombre}`} title="Eliminar" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(a)}><Trash2 size={16} /></button>
                 </span>
               )}
             </li>
@@ -380,7 +380,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
               <span className="sub">{e.integrantes.length} {e.integrantes.length === 1 ? 'persona' : 'personas'}</span>
               {esLider && (
                 <span className="acciones-fila">
-                  <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={15} /></button>
+                  <button className="btn ghost chico" aria-label={`Eliminar ${e.nombre}`} title="Eliminar equipo" disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => confirmarBorrar(e)}><Trash2 size={16} /></button>
                 </span>
               )}
             </li>
@@ -391,7 +391,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
         <form className="fila-edicion" style={{ marginTop: 'auto', paddingTop: 12 }} onSubmit={enviar}>
           <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre}
             onChange={(e) => setNombre(e.target.value)} />
-          <button className="btn chico" disabled={crear.isPending} aria-busy={crear.isPending}><Plus size={15} /> Crear</button>
+          <button className="btn chico" disabled={crear.isPending} aria-busy={crear.isPending}><Plus size={16} /> Crear</button>
         </form>
       )}
     </div>

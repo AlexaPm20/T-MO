@@ -48,7 +48,7 @@ export default function RegistroConsola() {
 
       <BarraFiltros etiqueta="Filtros del registro" derecha={<>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en la pregunta o la respuesta…" />
-        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={14} aria-hidden="true" /> Limpiar filtros</button>}
+        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
         <Selector className="chico" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
           <option value="">Todas las vías</option>

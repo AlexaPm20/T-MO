@@ -18,6 +18,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 import Avatar from '../../componentes/Avatar'
 import BarraFiltros, { Alternar, Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import CampoEvidencia from '../../componentes/CampoEvidencia'
@@ -81,7 +82,7 @@ export default function IncidentesPage() {
         <Interruptor etiqueta="Estado" valor={filtro} onCambio={setFiltro}
           opciones={[['', 'Todos'], ...Object.entries(ESTADOS)].map(([clave, etiqueta]) => ({
             valor: clave, etiqueta, icono: ICONO_ESTADO[clave] ?? Layers,
-            cuenta: clave && !archivados ? incidentes.filter((i) => i.estado === clave).length : null,
+            cuenta: clave && !archivados && !isLoading ? incidentes.filter((i) => i.estado === clave).length : null,
           }))} />
       </BarraFiltros>
 
@@ -144,6 +145,12 @@ function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
     },
     onError: (e) => aviso(e.message),
   })
+  // Archivar pide confirmación; desarchivar no
+  const alternarArchivo = async () => {
+    if (!incidente.archivado && !await confirmar({ titulo: 'Archivar incidente', aceptar: 'Archivar',
+      mensaje: `¿Archivar «${incidente.nombre}»? Dejará de verse en la lista y podrás desarchivarlo.` })) return
+    archivar.mutate()
+  }
   const cambiar = useMutation({
     mutationFn: (estado) => api(INCIDENTE_ESTADO(incidente.id), { metodo: 'POST', datos: { estado } }),
     onSuccess: (i) => {
@@ -165,7 +172,7 @@ function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
               {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
             </Selector>
           ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
-          {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} />}
+          {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={alternarArchivo} />}
         </div>
         {!esLider && <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
       </>}>

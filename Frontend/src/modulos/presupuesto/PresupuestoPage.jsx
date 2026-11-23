@@ -16,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Avatar from '../../componentes/Avatar'
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
 import CampoEvidencia from '../../componentes/CampoEvidencia'
 import CampoMoneda from '../../componentes/CampoMoneda'
 import Encabezado from '../../componentes/Encabezado'
@@ -143,11 +144,17 @@ function DetalleGasto({ gasto, proyectoId, onCerrar }) {
     },
     onError: (e) => aviso(e.message),
   })
+  // Archivar pide confirmación; desarchivar no
+  const alternarArchivo = async () => {
+    if (!gasto.archivado && !await confirmar({ titulo: 'Archivar gasto', aceptar: 'Archivar',
+      mensaje: `¿Archivar «${gasto.concepto}»? Seguirá contando en el presupuesto y podrás desarchivarlo.` })) return
+    archivar.mutate()
+  }
   return (
     <Ticket marca="Gasto" icono={Receipt} titulo={gasto.concepto} onCerrar={onCerrar}
       pie={<div className="ticket-estado"><span className="sub" style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>
         {gasto.archivado ? 'Archivado · sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
-        <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={() => archivar.mutate()} /></div>}
+        <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={alternarArchivo} /></div>}
       destacado={moneda(gasto.monto, 2)}>
       <TicketParte titulo="Evidencia">
         <Evidencia url={gasto.evidencia} grande />

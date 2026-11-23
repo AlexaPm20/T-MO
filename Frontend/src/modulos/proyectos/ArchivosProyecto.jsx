@@ -1,9 +1,10 @@
 // Librerías
-import { FileText, Link, Plus, Trash2, Upload } from 'lucide-react'
+import { FileText, Link, Plus, Trash2, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
+import { confirmar } from '../../componentes/confirmar'
 
 // URL con protocolo http o https
 function urlWeb(valor) {
@@ -32,6 +33,21 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
     onEnlacesChange((prev) => [...prev, { id, nombre: '', url: '' }])
     requestAnimationFrame(() => document.getElementById(`${id}-nombre`)?.focus())
   }
+  // Lo que ya está en el servidor se borra al guardar: pide confirmación. Lo que aún no se guarda se quita sin preguntar
+  const confirmarQuitar = (nombre) => confirmar({ titulo: 'Quitar del proyecto', aceptar: 'Quitar', peligro: true,
+    mensaje: `«${nombre || 'Este enlace'}» se eliminará del proyecto al guardar.` })
+  const quitarEnlace = async (enlace) => {
+    if (enlace.referenciaId && !await confirmarQuitar(enlace.nombre)) return
+    onQuitarEnlace(enlace.id, enlace.referenciaId)
+  }
+  const quitarPendiente = async (archivo) => {
+    if (archivo.referenciaId && !await confirmarQuitar(archivo.nombre)) return
+    onQuitar(archivo.id, archivo.referenciaId)
+  }
+  const alternarExistente = async (archivo) => {
+    if (!eliminados.includes(archivo.id) && !await confirmarQuitar(archivo.nombre)) return
+    onAlternarExistente(archivo.id)
+  }
   const cambiarEnlace = (id, campo, valor) => onEnlacesChange((prev) => prev.map((e) => e.id === id ? { ...e, [campo]: valor } : e))
   return <section className="proyecto-archivos" aria-label="Archivos y enlaces del proyecto">
     {/* Zona punteada de una línea (como en Plantillas) para que la pestaña quepa sin desplazarse */}
@@ -48,10 +64,10 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
         <div className="frm">
           <label htmlFor={`${enlace.id}-nombre`}><span className="oculto">Nombre del enlace {i + 1}</span><input id={`${enlace.id}-nombre`} value={enlace.nombre} maxLength={200} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'nombre', e.target.value)} placeholder={enlace.referenciaId ? 'Guardado' : 'Nombre · ej. Carpeta compartida'} /></label>
           <label htmlFor={`${enlace.id}-url`}><span className="oculto">URL del enlace {i + 1}</span><input id={`${enlace.id}-url`} type="url" value={enlace.url} maxLength={500} disabled={disabled || Boolean(enlace.referenciaId)} onChange={(e) => cambiarEnlace(enlace.id, 'url', e.target.value)} placeholder="https://…" /></label>
-          <button type="button" className="btn ghost chico" disabled={disabled} aria-label={`Quitar enlace ${i + 1}`} onClick={() => onQuitarEnlace(enlace.id, enlace.referenciaId)}><Trash2 size={16} /></button>
+          <button type="button" className="btn ghost chico" disabled={disabled} aria-label={`Quitar enlace ${i + 1}`} onClick={() => quitarEnlace(enlace)}>{enlace.referenciaId ? <Trash2 size={16} /> : <X size={16} />}</button>
         </div>
       </div>)}</div>
-      <button className="btn ghost chico" type="button" disabled={disabled} onClick={agregarFila}><Plus size={15} /> Agregar otro enlace</button>
+      <button className="btn ghost chico" type="button" disabled={disabled} onClick={agregarFila}><Plus size={16} /> Agregar otro enlace</button>
     </div>
     {error && <p className="error">{error}</p>}
     {cargando && <p className="sub" role="status">Cargando archivos guardados…</p>}
@@ -59,11 +75,11 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
     <div className="lista-archivos-proyecto">
       {existentes.map((archivo) => <div className={`archivo-proyecto-item${eliminados.includes(archivo.id) ? ' por-eliminar' : ''}`} key={`existente-${archivo.id}`}>
         {archivo.tipo === 'archivo' ? <FileText size={20} /> : <Link size={20} />}<div>{urlWeb(archivo.url) ? <a href={archivo.url} target="_blank" rel="noopener noreferrer">{archivo.nombre}</a> : <b>{archivo.nombre}</b>}<small>{eliminados.includes(archivo.id) ? 'Se quitará al guardar' : archivo.tipo === 'archivo' ? 'Archivo guardado' : 'Enlace externo guardado'}</small></div>
-        <button type="button" className="btn ghost chico" disabled={disabled} onClick={() => onAlternarExistente(archivo.id)} aria-label={`${eliminados.includes(archivo.id) ? 'Conservar' : 'Quitar'} ${archivo.nombre}`}>{eliminados.includes(archivo.id) ? 'Deshacer' : <Trash2 size={16} />}</button>
+        <button type="button" className="btn ghost chico" disabled={disabled} onClick={() => alternarExistente(archivo)} aria-label={`${eliminados.includes(archivo.id) ? 'Conservar' : 'Quitar'} ${archivo.nombre}`}>{eliminados.includes(archivo.id) ? 'Deshacer' : <Trash2 size={16} />}</button>
       </div>)}
       {pendientes.map((archivo) => <div className="archivo-proyecto-item" key={archivo.id}>
         {archivo.archivo ? <FileText size={20} /> : <Link size={20} />}<div><b>{archivo.nombre}</b><small>{archivo.archivo ? `${Math.max(1, Math.round(archivo.archivo.size / 1024))} KB` : 'Enlace externo'} · {archivo.referenciaId ? 'Guardado' : 'Pendiente de guardar'}</small></div>
-        <button type="button" className="btn ghost chico" aria-label={`Quitar ${archivo.nombre}`} disabled={disabled} onClick={() => onQuitar(archivo.id, archivo.referenciaId)}><Trash2 size={16} /></button>
+        <button type="button" className="btn ghost chico" aria-label={`Quitar ${archivo.nombre}`} disabled={disabled} onClick={() => quitarPendiente(archivo)}>{archivo.referenciaId ? <Trash2 size={16} /> : <X size={16} />}</button>
       </div>)}
     </div>
     {(pendientes.length > 0 || eliminados.length > 0) && <p className="ayuda-campo">Los cambios en archivos se aplicarán al guardar el proyecto.</p>}

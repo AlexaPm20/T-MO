@@ -61,7 +61,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
             <small>{archivo.estado === 'subiendo' ? 'Subiendo…' : archivo.estado === 'error' ? archivo.error : 'Listo · dale clic para verlo'}</small>
           </span>
           {archivo.estado === 'listo' && valor && (
-            <button type="button" className="btn ghost chico" onClick={ver}><Eye size={14} /> Ver</button>
+            <button type="button" className="btn ghost chico" onClick={ver}><Eye size={16} /> Ver</button>
           )}
           <button type="button" className="btn-icono" aria-label={`Quitar ${archivo.nombre}`} onClick={quitar}><X size={16} /></button>
         </div>

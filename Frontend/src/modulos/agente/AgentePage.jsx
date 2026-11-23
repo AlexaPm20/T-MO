@@ -223,8 +223,8 @@ function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, on
       <button type="button" className="btn ghost chat-menu-boton" aria-label={`Opciones de ${titulo}`}
         title="Opciones de conversación" popoverTarget={menuId} onClick={colocar} disabled={ocupado}><Ellipsis size={18} /></button>
       <div ref={menu} id={menuId} popover="auto" className="chat-menu" aria-label={`Acciones para ${titulo}`}>
-        <button type="button" onClick={() => elegir(onEditar)}><Pencil size={15} /> Editar</button>
-        <button type="button" onClick={() => elegir(onEliminar)}><Trash2 size={15} /> Eliminar</button>
+        <button type="button" onClick={() => elegir(onEditar)}><Pencil size={16} /> Editar</button>
+        <button type="button" onClick={() => elegir(onEliminar)}><Trash2 size={16} /> Eliminar</button>
       </div>
     </li>
   )

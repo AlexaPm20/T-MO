@@ -1,5 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Download } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -169,7 +170,7 @@ function DetalleExtraccion({ extraccion: x, proyecto, onCerrar, onEntrenar }) {
               <tr key={c.id}>
                 <td>{TIPOS_CONJUNTO[c.tipo]}</td>
                 <td className="num">{c.cantidad_registros}</td>
-                <td><a href={c.url} target="_blank" rel="noreferrer" download={c.nombre}>Descargar {c.nombre}</a></td>
+                <td><a href={c.url} target="_blank" rel="noreferrer" download={c.nombre} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Download size={16} aria-hidden="true" />Descargar {c.nombre}</a></td>
               </tr>
             ))}
           </tbody>

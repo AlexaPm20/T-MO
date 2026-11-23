@@ -1,5 +1,5 @@
 // Librerías
-import { AlignLeft, Book, CalendarDays, Pencil, Target, Wallet } from 'lucide-react'
+import { AlignLeft, Book, CalendarDays, Target, Wallet } from 'lucide-react'
 
 // Componentes
 import Modal from '../../componentes/Modal'
@@ -56,6 +56,6 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
         </div>
       </div>
     </div>
-    <div className="proyecto-modal-pie"><button type="button" className="btn ghost" onClick={onCerrar}>Cerrar</button>{onEditar && <button type="button" className="btn" onClick={onEditar}><Pencil size={16} /> Editar proyecto</button>}</div>
+    <div className="proyecto-modal-pie"><button type="button" className="btn ghost" onClick={onCerrar}>Cerrar</button>{onEditar && <button type="button" className="btn" onClick={onEditar}>Editar proyecto</button>}</div>
   </Modal>
 }

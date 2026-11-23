@@ -175,7 +175,7 @@ export default function DocumentosPage({ tipo }) {
                             <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
                             {puedeEliminar(d) && (
                               <button className="btn ghost chico peligro-suave" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
-                                disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={14} /></button>
+                                disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
                             )}
                           </div>
                         </td>
