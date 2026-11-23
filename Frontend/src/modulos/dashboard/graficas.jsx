@@ -9,7 +9,7 @@ import { aIso, deIso, fechaCorta, hoyIso, vence } from '../../utilidades/formato
 const ESTADOS = [
   { clave: 'terminadas', etiqueta: 'Terminada', color: 'var(--ok)' },
   { clave: 'en_proceso', etiqueta: 'En proceso', color: 'var(--p)' },
-  { clave: 'pendientes', etiqueta: 'Pendiente', color: '#c3c8dd' },
+  { clave: 'pendientes', etiqueta: 'Pendiente', color: 'var(--ln-fuerte)' },
 ]
 
 const Leyenda = ({ items }) => (
@@ -122,7 +122,7 @@ export function Burndown({ datos }) {
   return (
     <div className="card columna b-burn">
       <h2>Burndown: actividades restantes</h2>
-      <Leyenda items={[{ etiqueta: 'Real', color: 'var(--p)' }, { etiqueta: 'Ideal', color: '#c3c8dd' }]} />
+      <Leyenda items={[{ etiqueta: 'Real', color: 'var(--p)' }, { etiqueta: 'Ideal', color: 'var(--ln-fuerte)' }]} />
       <div className="burndown" ref={ref}>
         {ancho > 0 && total > 0 && (
           <svg width={ancho} height={alto} onMouseMove={mover} onMouseLeave={() => setPunto(null)} role="img"
@@ -138,7 +138,7 @@ export function Burndown({ datos }) {
                 textAnchor={i === 0 ? 'start' : i === marcasX.length - 1 ? 'end' : 'middle'}>{fechaCorta(fecha(d))}</text>
             ))}
             {ultimo >= 0 && <path d={`${linea}L${x(ultimo)},${y(0)}L${x(0)},${y(0)}Z`} fill="var(--p)" opacity=".08" />}
-            <line x1={x(0)} y1={y(total)} x2={x(dias)} y2={y(0)} stroke="#a9b0cc" strokeWidth="2" strokeDasharray="6 5" />
+            <line x1={x(0)} y1={y(total)} x2={x(dias)} y2={y(0)} stroke="var(--grafica-ideal)" strokeWidth="2" strokeDasharray="6 5" />
             <path d={linea} fill="none" stroke="var(--p)" strokeWidth="2" strokeLinejoin="round" />
             {ultimo >= 0 && <circle cx={x(ultimo)} cy={y(restantes[ultimo])} r="4.5" fill="var(--p)" stroke="#fff" strokeWidth="2" />}
             {punto != null && (
@@ -164,7 +164,7 @@ export function Burndown({ datos }) {
 }
 
 // Color según los días de retraso
-const severidad = (dias) => (dias >= 5 ? 'var(--bad)' : dias >= 3 ? '#d9622b' : 'var(--warn)')
+const severidad = (dias) => (dias >= 5 ? 'var(--bad)' : dias >= 3 ? 'var(--grafica-alerta)' : 'var(--warn)')
 
 // Actividades vencidas o por vencer y otros pendientes del líder
 export function RequierenAtencion({ porVencer, pendientes }) {

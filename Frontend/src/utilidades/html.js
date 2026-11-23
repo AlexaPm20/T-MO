@@ -1,6 +1,9 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 
+// Colores para el HTML que se abre aparte (PDF)
+import { COLOR_TEXTO } from './colores'
+
 // El contenido de reportes y minutas es HTML del editor. Antes de guardarlo o mostrarlo se deja
 // solo el formato que el editor produce (negritas, cursivas, subrayado, listas y párrafos).
 
@@ -45,7 +48,7 @@ export function exportarPdf(titulo, html) {
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   @page { size: letter; margin: 2cm }
-  body { font: 14px/1.7 'Plus Jakarta Sans', system-ui, sans-serif; color: #191338; margin: 0 }
+  body { font: 14px/1.7 'Plus Jakarta Sans', system-ui, sans-serif; color: ${COLOR_TEXTO}; margin: 0 }
   h3 { font-size: 20px; color: #244CA5; margin: 0 0 4px }
   .sub { color: #5f5b78 } hr { border: 0; border-top: 2px solid #244CA5; margin: 12px 0 16px }
   ul, ol { padding-left: 20px } .vacio-campo { color: #aaa }

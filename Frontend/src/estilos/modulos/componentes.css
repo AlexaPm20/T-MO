@@ -154,7 +154,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 
 /* Notificaciones: panel flotante que se despega del fondo con borde marcado y sombra suave; cabecera en lavanda y
    las no leídas con una franja azul a la izquierda y fondo tenue */
-.panel-notif { border: 1px solid var(--ln-fuerte); box-shadow: 0 16px 40px rgba(22, 26, 75, .16), 0 2px 6px rgba(22, 26, 75, .06); overflow: hidden }
+.panel-notif { border: 1px solid var(--ln-fuerte); box-shadow: var(--sombra-flotante); overflow: hidden }
 .panel-notif::before { display: none }
 .panel-notif-cab { background: var(--gris-claro); border-bottom: 1px solid var(--ln) }
 .panel-notif .notif { position: relative; border-bottom: 1px solid var(--ln) }
@@ -178,7 +178,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 /* Tarjetas de proyecto: al pasar el mouse se eleva solo la tarjeta (sin cambiar el grosor del borde, así el contenido no se recorre) */
 .proyecto-card { border: 1px solid transparent; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease }
 .proyecto-card:hover { transform: translateY(-3px); background: var(--card); border-color: color-mix(in srgb, var(--p) 30%, var(--ln));
-  box-shadow: 0 10px 24px rgba(22, 26, 75, .08) }
+  box-shadow: var(--sombra-media) }
 @media (prefers-reduced-motion: reduce) { .proyecto-card { transition: none } .proyecto-card:hover { transform: none } }
 
 /* Interruptor: opciones dentro de una pista redondeada, como un switch; la elegida conserva el color del módulo */
@@ -213,7 +213,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 /* Variante blanca (encabezado de Actividades «Todas / Mis actividades»): pista gris y pastilla blanca con texto azul */
 .interruptor.interruptor-blanco { flex: none; background: var(--gris-claro) }
 .interruptor.interruptor-blanco .chip { white-space: nowrap }
-.interruptor.interruptor-blanco .interruptor-pastilla { background: var(--card); box-shadow: 0 1px 4px rgba(22, 26, 75, .14) }
+.interruptor.interruptor-blanco .interruptor-pastilla { background: var(--card); box-shadow: var(--sombra-baja) }
 .interruptor.interruptor-blanco .chip[aria-pressed=true] { color: var(--p) }
 .interruptor.interruptor-blanco:not(.con-pastilla) .chip[aria-pressed=true] { background: var(--card) }
 .interruptor.interruptor-blanco .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }

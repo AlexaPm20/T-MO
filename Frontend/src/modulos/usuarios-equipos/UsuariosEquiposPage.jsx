@@ -31,8 +31,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { correo as reglaCorreo } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
-
-const COLORES = ['#1D3F8F', '#3A3F47', '#2A8A68', '#B97612', '#21306D', '#B3413A']
+import { COLORES_AREA } from '../../utilidades/colores'
 
 // Personas del proyecto activo con su área y su equipo, áreas de trabajo e invitaciones (el líder administra)
 export default function UsuariosEquiposPage() {
@@ -275,7 +274,7 @@ function EtiquetaArea({ area }) {
 
 // Áreas de trabajo del proyecto: el líder las crea, renombra, cambia de color o borra (si nadie las usa)
 function Areas({ proyectoId, areas, esLider, onCambio }) {
-  const [nueva, setNueva] = useState({ nombre: '', color: COLORES[0] })
+  const [nueva, setNueva] = useState({ nombre: '', color: COLORES_AREA[0] })
   const [editando, setEditando] = useState(null) // { id, nombre, color }
   const guardar = useMutation({
     mutationFn: (a) => a.id
@@ -284,7 +283,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
     onSuccess: (a, enviada) => {
       onCambio()
       if (enviada.id) setEditando(null)
-      else setNueva({ nombre: '', color: COLORES[(areas.length + 1) % COLORES.length] })
+      else setNueva({ nombre: '', color: COLORES_AREA[(areas.length + 1) % COLORES_AREA.length] })
       aviso(enviada.id ? 'Área actualizada' : `Área «${a.nombre}» creada`)
     },
     onError: (e) => aviso(e.message),
