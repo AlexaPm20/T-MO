@@ -145,7 +145,7 @@ export default function DocumentosPage({ tipo }) {
       </BarraFiltros>
 
       {error ? <EstadoContenido error titulo={error.message} />
-        : isLoading ? <Esqueleto forma={vista === 'lista' ? 'tabla' : 'tarjetas'} />
+        : isLoading ? (vista === 'lista' ? <Esqueleto forma="tabla" columnas={tipo === 'minuta' ? 7 : 6} avatar className="card llena" /> : <Esqueleto forma="tarjetas" />)
           : documentos.length ? vista === 'lista' ? (
             <div className="card llena columna">
               <div className="tabla desplaza mod-lista-docs">

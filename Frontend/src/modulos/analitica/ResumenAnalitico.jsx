@@ -16,6 +16,7 @@ import { porcentaje } from '../../utilidades/formato'
 import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficas'
 import { NOMBRES_ALGORITMO } from './textos'
 import Esqueleto from '../../componentes/Esqueleto'
+import { useAparece } from '../../componentes/cargaSuave'
 
 // Nombre del modelo con su algoritmo
 const conAlgoritmo = (m) => {
@@ -26,7 +27,8 @@ const conAlgoritmo = (m) => {
 // Últimos resultados de cada modelo
 export default function ResumenAnalitico({ onIr }) {
   const { data, isLoading, error } = useQuery({ queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN) })
-  if (isLoading) return <Esqueleto forma="kpis" />
+  const entrada = useAparece(isLoading)
+  if (isLoading) return <Esqueleto forma="kpis" className="mt" etiqueta="Cargando el dashboard analítico" />
   if (error) return <div className="card error">{error.message}</div>
 
   const { supervisado: s, no_supervisado: n } = data
@@ -41,7 +43,7 @@ export default function ResumenAnalitico({ onIr }) {
     <>
 
       {!s && !n && (
-        <div className="card vacio mt">
+        <div className={`card vacio mt ${entrada}`}>
           Aún no hay modelos entrenados. Empieza por extraer y preparar los datos.
           <br /><br />
           <button className="btn" onClick={() => onIr(data.extracciones ? 'modelos' : 'extracciones')}>
@@ -51,7 +53,7 @@ export default function ResumenAnalitico({ onIr }) {
       )}
 
       {(s || n) && (
-        <div className={`analitico mt llena${s ? '' : ' sin-supervisado'}${n ? '' : ' sin-grupos'}`}>
+        <div className={`analitico mt llena${s ? '' : ' sin-supervisado'}${n ? '' : ' sin-grupos'} ${entrada}`}>
           {n && (
             <div className="card area-grupos">
               <h2>Grupos de actividades parecidas</h2>

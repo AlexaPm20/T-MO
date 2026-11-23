@@ -98,13 +98,13 @@ export default function Extracciones({ onEntrenar }) {
 
       <div className="card s-12 columna sis-tabla-mosaico">
         <h2>Extracciones realizadas</h2>
-        {isLoading ? <Esqueleto forma="tabla" /> : extracciones.length ? (
+        {isLoading ? <Esqueleto forma="tabla" columnas={7} etiqueta="Cargando extracciones" /> : extracciones.length ? (
           <div className="tabla desplaza"><table>
             <thead>
               <tr><th>#</th><th>Fecha</th><th>Periodo</th><th>Proyecto</th><th className="num">Registros</th>
                 <th>Vencidas / a tiempo</th><th>Conjuntos</th></tr>
             </thead>
-            <tbody>
+            <tbody className="escalonada">
               {extracciones.map((x) => (
                 <tr key={x.id} className="clic" tabIndex={0} onClick={() => setAbierta(x)}
                   onKeyDown={(e) => e.key === 'Enter' && setAbierta(x)}>

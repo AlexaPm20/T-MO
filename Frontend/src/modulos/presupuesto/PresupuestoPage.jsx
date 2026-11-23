@@ -45,7 +45,7 @@ export default function PresupuestoPage() {
   const [categoria, setCategoria] = useState('')
   const [archivados, setArchivados] = useState(false)
 
-  const { data: presupuesto, error: errorResumen } = useQuery({
+  const { data: presupuesto, error: errorResumen, isLoading: cargandoResumen } = useQuery({
     queryKey: ['presupuesto', proyecto?.id],
     queryFn: () => api(PROYECTO_PRESUPUESTO(proyecto.id)),
     enabled: !!proyecto,
@@ -74,14 +74,14 @@ export default function PresupuestoPage() {
 
       <div className="op-pagina">
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
-        <div className="bento op-kpis op-kpis-dinero kpis-compactas">
-          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? moneda(r.presupuesto) : '—'} />
-          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? moneda(r.utilizado) : '—'}
+        <div className="bento op-kpis op-kpis-dinero kpis-compactas" aria-busy={cargandoResumen || undefined}>
+          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? moneda(r.presupuesto) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
+          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? moneda(r.utilizado) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
             nota={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
           </Indicador>
           <Indicador base="" className={`b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`} icono={PiggyBank}
-            titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? moneda(r.disponible) : '—'} />
+            titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? moneda(r.disponible) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
         </div>
       )}
 
@@ -97,11 +97,11 @@ export default function PresupuestoPage() {
             </Selector>
             <Alternar activo={archivados} onCambio={(v) => { setArchivados(v); setViendo(null) }} icono={Archive} etiqueta="Archivados" />
           </div>
-          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
+          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : visibles.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
                 <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>
-                <tbody>
+                <tbody className="escalonada">
                   {visibles.map((g) => (
                     <tr key={g.id} className={`clic${g.id === elegido?.id ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(g)}
                       onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>

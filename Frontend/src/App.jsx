@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
 import Registro from './auth/Registro'
 import Verificar from './auth/Verificar'
+import Esqueleto from './componentes/Esqueleto'
 import AprendizajeConsola from './consola/AprendizajeConsola'
 import BancoConsola from './consola/BancoConsola'
 import ChatConsola from './consola/ChatConsola'
@@ -43,10 +44,28 @@ const PAGINAS = {
   perfil: PerfilPage,
 }
 
+// Mientras llegan mis proyectos (de ellos sale el rol), cada pantalla muestra el boceto de su contenido
+const ESQUELETOS = {
+  dashboard: { forma: 'dashboard' },
+  proyectos: { forma: 'tarjetas' },
+  actividades: { forma: 'tablero' },
+  calendario: { forma: 'calendario', className: 'card llena' },
+  reportes: { forma: 'tarjetas' },
+  minutas: { forma: 'tarjetas' },
+  agente: { forma: 'conversacion', className: 'card llena' },
+  perfil: { forma: 'detalle', className: 'card' },
+}
+function EsperaProyectos({ ruta, children }) {
+  const { cargando } = useProyectoActivo()
+  if (!cargando) return children
+  const { forma = 'tabla', className = 'card' } = ESQUELETOS[ruta] ?? {}
+  return <Esqueleto forma={forma} className={className} />
+}
+
 // Pantalla inicial según mi rol en el proyecto activo; sin proyectos, a Proyectos para crear uno o aceptar invitaciones
 function Inicio() {
   const { proyectos, rol, cargando } = useProyectoActivo()
-  if (cargando) return null
+  if (cargando) return <Esqueleto forma="tabla" className="card" />
   return <Navigate to={proyectos.length ? inicioDe(rol) : '/proyectos'} replace />
 }
 
@@ -71,7 +90,7 @@ export default function App() {
           const Pagina = PAGINAS[modulo.ruta]
           return (
             <Route key={modulo.ruta} path={modulo.ruta}
-              element={<SoloRoles roles={modulo.roles} requiereProyecto={requiereProyecto(modulo)}><Pagina /></SoloRoles>} />
+              element={<EsperaProyectos ruta={modulo.ruta}><SoloRoles roles={modulo.roles} requiereProyecto={requiereProyecto(modulo)}><Pagina /></SoloRoles></EsperaProyectos>} />
           )
         })}
         <Route path="agente/historial" element={<HistorialAgentePage />} />

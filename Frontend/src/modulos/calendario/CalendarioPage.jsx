@@ -19,6 +19,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 import BarraFiltros from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import Selector from '../../componentes/Selector'
+import { useAparece } from '../../componentes/cargaSuave'
 
 // Utilidades
 import { aIso, deIso, hora, hoyIso } from '../../utilidades/formato'
@@ -66,7 +67,7 @@ export default function CalendarioPage() {
   const desde = aIso(celdas[0])
   const hasta = aIso(celdas.at(-1))
 
-  const { data: eventos = [], error } = useQuery({
+  const { data: eventos = [], error, isLoading: cargandoEventos } = useQuery({
     queryKey: ['calendario', proyecto?.id, desde, hasta],
     queryFn: () => api(PROYECTO_CALENDARIO(proyecto.id, desde, hasta)),
     enabled: !!proyecto,
@@ -81,6 +82,7 @@ export default function CalendarioPage() {
     queryFn: () => api(ACTIVIDADES_DEL_PROYECTO(proyecto.id)),
     enabled: !!proyecto,
   })
+  const entrada = useAparece(cargandoEventos)
   const reunionPorId = useMemo(() => Object.fromEntries(reuniones.map((r) => [r.id, r])), [reuniones])
   const funcionDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.funcion])), [actividades])
   const responsableDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.responsable])), [actividades])
@@ -168,7 +170,7 @@ export default function CalendarioPage() {
 
       {error && <p className="error" role="alert">{error.message}</p>}
 
-      <div className="cal llena" aria-label="Calendario del mes">
+      <div className="cal llena" aria-label="Calendario del mes" aria-busy={cargandoEventos || undefined}>
         {DIAS.map((d) => <div key={d} className="h" aria-hidden="true">{d}</div>)}
         {celdas.map((fecha) => {
           const iso = aIso(fecha)
@@ -178,7 +180,9 @@ export default function CalendarioPage() {
             <button key={iso} className={clases} onClick={() => setDia(iso)}
               aria-label={`${fecha.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })}, ${del.length} eventos`}>
               <b>{fecha.getDate()}</b>
-              {del.slice(0, 3).map((e) => <Evento key={`${e.tipo}${e.id}`} evento={e} />)}
+              {/* Mientras llegan los eventos del mes, renglones grises del alto de un evento (esqueleto) */}
+              {cargandoEventos && <BocetoDia dia={fecha.getDate()} />}
+              {del.slice(0, 3).map((e) => <Evento key={`${e.tipo}${e.id}`} evento={e} className={entrada} />)}
               {del.length > 3 && <span className="sub">+{del.length - 3} más</span>}
             </button>
           )
@@ -209,11 +213,19 @@ export default function CalendarioPage() {
   )
 }
 
+// Esqueleto de los eventos de un día: algunos días con uno o dos renglones, siempre los mismos (no al azar)
+function BocetoDia({ dia }) {
+  return <>
+    {dia % 4 === 1 && <i className="esq-barra esq-ev" aria-hidden="true" />}
+    {dia % 9 === 3 && <i className="esq-barra esq-ev" style={{ width: '75%' }} aria-hidden="true" />}
+  </>
+}
+
 // Evento dentro de un día del calendario
-function Evento({ evento: e }) {
+function Evento({ evento: e, className = '' }) {
   const propuesta = e.tipo === 'reunion' && e.estado === 'propuesta'
   return (
-    <span className="ev" title={propuesta ? 'Propuesta pendiente de aprobación' : e.titulo}
+    <span className={`ev ${className}`} title={propuesta ? 'Propuesta pendiente de aprobación' : e.titulo}
       style={{ background: `${e.color}1f`, borderLeft: `3px ${propuesta ? 'dashed' : 'solid'} ${e.color}`,
         textDecoration: e.estado === 'terminada' ? 'line-through' : undefined }}>
       {propuesta && <><CircleHelp size={12} /> </>}{e.hora && `${hora(e.hora)} `}{e.titulo}

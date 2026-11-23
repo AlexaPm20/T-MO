@@ -67,10 +67,10 @@ export default function NotificacionesPage() {
       <div className="notif-bento llena">
         <div className="card columna notif-principal">
           <p className="sub" style={{ margin: '0 0 8px' }}>
-            {visibles.length} {visibles.length === 1 ? 'notificación' : 'notificaciones'}{!noLeidas && ` · ${pendientes} sin leer`}
+            {isLoading ? <Esqueleto forma="linea" /> : <>{visibles.length} {visibles.length === 1 ? 'notificación' : 'notificaciones'}{!noLeidas && ` · ${pendientes} sin leer`}</>}
           </p>
-          <div className="desplaza lista-notif">
-            {isLoading ? <Esqueleto forma="lista" />
+          <div className="desplaza lista-notif escalonada" aria-busy={isLoading || undefined}>
+            {isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando notificaciones" />
               : error ? <p className="error">{error.message}</p>
                 : visibles.length ? visibles.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
                   : <EstadoContenido compacto icono={BellOff} titulo={noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'} />}

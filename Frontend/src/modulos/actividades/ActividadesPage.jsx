@@ -134,7 +134,10 @@ export default function ActividadesPage() {
         </BarraFiltros>
 
         {error && <p className="error" role="alert">{error.message}</p>}
-        {isLoading ? <Esqueleto forma={vista === 'kanban' ? 'tablero' : 'tabla'} etiqueta="Cargando actividades" /> : vista === 'lista' ? (
+        {isLoading ? (vista === 'kanban' ? <Esqueleto forma="tablero" etiqueta="Cargando actividades" />
+          : vista === 'responsables' ? <Esqueleto forma="tarjetas" filas={3} etiqueta="Cargando actividades" />
+            : <Esqueleto forma="tabla" columnas={vista === 'lista' ? 7 : 2} className="card" etiqueta="Cargando actividades" />)
+          : vista === 'lista' ? (
           <VistaLista actividades={visibles} nombre={miembros.nombre} area={area} onAbrir={abrir} />
         ) : vista === 'responsables' ? (
           <VistaResponsables actividades={visibles} miembros={miembros} onAbrir={abrir} />

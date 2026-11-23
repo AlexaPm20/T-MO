@@ -52,9 +52,9 @@ export default function InvitacionesPage() {
     <>
       <Encabezado titulo="Invitaciones" sub="Proyectos a los que te invitaron; al aceptar, entras como miembro del área indicada" />
       {error ? <EstadoContenido error titulo={error.message} />
-        : isLoading ? <Esqueleto forma="lista" />
+        : isLoading ? <Esqueleto forma="tarjetas" filas={3} etiqueta="Cargando invitaciones" />
           : lista.length ? (
-            <div className="mod-mosaicos desplaza">
+            <div className="mod-mosaicos desplaza escalonada">
               {lista.map((i) => (
                 <article className="card doc-mosaico" key={i.id}>
                   <div className="doc-mosaico-cab">

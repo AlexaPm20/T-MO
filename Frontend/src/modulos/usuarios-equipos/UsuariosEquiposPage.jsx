@@ -127,7 +127,7 @@ export default function UsuariosEquiposPage() {
   const tablaPersonas = (
     <div className="card columna">
       <div className="card-cab">
-        <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {visibles.length}{visibles.length !== personas.length && ` de ${personas.length}`}</span></h2>
+        <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {isLoading ? <Esqueleto forma="linea" /> : <>{visibles.length}{visibles.length !== personas.length && ` de ${personas.length}`}</>}</span></h2>
         <div className="card-cab-acciones">
           <Selector className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
             <option value="">Todos los equipos</option>
@@ -156,11 +156,11 @@ export default function UsuariosEquiposPage() {
           </span>
         </div>
       )}
-      {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : (
+      {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" avatar filas={5} etiqueta="Cargando personas" /> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
             <thead><tr><th>Persona</th><th>Área de trabajo</th><th>Equipo</th><th>Rol</th>{esLider && <th aria-label="Acciones" />}</tr></thead>
-            <tbody>
+            <tbody className="escalonada">
               {!visibles.length && <tr><td colSpan={5} className="sub">Nadie coincide con estos filtros.</td></tr>}
               {visibles.map((p) => (
                 <tr key={p.usuario}>

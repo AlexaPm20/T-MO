@@ -87,12 +87,12 @@ export default function IncidentesPage() {
       </BarraFiltros>
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
-      <div className="card columna">
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
+      <div className="card columna" aria-busy={isLoading || undefined}>
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando incidentes" /> : visibles.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
               <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Prioridad</th><th>Estado</th></tr></thead>
-              <tbody>
+              <tbody className="escalonada">
                 {visibles.map((i) => (
                   <tr key={i.id} className={`clic${i.id === viendo ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
                     <td><b>{i.nombre}</b></td>

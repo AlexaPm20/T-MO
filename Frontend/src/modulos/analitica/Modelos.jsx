@@ -139,12 +139,12 @@ export default function Modelos({ inicial, onReentrenar }) {
           <Interruptor etiqueta="Tipo de modelo" valor={filtro} onCambio={setFiltro}
             opciones={[['', 'Todos'], ...Object.entries(TIPOS_MODELO)].map(([valor, etiqueta]) => ({ valor, etiqueta }))} />
         </div>
-        {isLoading ? <Esqueleto forma="tabla" /> : visibles.length ? (
+        {isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando modelos" /> : visibles.length ? (
           <div className="tabla desplaza"><table>
             <thead>
               <tr><th>Modelo</th><th>Tipo</th><th>Parámetros</th><th>Extracción</th><th className="num">Resultado</th><th>Fecha</th></tr>
             </thead>
-            <tbody>
+            <tbody className="escalonada">
               {visibles.map((m) => (
                 <tr key={m.id} className="clic" tabIndex={0} onClick={() => setAbierto(m)} onKeyDown={(e) => e.key === 'Enter' && setAbierto(m)}>
                   <td><b>{m.nombre}</b> <span className="tag p">v{m.version}</span></td>

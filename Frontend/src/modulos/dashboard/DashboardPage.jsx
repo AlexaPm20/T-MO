@@ -37,7 +37,7 @@ export default function DashboardPage() {
     return <><Encabezado titulo="Dashboard" /><div className="card vacio">Aún no hay proyectos. Crea uno en el módulo de Proyectos.</div></>
   }
   const sub = `${proyecto.nombre} · estado al ${fechaLarga(hoyIso())}`
-  if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="kpis" /></>
+  if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="dashboard" etiqueta="Cargando el dashboard" /></>
   if (error) return <><Encabezado titulo="Dashboard" sub={sub} /><div className="card error">{error.message}</div></>
 
   const { resumen: r, carga, burndown, por_vencer: porVencer, peticiones_pendientes: peticiones } = data
