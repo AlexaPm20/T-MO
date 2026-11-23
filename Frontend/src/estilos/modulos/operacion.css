@@ -106,7 +106,7 @@
 .con-detalle tr.clic:hover { background: var(--p-soft) }
 .con-detalle tr.clic.elegido { background: var(--p-soft); box-shadow: none }
 .con-detalle .desplaza thead th, .con-detalle > .card > .tabla thead th { background: var(--card) }
-.ticket { border: 0; box-shadow: none; animation: none }
+.ticket { box-shadow: none; animation: none }
 .ticket-cab h2, .ticket-cab .ticket-destacado { color: #fff }
 .ticket-cuerpo > .ticket-parte + .ticket-parte::before { border-top: 1px solid var(--ln) }
 .ticket-marca { opacity: 1 }

@@ -53,7 +53,9 @@ tr.clic:hover { background: var(--hoja) }
 
 /* Acciones: modales, paneles, avisos y listas flotantes sobre hoja blanca */
 .modal { background: var(--velo); backdrop-filter: blur(3px) }
-.dlg, .panel, .panel-notif, .selector-panel, .sel-fecha-panel, .agente-autocompletar { background: var(--hoja); border: 1px solid var(--ln); box-shadow: none; border-radius: var(--r) }
+/* Bordes y radios de ventanas y paneles: modulos/componentes.css (Paso 9.7) */
+.dlg, .panel, .panel-notif, .selector-panel, .sel-fecha-panel, .agente-autocompletar { background: var(--hoja) }
+.agente-autocompletar { border: 1px solid var(--ln); box-shadow: none; border-radius: var(--r) }
 .dlg .card, .panel .card { background: var(--card) }
 .toast { background: var(--p); border-radius: var(--r-s); box-shadow: none }
 .ticket-cab { background: var(--p) }

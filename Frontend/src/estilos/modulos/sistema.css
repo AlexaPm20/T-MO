@@ -100,10 +100,9 @@
 .notif-icono { border-radius: var(--r-s); background: var(--hoja) }
 .notif.nueva .notif-icono { background: var(--p-soft) }
 .notif-mensaje { color: var(--cuerpo) } .notif.nueva .notif-mensaje { color: var(--p) }
-.panel-notif { border-radius: var(--r); overflow: visible }
 .panel-notif::before { box-shadow: none }
 .panel-notif-cab b { color: var(--p) }
-.panel-notif-pie { background: var(--card); color: var(--p); border-radius: 0 0 var(--r) var(--r) }
+.panel-notif-pie { background: var(--card); color: var(--p) }
 .panel-notif .notif:hover { background: var(--card) }
 .panel-notif .notif.nueva, .panel-notif .notif.nueva:hover { background: var(--card) }
 .panel-notif .notif-icono { background: var(--card) }
@@ -170,7 +169,7 @@
 .cargando { background: var(--hoja); color: var(--p); font-weight: 600 }
 
 /* Ventanas y paneles */
-.dlg { border-radius: var(--r); padding: 0 0 20px }
+.dlg { padding: 0 0 20px }
 .dlg > .dlg-cab { padding: 16px 20px; margin-bottom: 16px; border-bottom: 1px solid var(--ln) }
 .dlg-cuerpo { padding-inline: 20px }
 .dlg h2.titulo, .panel h2.titulo { font-size: 17px; overflow-wrap: anywhere }
@@ -178,7 +177,7 @@
 .dlg .acciones { padding-top: 14px; border-top: 1px solid var(--ln); margin-top: 16px }
 .dlg .tabla-llena thead th { background: var(--card) }
 .dlg.proyecto-modal { padding: 0 }
-.panel { border-width: 0 0 0 1px; border-radius: 0; padding: 20px }
+.panel { padding: 20px }
 .btn.peligro:hover { box-shadow: none }
 .confirmacion { align-items: center; margin: 0 0 4px }
 .confirmacion-icono { border-radius: var(--r-s) }
@@ -195,7 +194,7 @@
 .selector-campo { padding-block: 9px }
 .selector-campo:hover:not(:disabled), .selector-campo[aria-expanded=true] { background: var(--hoja) }
 .selector.chico .selector-campo { border-radius: var(--r-s) }
-.selector-panel { border-radius: var(--r-s); animation: none }
+.selector-panel { animation: none }
 .selector-panel li { border-radius: 8px; color: var(--cuerpo) }
 .selector-panel li.marcada { background: var(--card) }
 .selector-panel li[aria-selected=true] { background: var(--p-soft); color: var(--p) }
@@ -205,7 +204,6 @@
 .sel-fecha-campo { padding-block: 9px; text-align: left }
 .sel-fecha-campo:hover, .sel-fecha-campo[aria-expanded=true] { background: var(--hoja) }
 .sel-fecha-campo svg { flex: none; color: var(--mu) }
-.sel-fecha-panel { border-radius: var(--r-s) }
 .sel-fecha-cab b { color: var(--p) }
 .sel-fecha-cab button { border-radius: 8px; color: var(--p) }
 .sel-fecha-cab button:hover { background: var(--card) }

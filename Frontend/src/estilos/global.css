@@ -17,6 +17,10 @@
   /* Colores de las gráficas que no son de estado */
   --grafica-ideal: #a9b0cc; --grafica-alerta: #d9622b;
   --sombra-p: 0 6px 16px rgba(36, 76, 165, .25);
+  /* Sombra de ventanas y de la caja de acceso; base-plana.css anula --sombra-alta, esta no */
+  --sombra-ventana: 0 24px 60px rgba(22, 26, 75, .18);
+  /* Paneles y ventanas que aparecen: radio y separación del borde de la pantalla (modulos/componentes.css) */
+  --r-panel: 24px; --separa-pantalla: 12px;
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 * { box-sizing: border-box; margin: 0 }
@@ -47,7 +51,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px }
 .lista-notif { display: flex; flex-direction: column; gap: 4px; margin-top: 8px }
 .lista-notif .vacio { padding: 24px 0; text-align: center }
 .panel-notif { position: absolute; top: calc(100% + 10px); right: -8px; z-index: 60; width: 400px; display: flex; flex-direction: column;
-  background: #fff; color: var(--tx); /* en celular la barra superior es oscura y su texto blanco no debe heredarse */ border: 1px solid var(--ln); border-radius: 18px; box-shadow: 0 18px 44px rgba(26, 34, 80, .18); overflow: hidden;
+  background: #fff; color: var(--tx); /* en celular la barra superior es oscura y su texto blanco no debe heredarse */ overflow: hidden;
   animation: panel-entra .14s ease-out }
 .panel-notif::before { content: ''; position: absolute; top: -7px; right: 22px; width: 12px; height: 12px; background: #fff;
   border-left: 1px solid var(--ln); border-top: 1px solid var(--ln); transform: rotate(45deg) }
@@ -99,7 +103,7 @@ main::before { content: ''; position: fixed; top: -140px; right: -140px; width: 
 /* Inicio de sesión */
 .login { position: fixed; inset: 0; background: var(--bg); display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 16px; overflow: auto }
 .login-caja { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(1120px, 100%); min-height: 640px;
-  background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 24px 60px rgba(22, 26, 75, .18) }
+  background: #fff; border-radius: 24px; overflow: hidden; box-shadow: var(--sombra-ventana) }
 /* Arco decorativo de la esquina superior derecha */
 .login-caja::after { content: ''; position: absolute; top: -110px; right: -110px; width: 250px; height: 250px; border-radius: 50%;
   background: var(--a); opacity: .9 }
@@ -210,7 +214,7 @@ code { font-size: 12px; background: var(--bg); padding: 2px 6px; border-radius: 
 .chip.chico { padding: 3px 10px; font-size: 12px }
 .chip-icono { display: inline-grid; place-items: center; padding: 7px 10px }
 .chip:hover { border-color: var(--p) }
-.chip[aria-pressed=true] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(36, 76, 165, .22) }
+.chip[aria-pressed=true] { background: var(--grad); color: #fff; border-color: transparent; box-shadow: var(--sombra-p) }
 
 /* Tablas */
 table { width: 100%; border-collapse: collapse }
@@ -237,11 +241,10 @@ td.centro, th.centro { text-align: center }
 
 /* Modal, panel lateral y aviso */
 .modal { position: fixed; inset: 0; background: rgba(22, 26, 75, .5); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 30 }
-.dlg { background: #fff; border-radius: 24px; padding: 28px 0 24px; box-shadow: var(--sombra-alta); max-width: calc(100vw - 32px); max-height: 92vh;
+.dlg { background: #fff; padding: 28px 0 24px;
   overflow: hidden; display: flex; flex-direction: column }
 .dlg > .dlg-cab { padding-inline: 28px; flex: none }
 .dlg-cuerpo { flex: 1; min-height: 0; overflow: auto; padding: 0 28px 4px; scrollbar-width: thin; scrollbar-color: var(--ln-fuerte) transparent }
-.dlg-documento { height: 92vh }
 .dlg-sin-scroll .dlg-cuerpo { display: flex; flex-direction: column; overflow: hidden }
 .dlg-sin-scroll .dlg-cuerpo > * { flex: none }
 .dlg-sin-scroll .dlg-cuerpo > .tabla-llena { flex: 0 1 auto; min-height: 120px; overflow: auto }
@@ -269,9 +272,7 @@ td.centro, th.centro { text-align: center }
 .dlg-cab .titulo { grid-area: titulo }
 .dlg-cab .cerrar { grid-area: cerrar }
 .dlg-extra { grid-area: extra; gap: 8px }
-.panel { position: fixed; inset: 0 0 0 auto; width: 420px; background: #fff; box-shadow: -8px 0 30px rgba(25,19,56,.2); padding: 28px;
-  border-radius: 24px 0 0 24px;
-  overflow: auto; z-index: 20 }
+.panel { position: fixed; background: #fff; overflow: auto; z-index: 20 }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: var(--grad); color: #fff; padding: 12px 22px;
   border-radius: 99px; z-index: 40; box-shadow: var(--sombra-alta) }
 
@@ -473,7 +474,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .selector.chico .selector-campo { padding: 6px 12px; border-radius: 99px; background: #fff; border: 1px solid var(--ln); font-size: 14px }
 .selector.chico .selector-campo:hover:not(:disabled), .selector.chico .selector-campo[aria-expanded=true] { border-color: var(--p); background: var(--p-soft) }
 .selector-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 6px; font-weight: 400; background: #fff;
-  border: 1px solid var(--ln); border-radius: 14px; box-shadow: 0 16px 40px rgba(26, 34, 80, .18); animation: aparecer-selector .12s ease-out }
+  animation: aparecer-selector .12s ease-out }
 @keyframes aparecer-selector { from { opacity: 0; transform: translateY(-4px) } }
 @media (prefers-reduced-motion: reduce) { .selector-panel { animation: none } }
 .selector-panel ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; scrollbar-width: thin }
@@ -493,8 +494,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   border-radius: var(--r-s); padding: 10px 14px; background: var(--p-soft); font: inherit; color: var(--tx); cursor: pointer; text-align: left }
 .sel-fecha-campo:hover, .sel-fecha-campo[aria-expanded=true] { border-color: var(--p); background: #fff }
 .sel-fecha-vacio { color: var(--mu) }
-.sel-fecha-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 12px; font-weight: 400;
-  background: #fff; border: 1px solid var(--ln); border-radius: 16px; box-shadow: 0 16px 40px rgba(26, 34, 80, .18) }
+.sel-fecha-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 12px; font-weight: 400; background: #fff }
 .sel-fecha-cab { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px }
 .sel-fecha-cab button { border: 0; background: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--tx) }
 .sel-fecha-cab button:hover { background: var(--p-soft) }
@@ -536,7 +536,6 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 }
 
 @media (max-width: 900px) {
-  .dlg-documento { height: auto }
   .dlg-documento .dlg-cuerpo { overflow: auto }
   .dlg-documento .dlg-cuerpo > .ver-word { grid-template-columns: minmax(0, 1fr); flex: none }
   .dlg-documento .word-hoja { max-height: 60vh; min-height: 320px }
@@ -559,7 +558,6 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   h1 { font-size: 22px }
   .editor { grid-template-columns: 1fr }
   .frm.c3 { grid-template-columns: repeat(2, 1fr) }
-  .panel { width: min(420px, 100vw) }
   .cal > div, .cal button.dia { min-height: 84px; padding: 4px }
   .ev { font-size: 11px; padding: 1px 4px }
   .paper { padding: 24px }
@@ -571,7 +569,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
   .g4, .g3 { grid-template-columns: 1fr }
   .frm, .frm.c3, .frm.c4 { grid-template-columns: 1fr }
   .card { padding: 16px }
-  .dlg { padding: 16px 0; max-width: calc(100vw - 16px) }
+  .dlg { padding: 16px 0 }
   .dlg > .dlg-cab { padding-inline: 16px }
   .dlg-cuerpo { padding-inline: 16px }
   /* Filtros: bajan de renglón en vez de quedar cortados; el buscador ocupa todo el ancho */
@@ -685,7 +683,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 }
 .proyectos-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 22px; align-items: stretch }
 .proyecto-card { min-width: 0; display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--ln); border-radius: 20px; background: var(--card); box-shadow: var(--sombra); transition: border-color .18s, box-shadow .18s }
-.proyecto-card:hover { border-color: #b4bfe2; box-shadow: 0 12px 28px rgba(22, 26, 75, .1) }
+.proyecto-card:hover { border-color: #b4bfe2; box-shadow: var(--sombra-media) }
 .proyecto-card-cab { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 22px }
 .proyecto-etiquetas { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 7px; margin-left: auto }
 .proyecto-etiqueta { display: inline-flex; align-items: center; gap: 6px; border-radius: 8px; padding: 5px 9px; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap }
@@ -1034,7 +1032,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .acciones-peticion { justify-content: flex-end; gap: 8px }
 .peticion.compacta { padding: 10px 12px }
 .cajon { min-height: 0; background: #fff; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 20px; border: 1px solid rgba(217, 219, 232, .7); box-shadow: var(--sombra); animation: cajon-entra .18s ease-out }
+  animation: cajon-entra .18s ease-out }
 @keyframes cajon-entra { from { opacity: 0; transform: translateX(-16px) } }
 @media (prefers-reduced-motion: reduce) { .cajon { animation: none } }
 .cajon-cab { padding: 22px 22px 12px; border-bottom: 1px solid var(--ln) } .cajon-cab .sub { margin: 0; font-size: 12px }
@@ -1130,7 +1128,7 @@ p.invitar-linea { display: block }
 .con-detalle > .card > .tabla thead th { position: sticky; top: 0; z-index: 1; background: #fff }
 tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) }
 .ticket { min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 20px; background: #fff; box-shadow: var(--sombra); border: 1px solid rgba(217, 219, 232, .7); animation: entrar-ticket .2s ease-out }
+  background: #fff; animation: entrar-ticket .2s ease-out }
 @keyframes entrar-ticket { from { opacity: 0; transform: translateX(24px) } }
 @media (prefers-reduced-motion: reduce) { .ticket { animation: none } }
 .ticket-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
@@ -1157,7 +1155,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .ticket-estado { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600 }
 @media (max-width: 900px) {
   .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
-  .ticket { position: fixed; inset: 0; z-index: 25; max-height: none; border-radius: 0; border: 0 }
 }
 /* Evidencia dentro del ticket */
 .evidencia-miniatura { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden;
