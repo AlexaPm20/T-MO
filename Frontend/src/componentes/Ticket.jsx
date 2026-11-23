@@ -6,6 +6,7 @@ import { lazy, Suspense, useState } from 'react'
 import { useCerrarConEscape } from './Modal'
 import VistaPrevia, { IconoArchivo, tipoArchivo } from './VistaPrevia'
 import { rutaDe } from '../utilidades/word'
+import Esqueleto from './Esqueleto'
 
 // El visor de Word pesa: solo se carga cuando la evidencia es un .docx
 const EditorWord = lazy(() => import('./EditorWord'))
@@ -100,7 +101,7 @@ export function Evidencia({ url, grande = false }) {
         <div className="evidencia-documento">
           <div className="evidencia-hoja" aria-hidden="true">
             {tipo === 'pdf' ? <iframe src={`${rutaDe(url)}#toolbar=0&navpanes=0&view=FitH`} title="Vista previa de la evidencia" tabIndex={-1} />
-              : <Suspense fallback={<p className="sub" style={{ padding: 16 }}>Cargando vista previa…</p>}><EditorWord documento={url} soloLectura /></Suspense>}
+              : <Suspense fallback={<Esqueleto forma="detalle" className="esq-en-panel" etiqueta="Cargando vista previa" />}><EditorWord documento={url} soloLectura /></Suspense>}
           </div>
           <button type="button" className="evidencia-documento-capa" onClick={() => setViendo(true)} aria-label="Ver la evidencia completa">
             <span><Eye size={15} /> Ver completo</span>

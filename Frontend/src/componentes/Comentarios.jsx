@@ -21,6 +21,8 @@ import { confirmar } from './confirmar'
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
 import EstadoContenido from './EstadoContenido'
+import Esqueleto from './Esqueleto'
+import { useAparece } from './cargaSuave'
 
 // Comentarios de una actividad, reporte o minuta
 export default function Comentarios({ tipo, id, nombre, alCambiar }) {
@@ -54,13 +56,14 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
     },
   })
   const error = publicar.error ?? borrar.error
+  const entrada = useAparece(isLoading)
 
   return (
-    <div className="comentarios">
-      {isLoading ? <p className="vacio op-vacio">Cargando comentarios…</p>
+    <div className="comentarios" aria-busy={isLoading || undefined}>
+      {isLoading ? <Esqueleto forma="lista" filas={2} etiqueta="Cargando comentarios" />
         : comentarios.length === 0 ? <EstadoContenido compacto icono={MessageSquare} titulo="Aún no hay comentarios." />
           : comentarios.map((c) => (
-            <div className="cm" key={c.id}>
+            <div className={`cm ${entrada}`} key={c.id}>
               <div className="cm-cab">
                 <Avatar nombre={nombre(c.usuario)} />
                 <span className="cm-quien"><b>{nombre(c.usuario)}</b><span className="sub">{fechaHora(c.fecha_registro)}</span></span>

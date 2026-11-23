@@ -91,7 +91,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 // Detalle de una actividad
 function DetalleActividad({ id, nombre }) {
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
-  if (isLoading) return <Esqueleto forma="lista" filas={3} />
+  if (isLoading) return <Esqueleto forma="detalle" filas={7} etiqueta="Cargando actividad" />
   if (error) return <p className="error">{error.message}</p>
   const fila = (etiqueta, valor) => (
     <div className="row"><span className="sub etq">{etiqueta}</span><span className="flex1">{valor}</span></div>

@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
+import Esqueleto from '../../componentes/Esqueleto'
 
 // URL con protocolo http o https
 function urlWeb(valor) {
@@ -70,7 +71,7 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
       <button className="btn ghost chico" type="button" disabled={disabled} onClick={agregarFila}><Plus size={16} /> Agregar otro enlace</button>
     </div>
     {error && <p className="error">{error}</p>}
-    {cargando && <p className="sub" role="status">Cargando archivos guardados…</p>}
+    {cargando && <Esqueleto forma="lista" filas={2} etiqueta="Cargando archivos guardados" />}
     {errorConsulta && <p className="error">{errorConsulta.message}</p>}
     <div className="lista-archivos-proyecto">
       {existentes.map((archivo) => <div className={`archivo-proyecto-item${eliminados.includes(archivo.id) ? ' por-eliminar' : ''}`} key={`existente-${archivo.id}`}>

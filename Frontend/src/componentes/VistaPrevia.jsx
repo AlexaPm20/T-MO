@@ -8,6 +8,7 @@ import Modal from './Modal'
 // Utilidades
 import { rutaDe } from '../utilidades/word'
 import EstadoContenido from './EstadoContenido'
+import Esqueleto from './Esqueleto'
 
 // SuperDoc pesa: solo se carga cuando se previsualiza un Word
 const EditorWord = lazy(() => import('./EditorWord'))
@@ -60,7 +61,7 @@ export default function VistaPrevia({ archivo, onCerrar }) {
       {t === 'imagen' && <img className="vista-previa-imagen" src={url} alt={archivo.nombre} />}
       {t === 'pdf' && <iframe className="vista-previa-pdf" src={url} title={archivo.nombre} />}
       {t === 'word' && (
-        <Suspense fallback={<p className="sub">Cargando documento…</p>}>
+        <Suspense fallback={<Esqueleto forma="detalle" filas={8} etiqueta="Cargando documento" />}>
           <EditorWord documento={archivo.url} soloLectura />
         </Suspense>
       )}

@@ -20,6 +20,7 @@ import Modal from '../../componentes/Modal'
 import Documento from './Documento'
 import { TIPOS } from './tipos'
 import Esqueleto from '../../componentes/Esqueleto'
+import { useAparece } from '../../componentes/cargaSuave'
 import { useProgresoLectura } from '../../utilidades/scroll'
 
 // Muestra un reporte o minuta con comentarios y descargas
@@ -38,6 +39,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
     },
   })
   useProgresoLectura(papel, barraLectura, r?.id)
+  const entrada = useAparece(isLoading)
 
   const puedeEditar = r && (r.creado_por === usuario.id || rol === 'lider')
   const lateral = r && (
@@ -65,7 +67,7 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
         : error ? <p className="error">{error.message}</p>
           : (
             // El documento ocupa el alto a la izquierda (solo él se desplaza) y los comentarios van en su propia columna
-            <div className="ver-word">
+            <div className={`ver-word ${entrada}`}>
               {r.archivo ? (
                 <div className="columna">
                   <p className="sub" style={{ margin: '12px 0 8px' }}>{meta(r)}</p>
