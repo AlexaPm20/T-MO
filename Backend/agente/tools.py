@@ -586,6 +586,12 @@ def _texto_actividad(a, hoy):
     return f'«{a.titulo}» de «{a.proyecto.nombre}» ({fecha_texto(a.fecha_limite, hoy)})'
 
 
+def _ver_todas(enlaces, hay_mas, pantalla, ruta):
+    """Con una lista que no cupo, además de «¿sigo con las demás?» va el enlace a la pantalla que la muestra completa
+    (decisión de la persona usuaria: paginar en el chat y ofrecer la pantalla)."""
+    return [*enlaces, {'texto': f'Ver todas en {pantalla}', 'ruta': ruta}] if hay_mas else enlaces
+
+
 def _enlaces(actividades):
     """Botones para abrir cada actividad en la web (la web cambia al proyecto de la actividad si hace falta)."""
     vistos, enlaces = set(), []
@@ -708,7 +714,7 @@ def consultar_actividades(usuario, a):
     return ok(mensaje, siguiente=siguiente, datos={'total': total, 'actividades': [
         {'id': x.pk, 'titulo': x.titulo, 'estado': x.estado, 'fecha_limite': x.fecha_limite,
          'prioridad': x.prioridad, 'responsable': x.responsable.nombre_completo}
-        for x in primeras], 'enlaces': _enlaces(primeras)})
+        for x in primeras], 'enlaces': _ver_todas(_enlaces(primeras), hay_mas, 'Actividades', '/actividades')})
 
 
 @tool('consultar_vencimientos', 'Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) '
@@ -765,7 +771,8 @@ def consultar_vencimientos(usuario, a):
     return ok(mensaje, siguiente=siguiente, datos={
         'retrasadas': [fila(x) for x in retrasadas[omitir:omitir + 10]],
         'por_vencer': [fila(x) for x in proximas[omitir:omitir + 10]],
-        'enlaces': _enlaces(retrasadas[omitir:omitir + 5] + proximas[omitir:omitir + 5])})
+        'enlaces': _ver_todas(_enlaces(retrasadas[omitir:omitir + 5] + proximas[omitir:omitir + 5]), hay_mas,
+                              'Actividades', '/actividades')})
 
 
 @tool('consultar_reuniones', 'Reuniones aprobadas del usuario en un rango de fechas (de hoy a 7 días si no se indica).',
@@ -791,7 +798,8 @@ def consultar_reuniones(usuario, a):
                                for r in reuniones[:5]) + ('… ¿Quieres que siga?' if hay_mas else '.'))
     siguiente = _siguiente('consultar_reuniones', a, omitir + 5) if hay_mas else None
     return ok(mensaje, siguiente=siguiente, datos={'reuniones': [{'id': r.pk, 'titulo': r.titulo, 'fecha': r.fecha, 'hora': hora_texto(r.hora),
-                                       'modalidad': r.modalidad} for r in reuniones[:5]]})
+                                       'modalidad': r.modalidad} for r in reuniones[:5]],
+                                       'enlaces': _ver_todas([], hay_mas, 'Calendario', '/calendario')})
 
 
 @tool('leer_avisos', 'Avisos sin leer del usuario. Después pregunta si los marca como leídos (marcar_avisos_leidos).',
@@ -813,7 +821,8 @@ def leer_avisos(usuario, a):
     siguiente = (_siguiente('leer_avisos', a, omitir + limite) if hay_mas
                  else {'tool': 'marcar_avisos_leidos', 'argumentos': {'ids': ids}})
     return ok(mensaje, siguiente=siguiente, datos={'total': total, 'avisos': [{'id': n.pk, 'mensaje': n.mensaje}
-                                                                             for n in avisos]})
+                                                                             for n in avisos],
+                                                   'enlaces': _ver_todas([], hay_mas, 'Notificaciones', '/notificaciones')})
 
 
 @tool('marcar_avisos_leidos', 'Marca como leídos los avisos indicados (o todos). Úsala solo después de que el usuario '

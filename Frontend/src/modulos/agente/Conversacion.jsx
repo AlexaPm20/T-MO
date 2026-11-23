@@ -8,7 +8,7 @@ import { ArrowUp, ArrowUpRight, Bot } from 'lucide-react'
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS } from '../api'
+import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS, CONSOLA_CHAT } from '../api'
 
 // Componentes
 import Resaltado from '../../componentes/Resaltado'
@@ -34,7 +34,8 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   const aclara = useRef(null)
   const [aclarando, setAclarando] = useState(false)
   const conversacion = useRef(idInicial)
-  const persistente = ruta === AGENTE_CHAT && usuarioId != null
+  // El chat de la consola también guarda su conversación, para probar lo mismo que vive la persona
+  const persistente = (ruta === AGENTE_CHAT && usuarioId != null) || ruta === CONSOLA_CHAT
   const { data: guardada, isPending: cargandoChat, isError: falloChat, refetch: cargarChat } = useQuery({
     queryKey: ['agente-conversacion', usuarioId, idInicial], queryFn: () => api(AGENTE_CONVERSACION(idInicial)),
     enabled: Boolean(persistente && idInicial), staleTime: Infinity,
@@ -209,10 +210,11 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             )}
             {m.de === 'agente' && m.pregunta != null && <Calificar pregunta={m.pregunta} onCalificado={alCalificar(m.pregunta)} />}
             {m.enlaces?.length > 0 && (
-              <div className="row envuelve agente-botones" aria-label="Ir a la actividad">
+              <div className="row envuelve agente-botones" aria-label="Abrir en la aplicación">
                 {m.enlaces.map((e) => (
-                  <button key={e.ruta} className="chip chico agente-enlace" onClick={() => navegar(e.ruta)} title={`Abrir en ${e.proyecto}`}>
-                    <ArrowUpRight size={14} /> {e.texto}<small>{e.proyecto}</small>
+                  <button key={e.ruta} className="chip chico agente-enlace" onClick={() => navegar(e.ruta)}
+                    title={e.proyecto ? `Abrir en ${e.proyecto}` : e.texto}>
+                    <ArrowUpRight size={14} /> {e.texto}{e.proyecto && <small>{e.proyecto}</small>}
                   </button>
                 ))}
               </div>

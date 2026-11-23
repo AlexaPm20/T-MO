@@ -23,6 +23,7 @@ import logging
 import os
 import re
 import time
+from datetime import date
 from types import SimpleNamespace
 from contextvars import ContextVar
 
@@ -664,15 +665,43 @@ def _llenar(usuario, mensaje, normal, pendiente, contexto):
     return _llamar_dato(usuario, nombre, argumentos, pendiente, contexto, campo)
 
 
+NO_CORRIGE = re.compile(r'^(?:no|nel|nop|mejor no)\b')
+
+
+def _cambio_texto(datos):
+    """«al martes 1 dic», «a las 17:00», «a prioridad alta»: cómo se dice el cambio que propone la persona."""
+    partes = []
+    for campo, valor in datos.items():
+        if campo in ('fecha', 'fecha_limite'):
+            partes.append(tools.fecha_texto(date.fromisoformat(valor)).replace('el ', 'al ', 1).replace('hoy', 'a hoy')
+                          .replace('mañana', 'a mañana'))
+        elif campo == 'hora':
+            partes.append(f'a las {valor}')
+        elif campo == 'titulo':
+            partes.append(f'a «{valor}»')
+        else:
+            partes.append(f'a {str(valor).replace("_", " ")}')
+    return ' y '.join(partes)
+
+
 def _corregir(usuario, normal, pendiente, contexto):
-    """Corrección de una acción preparada sin confirmarla ni cancelarla: «sí, pero mejor el martes», «no, mejor a las
-    5», «que sea alta» vuelven a preparar con el dato nuevo; «cambia la hora» pregunta la hora."""
+    """Corrección de una acción preparada sin confirmarla ni cancelarla: «sí, pero mejor el martes» y «que sea alta»
+    vuelven a preparar con el dato nuevo; «cambia la hora» pregunta la hora. Un «no» con corrección («no, mejor a las
+    5») pregunta antes si la cambia o la cancela (decisión de la persona usuaria)."""
     nombre = pendiente.get('tool')
     if nombre not in tools.TOOLS:
         return None
     datos, campo = campos.correccion(nombre, normal, timezone.localdate(), tools.TOOLS[nombre].propiedades)
     if not datos and not campo:
         return None
+    if datos and not campo and NO_CORRIGE.match(normal):
+        contexto['duda_correccion'] = datos
+        return _respuesta(f'¿La cambio {_cambio_texto(datos)}? Si prefieres cancelarla, dime «cancela».', contexto,
+                          tool=nombre)
+    return _aplicar_correccion(usuario, nombre, pendiente, contexto, datos, campo)
+
+
+def _aplicar_correccion(usuario, nombre, pendiente, contexto, datos, campo=None):
     _descartar_accion(usuario, contexto.pop('accion', None))
     argumentos = dict(pendiente.get('argumentos') or {})
     if campo:
@@ -787,6 +816,14 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     rechaza = canal_web.get() and RECHAZA_ACCION.match(normal) and not guia.ACLARA_PREGUNTA.match(normal)
     # Acción preparada: solo un «sí» o un «no» completos la confirman o la cancelan («sí, pero mejor el martes» y
     # «no, mejor a las 5» la corrigen)
+    duda = contexto.pop('duda_correccion', None)
+    if contexto.get('accion') and isinstance(duda, dict) and pendiente.get('tool') in tools.TOOLS:
+        # Respuesta a «¿La cambio al martes? Si prefieres cancelarla, dime «cancela».»
+        if campos.es_confirmacion(normal):
+            return _aplicar_correccion(usuario, pendiente['tool'], pendiente, contexto, duda)
+        if campos.es_negacion(normal) and not CANCELA.match(normal) and not rechaza:
+            resumen = _resumen_accion(usuario, contexto['accion']) or '¿Confirmas?'
+            return _respuesta(f'La dejo como estaba. {resumen}', contexto, tool=pendiente['tool'])
     if contexto.get('accion'):
         if rechaza or campos.es_negacion(normal) or campos.es_confirmacion(normal):
             nombre = 'confirmar_accion' if campos.es_confirmacion(normal) and not rechaza else 'cancelar_accion'

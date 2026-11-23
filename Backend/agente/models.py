@@ -388,6 +388,8 @@ class ConversacionAgente(models.Model):
     # Solo en las conversaciones por voz: el Stick que habló y el día que agrupa lo hablado
     dispositivo = models.CharField(max_length=64, null=True, blank=True)
     dia = models.DateField(null=True, blank=True)
+    # Conversación del chat de prueba de la consola: se guarda igual que la principal, pero no aparece en su lista
+    consola = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         indexes = [models.Index(fields=['usuario', '-actualizada'], name='ix_conversacion_usuario')]

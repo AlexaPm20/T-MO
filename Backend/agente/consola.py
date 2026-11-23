@@ -122,7 +122,8 @@ class ResumenView(ConsolaMixin, APIView):
 
 
 class ChatConsolaView(ConsolaMixin, APIView):
-    """El mismo chat del agente, con los permisos de quien prueba; queda en el registro con canal «consola»."""
+    """El mismo chat del agente, con los permisos de quien prueba; queda en el registro con canal «consola». Con
+    «conversacion» usa una conversación guardada, igual que el chat principal."""
 
     def get(self, request):
         return Response({'activo': True})
@@ -132,6 +133,10 @@ class ChatConsolaView(ConsolaMixin, APIView):
         contexto = request.data.get('contexto')
         sugerencia = str(request.data.get('sugerencia') or '')[:80] or None
         from .views import aclara_de
+        if 'conversacion' in request.data:
+            from .conversaciones import responder
+            return Response(responder(request.user, request.data['conversacion'], mensaje, sugerencia,
+                                      request.data.get('proyecto_activo'), aclara=aclara_de(request.data), consola=True))
         return Response(chat.conversar_web(request.user, mensaje, contexto if isinstance(contexto, dict) else {}, sugerencia,
                                            canal=PreguntaAgente.Canal.CONSOLA, aclara=aclara_de(request.data)))
 

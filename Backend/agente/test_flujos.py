@@ -153,24 +153,36 @@ class HiloYConfirmacion(Flujos):
         self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
         self.sin_ia()
 
-    def test_06_no_mejor_a_las_5_no_cancela(self):
-        c = self.chat('no, mejor a las 5', self.reunion_preparada()['contexto'])
-        self.assertIn('accion', c, c)
-        self.assertIn('a las 17:00', c['respuesta'])
+    def test_06_no_mejor_a_las_5_pregunta_antes_de_cambiar(self):
+        preparada = self.reunion_preparada()
+        c = self.chat('no, mejor a las 5', preparada['contexto'])
+        self.assertEqual(c['respuesta'], '¿La cambio a las 17:00? Si prefieres cancelarla, dime «cancela».', c)
+        self.assertEqual(AccionAgente.objects.get().parametros['hora'], '16:00')
+        cambiada = self.chat('sí', c['contexto'])
+        self.assertIn('a las 17:00', cambiada['respuesta'])
+        self.assertEqual(AccionAgente.objects.get().parametros['hora'], '17:00')
+        self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
         self.sin_ia()
 
-    def test_07_ok_gracias_no_confirma_ni_por_favor_cambia_la_fecha(self):
+    def test_06_no_a_la_duda_deja_la_accion_y_cancela_la_cancela(self):
+        preparada = self.reunion_preparada()
+        duda = self.chat('no, mejor a las 5', preparada['contexto'])
+        igual = self.chat('no', duda['contexto'])
+        self.assertTrue(igual['respuesta'].startswith('La dejo como estaba. Agendo «Reunión de planeación»'), igual)
+        self.assertEqual(AccionAgente.objects.get().parametros['hora'], '16:00')
+        duda = self.chat('no, mejor a las 5', igual['contexto'])
+        self.chat('cancela', duda['contexto'])
+        self.assertFalse(AccionAgente.objects.exists())
+        self.sin_ia()
+
+    def test_07_ok_gracias_confirma_y_por_favor_cambia_la_fecha_no(self):
         c = self.reunion_preparada()
-        recordado = self.chat('ok gracias', c['contexto'])
-        self.assertIn('Sigue pendiente', recordado['respuesta'])
-        self.assertTrue(AccionAgente.objects.exists())
         cambio = self.chat('por favor cambia la fecha', c['contexto'])
         self.assertEqual(self.falta(cambio), 'fecha', cambio)
         self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
-        # Solo un «sí» completo confirma
-        c = self.reunion_preparada()
-        c = self.chat('sí, adelante', c['contexto'])
-        self.assertTrue(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+        # «ok gracias», «listo» o «sí, adelante» confirman (decisión de la persona usuaria)
+        c = self.chat('ok gracias', self.reunion_preparada()['contexto'])
+        self.assertEqual(c['respuesta'], 'Reunión agendada y participantes notificados.', c)
         self.sin_ia()
 
     def test_08_una_consulta_en_medio_conserva_la_accion(self):
@@ -427,6 +439,15 @@ class PeticionCompleta(Flujos):
         self.assertNotEqual(c['respuesta'], primera)
         self.sin_ia()
 
+    def test_28_la_lista_larga_tambien_ofrece_la_pantalla(self):
+        self.actividades_de_elias()
+        self.entrar(ELIAS)
+        c = self.chat('¿qué actividades tengo?')
+        self.assertIn({'texto': 'Ver todas en Actividades', 'ruta': '/actividades'}, c['datos']['enlaces'])
+        # La última página ya no ofrece el enlace
+        c = self.chat('sí', c['contexto'])
+        self.assertNotIn('Ver todas en Actividades', [e['texto'] for e in c['datos']['enlaces']])
+
     def test_29_la_segunda_de_la_lista(self):
         self.entrar(ELIAS)
         c = self.chat('¿qué actividades tengo?')
@@ -544,3 +565,24 @@ class Medicion(Flujos):
         siguiente = conversaciones.responder(usuario, pk, 'el jueves', None, proyecto_activo=1)
         self.assertNotEqual(siguiente.get('tool'), 'preparar_reunion')
         self.assertTrue(ConversacionAgente.objects.filter(pk=pk).exists())
+
+
+class ConsolaGuardada(Flujos):
+    def test_la_consola_guarda_su_conversacion_fuera_de_la_lista(self):
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
+        self.entrar(ELIAS)
+        r = self.client.post('/api/agente/consola/chat/', {'mensaje': 'agenda una reunión', 'conversacion': None,
+                                                           'proyecto_activo': 1}, format='json').json()
+        pk = r['conversacion']['id']
+        self.assertEqual(r['contexto']['pendiente']['falta'], 'fecha', r)
+        r = self.client.post('/api/agente/consola/chat/', {'mensaje': 'el jueves', 'conversacion': pk},
+                             format='json').json()
+        self.assertEqual(r['contexto']['pendiente']['falta'], 'hora', r)
+        self.assertEqual(set(PreguntaAgente.objects.values_list('canal', flat=True)), {'consola'})
+        self.assertTrue(ConversacionAgente.objects.get(pk=pk).consola)
+        self.assertEqual(self.client.get('/api/agente/conversaciones/').json(), [])
+        self.assertEqual(self.client.get(f'/api/agente/conversaciones/{pk}/').status_code, 404)
+        # El chat principal no puede seguir una conversación de la consola
+        self.assertEqual(self.client.post('/api/agente/chat/', {'mensaje': 'a las 4', 'conversacion': pk},
+                                          format='json').status_code, 404)
+        self.sin_ia()

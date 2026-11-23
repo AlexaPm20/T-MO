@@ -19,7 +19,7 @@ from .interprete import DIAS, MESES, _fecha, _hora, normalizar
 CONFIRMA = ['si', 'sip', 'sipi', 'claro', 'confirmo', 'confirmar', 'confirmalo', 'confirmala', 'adelante', 'dale',
             'hazlo', 'envialo', 'mandalo', 'agendala', 'agendalo', 'asignala', 'reasignala', 'registralo', 'guardalo',
             'proponla', 'proponlo', 'procede', 'si claro', 'si por favor', 'por supuesto', 'si hazlo']
-# Confirmaciones débiles: solas confirman («ok», «listo»), pero con «gracias» suenan a despedida y no confirman
+# Confirmaciones de una palabra; también con cortesías («ok gracias», «listo, gracias»): decisión de la persona usuaria
 DEBILES = ['ok', 'okay', 'okey', 'oki', 'va', 'sale', 'listo', 'hecho', 'perfecto', 'esta bien', 'de acuerdo',
            'correcto', 'por favor', 'porfa', 'vale', 'exacto', 'eso es', 'asi es']
 NIEGA = ['no', 'nop', 'nel', 'nopi', 'mejor no', 'no gracias', 'para nada', 'negativo', 'todavia no', 'aun no',
@@ -45,10 +45,7 @@ def _solo(normal, permitidas):
 def es_confirmacion(normal):
     debiles = set(DEBILES) | set(_modismos('confirmar'))
     usadas = _solo(normal, CONFIRMA + list(debiles) + CORTESIA)
-    if not usadas or set(usadas) <= set(CORTESIA):
-        return False
-    fuertes = [u for u in usadas if u in CONFIRMA]
-    return bool(fuertes) or not {'gracias', 'muchas gracias'} & set(usadas)
+    return bool(usadas) and not set(usadas) <= set(CORTESIA)
 
 
 def es_negacion(normal):

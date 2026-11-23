@@ -145,8 +145,10 @@ export const AGENTE_TOOLS = 'agente/tools/'
 export const CONSOLA_RESUMEN = 'agente/consola/resumen/'
 
 /**
- * GET {activo} y POST {mensaje, contexto, sugerencia?}: el mismo chat del agente, con los permisos de quien prueba;
- * cada respuesta trae «via» (cómo se resolvió) y queda en el registro con canal «consola».
+ * GET {activo} y POST {mensaje, conversacion (id o null), proyecto_activo?, sugerencia?}: el mismo chat del agente,
+ * con los permisos de quien prueba y una conversación guardada como el chat principal (no aparece en su lista); con
+ * {mensaje: '', contexto} da el resumen inicial. Cada respuesta trae «via» (cómo se resolvió) y queda en el registro
+ * con canal «consola».
  * Módulo: Consola · Parte: Chat.
  */
 export const CONSOLA_CHAT = 'agente/consola/chat/'

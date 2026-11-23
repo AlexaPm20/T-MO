@@ -155,11 +155,14 @@ a los 5 minutos, como el `pendiente` (la acción por confirmar, a los 15). Códi
 **Orden de lectura de un mensaje** (`_atender` en `agente/chat.py`). Cada paso que responde termina ahí; la IA es el
 último recurso:
 
-1. Acción por confirmar (`contexto.accion`): «sí», «ok», «listo», «adelante» confirman solo si el mensaje entero es eso
-   («ok gracias» recuerda lo pendiente, no confirma); «no» cancela; «no, mejor a las 5» o «sí, pero el martes» corrigen
-   el dato y vuelven a preparar el resumen. Una acción vencida responde `accion_vencida` y el siguiente «sí» la rehace.
+1. Acción por confirmar (`contexto.accion`): «sí», «ok», «listo», «adelante», también con cortesías («ok gracias»),
+   confirman si el mensaje entero es eso; «no» cancela. «sí, pero el martes» corrige el dato y vuelve a preparar el
+   resumen; «no, mejor a las 5» pregunta antes «¿La cambio a las 17:00? Si prefieres cancelarla, dime «cancela».»
+   (`contexto.duda_correccion`): «sí» la cambia, «no» la deja como estaba y «cancela» la cancela. Una acción vencida
+   responde `accion_vencida` y el siguiente «sí» la rehace.
 2. Seguimiento de la respuesta anterior (`contexto.seguimiento`): «¿Quieres que siga con las demás?», «¿Los marco como
-   leídos?» se contestan con «sí».
+   leídos?» se contestan con «sí». Una lista que no cupo trae además en `datos.enlaces` el botón «Ver todas en
+   Actividades / Calendario / Notificaciones».
 3. «Cancela» descarta todo (acción, pregunta y lo apartado).
 4. Una petición nueva en medio aparta la pregunta o la acción (`pendiente_previo`) y, al responder, añade «Sigue
    pendiente: …». El siguiente «sí» confirma la acción apartada.
@@ -329,6 +332,10 @@ cada proyecto según su rol, y «¿Puedo …?» («¿puedo asignar actividades?�
 proyecto por proyecto. Ninguna de las dos usa IA.
 
 ## Consola de Tmo-T AI (`/consola`)
+
+El chat de la consola usa conversaciones guardadas igual que el chat principal (mismo historial a la IA y mismos
+vencimientos), marcadas con `consola` para que no aparezcan en la lista de conversaciones del agente; sus preguntas
+quedan con canal «consola».
 
 Página de la misma web para quien administra el agente (`Usuario.admin_agente`; se da con
 `manage.py admin_agente <correo>` y se quita con `--quitar`). La API vive en `agente/consola.py`

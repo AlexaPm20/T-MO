@@ -46,7 +46,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
-- La confirmación es estricta: «sí», «ok», «listo» o «adelante» confirman solo dichos solos; «ok gracias» recuerda lo pendiente y «no, mejor a las 5» o «sí, pero el martes» corrigen la acción en lugar de cancelarla o ejecutarla. Una consulta a mitad de una acción la conserva («Sigue pendiente: …») y el siguiente «sí» la confirma.
+- Confirmar una acción: «sí», «ok», «listo», «adelante» u «ok gracias» la confirman si el mensaje es solo eso; «sí, pero el martes» la corrige y «no, mejor a las 5» pregunta «¿La cambio a las 17:00?» antes de tocarla («no» la deja igual, «cancela» la cancela). Una consulta a mitad de una acción la conserva («Sigue pendiente: …») y el siguiente «sí» la confirma.
+- Las listas largas del chat, además de «¿Quieres que siga con las demás?», ofrecen el botón «Ver todas en Actividades / Calendario / Notificaciones». El chat de la consola guarda su conversación como el chat principal (sin aparecer en su lista), para probar lo mismo que vive la persona.
 - Una acción por confirmar dura 15 minutos también en las conversaciones guardadas; si venció, el «sí» avisa y la vuelve a preparar con los mismos datos. Si cambia el proyecto activo a la mitad, sigue con el proyecto donde empezó y lo dice una vez.
 - Los mensajes de error explican qué hacer: «Ya hay una reunión («Revisión») el jueves a las 16:00. ¿A qué otra hora?», «Entendí … y eso ya pasó», el permiso nombra el proyecto y dónde sí lidera, y sin IA dice qué sigue funcionando. Las sugerencias usan el rol del proyecto activo.
 - En la cola del puente de la IA, el chat va antes que la generación de frases parecidas, y a la IA se le manda solo el esquema de lo que falta.

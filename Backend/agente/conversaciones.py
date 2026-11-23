@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import chat
-from .models import ConversacionAgente
+from .models import ConversacionAgente, PreguntaAgente
 
 # Una pregunta a medias se olvida a los 5 minutos. Una acción por confirmar sigue en el contexto mientras exista: la
 # base la vence a los AccionAgente.VIGENCIA_MINUTOS (15) y, si ya venció, el «sí» responde que venció y ofrece
@@ -31,7 +31,8 @@ class ConversacionesView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        conversaciones = ConversacionAgente.objects.filter(usuario=request.user).order_by('-actualizada', '-id')
+        conversaciones = (ConversacionAgente.objects.filter(usuario=request.user, consola=False)
+                          .order_by('-actualizada', '-id'))
         return Response(ConversacionSerializer(conversaciones, many=True).data)
 
 
@@ -39,7 +40,7 @@ class ConversacionDetalleView(APIView):
     permission_classes = [IsAuthenticated]
 
     def conversacion(self, request, pk, *, bloquear=False):
-        propias = ConversacionAgente.objects.filter(usuario=request.user)
+        propias = ConversacionAgente.objects.filter(usuario=request.user, consola=False)
         if bloquear:
             propias = propias.select_for_update()
         return get_object_or_404(propias, pk=pk)
@@ -66,9 +67,10 @@ class ConversacionDetalleView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None, turnos=6):
+def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None, turnos=6, consola=False):
     """Atiende un mensaje de una conversación guardada. `turnos` es cuántos turnos previos van como historial a la IA
-    (la voz manda menos). La IA se consulta fuera de toda transacción: el ESP puente lee la cola desde otra conexión y
+    (la voz manda menos). Con `consola`, es el chat de prueba de la consola: se comporta igual que el principal (mismo
+    historial y vencimientos) pero queda con canal «consola» y fuera de la lista de conversaciones. La IA se consulta fuera de toda transacción: el ESP puente lee la cola desde otra conexión y
     no vería un trabajo sin confirmar."""
     if not mensaje.strip():
         raise ValidationError({'mensaje': 'Escribe una petición para continuar la conversación.'})
@@ -76,7 +78,7 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
     recientes = []
     if identificador is not None:
         pk = serializers.UUIDField().run_validation(identificador)
-        conversacion = get_object_or_404(ConversacionAgente, pk=pk, usuario=usuario)
+        conversacion = get_object_or_404(ConversacionAgente, pk=pk, usuario=usuario, consola=consola)
         recientes = list(conversacion.turnos.order_by('-id')[:turnos])
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
     transcurrido = timezone.now() - recientes[0].fecha if recientes else timedelta(0)
@@ -96,7 +98,8 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
             {'role': 'user', 'content': turno.mensaje},
             {'role': 'assistant', 'content': turno.resultado['respuesta'][:600]},
         ])
-    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, historial=historial, aclara=aclara)
+    canal = PreguntaAgente.Canal.CONSOLA if consola else PreguntaAgente.Canal.WEB
+    resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial, aclara=aclara)
     proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
     if proyecto or contexto.get('proyecto_actual'):
         resultado['contexto']['proyecto_actual'] = proyecto or contexto['proyecto_actual']
@@ -104,7 +107,8 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
     guardable = json.loads(json.dumps(resultado, cls=DjangoJSONEncoder))
     with transaction.atomic():
         if conversacion is None:
-            conversacion = ConversacionAgente.objects.create(usuario=usuario, titulo=' '.join(mensaje.split())[:90])
+            conversacion = ConversacionAgente.objects.create(usuario=usuario, titulo=' '.join(mensaje.split())[:90],
+                                                             consola=consola)
         elif not ConversacionAgente.objects.select_for_update().filter(pk=conversacion.pk).exists():
             return resultado  # se eliminó mientras la IA respondía: no se revive
         conversacion.turnos.create(mensaje=mensaje, resultado=guardable)

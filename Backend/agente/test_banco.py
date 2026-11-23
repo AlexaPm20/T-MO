@@ -29,8 +29,10 @@ class Banco(SimpleTestCase):
         self.assertEqual(repetidas, {})
 
     def test_ninguna_frase_de_atajo_es_un_si_o_un_no(self):
-        chocan = [(a['id'], f) for a in self.atajos for f in _frases(a)
-                  if f and (campos.es_confirmacion(f) or campos.es_negacion(f))]
+        # «ok gracias» confirma una acción pendiente (se revisa antes que los atajos) y, sin acción, es el
+        # agradecimiento: el atajo «gracias» puede tenerla
+        chocan = [(a['id'], f) for a in self.atajos for f in _frases(a) if a['id'] != 'gracias'
+                  and f and (campos.es_confirmacion(f) or campos.es_negacion(f))]
         self.assertEqual(chocan, [])
 
     def test_las_tools_de_los_atajos_existen(self):
