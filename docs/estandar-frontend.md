@@ -101,8 +101,20 @@ CSS puro en `estilos/modulos/animaciones.css`. Solo se animan `transform` y `opa
 | `--curva-desliza` | `cubic-bezier(.45, 0, .2, 1)` | Acompaña a `--anim-desliza` |
 
 - Nada pasa de 220 ms salvo la pastilla del `Interruptor` y las barras de avance que se llenan (600 ms).
-- Utilidades: `.aparece`, `.aparece-arriba` y `.escala-entrada`. Las salidas usan `usePresencia` de
-  `utilidades/presencia.js` (`SALIDA_MS` = 140 ms) y la clase `saliendo`.
+- Utilidades: `.aparece`, `.aparece-arriba` y `.escala-entrada`. Las salidas usan la curva `--curva-salida`.
+- Todo lo que aparece tiene también salida. Según quién lo monta:
+
+| Caso | Cómo sale | Dónde |
+|---|---|---|
+| Capas que el padre desmonta (`.dlg` dentro de `.modal`, `.panel`, `.ticket`) | `useSalida` deja una copia inerte (`.fantasma`) que hace la salida desde el punto en que iba (`SALIDA_MS` = 170 ms); si se abre otra capa del mismo tipo mientras sale (`[data-relevo]`), el velo no parpadea; el foco vuelve a quien la abrió | `componentes/salida.js` |
+| Capas que siguen montadas (menú del `Selector`, calendario de `SelectorFecha`, `Flotante`, avisos) | `usePresencia` + transiciones con `@starting-style`, reversibles a media animación; `inert` mientras salen | `utilidades/presencia.js` |
+| Elementos de listas, tablas y tarjetas | `useListaPresente` deja ~140 ms lo que se quita (`sale-lista`) y marca lo nuevo (`entra-lista`); con más de 12 cambios de golpe no hay salida y lo nuevo usa la cascada | `modulos/presenciaLista.js` |
+| Cambio de vista, pestaña o filtro / cifras y contadores | `useCruce` (el contenido vuelve a entrar) / `useCambio` (relevo del número) | `modulos/presenciaLista.js` |
+| Secciones que se expanden | `Desplegable` (`grid-template-rows` 0fr→1fr) | `modulos/Desplegable.jsx` |
+| Mensajes de error en línea | `TextoAviso` | `modulos/TextoAviso.jsx` |
+| Cambio de página | `<ViewTransition>` de React con la sección como key: la anterior sale (150 ms) mientras entra la nueva; el título de la cabecera se cruza igual. Las capas abiertas llevan `view-transition-class: capa` para seguir encima. Sin la API, entrada `.pagina-entra` | `layout/transicionPagina.js`, `layout/Layout.jsx`, `consola/ConsolaLayout.jsx` |
+
+- Las clases de movimiento de los módulos viven en `estilos/modulos/movimiento-modulos.css`.
 - Las entradas solo corren al montar, nunca al recargar datos.
 - Con `prefers-reduced-motion: reduce` todo queda instantáneo.
 - Efectos de scroll en `utilidades/scroll.js`: `useProgresoLectura`, `useAparecerAlScroll` y `useParalaje`
@@ -128,7 +140,8 @@ Si el componente padre ya confirma antes de llamar `onEliminar`, el hijo no vuel
 | Opción activa | Píldora azul sólida (`--p`) que se desliza al navegar con clic en el menú; en los demás casos salta a su lugar | `layout/pastillaMenu.js` |
 | Pie del menú | «Proyecto activo» arriba; debajo, separada con una línea, la tarjeta del usuario con «Cerrar sesión»; al final la versión | `layout/Sidebar.jsx` |
 | Modo colapsado (escritorio) | Clic en el logo o el nombre del sistema (botón con `aria-expanded`); solo íconos (72 px), globo con el nombre al pasar el mouse o con el foco; la elección se guarda en `localStorage` | `layout/menuColapsado.js` |
-| Menú en teléfono (≤ 900 px) | Cajón flotante a 12 px del borde con fondo oscurecido; se cierra con la X, Escape, clic fuera y al navegar; el foco va a la primera opción y vuelve al botón de menú; el contenido queda `inert` mientras está abierto | `layout/Layout.jsx` |
+| Animación del menú | Al colapsar o expandir, la píldora sigue el ancho en el mismo cuadro, la marca y las opciones de dos renglones no brincan, el pie se desvanece, cambia de arreglo a la mitad (`.pie-colapsado`) y reaparece; los globos se deslizan entre opciones y salen con desvanecido. En teléfono el cajón sale deslizándose y el velo (siempre montado) se desvanece | `layout/Sidebar.jsx`, `estilos/modulos/estructura.css` |
+| Menú en teléfono (≤ 900 px) | Cajón flotante a 12 px del borde con fondo oscurecido (también en la consola); se cierra con la X, Escape, clic fuera y al navegar; el foco va a la primera opción y vuelve al botón de menú; el contenido queda `inert` mientras está abierto | `layout/Layout.jsx` |
 | Paneles y ventanas | Tarjeta flotante: radio `--r-panel` (24 px), `--separa-pantalla` (12 px) del borde y borde `--ln`. Aplica a `.panel`, `.ticket` en teléfono, `.dlg` (documento, vista previa, confirmaciones), `.panel-notif`, `.selector-panel` y `.sel-fecha-panel` | bloque final de `estilos/modulos/componentes.css` |
 | Sombra de ventana | `--sombra-ventana` para `.dlg` y la caja de acceso | `estilos/global.css` |
 
