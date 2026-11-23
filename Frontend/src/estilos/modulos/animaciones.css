@@ -109,8 +109,9 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .esq-linea-suelta .esq-barra { height: 10px }
 /* Formas */
 .esq-pagina { position: fixed; inset: 0; background: var(--bg); z-index: 1 }
-.esq-pagina-cuerpo { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100% }
-.esq-lateral { display: flex; flex-direction: column; gap: 18px; padding: 28px 22px; background: var(--side) }
+.esq-pagina-cuerpo { display: grid; grid-template-columns: 272px minmax(0, 1fr); height: 100% }
+/* Mismo marco que el menú lateral flotante (estructura.css): separado 12 px del borde y con radio de 24 px */
+.esq-lateral { display: flex; flex-direction: column; gap: 18px; margin: 12px 0 12px 12px; padding: 28px 22px; border-radius: 24px; background: var(--side) }
 .esq-lateral .esq-barra { background: rgba(255, 255, 255, .12) }
 .esq-principal { display: flex; flex-direction: column; gap: 16px; padding: 28px 32px; min-width: 0 }
 .esq-kpis-fila { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--bento, 16px) }
@@ -209,6 +210,22 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 /* El logo y los textos se quedan quietos (pedido el 21/11/2026): solo se mueve el arco decorativo */
 .login-caja::after { transform: translate(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 12px)); transition: transform 400ms var(--curva) }
 
+/* ===== Paso 9 · Menú lateral: la píldora activa se desliza (solo al navegar con clic en el menú), el cajón del teléfono
+   entra desde la izquierda y los globos del menú colapsado aparecen con un desvanecido ===== */
+.menu-pastilla {
+  transition: transform var(--anim-desliza) var(--curva-desliza), width var(--anim-desliza) var(--curva-desliza),
+    height var(--anim-desliza) var(--curva-desliza);
+}
+.menu-pastilla.quieta { transition: none }
+aside nav.con-pastilla a { transition: background var(--anim-rapida) var(--curva), color var(--anim-desliza) var(--curva-desliza) }
+.menu-globo { animation: anim-aparece var(--anim-rapida) var(--curva) backwards }
+@media (max-width: 900px) {
+  /* Al cerrar, se oculta (visibility) cuando termina de salir; al abrir, se muestra de inmediato */
+  aside { transition: transform var(--anim-media) var(--curva), visibility 0s linear var(--anim-media) }
+  aside.abierto { transition: transform var(--anim-media) var(--curva), visibility 0s }
+  .velo { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+}
+
 /* ===== Reducir movimiento: todo instantáneo, también las animaciones de los demás archivos ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -216,4 +233,5 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
     transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
   .btn:active, .chip:active, .btn-icono:active, .agente-acceso:active { transform: none !important }
+  aside { transition-delay: 0s !important }
 }

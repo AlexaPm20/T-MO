@@ -27,7 +27,7 @@ import { etiquetaDe, modulosDe } from './menu'
 import { useRol } from './proyectoActivo'
 
 // Barra superior: título de la pantalla y, a la derecha, notificaciones, agente y perfil
-export default function Cabecera({ menuAbierto, onMenu, ranura }) {
+export default function Cabecera({ menuAbierto, onMenu, ranura, botonMenu }) {
   const rol = useRol()
   const { usuario } = useSesion()
   const { data: avisos } = useQuery({
@@ -42,8 +42,9 @@ export default function Cabecera({ menuAbierto, onMenu, ranura }) {
 
   return (
     <header className="cabecera">
-      <button className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto} onClick={onMenu}>
-        <Menu size={20} />
+      <button ref={botonMenu} type="button" className="btn ghost menu-movil" aria-label="Abrir menú" aria-expanded={menuAbierto}
+        aria-controls="menu-lateral" onClick={onMenu}>
+        <Menu size={20} aria-hidden="true" />
       </button>
       <b className="titulo-movil"><img src={isotipo} alt="" />Teammates Multi Organizational</b>
       <div className="ranura-cab" ref={ranura} />

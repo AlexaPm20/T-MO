@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
 import { useLatido } from '../utilidades/latido'
@@ -9,26 +9,54 @@ import { RanuraCabecera } from './ranuraCabecera'
 import ProyectoProvider from './ProyectoProvider'
 import Sidebar from './Sidebar'
 import Esqueleto from '../componentes/Esqueleto'
+import { CONSULTA_MOVIL, useMenuColapsado } from './menuColapsado'
 
 // Estructura de la app: sidebar y contenido
 export default function Layout() {
   const { usuario, cargando } = useSesion()
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
+  // En escritorio el menú se puede colapsar a solo íconos (se recuerda la elección)
+  const [colapsado, alternarColapsado] = useMenuColapsado()
+  const botonMenu = useRef(null)
   const [ranura, setRanura] = useState(null)
   // Sección de la ruta (/actividades, /documentos…): al cambiar, el contenido entra con un desvanecido corto. Moverse
   // dentro de la misma sección no lo repite.
-  const seccion = useLocation().pathname.split('/')[1]
+  const { pathname } = useLocation()
+  const seccion = pathname.split('/')[1]
   useLatido(Boolean(usuario))
+
+  // Al cerrar el cajón el foco vuelve al botón de menú
+  const cerrarMenu = useCallback(() => {
+    setMenuAbierto((abierto) => {
+      if (abierto) requestAnimationFrame(() => botonMenu.current?.focus())
+      return false
+    })
+  }, [])
+
+  // El cajón se cierra al navegar (por el menú o por cualquier otro enlace) y si la ventana pasa a escritorio
+  const [rutaPrevia, setRutaPrevia] = useState(pathname)
+  if (rutaPrevia !== pathname) {
+    setRutaPrevia(pathname)
+    if (menuAbierto) setMenuAbierto(false)
+  }
+  useEffect(() => {
+    const consulta = window.matchMedia(CONSULTA_MOVIL)
+    const alCambiar = () => { if (!consulta.matches) setMenuAbierto(false) }
+    consulta.addEventListener('change', alCambiar)
+    return () => consulta.removeEventListener('change', alCambiar)
+  }, [])
+
   if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
   return (
     <ProyectoProvider>
-      <div className="app">
-        {menuAbierto && <div className="velo" onClick={() => setMenuAbierto(false)} aria-hidden="true" />}
-        <Sidebar abierto={menuAbierto} onNavegar={() => setMenuAbierto(false)} />
-        <div className="contenido">
-          <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} />
+      <div className={`app${colapsado ? ' menu-colapsado' : ''}`}>
+        {menuAbierto && <div className="velo" onClick={cerrarMenu} aria-hidden="true" />}
+        <Sidebar abierto={menuAbierto} onCerrar={cerrarMenu} colapsado={colapsado} onColapsar={alternarColapsado} />
+        {/* Con el cajón abierto (teléfono) el resto de la pantalla queda inerte: ni foco ni clics llegan detrás */}
+        <div className="contenido" inert={menuAbierto || undefined}>
+          <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} botonMenu={botonMenu} />
           <RanuraCabecera.Provider value={ranura}>
             <main key={seccion} className="pagina-entra"><Outlet /></main>
           </RanuraCabecera.Provider>

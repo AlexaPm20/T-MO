@@ -1,5 +1,6 @@
 // Librerías
-import { LogOut, TriangleAlert } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Folder, LogOut, TriangleAlert, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
 // Sesión y proyecto activo
@@ -15,6 +16,8 @@ import { deIso, fechaLarga } from '../utilidades/formato'
 // Archivos del layout
 import Icono from './Icono'
 import { agruparMenu, etiquetaDe, menuLateral, requiereProyecto } from './menu'
+import { esMovil } from './menuColapsado'
+import { usePastillaMenu } from './pastillaMenu'
 
 const ROLES = { lider: 'Líder', miembro: 'Miembro' }
 // Iniciales del nombre
@@ -31,52 +34,111 @@ function avisoFin(p) {
   return `Faltan ${dias} ${dias === 1 ? 'día' : 'días'} para el fin estimado (${fechaLarga(p.fecha_fin)}).`
 }
 
-// Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta
-export default function Sidebar({ abierto, onNavegar }) {
+// Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta.
+// Escritorio: tarjeta oscura flotante que se puede colapsar a solo íconos (con globos de ayuda al pasar el mouse o con el
+// foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
+export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
   const { usuario, salir } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
   const aviso = avisoFin(proyecto)
   const grupos = agruparMenu(menuLateral(rol).filter((m) => proyecto || !requiereProyecto(m)))
+  const firmaMenu = grupos.map((g) => g.modulos.map((m) => m.ruta).join(',')).join('|')
+
+  const nav = useRef(null)
+  const { pastilla, porClic } = usePastillaMenu(nav, `${colapsado}|${firmaMenu}`)
+
+  // Globo con el nombre de la opción (solo en escritorio con el menú colapsado)
+  const [globo, setGlobo] = useState(null)
+  const mostrarGlobo = (e, texto) => {
+    if (!colapsado || esMovil()) return
+    const caja = e.currentTarget.getBoundingClientRect()
+    const menu = e.currentTarget.closest('aside').getBoundingClientRect()
+    setGlobo({ texto, x: menu.right + 10, y: caja.top + caja.height / 2 })
+  }
+  const ocultarGlobo = () => setGlobo(null)
+  const conGlobo = (texto) => ({
+    onMouseEnter: (e) => mostrarGlobo(e, texto), onMouseLeave: ocultarGlobo,
+    onFocus: (e) => mostrarGlobo(e, texto), onBlur: ocultarGlobo,
+  })
+  // Al expandir el menú el globo ya no hace falta
+  const [colapsadoPrevio, setColapsadoPrevio] = useState(colapsado)
+  if (colapsadoPrevio !== colapsado) {
+    setColapsadoPrevio(colapsado)
+    setGlobo(null)
+  }
+
+  // Cajón del teléfono: al abrir, el foco va a la primera opción; Escape lo cierra
+  useEffect(() => {
+    if (!abierto) return undefined
+    const cuadro = requestAnimationFrame(() => nav.current?.querySelector('a')?.focus())
+    const alTeclear = (e) => { if (e.key === 'Escape') onCerrar() }
+    document.addEventListener('keydown', alTeclear)
+    return () => {
+      cancelAnimationFrame(cuadro)
+      document.removeEventListener('keydown', alTeclear)
+    }
+  }, [abierto, onCerrar])
+
+  const textoProyecto = proyecto?.nombre ?? 'Sin proyectos'
 
   return (
-    <aside className={abierto ? 'abierto' : ''}>
+    <aside id="menu-lateral" aria-label="Menú lateral" className={abierto ? 'abierto' : ''}>
       <div className="brand">
-        <div className="marca"><img src={isotipo} alt="T'MO" />Teammates Multi Organizational</div>
+        <div className="marca"><img src={isotipo} alt="T'MO" /><span className="menu-texto">Teammates Multi Organizational</span></div>
+        <button type="button" className="menu-cerrar" onClick={onCerrar} aria-label="Cerrar menú">
+          <X size={20} aria-hidden="true" />
+        </button>
+        <button type="button" className="menu-colapsar" onClick={onColapsar} aria-controls="menu-lateral"
+          aria-expanded={!colapsado} aria-label={colapsado ? 'Expandir menú' : 'Colapsar menú'}
+          {...conGlobo(colapsado ? 'Expandir menú' : 'Colapsar menú')}>
+          {colapsado ? <ChevronRight size={18} aria-hidden="true" /> : <ChevronLeft size={18} aria-hidden="true" />}
+        </button>
       </div>
 
-      <nav aria-label="Menú principal">
+      <nav ref={nav} aria-label="Menú principal" className={pastilla ? 'con-pastilla' : ''}>
+        {pastilla && <span className={`menu-pastilla${pastilla.animar ? '' : ' quieta'}`} aria-hidden="true"
+          style={{ width: pastilla.ancho, height: pastilla.alto, transform: `translate(${pastilla.x}px, ${pastilla.y}px)` }} />}
         {grupos.map((g) => (
           <div key={g.seccion} className="grupo-menu">
             <span className="rotulo-menu">{g.seccion}</span>
-            {g.modulos.map((m) => (
-              <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={onNavegar}>
-                <Icono nombre={m.icono} /><span>{etiquetaDe(m, rol)}</span>
-              </NavLink>
-            ))}
+            {g.modulos.map((m) => {
+              const texto = etiquetaDe(m, rol)
+              return (
+                <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={() => { porClic(); if (abierto) onCerrar() }} {...conGlobo(texto)}>
+                  <Icono nombre={m.icono} /><span className="menu-texto">{texto}</span>
+                </NavLink>
+              )
+            })}
           </div>
         ))}
       </nav>
 
       <div className="pie-lateral">
-        <div className="proyecto-lateral">
-          <small>Proyecto activo</small>
-          <b className="proyecto-actual" title={proyecto?.nombre}>{proyecto?.nombre ?? 'Sin proyectos'}</b>
-          {aviso && <p className="aviso-fin" role="status"><TriangleAlert size={15} />{aviso}</p>}
+        <div className="proyecto-lateral" {...(colapsado ? { onMouseEnter: (e) => mostrarGlobo(e, aviso ? `${textoProyecto}. ${aviso}` : textoProyecto), onMouseLeave: ocultarGlobo } : {})}>
+          <span className={`proyecto-icono${aviso ? ' con-aviso' : ''}`} aria-hidden="true">
+            {aviso ? <TriangleAlert size={18} /> : <Folder size={18} />}
+          </span>
+          <small className="menu-texto">Proyecto activo</small>
+          <b className="proyecto-actual menu-texto" title={proyecto?.nombre}>{textoProyecto}</b>
+          {aviso && <p className="aviso-fin menu-texto" role="status"><TriangleAlert size={15} aria-hidden="true" />{aviso}</p>}
         </div>
         <div className="usuario-lateral">
           <span className="av" style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined}>
             {usuario.foto ? '' : iniciales(usuario)}
           </span>
-          <div>
+          <div className="menu-texto">
             <b>{usuario.nombre_completo}</b>
             <small>{proyecto ? `${ROLES[rol]} del proyecto` : 'Sin proyectos'}</small>
           </div>
-          <button type="button" className="salir-lateral" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
+          <button type="button" className="salir-lateral" onClick={salir} aria-label="Cerrar sesión"
+            {...(colapsado ? conGlobo('Cerrar sesión') : { title: 'Cerrar sesión' })}>
             <LogOut size={18} aria-hidden="true" />
           </button>
         </div>
-        <small className="version-app">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
+        <small className="version-app menu-texto">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
       </div>
+
+      {globo && <span className="menu-globo" aria-hidden="true" style={{ left: globo.x, top: globo.y }}>{globo.texto}</span>}
     </aside>
   )
 }
