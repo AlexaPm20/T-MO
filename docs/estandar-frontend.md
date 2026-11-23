@@ -3,7 +3,7 @@
 Qué componente, ícono, color y movimiento usar en el frontend. Las rutas son relativas a
 `Frontend/src/`. El resto de la arquitectura está en [arquitectura.md](arquitectura.md).
 
-El menú lateral y los paneles flotantes se documentan al terminar el Paso 9.
+El menú lateral y los paneles flotantes siguen el estándar de la sección «Menú lateral y paneles flotantes».
 
 ## Componentes
 
@@ -119,3 +119,16 @@ Se usa `confirmar()`, nunca la ventana del navegador. Piden confirmación:
 - Eliminar un comentario.
 
 Si el componente padre ya confirma antes de llamar `onEliminar`, el hijo no vuelve a preguntar.
+
+## Menú lateral y paneles flotantes
+
+| Pieza | Regla | Dónde |
+|---|---|---|
+| Menú lateral | Tarjeta oscura (`--side`) separada `--menu-separacion` (12 px) del borde, radio 24 px, `--menu-ancho` 260 px. Enlaces de 46 px, radio 12 px, texto blanco al 70 % y blanco al pasar el mouse | `layout/Sidebar.jsx`, `estilos/modulos/estructura.css` |
+| Opción activa | Píldora azul sólida (`--p`) que se desliza al navegar con clic en el menú; en los demás casos salta a su lugar | `layout/pastillaMenu.js` |
+| Pie del menú | «Proyecto activo» arriba; debajo, separada con una línea, la tarjeta del usuario con «Cerrar sesión»; al final la versión | `layout/Sidebar.jsx` |
+| Modo colapsado (escritorio) | Botón circular junto al logo; solo íconos (72 px), globo con el nombre al pasar el mouse o con el foco; la elección se guarda en `localStorage` | `layout/menuColapsado.js` |
+| Menú en teléfono (≤ 900 px) | Cajón flotante a 12 px del borde con fondo oscurecido; se cierra con la X, Escape, clic fuera y al navegar; el foco va a la primera opción y vuelve al botón de menú; el contenido queda `inert` mientras está abierto | `layout/Layout.jsx` |
+| Paneles y ventanas | Tarjeta flotante: radio `--r-panel` (24 px), `--separa-pantalla` (12 px) del borde y borde `--ln`. Aplica a `.panel`, `.ticket` en teléfono, `.dlg` (documento, vista previa, confirmaciones), `.panel-notif`, `.selector-panel` y `.sel-fecha-panel` | bloque final de `estilos/modulos/componentes.css` |
+| Sombra de ventana | `--sombra-ventana` para `.dlg` y la caja de acceso | `estilos/global.css` |
+
