@@ -11,6 +11,7 @@ import { CONSOLA_ENSENAR, CONSOLA_ENSENAR_OPCIONES } from '../modulos/api'
 // Componentes
 import { aviso } from '../componentes/aviso'
 import Modal from '../componentes/Modal'
+import Esqueleto from '../componentes/Esqueleto'
 import Selector from '../componentes/Selector'
 import { Interruptor } from '../componentes/BarraFiltros'
 
@@ -74,7 +75,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
           {pregunta.tool && <small className="sub">Respondió con {pregunta.tool}</small>}
         </div>
 
-        {error ? <p className="error">{error.message}</p> : isLoading ? <p className="sub">Cargando funciones…</p> : (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} etiqueta="Cargando funciones" /> : (
           <>
             <p className="lbl ensenar-paso">1. Rama</p>
             <Interruptor className="interruptor-blanco chico" etiqueta="Rama" valor={ramaActual?.rama} onCambio={elegirRama}

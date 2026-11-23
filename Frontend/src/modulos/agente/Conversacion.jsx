@@ -12,6 +12,8 @@ import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS, CONSOLA_CHAT } fr
 
 // Componentes
 import Resaltado from '../../componentes/Resaltado'
+import Esqueleto from '../../componentes/Esqueleto'
+import { useAparece } from '../../componentes/cargaSuave'
 import { refrescarTrasAgente } from './comun'
 import { filtrar, inicio, palabraClave } from './sugerencias'
 import { VIAS } from './vias'
@@ -45,6 +47,8 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
     { de: 'yo', texto: turno.mensaje }, mensajeAgente(turno.resultado),
   ])
   const mensajes = [...historial.map((m, i) => !nuevos.length && i === historial.length - 1 ? m : sinBotones(m)), ...nuevos]
+  const abriendo = Boolean(idInicial && cargandoChat)
+  const entrada = useAparece(abriendo)
   const hilo = useRef(null)
   const caja = useRef(null)
   const [marcada, setMarcada] = useState(-1) // sugerencia resaltada con las flechas
@@ -186,8 +190,8 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
           <p className="sub">Soy Tmo-T AI. Pídeme lo que necesites; antes de cambiar algo te pido confirmación.</p>
         </div>
       </div>
-      {consultandoEstado && <p className="sub" role="status">Comprobando la conexión con el agente…</p>}
-      {idInicial && cargandoChat && <p className="sub" role="status">Abriendo conversación…</p>}
+      {/* Solo para lectores de pantalla: un renglón visible que luego desaparece movería todo el chat */}
+      {consultandoEstado && <p className="oculto" role="status">Comprobando la conexión con el agente…</p>}
       {idInicial && falloChat && (
         <p className="sub" role="alert">No se pudo abrir la conversación. <button type="button" className="chip chico" onClick={() => cargarChat()}>Reintentar</button></p>
       )}
@@ -199,7 +203,9 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
           Tmo-T AI no está disponible en este momento.
         </p>
       )}
-      <ol ref={hilo} className="agente-hilo" aria-live="polite" aria-busy={Boolean(idInicial && cargandoChat)}>
+      <ol ref={hilo} className={`agente-hilo ${entrada}`} aria-live="polite" aria-busy={abriendo}>
+        {/* Mientras se abre una conversación guardada: burbujas grises en el lugar de los mensajes */}
+        {abriendo && <li><Esqueleto forma="conversacion" etiqueta="Abriendo conversación" /></li>}
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}`}>
             <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>

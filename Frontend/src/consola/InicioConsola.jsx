@@ -15,6 +15,7 @@ import Encabezado from '../componentes/Encabezado'
 import Indicador from '../layout/Indicador'
 import { VIAS } from '../modulos/agente/vias'
 import Esqueleto from '../componentes/Esqueleto'
+import { useAparece } from '../componentes/cargaSuave'
 import { Interruptor } from '../componentes/BarraFiltros'
 
 const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
@@ -31,7 +32,8 @@ export default function InicioConsola() {
       {d && <span className={`tag ${d.activo ? 'ok' : 'bad'}`}>{d.activo ? 'Agente activo' : 'Agente inactivo'}</span>}
     </Encabezado>
   )
-  if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" /></>
+  const entrada = useAparece(isLoading)
+  if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" etiqueta="Cargando el uso de Tmo-T AI" /></>
   if (error) return <>{encabezado}<div className="card error">{error.message}</div></>
 
   const resueltas = d.preguntas - d.no_entendidas
@@ -39,7 +41,7 @@ export default function InicioConsola() {
   return (
     <>
       {encabezado}
-      <div className="grid g4 kpis-compactas">
+      <div className={`grid g4 kpis-compactas ${entrada}`}>
         <Indicador icono={MessagesSquare} titulo="Preguntas" valor={numero(d.preguntas)} nota={`${numero(d.hoy)} hoy`} />
         <Indicador className={d.no_entendidas ? 'sobregiro' : ''} icono={CircleHelp} titulo="No entendidas" valor={numero(d.no_entendidas)}
           nota={`${porcentaje(d.no_entendidas, d.preguntas)} % del total`} />
@@ -48,7 +50,7 @@ export default function InicioConsola() {
           nota={`${numero(d.tokens)} tokens · ${numero(d.usuarios)} personas`} />
       </div>
 
-      <div className="consola-dash llena">
+      <div className={`consola-dash llena ${entrada}`}>
         <section className="card columna consola-ancha">
           <h2>Preguntas por día</h2>
           <p className="sub">Últimos 14 días; en rojo, las que no entendió. El resumen al abrir el chat no cuenta.</p>

@@ -74,10 +74,10 @@ export default function HistorialAgentePage() {
         <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
       </BarraFiltros>
 
-      <section className="card columna llena historial-tarjeta">
+      <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
         <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? <Esqueleto forma="linea" /> : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
-        {error ? <p className="error">{error.message}</p> : peticiones.length ? (
-          <ul className="historial-agente desplaza">
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando peticiones" /> : peticiones.length ? (
+          <ul className="historial-agente desplaza escalonada">
             {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}
           </ul>
         ) : !isLoading && <EstadoContenido compacto icono={History} titulo={hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'} />}

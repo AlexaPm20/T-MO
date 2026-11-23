@@ -67,12 +67,12 @@ export default function RegistroConsola() {
         <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
       </BarraFiltros>
 
-      <section className="card columna llena historial-tarjeta">
+      <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
         <p className="sub" style={{ margin: '0 0 10px' }}>
           {isLoading ? <Esqueleto forma="linea" /> : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
-        {error ? <p className="error">{error.message}</p> : preguntas.length ? (
-          <ul className="historial-agente desplaza">
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : preguntas.length ? (
+          <ul className="historial-agente desplaza escalonada">
             {preguntas.map((p) => (
               <li key={p.id} className="peticion-fila registro-fila">
                 <div className="flex1">

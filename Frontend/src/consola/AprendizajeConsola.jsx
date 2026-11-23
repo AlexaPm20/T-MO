@@ -91,8 +91,8 @@ export default function AprendizajeConsola() {
           </small>
         </div>
 
-        {error ? <p className="error">{error.message}</p> : isLoading ? null : lista.length ? (
-          <ul className="consola-lista aprendizaje desplaza">
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : lista.length ? (
+          <ul className="consola-lista aprendizaje desplaza escalonada">
             {lista.map((a) => {
               const origen = ORIGENES[a.origen]
               const madre = a.origen === 'variante' ? fraseMadre(a.madre, lista) : null

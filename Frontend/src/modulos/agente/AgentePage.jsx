@@ -114,7 +114,7 @@ function VistaAgente({ usuario }) {
     })) eliminarChat.mutate(p.id)
   }
 
-  const { data: pendientes = [] } = useQuery({
+  const { data: pendientes = [], isLoading: cargandoPendientes } = useQuery({
     queryKey: ['peticiones', { estado: 'pendiente' }], queryFn: () => api(PETICIONES({ estado: 'pendiente' })), enabled: esLider,
   })
   // Solo las que esperan a un líder y no son mías
@@ -132,7 +132,7 @@ function VistaAgente({ usuario }) {
         {chat ? (
           <Conversacion key={chat.vista} nombre={usuario.nombre_pila ?? usuario.nombre}
             usuarioId={usuario.id} idInicial={chat.idInicial} onGuardar={guardarChat} />
-        ) : <p className="sub agente-cargando" role="status">Abriendo conversación…</p>}
+        ) : <section className="agente-chat"><Esqueleto forma="conversacion" className="llena" etiqueta="Abriendo conversación" /></section>}
         <div className="agente-lateral">
           <div className="agente-accesos">
             <button className="agente-acceso" aria-pressed={panel === 'historial'} onClick={() => setPanel('historial')}>
@@ -151,7 +151,7 @@ function VistaAgente({ usuario }) {
           {panel === 'historial' && <PanelHistorial consulta={historial} idActivo={chat?.idActivo} onAbrir={abrirChat}
             onEditar={setEditando} onEliminar={solicitarEliminar} ocupado={eliminarChat.isPending || tituloChat.isPending} />}
           {panel === 'dispositivos' && <PanelDispositivos esLider={esLider} />}
-          {panel === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} />}
+          {panel === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} cargando={cargandoPendientes} />}
         </div>
       </div>
       {editando && <EditarConversacion conversacion={editando} guardando={tituloChat.isPending}
@@ -182,8 +182,8 @@ function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocu
         </div>
       </div>
       <div className="cajon-cuerpo">
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} /> : recientes.length ? (
-          <ul className="peticiones">
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} etiqueta="Cargando conversaciones" /> : recientes.length ? (
+          <ul className="peticiones escalonada">
             {recientes.map((p) => (
               <FilaConversacion key={p.id} conversacion={p} activa={p.id === idActivo} ocupado={ocupado}
                 onAbrir={onAbrir} onEditar={onEditar} onEliminar={onEliminar} />
@@ -267,15 +267,15 @@ function PanelDispositivos({ esLider }) {
 }
 
 // Panel lateral (el mismo lugar que el historial) con las acciones de alto riesgo que esperan a un líder
-function PanelPorAprobar({ peticiones }) {
+function PanelPorAprobar({ peticiones, cargando }) {
   return (
     <section className="cajon" aria-label="Peticiones por aprobar">
       <div className="row entre cajon-cab">
         <div><h2 className="titulo">Por aprobar</h2><p className="sub">Acciones de alto riesgo de tu equipo; al aceptarlas se ejecutan con tus permisos</p></div>
       </div>
-      <div className="cajon-cuerpo">
-        {peticiones.length ? (
-          <ul className="peticiones">
+      <div className="cajon-cuerpo" aria-busy={cargando || undefined}>
+        {cargando ? <Esqueleto forma="lista" filas={3} etiqueta="Cargando peticiones por aprobar" /> : peticiones.length ? (
+          <ul className="peticiones escalonada">
             {peticiones.map((p) => <PeticionPendiente key={p.id} peticion={p} />)}
           </ul>
         ) : <EstadoContenido compacto icono={ShieldCheck} titulo="No hay peticiones esperando tu aprobación." />}

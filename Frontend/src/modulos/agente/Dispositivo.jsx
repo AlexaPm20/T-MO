@@ -70,7 +70,7 @@ export function MiDispositivo({ esLider }) {
 
   return (
     <div className="dispositivo">
-      {isLoading ? <Esqueleto forma="detalle" filas={4} /> : agente ? (
+      {isLoading ? <Esqueleto forma="lista" filas={3} etiqueta="Cargando tu dispositivo" /> : agente ? (
         <>
           <div className={`dispositivo-tarjeta${conectado ? ' conectado' : ''}`}>
             <span className="dispositivo-icono"><Cpu size={22} /></span>
@@ -427,7 +427,7 @@ const AUTOMATICA = '__automatica__'
 function RedStick() {
   const cliente = useQueryClient()
   const [elegida, setElegida] = useState(null) // opción del menú; null: la que está aplicada
-  const { data: red } = useQuery({
+  const { data: red, isLoading: cargandoRed } = useQuery({
     queryKey: ['agente-redes'], queryFn: () => api(AGENTE_REDES),
     // Mientras haya cambios por entregar o un cambio de red en curso se consulta seguido
     refetchInterval: (q) => {
@@ -450,7 +450,8 @@ function RedStick() {
     onError: (e) => aviso(e.message),
   })
 
-  if (!red) return null
+  // Mientras consulta, renglones grises en su lugar para que lo de abajo no salte al llegar
+  if (!red) return cargandoRed ? <Esqueleto forma="detalle" filas={2} etiqueta="Consultando las redes del Stick" /> : null
   const enLinea = red.en_linea // el servidor lo calcula: dio señal en los últimos 2 minutos
   const senal = enLinea ? calidad(red.senal) : null
   const IconoRed = enLinea ? (senal?.Icono ?? Wifi) : WifiOff

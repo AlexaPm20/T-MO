@@ -67,8 +67,8 @@ export default function BancoConsola() {
         </div>
 
         {pestana === 'personalizadas' ? (
-          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" /> : personalizadas.length ? (
-            <ul className="consola-lista desplaza">
+          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : personalizadas.length ? (
+            <ul className="consola-lista desplaza escalonada">
               {personalizadas.map((r) => (
                 <li key={r.id} className={r.activa ? '' : 'apagada'}>
                   <div className="flex1">
@@ -95,8 +95,8 @@ export default function BancoConsola() {
             <EstadoContenido compacto icono={BookOpen} titulo={q ? 'Ninguna respuesta coincide con la búsqueda.'
               : 'Aún no hay respuestas personalizadas. Agrega una o enséñala desde el registro de preguntas.'} />
           )
-        ) : (
-          <ul className="consola-lista desplaza">
+        ) : cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando respuestas incluidas" /> : (
+          <ul className="consola-lista desplaza escalonada">
             {delCodigo.map((r) => (
               <li key={r.pregunta}>
                 <div className="flex1">
