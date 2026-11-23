@@ -20,6 +20,7 @@ import '../modulos/agente/calificacion.css'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
 const ORIGENES = {
   like: { etiqueta: 'Buena respuesta', clase: 'ok' },
@@ -47,6 +48,7 @@ export default function AprendizajeConsola() {
     queryKey: ['consola', 'aprendizaje', filtros], queryFn: () => api(CONSOLA_APRENDIZAJE(filtros)), placeholderData: (previo) => previo,
   })
   const lista = Array.isArray(data) ? data : data?.results ?? []
+  const filas = useListaPresente(lista)
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
   const hayFiltros = Object.values(filtros).some(Boolean)
 
@@ -85,20 +87,20 @@ export default function AprendizajeConsola() {
           <Alternar activo={!!filtros.por_revisar} icono={ListChecks} etiqueta="Por revisar"
             titulo="Variantes que propuso la IA y nadie ha aprobado"
             onCambio={(activo) => setFiltros((f) => ({ ...f, por_revisar: activo ? '1' : '' }))} />
-          {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
+          {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
           <small className="sub" style={{ marginLeft: 'auto' }}>
             {isLoading ? <Esqueleto forma="linea" /> : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
           </small>
         </div>
 
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : lista.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : filas.length ? (
           <ul className="consola-lista aprendizaje desplaza escalonada">
-            {lista.map((a) => {
+            {filas.map(({ item: a, clave, ...presencia }) => {
               const origen = ORIGENES[a.origen]
               const madre = a.origen === 'variante' ? fraseMadre(a.madre, lista) : null
               const n = cuantas(a.variantes)
               return (
-                <li key={a.id} className={a.activa ? '' : 'apagada'}>
+                <li key={clave} className={`${a.activa ? '' : 'apagada'}${clasePresencia(presencia)}`.trim() || undefined}>
                   <div className="flex1">
                     <b className="aprendizaje-frase">{a.frase}</b>
                     {madre && (

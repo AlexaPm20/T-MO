@@ -22,6 +22,7 @@ import FormRespuesta from './FormRespuesta'
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
 const VACIOS = { via: '', canal: '', usuario: '', q: '', desde: '', hasta: '' }
 // Filas donde conviene enseñarle: no la entendió, no había IA o la calificaron mal
@@ -39,6 +40,7 @@ export default function RegistroConsola() {
     queryKey: ['consola', 'registro', filtros], queryFn: () => api(CONSOLA_REGISTRO(filtros)), placeholderData: (previo) => previo,
   })
   const preguntas = data?.preguntas ?? []
+  const filas = useListaPresente(preguntas) // al filtrar, lo que deja de coincidir sale y lo nuevo entra
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
   const hayFiltros = Object.values(filtros).some(Boolean)
 
@@ -71,10 +73,10 @@ export default function RegistroConsola() {
         <p className="sub" style={{ margin: '0 0 10px' }}>
           {isLoading ? <Esqueleto forma="linea" /> : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : preguntas.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : filas.length ? (
           <ul className="historial-agente desplaza escalonada">
-            {preguntas.map((p) => (
-              <li key={p.id} className="peticion-fila registro-fila">
+            {filas.map(({ item: p, clave, ...presencia }) => (
+              <li key={clave} className={`peticion-fila registro-fila${clasePresencia(presencia)}`}>
                 <div className="flex1">
                   <p className="comando">{p.mensaje}</p>
                   <p className="sub registro-respuesta">{p.respuesta}</p>

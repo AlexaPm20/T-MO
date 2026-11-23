@@ -20,6 +20,7 @@ import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 const VACIOS = { estado: '', tipo: '', riesgo: '', usuario: '', desde: '', hasta: '', q: '' }
 
@@ -38,6 +39,9 @@ export default function HistorialAgentePage() {
   const personas = useMemo(() => [...new Map(todas.map((p) => [p.usuario, p.usuario_nombre])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1])), [todas])
   const hayFiltros = Object.values(filtros).some(Boolean)
+  // Al filtrar, lo que deja de coincidir sale y lo nuevo entra (con muchos cambios, cascada normal)
+  const filas = useListaPresente(peticiones)
+  const cambioCuenta = useCambio(isLoading ? null : peticiones.length)
 
   return (
     <>
@@ -49,7 +53,7 @@ export default function HistorialAgentePage() {
       {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
       <BarraFiltros className="historial-filtros" etiqueta="Filtros del historial" derecha={<>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en el comando o la respuesta…" />
-        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
+        {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
         <Selector className="chico" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
           <option value="">Todos los estados</option>
@@ -75,12 +79,12 @@ export default function HistorialAgentePage() {
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
-        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? <Esqueleto forma="linea" /> : peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</p>
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando peticiones" /> : peticiones.length ? (
+        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? <Esqueleto forma="linea" /> : <span className={`cifra-mov ${cambioCuenta}`}>{peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</span>}</p>
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando peticiones" /> : filas.length ? (
           <ul className="historial-agente desplaza escalonada">
-            {peticiones.map((p) => <Peticion key={p.id} peticion={p} fila conUsuario={p.usuario !== usuario.id} />)}
+            {filas.map(({ item: p, clave, ...presencia }) => <Peticion key={clave} peticion={p} fila conUsuario={p.usuario !== usuario.id} clase={clasePresencia(presencia)} />)}
           </ul>
-        ) : !isLoading && <EstadoContenido compacto icono={History} titulo={hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'} />}
+        ) : !isLoading && <EstadoContenido compacto icono={History} className="aparece" titulo={hayFiltros ? 'Ninguna petición coincide con los filtros.' : 'Aún no hay peticiones.'} />}
       </section>
     </>
   )

@@ -10,6 +10,7 @@ import { ANALITICA_ALGORITMOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS } from 
 
 // Componentes
 import TextoAviso from '../TextoAviso'
+import { clasePresencia, useCruce, useListaPresente } from '../presenciaLista'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import Modal from '../../componentes/Modal'
@@ -49,6 +50,7 @@ export default function Modelos({ inicial, onReentrenar }) {
     nombre: inicial?.nombre ?? '',
   }))
   const algoritmo = algoritmos.find((a) => a.clave === v.algoritmo)
+  const cruceParametros = useCruce(v.algoritmo) // otros parámetros al cambiar de algoritmo
   const extraccion = v.extraccion || extracciones[0]?.id || ''
   const valorDe = (p) => v.parametros[p] ?? algoritmo?.parametros[p].defecto ?? ''
   // Cada parámetro se revisa al salir de él y en vivo después del primer error
@@ -86,9 +88,10 @@ export default function Modelos({ inicial, onReentrenar }) {
   }
 
   const visibles = modelos.filter((m) => !filtro || m.tipo === filtro)
+  const filas = useListaPresente(visibles)
 
   return (
-    <div className="sis-bento sis-bento-llena llena">
+    <div className="sis-bento sis-bento-llena llena aparece">
       <form className="card s-12 ana-form" onSubmit={enviar} noValidate {...formulario}>
         <h2>Entrenar modelo</h2>
         <div className="frm c3">
@@ -117,7 +120,7 @@ export default function Modelos({ inicial, onReentrenar }) {
               onChange={(e) => setV({ ...v, nombre: e.target.value })} />
           </label>
           {Object.entries(algoritmo?.parametros ?? {}).map(([p, def]) => (
-            <label key={p}>{PARAMETROS[p] ?? p} *
+            <label key={p} className={cruceParametros || undefined}>{PARAMETROS[p] ?? p} *
               <input type="number" min={def.minimo} max={def.maximo} step={def.tipo === 'int' ? 1 : 'any'} value={valorDe(p)}
                 onChange={(e) => { setV({ ...v, parametros: { ...v.parametros, [p]: e.target.value } }); limpiar(`param-${p}`) }}
                 {...invalido(errores, `param-${p}`)} />
@@ -140,14 +143,14 @@ export default function Modelos({ inicial, onReentrenar }) {
           <Interruptor etiqueta="Tipo de modelo" valor={filtro} onCambio={setFiltro}
             opciones={[['', 'Todos'], ...Object.entries(TIPOS_MODELO)].map(([valor, etiqueta]) => ({ valor, etiqueta }))} />
         </div>
-        {isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando modelos" /> : visibles.length ? (
+        {isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando modelos" /> : filas.length ? (
           <div className="tabla desplaza"><table>
             <thead>
               <tr><th>Modelo</th><th>Tipo</th><th>Parámetros</th><th>Extracción</th><th className="num">Resultado</th><th>Fecha</th></tr>
             </thead>
             <tbody className="escalonada">
-              {visibles.map((m) => (
-                <tr key={m.id} className="clic" tabIndex={0} onClick={() => setAbierto(m)} onKeyDown={(e) => e.key === 'Enter' && setAbierto(m)}>
+              {filas.map(({ item: m, clave, ...p }) => (
+                <tr key={clave} className={`clic${clasePresencia(p)}`} tabIndex={0} onClick={() => setAbierto(m)} onKeyDown={(e) => e.key === 'Enter' && setAbierto(m)}>
                   <td><b>{m.nombre}</b> <span className="tag p">v{m.version}</span></td>
                   <td>{TIPOS_MODELO[m.tipo]}</td>
                   <td className="sub">{textoParametros(m.parametros)}</td>
@@ -162,7 +165,7 @@ export default function Modelos({ inicial, onReentrenar }) {
               ))}
             </tbody>
           </table></div>
-        ) : <p className="sub">Aún no hay modelos{filtro ? ' de este tipo' : ''}.</p>}
+        ) : <p className="sub aparece">Aún no hay modelos{filtro ? ' de este tipo' : ''}.</p>}
       </div>
 
       {abierto && (

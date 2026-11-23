@@ -14,6 +14,7 @@ import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS, CONSOLA_CHAT } fr
 import Resaltado from '../../componentes/Resaltado'
 import Esqueleto from '../../componentes/Esqueleto'
 import { useAparece } from '../../componentes/cargaSuave'
+import { usePresencia } from '../../utilidades/presencia'
 import { refrescarTrasAgente } from './comun'
 import { filtrar, inicio, palabraClave } from './sugerencias'
 import { VIAS } from './vias'
@@ -59,6 +60,12 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   const { data: banco } = useQuery({ queryKey: ['agente-sugerencias'], queryFn: () => api(AGENTE_SUGERENCIAS), enabled: activo, staleTime: 60000 })
   const todas = banco?.sugerencias ?? []
   const coinciden = activo && !dictando && !texto.includes('\n') ? filtrar(todas, texto) : []
+  // Las sugerencias mientras se escribe se van con su última lista (no se vacían de golpe antes de salir)
+  const autocompletar = usePresencia(coinciden.length > 0)
+  const firmaCoinciden = coinciden.map((s) => s.id).join()
+  const [ultimasCoinciden, setUltimasCoinciden] = useState({ firma: '', lista: [] })
+  if (coinciden.length && firmaCoinciden !== ultimasCoinciden.firma) setUltimasCoinciden({ firma: firmaCoinciden, lista: coinciden })
+  const listaSugerida = coinciden.length ? coinciden : ultimasCoinciden.lista
 
   const enviar = useMutation({
     // pedido: texto, o {mensaje, sugerencia} cuando se eligió una sugerencia (se atiende sin IA)
@@ -180,9 +187,10 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   }
   const soloResumen = mensajes.length <= 1
   const ultima = mensajes.length - 1
+  const atajos = usePresencia(soloResumen && activo && !texto) // los atajos de inicio se desvanecen al escribir
 
   return (
-    <section className="agente-chat">
+    <section className="agente-chat aparece">
       <div className="agente-bienvenida">
         <i className="kpi-ico"><Bot size={20} aria-hidden="true" /></i>
         <div>
@@ -199,7 +207,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
         <p className="sub" role="alert">No se pudo consultar el agente. <button type="button" className="chip chico" onClick={() => consultarEstado()}>Reintentar</button></p>
       )}
       {estado && !estado.activo && (
-        <p className="agente-inactivo" role="status">
+        <p className="agente-inactivo aparece" role="status">
           Tmo-T AI no está disponible en este momento.
         </p>
       )}
@@ -207,7 +215,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
         {/* Mientras se abre una conversación guardada: burbujas grises en el lugar de los mensajes */}
         {abriendo && <li><Esqueleto forma="conversacion" etiqueta="Abriendo conversación" /></li>}
         {mensajes.map((m, i) => (
-          <li key={i} className={`burbuja ${m.de}`}>
+          <li key={i} className={`burbuja ${m.de}${i >= historial.length ? ' burbuja-entra' : ''}`}>
             <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>
             {mostrarVia && m.via && (
               <span className="via-chat" title={m.tool ? `Herramienta: ${m.tool}` : undefined}>
@@ -248,13 +256,13 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             )}
           </li>
         ))}
-        {enviar.isPending && <li className="burbuja agente pensando"><span /><span /><span /></li>}
+        {enviar.isPending && <li className="burbuja agente pensando burbuja-entra"><span /><span /><span /></li>}
       </ol>
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
-        {coinciden.length > 0 && (
-          <ul className="agente-autocompletar" role="listbox" id="agente-sugerencias" aria-label="Sugerencias">
-            {coinciden.map((s, i) => (
+        {autocompletar.montado && listaSugerida.length > 0 && (
+          <ul className={`agente-autocompletar${autocompletar.saliendo ? ' cerrando' : ''}`} role="listbox" id="agente-sugerencias" aria-label="Sugerencias">
+            {listaSugerida.map((s, i) => (
               <li key={s.id} id={`sugerencia-${i}`} role="option" aria-selected={i === marcada}
                 className={i === marcada ? 'marcada' : ''} onMouseDown={(e) => { e.preventDefault(); elegir(s) }}>
                 <span><Resaltado texto={s.texto} /></span>
@@ -271,8 +279,8 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
         <Microfono bloqueo={!activo ? 'El agente aún no está disponible. Comprueba que la web esté conectada al backend actualizado.' : ''} onOcupado={setDictando} onTexto={alDictar} />
         <button className="btn" aria-label="Enviar" disabled={!activo || dictando || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
-      {soloResumen && activo && !texto && (
-        <div className="agente-sugerencias">
+      {atajos.montado && (
+        <div className={`agente-sugerencias${atajos.saliendo ? ' cerrando' : ''}`}>
           {inicio(todas).map((s) => <button key={s.id} className="chip chico" onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>)}
         </div>
       )}

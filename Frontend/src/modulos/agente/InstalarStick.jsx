@@ -241,7 +241,7 @@ export default function InstalarStick({ onCerrar }) {
       )}
 
       {paso !== 'inicio' && paso !== 'listo' && (
-        <ol className="instalar-pasos">
+        <ol className="instalar-pasos aparece">
           {PASOS.map((p, i) => (
             <li key={p.id} className={i < indice ? 'hecho' : i === indice ? 'actual' : ''}>
               {i < indice ? <CheckCircle2 size={16} /> : i === indice && paso !== 'reconectar'
@@ -253,20 +253,20 @@ export default function InstalarStick({ onCerrar }) {
       )}
 
       {(paso === 'micropython' || paso === 'firmware') && (
-        <div className="instalar-avance" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(avance * 100)}>
+        <div className="instalar-avance aparece" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(avance * 100)}>
           <span style={{ width: `${Math.round(avance * 100)}%` }} />
         </div>
       )}
 
       {paso === 'reconectar' && (
         <>
-          <p>MicroPython quedó instalado y el Stick se reinició. Si quieres, escribe una red Wi-Fi para que se conecte al terminar; después pulsa <b>Continuar</b> y vuelve a elegirlo en la lista: ahora aparece con otro nombre.</p>
-          <div className="frm">
+          <p className="aparece">MicroPython quedó instalado y el Stick se reinició. Si quieres, escribe una red Wi-Fi para que se conecte al terminar; después pulsa <b>Continuar</b> y vuelve a elegirlo en la lista: ahora aparece con otro nombre.</p>
+          <div className="frm aparece">
             <label className="w">Red Wi-Fi (opcional)
               <input value={wifi.ssid} maxLength={32} placeholder="Nombre de la red de 2.4 GHz" onChange={(e) => setWifi({ ...wifi, ssid: e.target.value })} />
             </label>
             {wifi.ssid.trim() && (
-              <label className="w">Contraseña
+              <label className="w aparece-arriba">Contraseña
                 <input type="password" value={wifi.clave} maxLength={63} autoComplete="new-password" placeholder="Vacía si la red es abierta"
                   onChange={(e) => setWifi({ ...wifi, clave: e.target.value })} />
               </label>
@@ -278,7 +278,7 @@ export default function InstalarStick({ onCerrar }) {
       )}
 
       {paso === 'listo' && (
-        <div className="instalar-listo">
+        <div className="instalar-listo escala-entrada">
           <CheckCircle2 size={36} />
           <p><b>Stick {identificador} instalado y ligado a tu cuenta.</b></p>
           <p className="sub">{wifi.ssid.trim()

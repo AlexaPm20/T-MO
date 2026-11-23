@@ -16,7 +16,6 @@ import { porcentaje } from '../../utilidades/formato'
 import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficas'
 import { NOMBRES_ALGORITMO } from './textos'
 import Esqueleto from '../../componentes/Esqueleto'
-import { useAparece } from '../../componentes/cargaSuave'
 
 // Nombre del modelo con su algoritmo
 const conAlgoritmo = (m) => {
@@ -27,7 +26,7 @@ const conAlgoritmo = (m) => {
 // Últimos resultados de cada modelo
 export default function ResumenAnalitico({ onIr }) {
   const { data, isLoading, error } = useQuery({ queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN) })
-  const entrada = useAparece(isLoading)
+  const entrada = 'aparece' // se monta al elegir la pestaña o al llegar los datos; las recargas no lo vuelven a montar
   if (isLoading) return <Esqueleto forma="kpis" className="mt" etiqueta="Cargando el dashboard analítico" />
   if (error) return <div className="card error">{error.message}</div>
 

@@ -22,6 +22,7 @@ import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from './graficas
 import Esqueleto from '../../componentes/Esqueleto'
 import { useAparecerAlScroll } from '../../utilidades/scroll'
 import Indicador from '../../layout/Indicador'
+import { useCambio } from '../presenciaLista'
 
 // Dashboard del proyecto activo
 export default function DashboardPage() {
@@ -32,6 +33,11 @@ export default function DashboardPage() {
     enabled: !!proyecto,
   })
   useAparecerAlScroll('.bento-dashboard > *', data)
+  // Las cifras que cambian (al volver de otra sección o al recargar) hacen un relevo corto
+  const cambioAvance = useCambio(data ? Math.round(Number(data.resumen.avance)) : null)
+  const cambioProceso = useCambio(data?.resumen.en_proceso)
+  const cambioVencer = useCambio(data?.resumen.por_vencer)
+  const cambioDisponible = useCambio(data?.resumen.presupuesto_disponible)
 
   if (!proyecto) {
     return <><Encabezado titulo="Dashboard" /><div className="card vacio">Aún no hay proyectos. Crea uno en el módulo de Proyectos.</div></>
@@ -49,15 +55,15 @@ export default function DashboardPage() {
       <Encabezado titulo="Dashboard" sub={sub} />
 
       <div className="bento bento-dashboard kpis-compactas">
-        <Indicador base="" className="b-avance" icono={Gauge} titulo="Avance general" valor={`${avance}%`}>
+        <Indicador base="" className="b-avance" icono={Gauge} titulo="Avance general" valor={<span className={`cifra-mov ${cambioAvance}`}>{avance}%</span>}>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
         </Indicador>
-        <Indicador base="" className="b-proceso" icono={ListTodo} titulo="En proceso" valor={r.en_proceso} />
-        <Indicador base="" className="b-vencer" icono={CalendarClock} titulo="Próximas a vencer" valor={r.por_vencer}
+        <Indicador base="" className="b-proceso" icono={ListTodo} titulo="En proceso" valor={<span className={`cifra-mov ${cambioProceso}`}>{r.en_proceso}</span>} />
+        <Indicador base="" className="b-vencer" icono={CalendarClock} titulo="Próximas a vencer" valor={<span className={`cifra-mov ${cambioVencer}`}>{r.por_vencer}</span>}
           claseValor="pill-warn" nota={`Aviso a ${r.dias_alerta} días`} />
-        <Indicador base="" className="b-presup" icono={Wallet} titulo="Presupuesto disponible" valor={moneda(disponible)}
+        <Indicador base="" className="b-presup" icono={Wallet} titulo="Presupuesto disponible" valor={<span className={`cifra-mov ${cambioDisponible}`}>{moneda(disponible)}</span>}
           claseValor={disponible < 0 ? 'pill-bad' : ''} />
 
         <CargaTrabajo carga={carga} />

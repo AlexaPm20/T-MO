@@ -39,7 +39,7 @@ export default function DatosOrigen() {
   }
   return (
     <>
-    <div className="card llena columna sis-tabla-mosaico">
+    <div className="card llena columna sis-tabla-mosaico aparece">
       <h2>Datos de origen</h2>
       <p className="sub" style={{ marginTop: -8, marginBottom: 12 }}>
         {filas.length} actividades de todos los proyectos. La extracción filtra por periodo y prepara estas columnas;

@@ -20,6 +20,7 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import { PeticionPendiente, useEsLider } from './comun'
+import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 import Conversacion from './Conversacion'
 import { MiDispositivo } from './Dispositivo'
 import './conversaciones.css'
@@ -119,6 +120,7 @@ function VistaAgente({ usuario }) {
   })
   // Solo las que esperan a un líder y no son mías
   const porAprobar = pendientes.filter((p) => p.usuario !== usuario.id)
+  const cambioPorAprobar = useCambio(porAprobar.length)
 
   return (
     <div className="agente-pagina">
@@ -144,7 +146,7 @@ function VistaAgente({ usuario }) {
             {esLider && (
               <button className={`agente-acceso${porAprobar.length ? ' con-pendientes' : ''}`} aria-pressed={panel === 'pendientes'} onClick={() => setPanel('pendientes')}>
                 <i className="kpi-ico"><ShieldAlert size={20} /></i>
-                <b>Por aprobar{porAprobar.length > 0 && <span className="contador-boton">{porAprobar.length}</span>}</b>
+                <b>Por aprobar{porAprobar.length > 0 && <span className={`contador-boton ${cambioPorAprobar}`}>{porAprobar.length}</span>}</b>
               </button>
             )}
           </div>
@@ -173,8 +175,9 @@ function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocu
     }
   }, [])
   const { data: recientes = [], isLoading, error } = consulta
+  const filas = useListaPresente(recientes) // la conversación nueva entra y la eliminada sale
   return (
-    <section className="cajon cajon-historial" aria-label="Historial de conversaciones">
+    <section className="cajon cajon-historial aparece" aria-label="Historial de conversaciones">
       <div className="row entre cajon-cab">
         <div>
           <h2 className="titulo">Historial de conversaciones</h2>
@@ -182,21 +185,21 @@ function PanelHistorial({ consulta, idActivo, onAbrir, onEditar, onEliminar, ocu
         </div>
       </div>
       <div className="cajon-cuerpo">
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} etiqueta="Cargando conversaciones" /> : recientes.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={4} etiqueta="Cargando conversaciones" /> : filas.length ? (
           <ul className="peticiones escalonada">
-            {recientes.map((p) => (
-              <FilaConversacion key={p.id} conversacion={p} activa={p.id === idActivo} ocupado={ocupado}
+            {filas.map(({ item: p, clave, ...presencia }) => (
+              <FilaConversacion key={clave} clase={clasePresencia(presencia)} conversacion={p} activa={p.id === idActivo} ocupado={ocupado}
                 onAbrir={onAbrir} onEditar={onEditar} onEliminar={onEliminar} />
             ))}
           </ul>
-        ) : <EstadoContenido compacto icono={MessagesSquare} titulo="Envía un mensaje para guardar tu primera conversación." />}
+        ) : <EstadoContenido compacto icono={MessagesSquare} className="aparece" titulo="Envía un mensaje para guardar tu primera conversación." />}
       </div>
       <Link className="cajon-pie" to="/agente/historial">Ver registro de peticiones</Link>
     </section>
   )
 }
 
-function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, onEliminar }) {
+function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, onEliminar, clase = '' }) {
   const { id, titulo, actualizada } = conversacion
   const menu = useRef(null)
   const menuId = `acciones-chat-${id}`
@@ -215,7 +218,7 @@ function FilaConversacion({ conversacion, activa, ocupado, onAbrir, onEditar, on
   }
 
   return (
-    <li className="chat-fila">
+    <li className={`chat-fila${clase}`}>
       <button type="button" className="chat-guardado" aria-current={activa ? 'true' : undefined} onClick={() => onAbrir(id)}>
         <MessageSquare size={16} aria-hidden="true" />
         <span>{titulo}<small>{new Date(actualizada).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}</small></span>
@@ -257,7 +260,7 @@ function EditarConversacion({ conversacion, guardando, onGuardar, onCerrar }) {
 // Panel lateral (el mismo lugar que el historial) con el M5Stack vinculado
 function PanelDispositivos({ esLider }) {
   return (
-    <section className="cajon" aria-label="Mis dispositivos">
+    <section className="cajon aparece" aria-label="Mis dispositivos">
       <div className="row entre cajon-cab">
         <div><h2 className="titulo">Mis dispositivos</h2><p className="sub">El M5Stack con el que le hablas a Tmo-T AI</p></div>
       </div>
@@ -268,17 +271,18 @@ function PanelDispositivos({ esLider }) {
 
 // Panel lateral (el mismo lugar que el historial) con las acciones de alto riesgo que esperan a un líder
 function PanelPorAprobar({ peticiones, cargando }) {
+  const filas = useListaPresente(peticiones) // la que se acepta o deniega sale de la lista
   return (
-    <section className="cajon" aria-label="Peticiones por aprobar">
+    <section className="cajon aparece" aria-label="Peticiones por aprobar">
       <div className="row entre cajon-cab">
         <div><h2 className="titulo">Por aprobar</h2><p className="sub">Acciones de alto riesgo de tu equipo; al aceptarlas se ejecutan con tus permisos</p></div>
       </div>
       <div className="cajon-cuerpo" aria-busy={cargando || undefined}>
-        {cargando ? <Esqueleto forma="lista" filas={3} etiqueta="Cargando peticiones por aprobar" /> : peticiones.length ? (
+        {cargando ? <Esqueleto forma="lista" filas={3} etiqueta="Cargando peticiones por aprobar" /> : filas.length ? (
           <ul className="peticiones escalonada">
-            {peticiones.map((p) => <PeticionPendiente key={p.id} peticion={p} />)}
+            {filas.map(({ item: p, clave, ...presencia }) => <PeticionPendiente key={clave} peticion={p} clase={clasePresencia(presencia)} />)}
           </ul>
-        ) : <EstadoContenido compacto icono={ShieldCheck} titulo="No hay peticiones esperando tu aprobación." />}
+        ) : <EstadoContenido compacto icono={ShieldCheck} className="aparece" titulo="No hay peticiones esperando tu aprobación." />}
       </div>
     </section>
   )

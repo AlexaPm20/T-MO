@@ -26,6 +26,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import Desplegable from '../Desplegable'
 
 // El instalador (y esptool-js) solo se descarga al abrirlo
 const InstalarStick = lazy(() => import('./InstalarStick'))
@@ -356,21 +357,22 @@ function AjustesStick({ agente }) {
           valor={v.animaciones} onCambio={(animaciones) => setV({ ...v, animaciones })} />
         <Conmutador etiqueta="Hora en reposo" detalle="La muestra en pequeño mientras descansa"
           valor={v.hora} onCambio={(hora) => setV({ ...v, hora })} />
-        {v.hora && (
+        <Desplegable abierto={v.hora}>
           <label className="ajuste-zona">Zona horaria
             <Selector value={v.zona_minutos == null ? '' : String(v.zona_minutos)}
               onChange={(e) => setV({ ...v, zona_minutos: e.target.value === '' ? null : Number(e.target.value) })}>
               {ZONAS.map((z) => <option key={z.valor} value={z.valor} data-detalle={z.detalle}>{z.texto}</option>)}
             </Selector>
           </label>
-        )}
+        </Desplegable>
       </div>
-      {cambiado && (
+      {/* Descartar y Guardar se despliegan al cambiar algo y se pliegan al guardar o descartar */}
+      <Desplegable abierto={cambiado}>
         <div className="acciones">
           <button className="btn ghost" onClick={() => setBorrador(null)}>Descartar</button>
           <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={() => guardar.mutate()}>Guardar ajustes</button>
         </div>
-      )}
+      </Desplegable>
     </section>
   )
 }
@@ -403,11 +405,11 @@ function FirmwareStick({ agente }) {
       </div>
       {agente.error_actualizacion && <p className="nota red-aviso error" role="alert">No se pudo actualizar: {agente.error_actualizacion}</p>}
       {!alDia && !actualizando && conectado && (
-        <button className="btn ghost" disabled={actualizar.isPending} aria-busy={actualizar.isPending} onClick={() => actualizar.mutate()}>
+        <button className="btn ghost escala-entrada" disabled={actualizar.isPending} aria-busy={actualizar.isPending} onClick={() => actualizar.mutate()}>
           <RefreshCw size={15} /> Actualizar Stick
         </button>
       )}
-      {!alDia && !conectado && !actualizando && <p className="sub firmware-nota">Enciende el Stick para poder actualizarlo por Wi-Fi.</p>}
+      {!alDia && !conectado && !actualizando && <p className="sub firmware-nota aparece">Enciende el Stick para poder actualizarlo por Wi-Fi.</p>}
     </section>
   )
 }
@@ -507,14 +509,14 @@ function RedStick() {
           </Selector>
         </label>
         {!yaAplicada && (
-          <button className="btn" disabled={cambiar.isPending || porQuitar} onClick={aplicar}>
+          <button className="btn escala-entrada" disabled={cambiar.isPending || porQuitar} onClick={aplicar}>
             <ArrowLeftRight size={16} /> {seleccion === AUTOMATICA ? 'Usar automático' : 'Usar esta red'}
           </button>
         )}
       </div>
 
       {esRed && !porQuitar && (
-        <div className="red-enlaces">
+        <div className="red-enlaces aparece">
           <button type="button" className="enlace peligro" disabled={cambiar.isPending} onClick={quitar}>
             <Trash2 size={16} /> Quitar «{seleccion}» de las guardadas
           </button>

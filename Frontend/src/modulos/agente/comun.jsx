@@ -43,11 +43,11 @@ export function refrescarTrasAgente(cliente) {
 }
 
 // Una petición con su estado, riesgo y la respuesta del agente. «fila» la muestra como renglón de una lista
-export function Peticion({ peticion: p, conUsuario, compacta = false, fila = false, children }) {
+export function Peticion({ peticion: p, conUsuario, compacta = false, fila = false, clase: presencia = '', children }) {
   const [etiqueta, clase] = ESTADOS[p.estado] ?? [p.estado, '']
   if (fila) {
     return (
-      <li className="peticion-fila">
+      <li className={`peticion-fila${presencia}`}>
         <div className="peticion-fila-texto">
           <p className="comando"><Resaltado texto={p.comando} /></p>
           {p.respuesta && <p className="respuesta"><Resaltado texto={p.respuesta} /></p>}
@@ -66,7 +66,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, fila = fal
     )
   }
   return (
-    <li className={`peticion${compacta ? ' compacta' : ''}`}>
+    <li className={`peticion${compacta ? ' compacta' : ''}${presencia}`}>
       <div className="row envuelve" style={{ gap: 6 }}>
         <span className={`tag ${clase}`}>{etiqueta}</span>
         <span className="tag">{TIPOS[p.tipo] ?? p.tipo}</span>
@@ -85,7 +85,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, fila = fal
 }
 
 // Petición de alto riesgo con los botones para aceptarla (se ejecuta) o denegarla
-export function PeticionPendiente({ peticion }) {
+export function PeticionPendiente({ peticion, clase = '' }) {
   const cliente = useQueryClient()
   const resolver = useMutation({
     mutationFn: (aprobar) => api(PETICION_RESOLVER(peticion.id), { metodo: 'POST', datos: { aprobar } }),
@@ -96,7 +96,7 @@ export function PeticionPendiente({ peticion }) {
     onError: (e) => aviso(e.message),
   })
   return (
-    <Peticion peticion={peticion} conUsuario>
+    <Peticion peticion={peticion} conUsuario clase={clase}>
       <div className="row acciones-peticion">
         <button className="btn ghost chico peligro-suave" disabled={resolver.isPending} aria-busy={resolver.isPending} onClick={() => resolver.mutate(false)}>Denegar</button>
         <button className="btn chico" disabled={resolver.isPending} aria-busy={resolver.isPending} onClick={() => resolver.mutate(true)}>Aceptar</button>

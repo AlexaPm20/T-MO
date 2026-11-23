@@ -10,6 +10,7 @@ import { CONSOLA_ENSENAR, CONSOLA_ENSENAR_OPCIONES } from '../modulos/api'
 
 // Componentes
 import TextoAviso from '../modulos/TextoAviso'
+import { useCruce } from '../modulos/presenciaLista'
 import { aviso } from '../componentes/aviso'
 import Modal from '../componentes/Modal'
 import Esqueleto from '../componentes/Esqueleto'
@@ -46,6 +47,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
   const deRegistro = ramas.find((r) => r.tools.some((t) => t.nombre === pregunta.tool))
   const ramaActual = ramas.find((r) => r.rama === rama) ?? deRegistro ?? ramas[0]
   const tool = ramaActual?.tools.find((t) => t.nombre === (nombreTool ?? pregunta.tool)) ?? null
+  const cruceTool = useCruce(tool?.nombre ?? '') // las opciones de otra función entran con un desvanecido
 
   const elegirRama = (r) => { setRama(r); setNombreTool(''); setValores({}); setFalla('') }
   const elegirTool = (t) => { setRama(ramaActual.rama); setNombreTool(t); setValores({}); setFalla('') }
@@ -97,9 +99,9 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
 
             {tool && (
               <>
-                <p className="lbl ensenar-paso">3. Opciones <small className="sub">(todas opcionales; el proyecto es siempre el activo)</small></p>
+                <p className={`lbl ensenar-paso ${cruceTool}`}>3. Opciones <small className="sub">(todas opcionales; el proyecto es siempre el activo)</small></p>
                 {tool.argumentos.length ? (
-                  <div className="frm ensenar-argumentos">
+                  <div className={`frm ensenar-argumentos ${cruceTool}`}>
                     {tool.argumentos.map((a) => (
                       <label key={a.nombre}>
                         <code>{a.nombre}</code>
@@ -120,7 +122,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
                     ))}
                   </div>
                 ) : (
-                  <p className="nota" style={{ margin: 0 }}>
+                  <p className={`nota ${cruceTool}`} style={{ margin: 0 }}>
                     {tool.modifica
                       ? 'Tmo-T AI llamará esta acción sin datos: preguntará lo que falte y pedirá confirmación antes de hacer algo.'
                       : 'Esta función no lleva opciones.'}

@@ -20,6 +20,7 @@ import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
 import { Interruptor } from '../componentes/BarraFiltros'
 import EstadoContenido from '../componentes/EstadoContenido'
+import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
 // Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
 export default function BancoConsola() {
@@ -48,6 +49,7 @@ export default function BancoConsola() {
   const q = busqueda.trim().toLowerCase()
   const coincide = (r) => !q || `${r.pregunta} ${r.respuesta}`.toLowerCase().includes(q)
   const personalizadas = banco.filter(coincide)
+  const filas = useListaPresente(personalizadas) // la respuesta nueva entra; la eliminada o la que deja de coincidir sale
   const delCodigo = incluidas.filter(coincide)
 
   return (
@@ -67,10 +69,10 @@ export default function BancoConsola() {
         </div>
 
         {pestana === 'personalizadas' ? (
-          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : personalizadas.length ? (
+          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
             <ul className="consola-lista desplaza escalonada">
-              {personalizadas.map((r) => (
-                <li key={r.id} className={r.activa ? '' : 'apagada'}>
+              {filas.map(({ item: r, clave, ...p }) => (
+                <li key={clave} className={`${r.activa ? '' : 'apagada'}${clasePresencia(p)}`.trim() || undefined}>
                   <div className="flex1">
                     <b>{r.pregunta}</b>
                     <p>{r.respuesta}</p>
@@ -92,7 +94,7 @@ export default function BancoConsola() {
               ))}
             </ul>
           ) : (
-            <EstadoContenido compacto icono={BookOpen} titulo={q ? 'Ninguna respuesta coincide con la búsqueda.'
+            <EstadoContenido compacto icono={BookOpen} className="aparece" titulo={q ? 'Ninguna respuesta coincide con la búsqueda.'
               : 'Aún no hay respuestas personalizadas. Agrega una o enséñala desde el registro de preguntas.'} />
           )
         ) : cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando respuestas incluidas" /> : (

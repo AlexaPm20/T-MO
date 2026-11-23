@@ -16,6 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import TextoAviso from '../TextoAviso'
+import { useCruce } from '../presenciaLista'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
@@ -61,6 +62,7 @@ function TarjetaPerfil({ usuario }) {
   const guardar = useGuardarPerfil()
   const selector = useRef(null)
   const [subiendo, setSubiendo] = useState(false)
+  const cruceFoto = useCruce(usuario.foto ?? '') // la foto nueva (o las iniciales) aparece con un desvanecido
 
   const cambiarFoto = async (archivo) => {
     if (!archivo) return
@@ -88,7 +90,7 @@ function TarjetaPerfil({ usuario }) {
   return (
     <section className="card perfil-tarjeta">
       <div className="perfil-foto">
-        <span className="av perfil-av" style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined} aria-hidden="true">
+        <span className={`av perfil-av ${cruceFoto}`} style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined} aria-hidden="true">
           {usuario.foto ? '' : iniciales(usuario.nombre_completo)}
         </span>
         <button type="button" className="perfil-camara" aria-label="Cambiar foto" title="Cambiar foto" disabled={subiendo}
@@ -106,7 +108,7 @@ function TarjetaPerfil({ usuario }) {
         </div>
       </div>
       {usuario.foto && (
-        <button className="btn ghost chico peligro-suave" onClick={quitarFoto} disabled={guardar.isPending} aria-busy={guardar.isPending}><Trash2 size={16} /> Quitar foto</button>
+        <button className="btn ghost chico peligro-suave escala-entrada" onClick={quitarFoto} disabled={guardar.isPending} aria-busy={guardar.isPending}><Trash2 size={16} /> Quitar foto</button>
       )}
     </section>
   )
@@ -149,7 +151,7 @@ function DatosPersonales({ usuario }) {
         </div>
         <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
-          {cambiado && <button type="button" className="btn ghost" onClick={() => setV(inicial)}>Descartar</button>}
+          {cambiado && <button type="button" className="btn ghost escala-entrada" onClick={() => setV(inicial)}>Descartar</button>}
           <button className="btn" disabled={!cambiado || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar cambios'}</button>
         </div>
       </form>

@@ -14,6 +14,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import TextoAviso from '../TextoAviso'
+import { useListaPresente } from '../presenciaLista'
 import { aviso } from '../../componentes/aviso'
 import ErrorCampo from '../../componentes/ErrorCampo'
 import SelectorFecha from '../../componentes/SelectorFecha'
@@ -67,9 +68,10 @@ export default function Extracciones({ onEntrenar }) {
   }
   const cambiar = (campo) => (e) => asignar(campo)(e.target.value)
   const nombreProyecto = (x) => x.estructura?.proyecto_nombre ?? 'Todos los proyectos'
+  const filas = useListaPresente(extracciones) // la extracción nueva entra arriba de la tabla
 
   return (
-    <div className="sis-bento sis-bento-llena llena">
+    <div className="sis-bento sis-bento-llena llena aparece">
       <form className="card s-12 ana-form" onSubmit={enviar} noValidate {...formulario}>
         <h2>Nueva extracción</h2>
         <p className="sub" style={{ marginTop: -8 }}>
@@ -106,8 +108,8 @@ export default function Extracciones({ onEntrenar }) {
                 <th>Vencidas / a tiempo</th><th>Conjuntos</th></tr>
             </thead>
             <tbody className="escalonada">
-              {extracciones.map((x) => (
-                <tr key={x.id} className="clic" tabIndex={0} onClick={() => setAbierta(x)}
+              {filas.map(({ item: x, clave, entra }) => (
+                <tr key={clave} className={`clic${entra ? ' entra-lista' : ''}`} tabIndex={0} onClick={() => setAbierta(x)}
                   onKeyDown={(e) => e.key === 'Enter' && setAbierta(x)}>
                   <td>{x.id}</td>
                   <td>{fechaHora(x.fecha_extraccion)}</td>

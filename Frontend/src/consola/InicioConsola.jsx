@@ -82,9 +82,9 @@ export default function InicioConsola() {
             { valor: 'fuera', etiqueta: 'No entiende' }, { valor: 'ia', etiqueta: 'Caen a la IA' }]} />
           {top === 'fuera' ? (
             <>
-              <p className="sub">Enséñale la respuesta desde el registro.</p>
+              <p className="sub aparece">Enséñale la respuesta desde el registro.</p>
               {d.no_entendidas_top.length ? (
-                <ol className="consola-top desplaza">
+                <ol className="consola-top desplaza escalonada">
                   {d.no_entendidas_top.map((x) => (
                     <li key={x.mensaje}><span>{x.mensaje}</span><b>{x.total}</b></li>
                   ))}
@@ -94,9 +94,9 @@ export default function InicioConsola() {
             </>
           ) : (
             <>
-              <p className="sub">Frases que gastaron tokens; si se repiten, conviene resolverlas sin IA.</p>
+              <p className="sub aparece">Frases que gastaron tokens; si se repiten, conviene resolverlas sin IA.</p>
               {d.caen_ia_top?.length ? (
-                <ol className="consola-top desplaza">
+                <ol className="consola-top desplaza escalonada">
                   {d.caen_ia_top.map((x) => (
                     <li key={`${x.mensaje}-${x.tool}`}
                       title={[x.tool && `Tool: ${x.tool}`, x.pendiente_campo && `Respondía: ${x.pendiente_campo}`,
