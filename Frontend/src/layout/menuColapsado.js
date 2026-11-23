@@ -21,33 +21,42 @@ function duracionAnimacion() {
   return Number.isFinite(ms) ? ms : 300
 }
 
-// Estado del menú colapsado, si está animando el cambio y la función para alternarlo (guarda la elección). Solo se anima
-// cuando la persona da clic en escritorio y sin «reducir movimiento»; al cargar la página el menú ya sale en su modo.
+// Estado del menú colapsado, si está animando el cambio, la función para alternarlo (guarda la elección) y el modo del pie
+// del menú. Solo se anima cuando la persona da clic en escritorio y sin «reducir movimiento»; al cargar la página el menú
+// ya sale en su modo. El pie (proyecto activo y tarjeta del usuario) cambia de arreglo a la mitad de la animación, justo
+// cuando su desvanecido lo deja invisible (estructura.css, «menu-pie-cruce»), así no se reacomoda a la vista.
 export function useMenuColapsado() {
   const [colapsado, setColapsado] = useState(leerGuardado)
+  const [pieColapsado, setPieColapsado] = useState(colapsado)
   const [animando, setAnimando] = useState(false)
-  const temporizador = useRef(null)
-  useEffect(() => () => clearTimeout(temporizador.current), [])
+  const actual = useRef(colapsado)
+  const temporizadores = useRef([])
+  const limpiar = () => { temporizadores.current.forEach(clearTimeout); temporizadores.current = [] }
+  useEffect(() => limpiar, [])
   const alternar = useCallback(() => {
-    clearTimeout(temporizador.current)
+    limpiar()
+    const nuevo = !actual.current
+    actual.current = nuevo
+    try {
+      localStorage.setItem(CLAVE, nuevo ? '1' : '0')
+    } catch {
+      // sin almacenamiento: la elección dura lo que la pestaña
+    }
+    setColapsado(nuevo)
     if (!esMovil() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const duracion = duracionAnimacion()
       setAnimando(true)
-      // Un poco más que la duración, para que termine también el último cuadro
-      temporizador.current = setTimeout(() => setAnimando(false), duracionAnimacion() + 40)
+      temporizadores.current = [
+        setTimeout(() => setPieColapsado(nuevo), duracion / 2),
+        // Un poco más que la duración, para que termine también el último cuadro
+        setTimeout(() => setAnimando(false), duracion + 40),
+      ]
     } else {
       setAnimando(false)
+      setPieColapsado(nuevo)
     }
-    setColapsado((previo) => {
-      const nuevo = !previo
-      try {
-        localStorage.setItem(CLAVE, nuevo ? '1' : '0')
-      } catch {
-        // sin almacenamiento: la elección dura lo que la pestaña
-      }
-      return nuevo
-    })
   }, [])
-  return [colapsado, alternar, animando]
+  return [colapsado, alternar, animando, pieColapsado]
 }
 
 // Consulta del modo teléfono/tableta (menú como cajón); coincide con el corte de 900 px de estructura.css

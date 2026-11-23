@@ -19,7 +19,8 @@ main > * { flex-shrink: 0 }
    (píldora, cajón, globos) vive en animaciones.css. */
 aside { display: flex; flex-direction: column; gap: 14px; height: calc(100vh - 2 * var(--menu-separacion)); margin: var(--menu-separacion) 0 var(--menu-separacion) var(--menu-separacion);
   padding: 18px 12px 12px; border-radius: 24px; background: var(--side); color: #fff; overflow-y: auto; scrollbar-width: none }
-.brand { display: flex; align-items: center; gap: 8px; padding: 2px 4px 4px 8px; font-weight: 700; font-size: 15px; line-height: 1.25; letter-spacing: -.005em }
+/* Alto fijo de dos renglones del nombre en los dos modos: así nada debajo de la marca se mueve al colapsar o expandir */
+.brand { display: flex; align-items: center; gap: 8px; min-height: calc(2 * 1.25em + 6px); padding: 2px 4px 4px 8px; font-weight: 700; font-size: 15px; line-height: 1.25; letter-spacing: -.005em }
 .brand .marca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px }
 .brand .marca img { width: 34px; height: 34px; flex: none }
 /* Escritorio: el logo con el nombre es el botón que colapsa o expande el menú (sin fondo ni borde; foco blanco de aside) */
@@ -64,7 +65,8 @@ aside nav a:hover { background: rgba(255, 255, 255, .08); color: #fff }
 /* Opción activa: píldora azul sólida. Con la píldora deslizable (nav.con-pastilla) el fondo lo pone .menu-pastilla */
 aside nav a[aria-current=page] { background: var(--p); color: #fff; font-weight: 600 }
 aside nav.con-pastilla a[aria-current=page] { background: transparent }
-.menu-pastilla { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 12px; background: var(--p); pointer-events: none }
+/* De borde a borde del <nav> (como las opciones): su ancho sigue al menú sin medirlo; pastillaMenu.js mueve solo en vertical */
+.menu-pastilla { position: absolute; top: 0; left: 0; right: 0; z-index: -1; border-radius: 12px; background: var(--p); pointer-events: none }
 /* Foco visible en blanco sobre el fondo oscuro */
 aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 
@@ -81,15 +83,27 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 .salir-lateral:hover { background: rgba(255, 255, 255, .14); color: #fff }
 .version-app { text-align: center; font-size: 11px; opacity: .5; letter-spacing: .02em }
 
-/* Globo con el nombre de la opción (menú colapsado): flota a la derecha del menú, fuera de su recorte */
-.menu-globo { position: fixed; z-index: 80; transform: translateY(-50%); max-width: 260px; padding: 6px 10px; border-radius: 8px;
+/* Globo con el nombre de la opción (menú colapsado): flota a la derecha del menú, fuera de su recorte. Sidebar.jsx lo ubica
+   con transform (así se desliza de una opción a la siguiente); entra con un desvanecido (animaciones.css) y sale igual */
+@keyframes menu-globo-sale { to { opacity: 0 } }
+.menu-globo { position: fixed; left: 0; top: 0; z-index: 80; max-width: 260px; transition: transform var(--anim-rapida) var(--curva); padding: 6px 10px; border-radius: 8px;
   background: var(--side); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1.35; pointer-events: none;
   box-shadow: var(--sombra-flotante) }
+.menu-globo.saliendo { animation: menu-globo-sale var(--anim-rapida) ease-in both }
 
 /* ===== Menú colapsado (solo íconos), escritorio =====
-   Las medidas (ancho, márgenes de los íconos, rótulos) cambian en cuanto cambia el modo; los textos ocultos y el arreglo
-   del pie esperan a que termine la animación (.menu-anima, que pone useMenuColapsado solo al dar clic). Así el logo y los
-   íconos quedan a la misma distancia del borde izquierdo en los dos modos y no brincan. */
+   Las medidas (ancho, márgenes de los íconos, rótulos) cambian en cuanto cambia el modo y se animan; los textos se
+   desvanecen al colapsar y aparecen en la segunda mitad al expandir, recortados por el ancho mientras crece. Así el logo y
+   los íconos quedan a la misma distancia del borde izquierdo en los dos modos y no brincan. .menu-anima la pone
+   useMenuColapsado solo al dar clic (dura --anim-desliza).
+   El pie (proyecto activo y tarjeta del usuario) tiene otro arreglo en cada modo; para que no se reacomode a la vista se
+   desvanece en la primera mitad, cambia de arreglo a la mitad (.pie-colapsado) y vuelve a aparecer en la segunda. Durante la
+   animación conserva el ancho de su modo (recortado por el menú), así sus textos no se reacomodan mientras cambia el ancho. */
+@keyframes menu-pie-cruce {
+  0% { opacity: 1; transform: none; animation-timing-function: ease-in }
+  38%, 62% { opacity: 0; transform: translateY(4px) }
+  100% { opacity: 1; transform: none }
+}
 @media (min-width: 901px) {
   .app.menu-colapsado { --menu-ancho: 72px }
   .menu-colapsado aside, .menu-anima aside { overflow-x: hidden }
@@ -102,19 +116,34 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .menu-colapsado .rotulo-menu { max-height: 0; padding-bottom: 0; margin-bottom: -2px; opacity: 0 }
   .grupo-menu + .grupo-menu { border-top: 0 solid rgba(255, 255, 255, .12) }
   .menu-colapsado .grupo-menu + .grupo-menu { padding-top: 12px; border-top-width: 1px }
-  /* Textos: transparentes al colapsar y mientras se expande; aparecen al terminar */
+  /* Textos: transparentes al colapsar; al expandir aparecen en la segunda mitad de la animación */
   aside .menu-texto { transition: opacity var(--anim-rapida) var(--curva) }
   .menu-colapsado aside .menu-texto, .menu-anima aside .menu-texto { opacity: 0 }
+  .app.menu-anima:not(.menu-colapsado) aside :is(nav, .brand) .menu-texto { opacity: 1; transition-delay: var(--anim-rapida) }
   /* Durante la animación siguen en su lugar, en un solo renglón y recortados por el ancho */
   .menu-anima aside .menu-texto { min-width: 0; overflow: hidden; white-space: nowrap }
+  /* El nombre del sistema y las opciones largas («Extracción de conocimientos») ocupan dos renglones expandidos: mientras se
+     anima, cada texto conserva el ancho de su lugar expandido (180 px) y su alto pasa de uno a dos renglones con el ancho
+     del menú, así las opciones de abajo y la píldora se deslizan en vez de brincar al empezar o al terminar */
+  .app.menu-anima aside :is(nav, .brand) .menu-texto { flex: none; width: calc(260px - 80px); white-space: normal }
+  aside nav a .menu-texto { max-height: 2.6em }
+  .menu-colapsado aside nav a .menu-texto { max-height: 1.3em }
   /* Al terminar: los textos siguen ahí para lectores de pantalla y como nombre accesible de cada opción */
-  .menu-colapsado:not(.menu-anima) aside .menu-texto {
+  .menu-colapsado:not(.menu-anima) aside .menu-texto, .pie-colapsado .pie-lateral .menu-texto {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
-  .menu-colapsado:not(.menu-anima) .proyecto-lateral { align-items: center; padding: 10px 0 }
-  .menu-colapsado:not(.menu-anima) .proyecto-icono { display: grid; place-items: center }
-  .menu-colapsado:not(.menu-anima) .proyecto-icono.con-aviso { color: #ffe2b0 }
-  .menu-colapsado:not(.menu-anima) .usuario-lateral { flex-direction: column; padding: 12px 0 0 }
-  .menu-colapsado:not(.menu-anima) .usuario-lateral > div { flex: none }
+
+  /* Pie colapsado: alineado a la izquierda (no centrado) con las medidas del menú de 72 px, así no se desplaza mientras el
+     ancho termina de cambiar. Contenido de 48 px: ícono de 18 px a 15 px, avatar de 36 px a 6 px, botón de 34 px a 7 px */
+  .pie-colapsado .proyecto-lateral { align-items: flex-start; padding: 10px 15px }
+  .pie-colapsado .proyecto-icono { display: grid; place-items: center }
+  .pie-colapsado .proyecto-icono.con-aviso { color: #ffe2b0 }
+  .pie-colapsado .usuario-lateral { flex-direction: column; align-items: flex-start; padding: 12px 0 0 6px }
+  .pie-colapsado .usuario-lateral > div { flex: none }
+  .pie-colapsado .salir-lateral { margin-left: 1px }
+  /* Durante la animación: ancho de su modo y los textos del pie siguen su desvanecido (no el de las opciones) */
+  .app.menu-anima .pie-lateral { flex: none; width: calc(260px - 24px) }
+  .app.menu-anima.pie-colapsado .pie-lateral { width: calc(72px - 24px) }
+  .app.menu-anima:not(.pie-colapsado) .pie-lateral .menu-texto { opacity: 1; white-space: normal; transition: none }
 }
 /* Colapsar o expandir con clic: la columna del menú cambia de ancho con la curva de deslizamiento. Con «reducir
    movimiento» no hay .menu-anima y el cambio es inmediato */
@@ -126,6 +155,9 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .menu-anima .rotulo-menu { transition: max-height var(--anim-desliza) var(--curva-desliza), padding var(--anim-desliza) var(--curva-desliza),
     margin var(--anim-desliza) var(--curva-desliza), opacity var(--anim-rapida) var(--curva) }
   .menu-anima .grupo-menu + .grupo-menu { transition: padding var(--anim-desliza) var(--curva-desliza), border-width var(--anim-desliza) var(--curva-desliza) }
+  .app.menu-anima aside nav a .menu-texto { transition: opacity var(--anim-rapida) var(--curva), max-height var(--anim-desliza) var(--curva-desliza) }
+  .app.menu-anima:not(.menu-colapsado) aside nav a .menu-texto { transition-delay: var(--anim-rapida), 0s }
+  .app.menu-anima .pie-lateral { animation: menu-pie-cruce var(--anim-desliza) ease-out }
 }
 
 /* ===== Barra superior ===== */

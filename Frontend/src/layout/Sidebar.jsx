@@ -18,6 +18,7 @@ import Icono from './Icono'
 import { agruparMenu, etiquetaDe, menuLateral, requiereProyecto } from './menu'
 import { esMovil, useEsMovil } from './menuColapsado'
 import { usePastillaMenu } from './pastillaMenu'
+import { usePresencia } from '../utilidades/presencia'
 
 const ROLES = { lider: 'Líder', miembro: 'Miembro' }
 // Iniciales del nombre
@@ -48,20 +49,32 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
   // Al terminar de colapsar o expandir se vuelve a medir (sin animarla); mientras cambia el ancho la sigue el ResizeObserver
   const { pastilla, porClic } = usePastillaMenu(nav, `${colapsado}|${animando}|${firmaMenu}`)
 
-  // Globo con el nombre de la opción (solo en escritorio con el menú colapsado)
+  // Globo con el nombre de la opción (solo en escritorio con el menú colapsado). Entra con un desvanecido; al pasar de una
+  // opción a otra se desliza hasta la nueva (la salida espera un instante por si el mouse ya llegó a la siguiente) y al
+  // dejar el menú se desvanece.
   const [globo, setGlobo] = useState(null)
+  const esperaGlobo = useRef(null)
+  useEffect(() => () => clearTimeout(esperaGlobo.current), [])
   const mostrarGlobo = (e, texto) => {
     if (!colapsado || animando || esMovil()) return
+    clearTimeout(esperaGlobo.current)
     const caja = e.currentTarget.getBoundingClientRect()
     const menu = e.currentTarget.closest('aside').getBoundingClientRect()
     setGlobo({ texto, x: menu.right + 10, y: caja.top + caja.height / 2 })
   }
-  const ocultarGlobo = () => setGlobo(null)
+  const ocultarGlobo = () => {
+    clearTimeout(esperaGlobo.current)
+    esperaGlobo.current = setTimeout(() => setGlobo(null), 60)
+  }
   const conGlobo = (texto) => ({
     onMouseEnter: (e) => mostrarGlobo(e, texto), onMouseLeave: ocultarGlobo,
     onFocus: (e) => mostrarGlobo(e, texto), onBlur: ocultarGlobo,
   })
-  // Al colapsar o expandir el globo se quita (se vuelve a ubicar al pasar el mouse cuando termina)
+  // Lo último que mostró el globo, para dibujarlo mientras sale
+  const { montado: globoMontado, saliendo: globoSaliendo } = usePresencia(Boolean(globo))
+  const [ultimoGlobo, setUltimoGlobo] = useState(globo)
+  if (globo && globo !== ultimoGlobo) setUltimoGlobo(globo)
+  // Al colapsar o expandir el globo se va (se vuelve a ubicar al pasar el mouse cuando termina)
   const [colapsadoPrevio, setColapsadoPrevio] = useState(colapsado)
   if (colapsadoPrevio !== colapsado) {
     setColapsadoPrevio(colapsado)
@@ -104,7 +117,7 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
 
       <nav ref={nav} aria-label="Menú principal" className={pastilla ? 'con-pastilla' : ''}>
         {pastilla && <span className={`menu-pastilla${pastilla.animar ? '' : ' quieta'}`} aria-hidden="true"
-          style={{ width: pastilla.ancho, height: pastilla.alto, transform: `translate(${pastilla.x}px, ${pastilla.y}px)` }} />}
+          style={{ height: pastilla.alto, transform: `translateY(${pastilla.y}px)` }} />}
         {grupos.map((g) => (
           <div key={g.seccion} className="grupo-menu">
             <span className="rotulo-menu">{g.seccion}</span>
@@ -145,7 +158,10 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
         <small className="version-app menu-texto">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
       </div>
 
-      {globo && <span className="menu-globo" aria-hidden="true" style={{ left: globo.x, top: globo.y }}>{globo.texto}</span>}
+      {globoMontado && ultimoGlobo && (
+        <span className={`menu-globo${globoSaliendo ? ' saliendo' : ''}`} aria-hidden="true"
+          style={{ transform: `translate(${ultimoGlobo.x}px, ${ultimoGlobo.y}px) translateY(-50%)` }}>{ultimoGlobo.texto}</span>
+      )}
     </aside>
   )
 }
