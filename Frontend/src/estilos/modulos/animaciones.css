@@ -9,6 +9,7 @@
   --curva: cubic-bezier(.2, .7, .2, 1); /* salida suave, sin rebote */
   --anim-desliza: 300ms; /* lo que recorre distancia (pastilla del Interruptor): acelera y frena parejo */
   --curva-desliza: cubic-bezier(.45, 0, .2, 1);
+  --curva-salida: cubic-bezier(.4, 0, 1, 1); /* lo que se va acelera al irse */
 }
 
 /* ===== Utilidades de entrada (fases siguientes las usan) ===== */
@@ -65,34 +66,96 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .interruptor.con-pastilla .chip[aria-pressed=true] { background: transparent }
 .interruptor.con-pastilla .chip { transition: color var(--anim-desliza) var(--curva-desliza), transform var(--anim-rapida) var(--curva) }
 
-/* ===== 2C · Menús: la lista crece desde el borde del campo (hacia abajo o hacia arriba) ===== */
-@keyframes anim-menu-abajo { from { opacity: 0; transform: translateY(-4px) scale(.96) } }
-@keyframes anim-menu-arriba { from { opacity: 0; transform: translateY(4px) scale(.96) } }
-.selector-panel, .sel-fecha-panel { transform-origin: top center; animation: anim-menu-abajo var(--anim-media) var(--curva) backwards }
-.selector-panel.hacia-arriba { transform-origin: bottom center; animation-name: anim-menu-arriba }
+/* ===== 2C · Capas que aparecen y desaparecen =====
+   Dos mecanismos, ambos solo con transform y opacity:
+   1) Las que se quedan montadas mientras salen (usePresencia: menús del Selector, calendario, paneles de la cabecera y
+      avisos) usan transiciones con @starting-style: si se reabren a media salida (o se cierran a media entrada) regresan
+      desde donde van, sin saltos. Al salir llevan .saliendo (y el atributo inert: ni clics ni foco).
+   2) Las que el padre desmonta (ventanas, panel lateral, ticket) dejan una copia .fantasma (componentes/salida.js) que
+      hace la salida partiendo de su estado actual (--sale-o / --sale-t) y se quita al terminar. Si otra capa del mismo
+      tipo entra mientras una sale, ambas llevan [data-relevo]: la nueva no repite el fondo y la vieja solo se desvanece.
+   Las entradas por animación usan fill-mode «backwards»: al terminar no dejan transform puesto (un transform residual
+   volvería a la capa bloque contenedor de lo que flota dentro con position: fixed). */
 
-/* ===== 2C · Paneles flotantes (notificaciones, invitaciones, propuestas): misma entrada que los menús ===== */
-@keyframes anim-sale-panel { to { opacity: 0; transform: translateY(-4px) scale(.97) } }
-.panel-notif { transform-origin: top right; animation: anim-menu-abajo var(--anim-media) var(--curva) backwards }
-.panel-notif.saliendo { animation: anim-sale-panel var(--anim-rapida) ease-in both; pointer-events: none }
+/* Lo que está dentro de una copia que sale no vuelve a correr sus propias entradas */
+.fantasma, .fantasma * { pointer-events: none !important }
+.fantasma *, .fantasma *::before, .fantasma *::after { animation: none !important; transition: none !important }
+.fantasma { will-change: opacity, transform }
 
-/* Las entradas usan fill-mode «backwards»: al terminar no dejan transform puesto. Con «both» la ventana conservaba
-   un transform y se volvía el bloque contenedor de lo que flota dentro (position: fixed), y el calendario del
-   selector de fecha se dibujaba fuera de su lugar. Las salidas (.saliendo) sí usan «both» porque se desmontan. */
-/* ===== 2C · Ventanas: el fondo aparece y la ventana sube un poco con escala; al cerrar, al revés y más corto ===== */
-@keyframes anim-ventana { from { opacity: 0; transform: translateY(10px) scale(.97) } }
-@keyframes anim-sale-fondo { to { opacity: 0 } }
-@keyframes anim-sale-ventana { to { opacity: 0; transform: translateY(6px) scale(.98) } }
+/* --- Menús del Selector y calendario del SelectorFecha: crecen desde el borde del campo (abajo o arriba) --- */
+.selector-panel, .sel-fecha-panel {
+  transform-origin: top center; opacity: 1; transform: none; animation: none;
+  transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva);
+}
+.selector-panel.hacia-arriba, .sel-fecha-panel.hacia-arriba { transform-origin: bottom center }
+@starting-style {
+  .selector-panel, .sel-fecha-panel { opacity: 0; transform: translateY(-4px) scale(.96) }
+  .selector-panel.hacia-arriba, .sel-fecha-panel.hacia-arriba { opacity: 0; transform: translateY(4px) scale(.96) }
+}
+.selector-panel.saliendo, .sel-fecha-panel.saliendo {
+  opacity: 0; transform: translateY(-4px) scale(.97); pointer-events: none;
+  transition-duration: var(--anim-rapida); transition-timing-function: var(--curva-salida);
+}
+.selector-panel.hacia-arriba.saliendo, .sel-fecha-panel.hacia-arriba.saliendo { transform: translateY(4px) scale(.97) }
+
+/* --- Paneles de la cabecera (notificaciones, invitaciones, propuestas): crecen desde su ícono, arriba a la derecha --- */
+.panel-notif {
+  transform-origin: top right; opacity: 1; transform: none; animation: none;
+  transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva);
+}
+@starting-style { .panel-notif { opacity: 0; transform: translateY(-6px) scale(.96) } }
+.panel-notif.saliendo {
+  opacity: 0; transform: translateY(-4px) scale(.97); pointer-events: none;
+  transition-duration: var(--anim-rapida); transition-timing-function: var(--curva-salida);
+}
+@media (max-width: 900px) { .panel-notif { transform-origin: top center } }
+
+/* --- Avisos (toast): suben desde abajo y bajan al irse, sin perder su centrado --- */
+.toast {
+  opacity: 1; transform: translateX(-50%); animation: none;
+  transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva);
+}
+@starting-style { .toast { opacity: 0; transform: translate(-50%, 14px) scale(.98) } }
+.toast.saliendo {
+  opacity: 0; transform: translate(-50%, 8px); pointer-events: none;
+  transition-duration: var(--anim-rapida); transition-timing-function: var(--curva-salida);
+}
+
+/* --- Ventanas (.dlg: formularios, documento, vista previa, confirmaciones): el fondo se oscurece y la ventana crece
+   de .96 a 1; al cerrar, al revés y más corto. En relevo el fondo se queda quieto y solo cambian las ventanas. --- */
+@keyframes anim-ventana { from { opacity: 0; transform: scale(.96) } }
+@keyframes anim-sale-fondo { from { opacity: var(--sale-o, 1) } to { opacity: 0 } }
+@keyframes anim-sale-ventana { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: scale(.96) } }
 .modal { animation: anim-aparece var(--anim-media) var(--curva) backwards }
-.modal .dlg { animation: anim-ventana var(--anim-media) var(--curva) backwards }
-.modal.saliendo { animation: anim-sale-fondo var(--anim-rapida) ease-in both; pointer-events: none }
-.modal.saliendo .dlg { animation: anim-sale-ventana var(--anim-rapida) ease-in both }
+.modal > .dlg { animation: anim-ventana var(--anim-media) var(--curva) backwards }
+.modal[data-relevo] { animation: none }
+.modal.fantasma { animation: anim-sale-fondo var(--anim-rapida) var(--curva-salida) both !important }
+.modal.fantasma > .dlg { animation: anim-sale-ventana var(--anim-rapida) var(--curva-salida) both !important }
+.modal.fantasma[data-relevo] { background: transparent; backdrop-filter: none }
 
-/* ===== 2C · Avisos: entran deslizándose desde abajo y salen con desvanecido (conservan su centrado) ===== */
-@keyframes anim-aviso-entra { from { opacity: 0; transform: translate(-50%, 14px) } }
-@keyframes anim-aviso-sale { to { opacity: 0; transform: translate(-50%, 6px) } }
-.toast { animation: anim-aviso-entra var(--anim-media) var(--curva) backwards }
-.toast.saliendo { animation: anim-aviso-sale var(--anim-rapida) ease-in both }
+/* --- Panel lateral (calendario): entra deslizándose desde la derecha y sale hacia ella --- */
+@keyframes anim-panel-entra { from { opacity: 0; transform: translateX(calc(100% + var(--separa-pantalla, 12px))) } }
+@keyframes anim-panel-sale { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: translateX(calc(100% + var(--separa-pantalla, 12px))) } }
+@keyframes anim-sale-desvanece { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0 } }
+.panel { animation: anim-panel-entra var(--anim-desliza) var(--curva) backwards }
+.panel.fantasma { animation: anim-panel-sale var(--anim-media) var(--curva-salida) both !important }
+.panel[data-relevo] { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+.panel.fantasma[data-relevo] { animation: anim-sale-desvanece var(--anim-rapida) var(--curva-salida) both !important }
+
+/* --- Ticket: en escritorio entra desde la derecha junto a la tabla; en teléfono sube desde abajo. Al cambiar de fila
+   el ticket viejo se desvanece y el nuevo aparece en su lugar. --- */
+@keyframes anim-ticket-entra { from { opacity: 0; transform: translateX(24px) } }
+@keyframes anim-ticket-sale { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: translateX(16px) } }
+@keyframes anim-ticket-sube { from { opacity: 0; transform: translateY(40px) } }
+@keyframes anim-ticket-baja { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: translateY(32px) } }
+.ticket { animation: anim-ticket-entra var(--anim-media) var(--curva) backwards }
+.ticket.fantasma { animation: anim-ticket-sale var(--anim-rapida) var(--curva-salida) both !important }
+@media (max-width: 900px) {
+  .ticket { animation: anim-ticket-sube var(--anim-desliza) var(--curva) backwards }
+  .ticket.fantasma { animation: anim-ticket-baja var(--anim-media) var(--curva-salida) both !important }
+}
+.ticket[data-relevo] { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+.ticket.fantasma[data-relevo] { animation: anim-sale-desvanece var(--anim-rapida) var(--curva-salida) both !important }
 
 /* ===== 2D · Pantallas esqueleto: boceto gris con un brillo que lo recorre (solo transform) =====
    El boceto se dibuja desde el primer momento para apartar su lugar (nada salta), pero oculto (visibility) hasta que

@@ -92,8 +92,8 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .tabla tbody tr:hover, tr.clic:hover { background: color-mix(in srgb, var(--p-soft) 45%, transparent) }
 
 /* ===== Ventanas modales: hoja blanca, título en azul, sin franjas ni líneas ===== */
-.modal { background: color-mix(in srgb, var(--side) 40%, transparent); backdrop-filter: blur(3px); animation: componentes-aparece .16s ease-out }
-.dlg { box-shadow: var(--sombra-ventana); animation: componentes-sube .2s ease-out }
+.modal { background: color-mix(in srgb, var(--side) 40%, transparent); backdrop-filter: blur(3px) }
+.dlg { box-shadow: var(--sombra-ventana) } /* entrada y salida: animaciones.css */
 .dlg > .dlg-cab, .proyecto-modal > .dlg-cab { background: var(--card); border-bottom: 0; padding: 22px 24px 4px; margin-bottom: 16px }
 .dlg h2.titulo { color: var(--p); font-size: 19px; font-weight: 700; letter-spacing: -.01em }
 .dlg-cuerpo { padding-inline: 24px }
@@ -110,7 +110,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 
 /* ===== Aviso breve (toast): píldora oscura que sube suavemente ===== */
 .toast { background: var(--side); color: var(--card); border-radius: 99px; padding: 11px 20px; font-weight: 500;
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 22%, transparent); animation: componentes-toast .2s ease-out }
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 22%, transparent) }
 
 /* ===== Estado vacío, de carga o de error ===== */
 .estado-contenido { border-radius: 20px; gap: 10px }
@@ -133,12 +133,8 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .cm p { margin-top: 8px; line-height: 1.55 }
 .comentar { gap: 10px; margin-top: 6px }
 
-/* Movimiento discreto; nada si el sistema pide reducir animaciones */
-@keyframes componentes-aparece { from { opacity: 0 } }
-@keyframes componentes-sube { from { opacity: 0; transform: translateY(8px) scale(.99) } }
-@keyframes componentes-toast { from { opacity: 0; transform: translate(-50%, 8px) } }
+/* Nada se hunde al pulsar si el sistema pide reducir animaciones (el movimiento de las capas está en animaciones.css) */
 @media (prefers-reduced-motion: reduce) {
-  .modal, .dlg, .toast { animation: none }
   .btn:active { transform: none }
 }
 

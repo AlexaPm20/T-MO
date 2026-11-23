@@ -1,9 +1,10 @@
 // Librerías
 import { Archive, ArchiveRestore, Download, ExternalLink, Eye, Link2, X } from 'lucide-react'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 
 // Componentes
 import { useCerrarConEscape } from './Modal'
+import { useEstable, useSalida } from './salida'
 import VistaPrevia, { IconoArchivo, tipoArchivo } from './VistaPrevia'
 import { rutaDe } from '../utilidades/word'
 import Esqueleto from './Esqueleto'
@@ -13,14 +14,18 @@ const EditorWord = lazy(() => import('./EditorWord'))
 
 // Detalle en forma de ticket que se abre a la derecha de la tabla, dentro del contenido (la tabla se hace a un lado):
 // encabezado con el título y partes separadas por líneas punteadas. En teléfono ocupa la pantalla.
+// Entra desde la derecha (en teléfono sube desde abajo); al cerrarse, su copia sale encima mientras la tabla se acomoda.
 export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destacado, pie, onCerrar, children }) {
-  useCerrarConEscape(onCerrar)
+  const cerrar = useEstable(onCerrar)
+  const capa = useRef(null)
+  useSalida(capa, { tipo: 'ticket', fijar: true })
+  useCerrarConEscape(cerrar)
   return (
-    <section className="ticket" aria-label={`${marca}: ${titulo}`}>
+    <section className="ticket" aria-label={`${marca}: ${titulo}`} ref={capa}>
       <header className="ticket-parte ticket-cab">
         <div className="row entre">
           <span className="ticket-marca">{Icono && <Icono size={16} />} {marca}</span>
-          <button className="ticket-cerrar" onClick={onCerrar} aria-label="Cerrar"><X size={18} /></button>
+          <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>
         </div>
         <h2>{titulo}</h2>
         {destacado && <b className="ticket-destacado">{destacado}</b>}

@@ -4,6 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // Utilidades
 import { fechaLarga, hoyIso } from '../utilidades/formato'
+import { usePresencia } from '../utilidades/presencia'
+import { SALIDA_MS } from './salida'
 
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
 const dos = (n) => String(n).padStart(2, '0')
@@ -16,6 +18,7 @@ const mesDe = (fecha) => { const [a, m] = fecha.split('-').map(Number); return {
 export default function SelectorFecha({ id, valor, onCambio, min, max, estados, leyenda, opcional = false,
   etiqueta = 'Elegir fecha', titulos = {}, ...resto }) {
   const [abierto, setAbierto] = useState(false)
+  const { montado, saliendo } = usePresencia(abierto, SALIDA_MS) // el calendario se queda mientras se encoge
   const [mes, setMes] = useState(() => mesDe(valor || min || hoyIso()))
   const caja = useRef(null)
   const panel = useRef(null)
@@ -29,7 +32,7 @@ export default function SelectorFecha({ id, valor, onCambio, min, max, estados, 
       const alto = panel.current?.offsetHeight ?? 360
       const arriba = campo.bottom + 6 + alto > window.innerHeight && campo.top - 6 - alto > 0
       const ancho = Math.min(Math.max(campo.width, 280), window.innerWidth - 24)
-      setPosicion({ left: Math.max(12, Math.min(campo.left, window.innerWidth - ancho - 12)), width: ancho, top: arriba ? campo.top - 6 - alto : campo.bottom + 6 })
+      setPosicion({ left: Math.max(12, Math.min(campo.left, window.innerWidth - ancho - 12)), width: ancho, top: arriba ? campo.top - 6 - alto : campo.bottom + 6, arriba })
     }
     colocar()
     window.addEventListener('resize', colocar)
@@ -40,19 +43,21 @@ export default function SelectorFecha({ id, valor, onCambio, min, max, estados, 
   useEffect(() => {
     if (!abierto) return
     const fuera = (e) => { if (!caja.current?.contains(e.target) && !panel.current?.contains(e.target)) setAbierto(false) }
-    const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setAbierto(false) } }
+    const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); setAbierto(false); caja.current?.querySelector('button')?.focus() } }
     document.addEventListener('mousedown', fuera)
     document.addEventListener('keydown', tecla, true)
     return () => { document.removeEventListener('mousedown', fuera); document.removeEventListener('keydown', tecla, true) }
   }, [abierto])
 
+  const campo = () => caja.current?.querySelector('button')
   const abrir = () => {
+    if (abierto) { setAbierto(false); return } // cerrar conserva la posición: así se encoge en su lugar
     setMes(mesDe(valor || min || hoyIso()))
     setPosicion(null)
-    setAbierto((x) => !x)
+    setAbierto(true)
   }
   const mover = (delta) => setMes(({ a, m }) => ({ a: a + Math.floor((m + delta) / 12), m: (m + delta + 12) % 12 }))
-  const elegir = (d) => { onCambio(d); setAbierto(false) }
+  const elegir = (d) => { onCambio(d); setAbierto(false); campo()?.focus() }
 
   const hueco = (new Date(mes.a, mes.m, 1).getDay() + 6) % 7
   const total = new Date(mes.a, mes.m + 1, 0).getDate()
@@ -65,8 +70,10 @@ export default function SelectorFecha({ id, valor, onCambio, min, max, estados, 
       <button type="button" id={id} className="sel-fecha-campo" aria-haspopup="dialog" aria-expanded={abierto} onClick={abrir} {...resto}>
         {valor ? fechaLarga(valor) : <span className="sel-fecha-vacio">Sin fecha</span>} <CalendarDays size={18} />
       </button>
-      {abierto && (
-        <div className="sel-fecha-panel" ref={panel} role="dialog" aria-label={etiqueta} style={posicion ?? { visibility: 'hidden' }}>
+      {montado && (
+        <div className={`sel-fecha-panel${posicion?.arriba ? ' hacia-arriba' : ''}${saliendo ? ' saliendo' : ''}`} ref={panel} role="dialog"
+          aria-label={etiqueta} inert={saliendo || undefined}
+          style={posicion ? { left: posicion.left, width: posicion.width, top: posicion.top } : { visibility: 'hidden' }}>
           <div className="sel-fecha-cab">
             <button type="button" aria-label="Mes anterior" onClick={() => mover(-1)}><ChevronLeft size={18} /></button>
             <b>{titulo}</b>

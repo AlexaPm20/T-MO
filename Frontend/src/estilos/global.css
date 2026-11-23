@@ -51,8 +51,7 @@ h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px }
 .lista-notif { display: flex; flex-direction: column; gap: 4px; margin-top: 8px }
 .lista-notif .vacio { padding: 24px 0; text-align: center }
 .panel-notif { position: absolute; top: calc(100% + 10px); right: -8px; z-index: 60; width: 400px; display: flex; flex-direction: column;
-  background: #fff; color: var(--tx); /* en celular la barra superior es oscura y su texto blanco no debe heredarse */ overflow: hidden;
-  animation: panel-entra .14s ease-out }
+  background: #fff; color: var(--tx); /* en celular la barra superior es oscura y su texto blanco no debe heredarse */ overflow: hidden }
 .panel-notif::before { content: ''; position: absolute; top: -7px; right: 22px; width: 12px; height: 12px; background: #fff;
   border-left: 1px solid var(--ln); border-top: 1px solid var(--ln); transform: rotate(45deg) }
 @keyframes panel-entra { from { opacity: 0; transform: translateY(-6px) } }
@@ -473,10 +472,7 @@ select { border: 1px solid var(--ln); border-radius: 99px; padding: 9px 14px; ba
 .selector.chico { display: inline-block; margin: 0; max-width: 100% }
 .selector.chico .selector-campo { padding: 6px 12px; border-radius: 99px; background: #fff; border: 1px solid var(--ln); font-size: 14px }
 .selector.chico .selector-campo:hover:not(:disabled), .selector.chico .selector-campo[aria-expanded=true] { border-color: var(--p); background: var(--p-soft) }
-.selector-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 6px; font-weight: 400; background: #fff;
-  animation: aparecer-selector .12s ease-out }
-@keyframes aparecer-selector { from { opacity: 0; transform: translateY(-4px) } }
-@media (prefers-reduced-motion: reduce) { .selector-panel { animation: none } }
+.selector-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 6px; font-weight: 400; background: #fff }
 .selector-panel ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; scrollbar-width: thin }
 .selector-panel li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 14.5px }
 .selector-panel li > span { flex: 1; min-width: 0; display: flex; flex-direction: column }
@@ -1128,9 +1124,7 @@ p.invitar-linea { display: block }
 .con-detalle > .card > .tabla thead th { position: sticky; top: 0; z-index: 1; background: #fff }
 tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) }
 .ticket { min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-  background: #fff; animation: entrar-ticket .2s ease-out }
-@keyframes entrar-ticket { from { opacity: 0; transform: translateX(24px) } }
-@media (prefers-reduced-motion: reduce) { .ticket { animation: none } }
+  background: #fff } /* entrada y salida: animaciones.css */
 .ticket-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
 .ticket-parte { position: relative; padding: 18px 22px }
 /* Línea punteada entre partes */

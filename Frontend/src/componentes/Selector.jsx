@@ -3,6 +3,10 @@ import { Check, ChevronDown, Search } from 'lucide-react'
 import { Children, isValidElement, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
+// Utilidades
+import { usePresencia } from '../utilidades/presencia'
+import { SALIDA_MS } from './salida'
+
 const CON_BUSCADOR = 8 // con más opciones aparece un buscador arriba de la lista
 const sinAcentos = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
@@ -28,6 +32,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
   const elegibles = opciones.filter((o) => o !== ayuda)
   const actual = opciones.find((o) => o.valor === String(value ?? ''))
   const [abierto, setAbierto] = useState(false)
+  const { montado, saliendo } = usePresencia(abierto, SALIDA_MS) // la lista se queda mientras se encoge
   const [buscar, setBuscar] = useState('')
   const [marcada, setMarcada] = useState(0)
   const [posicion, setPosicion] = useState(null)
@@ -62,7 +67,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
     return () => document.removeEventListener('mousedown', fuera)
   }, [abierto])
 
-  useEffect(() => { lista.current?.querySelector('.marcada')?.scrollIntoView({ block: 'nearest' }) }, [marcada, abierto])
+  useEffect(() => { if (abierto) lista.current?.querySelector('.marcada')?.scrollIntoView({ block: 'nearest' }) }, [marcada, abierto])
 
   const abrir = () => {
     if (disabled) return
@@ -82,7 +87,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
       if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(e.key)) { e.preventDefault(); abrir() }
       return
     }
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAbierto(false) }
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setAbierto(false); caja.current?.querySelector('button')?.focus() }
     else if (e.key === 'ArrowDown') { e.preventDefault(); setMarcada((i) => Math.min(i + 1, visibles.length - 1)) }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setMarcada((i) => Math.max(i - 1, 0)) }
     else if (e.key === 'Enter') { e.preventDefault(); elegir(visibles[marcada]) }
@@ -103,9 +108,9 @@ export default function Selector({ value, onChange, children, disabled, classNam
         <ChevronDown size={16} className="selector-flecha" />
       </button>
       {/* La lista va sobre el body: así no la recorta ni la desplaza un contenedor con overflow, filter o transform */}
-      {abierto && createPortal(
+      {montado && createPortal(
         /* preventDefault: dentro de un <label>, el clic en una opción no debe volver a abrir la lista */
-        <div className={`selector-panel${posicion?.arriba ? ' hacia-arriba' : ''}`} ref={panel}
+        <div className={`selector-panel${posicion?.arriba ? ' hacia-arriba' : ''}${saliendo ? ' saliendo' : ''}`} ref={panel} inert={saliendo || undefined}
           style={posicion ? { left: posicion.left, width: posicion.width, top: posicion.top } : { visibility: 'hidden' }} onClick={(e) => e.preventDefault()}>
           {elegibles.length > CON_BUSCADOR && (
             <label className="selector-buscar"><Search size={15} />
