@@ -17,7 +17,7 @@ export default function Layout() {
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
   // En escritorio el menú se puede colapsar a solo íconos (se recuerda la elección)
-  const [colapsado, alternarColapsado] = useMenuColapsado()
+  const [colapsado, alternarColapsado, animandoMenu] = useMenuColapsado()
   const botonMenu = useRef(null)
   const [ranura, setRanura] = useState(null)
   // Sección de la ruta (/actividades, /documentos…): al cambiar, el contenido entra con un desvanecido corto. Moverse
@@ -51,9 +51,10 @@ export default function Layout() {
   if (!usuario) return <Navigate to="/login" replace />
   return (
     <ProyectoProvider>
-      <div className={`app${colapsado ? ' menu-colapsado' : ''}`}>
+      <div className={`app${colapsado ? ' menu-colapsado' : ''}${animandoMenu ? ' menu-anima' : ''}`}>
         {menuAbierto && <div className="velo" onClick={cerrarMenu} aria-hidden="true" />}
-        <Sidebar abierto={menuAbierto} onCerrar={cerrarMenu} colapsado={colapsado} onColapsar={alternarColapsado} />
+        <Sidebar abierto={menuAbierto} onCerrar={cerrarMenu} colapsado={colapsado} animando={animandoMenu}
+          onColapsar={alternarColapsado} />
         {/* Con el cajón abierto (teléfono) el resto de la pantalla queda inerte: ni foco ni clics llegan detrás */}
         <div className="contenido" inert={menuAbierto || undefined}>
           <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} botonMenu={botonMenu} />

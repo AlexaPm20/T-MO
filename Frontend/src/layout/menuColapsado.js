@@ -1,5 +1,5 @@
 // Librerías
-import { useCallback, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 // Preferencia del menú lateral en escritorio: expandido (por defecto) o colapsado a solo íconos. Se recuerda en este
 // navegador; si no hay almacenamiento, la elección dura lo que la pestaña.
@@ -14,10 +14,29 @@ function leerGuardado() {
   }
 }
 
-// Estado del menú colapsado y la función para alternarlo (guarda la elección)
+// Duración de la animación de colapsar/expandir: --anim-desliza de animaciones.css (300 ms si no se puede leer)
+function duracionAnimacion() {
+  const valor = getComputedStyle(document.documentElement).getPropertyValue('--anim-desliza').trim()
+  const ms = valor.endsWith('ms') ? parseFloat(valor) : parseFloat(valor) * 1000
+  return Number.isFinite(ms) ? ms : 300
+}
+
+// Estado del menú colapsado, si está animando el cambio y la función para alternarlo (guarda la elección). Solo se anima
+// cuando la persona da clic en escritorio y sin «reducir movimiento»; al cargar la página el menú ya sale en su modo.
 export function useMenuColapsado() {
   const [colapsado, setColapsado] = useState(leerGuardado)
+  const [animando, setAnimando] = useState(false)
+  const temporizador = useRef(null)
+  useEffect(() => () => clearTimeout(temporizador.current), [])
   const alternar = useCallback(() => {
+    clearTimeout(temporizador.current)
+    if (!esMovil() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setAnimando(true)
+      // Un poco más que la duración, para que termine también el último cuadro
+      temporizador.current = setTimeout(() => setAnimando(false), duracionAnimacion() + 40)
+    } else {
+      setAnimando(false)
+    }
     setColapsado((previo) => {
       const nuevo = !previo
       try {
@@ -28,7 +47,7 @@ export function useMenuColapsado() {
       return nuevo
     })
   }, [])
-  return [colapsado, alternar]
+  return [colapsado, alternar, animando]
 }
 
 // Consulta del modo teléfono/tableta (menú como cajón); coincide con el corte de 900 px de estructura.css

@@ -37,7 +37,7 @@ function avisoFin(p) {
 // Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta.
 // Escritorio: tarjeta oscura flotante que se colapsa a solo íconos con un clic en el logo o el nombre (con globos de ayuda
 // al pasar el mouse o con el foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
-export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
+export default function Sidebar({ abierto, onCerrar, colapsado, animando, onColapsar }) {
   const { usuario, salir } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
   const aviso = avisoFin(proyecto)
@@ -45,12 +45,13 @@ export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
   const firmaMenu = grupos.map((g) => g.modulos.map((m) => m.ruta).join(',')).join('|')
 
   const nav = useRef(null)
-  const { pastilla, porClic } = usePastillaMenu(nav, `${colapsado}|${firmaMenu}`)
+  // Al terminar de colapsar o expandir se vuelve a medir (sin animarla); mientras cambia el ancho la sigue el ResizeObserver
+  const { pastilla, porClic } = usePastillaMenu(nav, `${colapsado}|${animando}|${firmaMenu}`)
 
   // Globo con el nombre de la opción (solo en escritorio con el menú colapsado)
   const [globo, setGlobo] = useState(null)
   const mostrarGlobo = (e, texto) => {
-    if (!colapsado || esMovil()) return
+    if (!colapsado || animando || esMovil()) return
     const caja = e.currentTarget.getBoundingClientRect()
     const menu = e.currentTarget.closest('aside').getBoundingClientRect()
     setGlobo({ texto, x: menu.right + 10, y: caja.top + caja.height / 2 })
@@ -60,7 +61,7 @@ export default function Sidebar({ abierto, onCerrar, colapsado, onColapsar }) {
     onMouseEnter: (e) => mostrarGlobo(e, texto), onMouseLeave: ocultarGlobo,
     onFocus: (e) => mostrarGlobo(e, texto), onBlur: ocultarGlobo,
   })
-  // Al expandir el menú el globo ya no hace falta
+  // Al colapsar o expandir el globo se quita (se vuelve a ubicar al pasar el mouse cuando termina)
   const [colapsadoPrevio, setColapsadoPrevio] = useState(colapsado)
   if (colapsadoPrevio !== colapsado) {
     setColapsadoPrevio(colapsado)
