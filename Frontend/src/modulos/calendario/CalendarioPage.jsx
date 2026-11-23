@@ -20,6 +20,7 @@ import BarraFiltros from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 import Selector from '../../componentes/Selector'
 import { useAparece } from '../../componentes/cargaSuave'
+import { useCruce } from '../presenciaLista'
 
 // Utilidades
 import { aIso, deIso, hora, hoyIso } from '../../utilidades/formato'
@@ -45,7 +46,14 @@ export default function CalendarioPage() {
   const { usuario } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
   const esLider = rol === 'lider'
-  const [mes, setMes] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1) })
+  const [mes, setMesBase] = useState(() => { const h = new Date(); return new Date(h.getFullYear(), h.getMonth(), 1) })
+  // Al cambiar de mes la cuadrícula entra desde el lado hacia el que se avanzó
+  const [direccion, setDireccion] = useState('mes-adelante')
+  const setMes = (nuevo) => {
+    setDireccion((actual) => (nuevo > mes ? 'mes-adelante' : nuevo < mes ? 'mes-atras' : actual))
+    setMesBase(nuevo)
+  }
+  const cruceMes = useCruce(mes.getTime())
   const [filtro, setFiltro] = useState(null) // id del área de trabajo; null muestra todo
   const [filtroEquipo, setFiltroEquipo] = useState(null) // id del equipo; null muestra todo
   const [dia, setDia] = useState(null)
@@ -83,6 +91,7 @@ export default function CalendarioPage() {
     enabled: !!proyecto,
   })
   const entrada = useAparece(cargandoEventos)
+  const cruceFiltro = useCruce(`${filtro}-${filtroEquipo}`) // al filtrar, los eventos del mes vuelven a aparecer
   const reunionPorId = useMemo(() => Object.fromEntries(reuniones.map((r) => [r.id, r])), [reuniones])
   const funcionDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.funcion])), [actividades])
   const responsableDe = useMemo(() => Object.fromEntries(actividades.map((a) => [a.id, a.responsable])), [actividades])
@@ -93,7 +102,7 @@ export default function CalendarioPage() {
     const reunion = id && reunionPorId[id]
     if (reunion) {
       const f = deIso(reunion.fecha)
-      setMes(new Date(f.getFullYear(), f.getMonth(), 1))
+      setMesBase(new Date(f.getFullYear(), f.getMonth(), 1))
       setDia(reunion.fecha)
       setParametros({}, { replace: true })
     }
@@ -170,7 +179,7 @@ export default function CalendarioPage() {
 
       {error && <p className="error" role="alert">{error.message}</p>}
 
-      <div className="cal llena" aria-label="Calendario del mes" aria-busy={cargandoEventos || undefined}>
+      <div className={`cal llena ${direccion} ${cruceMes}`} aria-label="Calendario del mes" aria-busy={cargandoEventos || undefined}>
         {DIAS.map((d) => <div key={d} className="h" aria-hidden="true">{d}</div>)}
         {celdas.map((fecha) => {
           const iso = aIso(fecha)
@@ -182,8 +191,8 @@ export default function CalendarioPage() {
               <b>{fecha.getDate()}</b>
               {/* Mientras llegan los eventos del mes, renglones grises del alto de un evento (esqueleto) */}
               {cargandoEventos && <BocetoDia dia={fecha.getDate()} />}
-              {del.slice(0, 3).map((e) => <Evento key={`${e.tipo}${e.id}`} evento={e} className={entrada} />)}
-              {del.length > 3 && <span className="sub">+{del.length - 3} más</span>}
+              {del.slice(0, 3).map((e) => <Evento key={`${e.tipo}${e.id}`} evento={e} className={cruceFiltro || entrada} />)}
+              {del.length > 3 && <span className={`sub ${cruceFiltro}`}>+{del.length - 3} más</span>}
             </button>
           )
         })}

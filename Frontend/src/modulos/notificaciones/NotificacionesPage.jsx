@@ -20,6 +20,7 @@ import ItemNotificacion from './ItemNotificacion'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 // Pantalla de notificaciones: todas, con filtros y orden
 export default function NotificacionesPage() {
@@ -33,6 +34,8 @@ export default function NotificacionesPage() {
   })
   const { una, todas } = useLeer()
   const visibles = lista.filter((n) => !tipo || n.tipo === tipo)
+  const filas = useListaPresente(visibles) // las que se leen (con «No leídas») o llegan entran y salen
+  const cambioSinLeer = useCambio(isLoading ? null : lista.filter((n) => !n.leida).length)
   const pendientes = lista.filter((n) => !n.leida).length
 
   const abrir = (n, ruta) => {
@@ -67,13 +70,13 @@ export default function NotificacionesPage() {
       <div className="notif-bento llena">
         <div className="card columna notif-principal">
           <p className="sub" style={{ margin: '0 0 8px' }}>
-            {isLoading ? <Esqueleto forma="linea" /> : <>{visibles.length} {visibles.length === 1 ? 'notificación' : 'notificaciones'}{!noLeidas && ` · ${pendientes} sin leer`}</>}
+            {isLoading ? <Esqueleto forma="linea" /> : <>{visibles.length} {visibles.length === 1 ? 'notificación' : 'notificaciones'}{!noLeidas && <> · <span className={`cifra-mov ${cambioSinLeer}`}>{pendientes}</span> sin leer</>}</>}
           </p>
           <div className="desplaza lista-notif escalonada" aria-busy={isLoading || undefined}>
             {isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando notificaciones" />
               : error ? <p className="error">{error.message}</p>
-                : visibles.length ? visibles.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
-                  : <EstadoContenido compacto icono={BellOff} titulo={noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'} />}
+                : filas.length ? filas.map((f) => <ItemNotificacion key={f.clave} n={f.item} onAbrir={abrir} clase={clasePresencia(f)} />)
+                  : <EstadoContenido compacto icono={BellOff} className="aparece" titulo={noLeidas ? 'No tienes notificaciones sin leer.' : 'No hay notificaciones.'} />}
           </div>
         </div>
 

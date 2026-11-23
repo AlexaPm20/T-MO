@@ -21,6 +21,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
 import Esqueleto from '../../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 // Invitaciones pendientes a proyectos: al aceptar, entras como miembro en el área indicada
 export default function InvitacionesPage() {
@@ -28,6 +29,7 @@ export default function InvitacionesPage() {
   const navegar = useNavigate()
   const { setProyectoId } = useProyectoActivo()
   const { data: lista = [], isLoading, error } = useQuery({ queryKey: ['invitaciones'], queryFn: () => api(INVITACIONES) })
+  const tarjetas = useListaPresente(lista) // la que se acepta o rechaza sale antes de quitarse
 
   const responder = useMutation({
     mutationFn: ({ invitacion, respuesta }) => api(INVITACION_RESPONDER(invitacion.id, respuesta), { metodo: 'POST' }),
@@ -53,10 +55,10 @@ export default function InvitacionesPage() {
       <Encabezado titulo="Invitaciones" sub="Proyectos a los que te invitaron; al aceptar, entras como miembro del área indicada" />
       {error ? <EstadoContenido error titulo={error.message} />
         : isLoading ? <Esqueleto forma="tarjetas" filas={3} etiqueta="Cargando invitaciones" />
-          : lista.length ? (
+          : tarjetas.length ? (
             <div className="mod-mosaicos desplaza escalonada">
-              {lista.map((i) => (
-                <article className="card doc-mosaico" key={i.id}>
+              {tarjetas.map(({ item: i, clave, ...p }) => (
+                <article className={`card doc-mosaico${clasePresencia(p)}`} key={clave}>
                   <div className="doc-mosaico-cab">
                     <i className="kpi-ico"><Mail size={20} /></i>
                     <span className="tag">{ROLES_PROYECTO[i.rol]}</span>
@@ -73,7 +75,7 @@ export default function InvitacionesPage() {
                 </article>
               ))}
             </div>
-          ) : <EstadoContenido titulo="No tienes invitaciones pendientes." />}
+          ) : <EstadoContenido className="aparece" titulo="No tienes invitaciones pendientes." />}
     </>
   )
 }

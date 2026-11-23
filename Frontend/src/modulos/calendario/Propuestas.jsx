@@ -17,6 +17,7 @@ import Flotante from '../../componentes/Flotante'
 // Utilidades
 import { deIso, hora } from '../../utilidades/formato'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 const fechaLarga = (iso) => deIso(iso).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })
 
@@ -61,12 +62,14 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
       aviso(aprobar ? 'Reunión aprobada' : 'Reunión rechazada')
     },
   })
-  if (!reuniones.length) return <EstadoContenido compacto icono={CalendarCheck} className="cal-propuestas-vacio" titulo="No hay reuniones propuestas por aprobar." />
+  // Las que se aprueban o rechazan salen de la lista antes de quitarse
+  const presentes = useListaPresente(reuniones)
+  if (!presentes.length) return <EstadoContenido compacto icono={CalendarCheck} className="cal-propuestas-vacio aparece" titulo="No hay reuniones propuestas por aprobar." />
   return (
     <>
       <div className="lista-notif en-panel">
-        {reuniones.map((r) => (
-          <div className="cal-propuesta" key={r.id}>
+        {presentes.map(({ item: r, clave, ...p }) => (
+          <div className={`cal-propuesta${clasePresencia(p)}`} key={clave}>
             <Avatar nombre={nombre(r.creado_por)} />
             <div className="cal-propuesta-texto">
               <b>{r.titulo}</b>

@@ -17,18 +17,20 @@ import { Panel } from '../../componentes/Modal'
 import { ESTADOS_ACTIVIDAD, ESTADOS_REUNION, MODALIDADES, PRIORIDADES, deIso, fechaLarga, hora } from '../../utilidades/formato'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { useCruce } from '../presenciaLista'
 
 // Eventos de un día
 export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, textoBoton, usuarioId, esLider,
   onCerrar, onReunion, onEditar }) {
   const [actividad, setActividad] = useState(null)
+  const cruceVista = useCruce(actividad) // al volver de una actividad, la lista del día entra de nuevo
   const largo = deIso(fecha).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' })
   const titulo = largo[0].toUpperCase() + largo.slice(1)
 
   if (actividad) {
     return (
       <Panel titulo="Actividad" onCerrar={onCerrar}>
-        <button className="btn ghost chico op-volver" onClick={() => setActividad(null)}><ArrowLeft size={16} /> Volver al {titulo}</button>
+        <button className="btn ghost chico op-volver aparece" onClick={() => setActividad(null)}><ArrowLeft size={16} /> Volver al {titulo}</button>
         <DetalleActividad id={actividad} nombre={nombre} />
       </Panel>
     )
@@ -36,7 +38,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 
   return (
     <Panel titulo={titulo} onCerrar={onCerrar}>
-      <div className="op-dia-lista">
+      <div className={`op-dia-lista ${cruceVista}`}>
         {eventos.length ? eventos.map((e) => {
           const reunion = e.tipo === 'reunion' ? reunionPorId[e.id] : null
           const propuesta = e.tipo === 'reunion' && e.estado === 'propuesta'
@@ -91,6 +93,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
 // Detalle de una actividad
 function DetalleActividad({ id, nombre }) {
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
+  const entrada = 'aparece' // se monta al llegar los datos (o desde la caché): entra con un desvanecido
   if (isLoading) return <Esqueleto forma="detalle" filas={7} etiqueta="Cargando actividad" />
   if (error) return <p className="error">{error.message}</p>
   const fila = (etiqueta, valor) => (
@@ -98,9 +101,9 @@ function DetalleActividad({ id, nombre }) {
   )
   return (
     <>
-      <h2 className="op-dia-titulo">{a.titulo}</h2>
-      {a.descripcion && <p className="sub op-dia-texto">{a.descripcion}</p>}
-      <div className="list op-filas">
+      <h2 className={`op-dia-titulo ${entrada}`}>{a.titulo}</h2>
+      {a.descripcion && <p className={`sub op-dia-texto ${entrada}`}>{a.descripcion}</p>}
+      <div className={`list op-filas ${entrada}`}>
         {fila('Estado', <span className="tag p">{ESTADOS_ACTIVIDAD[a.estado]}</span>)}
         {fila('Prioridad', <><span className="dot" style={{ background: PRIORIDADES[a.prioridad].color }} />{PRIORIDADES[a.prioridad].etiqueta}</>)}
         {fila('Responsable', nombre(a.responsable))}

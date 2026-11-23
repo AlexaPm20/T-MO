@@ -10,6 +10,8 @@ import { SALIDA_MS } from '../utilidades/presencia'
 // quita al momento y lo nuevo entra con la cascada de siempre (animaciones.css), con tope.
 const MAX_ANIMADOS = 12
 
+const ULTIMOS = new WeakMap() // instancia de useListaPresente → Map(clave → último dato mostrado)
+
 const reducir = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Lista con presencia: devuelve [{ item, clave, saliendo, entra }] con los elementos actuales y, en su lugar de antes, los
@@ -20,6 +22,10 @@ export function useListaPresente(items, clave = (x) => x.id) {
   const claves = items.map((x) => String(clave(x)))
   const firma = claves.join('\u0001')
   const [estado, setEstado] = useState(() => ({ firma, previos: items.map((item, i) => ({ item, clave: claves[i] })), salientes: [], nuevas: null }))
+  // Últimos datos mostrados de cada elemento: lo que sale conserva su versión más reciente (no la de cuando entró)
+  // (se guardan después de cada render, por instancia, y solo se leen cuando cambian las claves)
+  const [instancia] = useState(() => ({}))
+  useEffect(() => { ULTIMOS.set(instancia, new Map(items.map((item, i) => [claves[i], item]))) })
 
   if (estado.firma !== firma) {
     const actuales = new Set(claves)
@@ -28,7 +34,7 @@ export function useListaPresente(items, clave = (x) => x.id) {
     let ancla = null
     for (const p of estado.previos) {
       if (actuales.has(p.clave)) ancla = p.clave
-      else quitados.push({ ...p, ancla })
+      else quitados.push({ ...p, item: ULTIMOS.get(instancia)?.get(p.clave) ?? p.item, ancla })
     }
     const nuevas = claves.filter((c) => !antes.has(c))
     const muchos = quitados.length + nuevas.length > MAX_ANIMADOS || reducir()

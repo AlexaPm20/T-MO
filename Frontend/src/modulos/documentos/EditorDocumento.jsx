@@ -11,6 +11,7 @@ import { MINUTAS_DEL_PROYECTO, REUNIONES_DEL_PROYECTO } from '../api'
 
 // Componentes
 import TextoAviso from '../TextoAviso'
+import { useCruce } from '../presenciaLista'
 import { aviso } from '../../componentes/aviso'
 import EditorConFormato from '../../componentes/EditorConFormato'
 import EditorWord from '../../componentes/EditorWord'
@@ -54,6 +55,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     contenido: documento?.contenido ?? inicialDe(plantillas[0]),
   }))
   const [pestana, setPestana] = useState('redactar')
+  const cruce = useCruce(`${pestana}-${v.plantilla}`) // redactar ↔ vista previa, u otra plantilla: cruce suave
   const [agendando, setAgendando] = useState(null) // datos iniciales de la próxima reunión
   const esLider = useRol() === 'lider'
   const miembros = useMiembros(proyecto.id)
@@ -138,7 +140,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
         <button className="btn ghost" onClick={onSalir}>Cancelar</button>
       </Encabezado>
 
-      <div className="grid editor llena">
+      <div className="grid editor llena aparece">
         <div className="card columna editor-form" {...formulario}>
           <div className="frm c1" style={{ marginTop: 0 }}>
             <label>Plantilla
@@ -183,7 +185,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
               <Interruptor className="interruptor-blanco chico" pestanas etiqueta="Vista del documento" valor={pestana} onCambio={setPestana}
                 opciones={[{ valor: 'redactar', etiqueta: 'Redactar' }, { valor: 'final', etiqueta: 'Vista previa' }]} />
             </div>
-            <div className="desplaza">
+            <div className={`desplaza ${cruce}`}>
               {pestana === 'redactar' ? plantilla?.campos.map((c) => (
                 <div key={`${v.plantilla}-${c.clave}`} style={{ marginBottom: 16 }}>
                   <p style={{ fontWeight: 600 }}>{c.etiqueta}</p>

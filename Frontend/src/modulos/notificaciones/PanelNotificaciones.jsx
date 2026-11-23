@@ -12,6 +12,7 @@ import { NOTIFICACIONES } from '../api'
 import { useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Esqueleto from '../../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 const MAXIMO = 10
 
@@ -23,6 +24,7 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
     queryFn: () => api(NOTIFICACIONES({ limite: MAXIMO })),
   })
   const { una, todas } = useLeer()
+  const filas = useListaPresente(lista)
 
 
   const abrir = (n, ruta) => {
@@ -45,7 +47,7 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
       <div className="lista-notif en-panel">
         {isLoading ? <Esqueleto forma="lista" filas={3} className="esq-en-panel" />
           : error ? <p className="error">{error.message}</p>
-            : lista.length ? lista.map((n) => <ItemNotificacion key={n.id} n={n} onAbrir={abrir} />)
+            : filas.length ? filas.map((f) => <ItemNotificacion key={f.clave} n={f.item} onAbrir={abrir} clase={clasePresencia(f)} />)
               : <p className="sub vacio">No tienes notificaciones.</p>}
       </div>
       <button className="panel-notif-pie" onClick={() => { onCerrar(); navegar('/notificaciones') }}>Ver todas</button>

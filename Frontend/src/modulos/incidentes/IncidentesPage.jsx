@@ -33,6 +33,7 @@ import { obligatorio } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 const ESTADOS = { abierto: 'Abierto', en_atencion: 'En atención', resuelto: 'Resuelto' }
 const CLASE_ESTADO = { abierto: 'bad', en_atencion: 'warn', resuelto: 'ok' }
@@ -58,6 +59,8 @@ export default function IncidentesPage() {
     queryFn: () => api(INCIDENTES_DEL_PROYECTO(proyecto.id, null, filtro === 'archivados')),
     enabled: !!proyecto,
   })
+  // Los que se reportan, cambian de estado fuera del filtro o se archivan entran y salen de la tabla
+  const filas = useListaPresente(incidentes.filter((i) => !filtro || filtro === 'archivados' || i.estado === filtro))
 
   if (!proyecto) {
     return <><Encabezado titulo="Incidentes" /><EstadoContenido titulo="Aún no participas en ningún proyecto." /></>
@@ -66,7 +69,6 @@ export default function IncidentesPage() {
   const tituloActividad = (id) => actividades.find((a) => a.id === id)?.titulo ?? `Actividad #${id}`
   const reporto = (i) => i.reportado_por_nombre ?? miembros.nombre(i.reportado_por)
   const archivados = filtro === 'archivados'
-  const visibles = incidentes.filter((i) => !filtro || archivados || i.estado === filtro)
   const seleccionado = incidentes.find((i) => i.id === viendo)
 
   return (
@@ -89,13 +91,13 @@ export default function IncidentesPage() {
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
       <div className="card columna" aria-busy={isLoading || undefined}>
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando incidentes" /> : visibles.length ? (
+        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando incidentes" /> : filas.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
               <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Prioridad</th><th>Estado</th></tr></thead>
               <tbody className="escalonada">
-                {visibles.map((i) => (
-                  <tr key={i.id} className={`clic${i.id === viendo ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
+                {filas.map(({ item: i, clave, ...p }) => (
+                  <tr key={clave} className={`clic${i.id === viendo ? ' elegido' : ''}${clasePresencia(p)}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
                     <td><b>{i.nombre}</b></td>
                     <td>{tituloActividad(i.actividad)}</td>
                     <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={reporto(i)} />{reporto(i)}</div></td>
@@ -108,7 +110,7 @@ export default function IncidentesPage() {
             </table>
           </div>
         ) : (
-          <EstadoContenido compacto icono={ShieldCheck} titulo={archivados ? 'No hay incidentes archivados.' : filtro
+          <EstadoContenido compacto icono={ShieldCheck} className="aparece" titulo={archivados ? 'No hay incidentes archivados.' : filtro
             ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'} />
         )}
       </div>

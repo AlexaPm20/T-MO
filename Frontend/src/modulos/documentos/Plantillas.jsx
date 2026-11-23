@@ -11,6 +11,8 @@ import { PLANTILLA, PLANTILLAS } from '../api'
 
 // Componentes
 import TextoAviso from '../TextoAviso'
+import Desplegable from '../Desplegable'
+import { clasePresencia, useCruce, useListaPresente } from '../presenciaLista'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import ErrorCampo from '../../componentes/ErrorCampo'
@@ -44,6 +46,11 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   const [v, setV] = useState(() => vacio(tipo))
   const [abierto, setAbierto] = useState(null) // clave del campo con el contenido desplegado
   const [viendo, setViendo] = useState(null) // plantilla que se está viendo
+  // Al pasar de la lista a una vista previa, a una plantilla nueva o a una copia, el contenido entra con un desvanecido
+  const cruce = useCruce(viendo ? `ver-${viendo.id}` : typeof vista === 'string' ? vista : `copia-${vista.id}`)
+  const filasPlantilla = useListaPresente(plantillas)
+  // Solo se siguen los campos del formulario visible: al abrirlo con otra plantilla no salen los de antes
+  const filasCampo = useListaPresente(vista === 'nueva' && !viendo ? v.campos : [], (c) => c.clave)
   // Reglas de la plantilla: se revisan al salir de cada campo y en vivo después del primer error
   const revisar = () => {
     const campos = v.campos.map((c) => c.etiqueta.trim())
@@ -123,9 +130,9 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
     const contenido = Object.fromEntries(viendo.campos.filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
     return (
       <Modal titulo={`Plantilla · ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
-        <p className="sub">{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'} · {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}</p>
+        <p className={`sub ${cruce}`}>{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'} · {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}</p>
         {viendo.archivo ? <EditorWord documento={viendo.archivo} soloLectura /> : (
-          <div className="paper" style={{ marginTop: 16 }}>
+          <div className={`paper ${cruce}`} style={{ marginTop: 16 }}>
             <Documento plantilla={viendo} nombre={viendo.nombre} contenido={contenido} />
           </div>
         )}
@@ -152,8 +159,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   if (vista !== 'lista' && vista !== 'nueva') {
     return (
       <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} documento onCerrar={onCerrar}>
-        <p className="sub">Los cambios se guardan como una plantilla nueva; <b className="resalte">{vista.nombre}</b> se conserva tal como la subiste.</p>
-        <div className="frm c1">
+        <p className={`sub ${cruce}`}>Los cambios se guardan como una plantilla nueva; <b className="resalte">{vista.nombre}</b> se conserva tal como la subiste.</p>
+        <div className={`frm c1 ${cruce}`}>
           <label>Nombre de la nueva plantilla *
             <input value={v.nombre} maxLength={120} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }}
               {...invalido(errores, 'nombre')} />
@@ -177,7 +184,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined}
       documento={vista === 'nueva' && v.tipo === 'word' && !!v.word} onCerrar={onCerrar}>
       {vista === 'nueva' ? (
-        <form onSubmit={enviar} noValidate {...formulario}>
+        <form className={cruce || undefined} onSubmit={enviar} noValidate {...formulario}>
           {v.copiaDe && <p className="sub">Los cambios se guardan como una plantilla nueva; <b className="resalte">{v.copiaDe}</b> se conserva sin cambios.</p>}
           <div className="frm">
             <label>Nombre *<input value={v.nombre} onChange={(e) => { setV({ ...v, nombre: e.target.value }); limpiar('nombre') }} autoFocus
@@ -233,8 +240,10 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
               <>
                 <div className="w">
                   <span className="lbl">Campos *</span>
-                  {v.campos.map((c, i) => (
-                    <div key={c.clave} className="cm">
+                  {filasCampo.map(({ item: c, clave, ...p }) => {
+                    const i = v.campos.indexOf(c)
+                    return (
+                    <div key={clave} className={`cm${clasePresencia(p)}`}>
                       <div className="row envuelve" style={{ gap: 6 }}>
                         <input className="campo flex1" style={{ marginTop: 0 }} value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
                           aria-invalid={(errores.campos && !c.etiqueta.trim()) || undefined}
@@ -247,12 +256,13 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                         </button>
                         <button type="button" className="btn ghost chico" aria-label={`Quitar ${c.etiqueta}`} onClick={() => quitar(i)}><X size={16} /></button>
                       </div>
-                      {abierto === c.clave && (
+                      <Desplegable abierto={abierto === c.clave && !p.saliendo}>
                         <EditorConFormato etiqueta={`Contenido inicial de ${c.etiqueta}`} valor={c.contenido}
-                          onChange={(html) => cambiarCampo(i, { contenido: html })} />
-                      )}
+                          onChange={(html) => i >= 0 && cambiarCampo(i, { contenido: html })} />
+                      </Desplegable>
                     </div>
-                  ))}
+                    )
+                  })}
                   <button type="button" className="btn ghost chico" style={{ marginTop: 8 }}
                     onClick={() => { setV({ ...v, campos: [...v.campos, nuevoCampo()] }); limpiar('campos') }}><Plus size={16} /> Agregar campo</button>
                   <ErrorCampo campo="campos" errores={errores} />
@@ -271,9 +281,9 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       ) : (
         <>
           <p className="sub">Plantillas de campos (el equipo llena cada campo) o documentos Word que se editan en la página.</p>
-          <div style={{ marginTop: 16 }}>
-            {plantillas.length ? plantillas.map((p) => (
-              <div className="tpl row tpl-fila" key={p.id} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+          <div className={cruce || undefined} style={{ marginTop: 16 }}>
+            {filasPlantilla.length ? filasPlantilla.map(({ item: p, clave, ...presencia }) => (
+              <div className={`tpl row tpl-fila${clasePresencia(presencia)}`} key={clave} style={{ cursor: 'default', alignItems: 'flex-start' }}>
                 <i className="kpi-ico"><FileText size={20} /></i>
                 <div className="flex1">
                   <b>{p.nombre}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>

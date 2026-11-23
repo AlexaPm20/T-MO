@@ -35,11 +35,17 @@ tr.sale-lista td { pointer-events: none }
 .cambia-b { animation: anim-cambia-b var(--anim-media) var(--curva) backwards }
 
 /* ===== Secciones que se expanden y colapsan: la fila de la rejilla pasa de 0fr a 1fr y el contenido aparece =====
-   <div class="despliega [abierta]"><div>…contenido…</div></div>; el contenido queda montado o se monta con usePresencia. */
+   <div class="despliega [abierta]"><div>…contenido…</div></div> (componente modulos/Desplegable.jsx). */
 .despliega { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--anim-media) var(--curva) }
 .despliega.abierta { grid-template-rows: 1fr }
 .despliega > * { min-height: 0; overflow: hidden; opacity: 0; transition: opacity var(--anim-rapida) var(--curva) }
 .despliega.abierta > * { opacity: 1; transition-duration: var(--anim-media) }
+.despliega.asentada > * { overflow: visible }
+/* Al montarse ya abierta, arranca desde cerrada (navegadores con @starting-style) */
+@starting-style {
+  .despliega.abierta { grid-template-rows: 0fr }
+  .despliega.abierta > * { opacity: 0 }
+}
 
 /* ===== Mensajes en línea (error, éxito, nota) que aparecen y se van ===== */
 @keyframes anim-mensaje-entra { from { opacity: 0; transform: translateY(-3px) } }
@@ -49,3 +55,7 @@ tr.sale-lista td { pointer-events: none }
 .mensaje-entra, .mensaje-sale { display: inline-block }
 /* Los avisos que se montan solos (p. ej. «No se pudo cargar…») entran igual */
 p.error[role="alert"], .red-aviso { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
+
+/* ===== Notificación leída: el punto se desvanece y se encoge (sigue montado) ===== */
+.notif-punto { transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva) }
+.notif-punto.leido { opacity: 0; transform: scale(.3) }

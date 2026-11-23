@@ -34,6 +34,7 @@ import Plantillas from './Plantillas'
 import { TIPOS } from './tipos'
 import VerDocumento from './VerDocumento'
 import Esqueleto from '../../componentes/Esqueleto'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 // Vista elegida (tarjetas o lista); se recuerda en este navegador
 const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
@@ -63,6 +64,8 @@ export default function DocumentosPage({ tipo }) {
     queryFn: () => api(t.api.delProyecto(proyecto.id, mios)),
     enabled: !!proyecto,
   })
+  // Lo que se publica o se elimina entra y sale de la lista o del mosaico
+  const presentes = useListaPresente(documentos)
 
   // Eliminar un reporte o minuta; la lista y el calendario de minutas se vuelven a pedir
   const eliminar = useMutation({
@@ -146,7 +149,7 @@ export default function DocumentosPage({ tipo }) {
 
       {error ? <EstadoContenido error titulo={error.message} />
         : isLoading ? (vista === 'lista' ? <Esqueleto forma="tabla" columnas={tipo === 'minuta' ? 7 : 6} avatar className="card llena" /> : <Esqueleto forma="tarjetas" />)
-          : documentos.length ? vista === 'lista' ? (
+          : presentes.length ? vista === 'lista' ? (
             <div className="card llena columna">
               <div className="tabla desplaza mod-lista-docs">
                 <table>
@@ -157,8 +160,8 @@ export default function DocumentosPage({ tipo }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {documentos.map((d) => (
-                      <tr key={d.id}>
+                    {presentes.map(({ item: d, clave, ...p }) => (
+                      <tr key={clave} className={clasePresencia(p).trim() || undefined}>
                         <td>
                           <b>{d.nombre}</b><br />
                           <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
@@ -187,8 +190,8 @@ export default function DocumentosPage({ tipo }) {
             </div>
           ) : (
             <div className="doc-tarjetas llena desplaza">
-              {documentos.map((d) => (
-                <article className="card doc-mosaico" key={d.id}>
+              {presentes.map(({ item: d, clave, ...p }) => (
+                <article className={`card doc-mosaico${clasePresencia(p)}`} key={clave}>
                   <div className="doc-mosaico-cab">
                     <i className="kpi-ico"><FileText size={20} /></i>
                     <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
@@ -218,7 +221,7 @@ export default function DocumentosPage({ tipo }) {
                 </article>
               ))}
             </div>
-          ) : <EstadoContenido titulo={mios ? t.vacioMios : t.vacio} />}
+          ) : <EstadoContenido className="aparece" titulo={mios ? t.vacioMios : t.vacio} />}
 
       {viendo && (
         <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf}

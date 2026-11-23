@@ -32,6 +32,8 @@ import { correo as reglaCorreo } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
 import { COLORES_AREA } from '../../utilidades/colores'
+import Desplegable from '../Desplegable'
+import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 // Personas del proyecto activo con su área y su equipo, áreas de trabajo e invitaciones (el líder administra)
 export default function UsuariosEquiposPage() {
@@ -111,14 +113,22 @@ export default function UsuariosEquiposPage() {
     }
   }
 
-  if (!proyecto) return <div className="card vacio">Elige o crea un proyecto para administrar a su equipo.</div>
-
   // Filtros por equipo y por área
   const equipoDe = (usuarioId) => equipos.find((e) => e.integrantes.some((i) => i.usuario === usuarioId))?.id ?? ''
   const equipo = equipos.find((e) => e.id === Number(filtroEquipo))
   const enEquipo = new Set(equipo?.integrantes.map((i) => i.usuario))
   const visibles = personas.filter((p) => (!equipo || enEquipo.has(p.usuario))
     && (!filtroArea || (filtroArea === 'sin' ? p.funcion == null : p.funcion === Number(filtroArea))))
+  // Quien entra, sale o deja de coincidir con el filtro entra y sale de la tabla; lo mismo las invitaciones pendientes
+  const filas = useListaPresente(visibles, (p) => p.usuario)
+  const filasInvitacion = useListaPresente(pendientes)
+  const cambioCuenta = useCambio(isLoading ? null : visibles.length)
+  // El aviso del enlace manual se pliega con su último contenido
+  const [ultimoEnlace, setUltimoEnlace] = useState(enlaceManual)
+  if (enlaceManual && enlaceManual !== ultimoEnlace) setUltimoEnlace(enlaceManual)
+  const enlaceVisible = enlaceManual ?? ultimoEnlace
+
+  if (!proyecto) return <div className="card vacio">Elige o crea un proyecto para administrar a su equipo.</div>
   const confirmarQuitar = async (persona) => {
     if (await confirmar({ titulo: 'Quitar del proyecto', mensaje: `¿Quitar a ${persona.nombre} de «${proyecto.nombre}»? También saldrá de sus equipos.`,
       aceptar: 'Quitar', peligro: true })) quitar.mutate(persona)
@@ -127,7 +137,7 @@ export default function UsuariosEquiposPage() {
   const tablaPersonas = (
     <div className="card columna">
       <div className="card-cab">
-        <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {isLoading ? <Esqueleto forma="linea" /> : <>{visibles.length}{visibles.length !== personas.length && ` de ${personas.length}`}</>}</span></h2>
+        <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {isLoading ? <Esqueleto forma="linea" /> : <><span className={`cifra-mov ${cambioCuenta}`}>{visibles.length}</span>{visibles.length !== personas.length && ` de ${personas.length}`}</>}</span></h2>
         <div className="card-cab-acciones">
           <Selector className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
             <option value="">Todos los equipos</option>
@@ -145,25 +155,27 @@ export default function UsuariosEquiposPage() {
           )}
         </div>
       </div>
-      {esLider && invitando && <Invitar proyectoId={id} areas={areas} onInvitado={alInvitar} />}
-      {esLider && enlaceManual && (
-        <div className="nota enlace-manual" role="status">
-          <span>No se pudo enviar el correo a <b>{enlaceManual.correo}</b>. Compártele este enlace para que se una:</span>
-          <code>{enlaceManual.enlace}</code>
-          <span className="row" style={{ gap: 6 }}>
-            <button className="btn ghost chico" onClick={() => copiar(enlaceManual.enlace)}>Copiar enlace</button>
-            <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={16} /></button>
-          </span>
-        </div>
-      )}
+      <Desplegable abierto={esLider && invitando}><Invitar proyectoId={id} areas={areas} onInvitado={alInvitar} /></Desplegable>
+      <Desplegable abierto={esLider && !!enlaceManual}>
+        {enlaceVisible && (
+          <div className="nota enlace-manual" role="status">
+            <span>No se pudo enviar el correo a <b>{enlaceVisible.correo}</b>. Compártele este enlace para que se una:</span>
+            <code>{enlaceVisible.enlace}</code>
+            <span className="row" style={{ gap: 6 }}>
+              <button className="btn ghost chico" onClick={() => copiar(enlaceVisible.enlace)}>Copiar enlace</button>
+              <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={16} /></button>
+            </span>
+          </div>
+        )}
+      </Desplegable>
       {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" avatar filas={5} etiqueta="Cargando personas" /> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
             <thead><tr><th>Persona</th><th>Área de trabajo</th><th>Equipo</th><th>Rol</th>{esLider && <th aria-label="Acciones" />}</tr></thead>
             <tbody className="escalonada">
-              {!visibles.length && <tr><td colSpan={5} className="sub">Nadie coincide con estos filtros.</td></tr>}
-              {visibles.map((p) => (
-                <tr key={p.usuario}>
+              {!filas.length && <tr className="entra-lista"><td colSpan={5} className="sub">Nadie coincide con estos filtros.</td></tr>}
+              {filas.map(({ item: p, clave, ...presencia }) => (
+                <tr key={clave} className={clasePresencia(presencia).trim() || undefined}>
                   <td>
                     <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
                       <Avatar nombre={p.nombre} foto={p.foto} />
@@ -215,10 +227,10 @@ export default function UsuariosEquiposPage() {
       <div className="panel-notif-cab">
         <div><b>Invitaciones pendientes</b><span className="sub">{pendientes.length ? `${pendientes.length} por aceptar` : 'Ninguna por aceptar'}</span></div>
       </div>
-      {pendientes.length ? (
+      {filasInvitacion.length ? (
         <div className="lista-notif en-panel">
-          {pendientes.map((i) => (
-            <div key={i.id} className="invitacion-fila">
+          {filasInvitacion.map(({ item: i, clave, ...presencia }) => (
+            <div key={clave} className={`invitacion-fila${clasePresencia(presencia)}`}>
               <div>
                 <b>{i.correo}</b>
                 <span className="sub">{i.funcion_nombre ?? 'Sin área'} · {fechaCorta(i.fecha_registro)} · {i.tiene_cuenta ? 'Ya tiene cuenta' : 'Aún sin cuenta'}</span>
@@ -276,6 +288,7 @@ function EtiquetaArea({ area }) {
 function Areas({ proyectoId, areas, esLider, onCambio }) {
   const [nueva, setNueva] = useState({ nombre: '', color: COLORES_AREA[0] })
   const [editando, setEditando] = useState(null) // { id, nombre, color }
+  const filasArea = useListaPresente(areas)
   const guardar = useMutation({
     mutationFn: (a) => a.id
       ? api(FUNCION(a.id), { metodo: 'PATCH', datos: { nombre: a.nombre.trim(), color: a.color } })
@@ -306,11 +319,11 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
     <div className="card columna">
       <h2>Áreas de trabajo</h2>
       <p className="sub" style={{ marginTop: -6 }}>Cada persona trabaja en un área; las actividades y los filtros del calendario se organizan por área.</p>
-      {areas.length ? (
+      {filasArea.length ? (
         <ul className="lista-gestion desplaza">
-          {areas.map((a) => editando?.id === a.id ? (
-            <li key={a.id}>
-              <form className="fila-edicion" onSubmit={(e) => enviar(e, editando)}>
+          {filasArea.map(({ item: a, clave, ...presencia }) => editando?.id === a.id && !presencia.saliendo ? (
+            <li key={clave}>
+              <form className="fila-edicion aparece" onSubmit={(e) => enviar(e, editando)}>
                 <input type="color" aria-label="Color del área" value={editando.color} onChange={(e) => setEditando({ ...editando, color: e.target.value })} />
                 <input className="campo chico" aria-label="Nombre del área" maxLength={60} value={editando.nombre} autoFocus
                   onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} />
@@ -319,7 +332,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
               </form>
             </li>
           ) : (
-            <li key={a.id}>
+            <li key={clave} className={clasePresencia(presencia).trim() || undefined}>
               <EtiquetaArea area={a} />
               <span className="sub">{a.integrantes} {a.integrantes === 1 ? 'persona' : 'personas'} · {a.actividades} {a.actividades === 1 ? 'actividad' : 'actividades'}</span>
               {esLider && (
@@ -331,7 +344,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
             </li>
           ))}
         </ul>
-      ) : <p className="sub">{esLider ? 'Crea las áreas de tu proyecto (p. ej. Backend, Ventas, Cocina) para poder invitar personas.' : 'El proyecto aún no tiene áreas de trabajo.'}</p>}
+      ) : <p className="sub aparece">{esLider ? 'Crea las áreas de tu proyecto (p. ej. Backend, Ventas, Cocina) para poder invitar personas.' : 'El proyecto aún no tiene áreas de trabajo.'}</p>}
       {esLider && (
         <form className="fila-edicion" style={{ marginTop: 12 }} onSubmit={(e) => enviar(e, nueva)}>
           <input type="color" aria-label="Color de la nueva área" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
@@ -347,6 +360,8 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
 // Equipos del proyecto (grupos de personas): el líder los crea y elimina; a cada persona se le elige equipo en la tabla
 function Equipos({ proyectoId, equipos, esLider, onCambio }) {
   const [nombre, setNombre] = useState('')
+  const filasEquipo = useListaPresente(equipos)
+  const cambioCuenta = useCambio(equipos.length)
   const crear = useMutation({
     mutationFn: () => api(EQUIPOS, { metodo: 'POST', datos: { nombre: nombre.trim(), proyecto: proyectoId } }),
     onSuccess: (e) => { onCambio(); setNombre(''); aviso(`Equipo «${e.nombre}» creado`) },
@@ -369,12 +384,12 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
 
   return (
     <div className="card columna">
-      <h2>Equipos {equipos.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· {equipos.length}</span>}</h2>
+      <h2>Equipos {equipos.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· <span className={`cifra-mov ${cambioCuenta}`}>{equipos.length}</span></span>}</h2>
       <p className="sub" style={{ marginTop: 0 }}>Agrupan personas del proyecto; los reportes y minutas se comparten por equipo.</p>
-      {equipos.length ? (
+      {filasEquipo.length ? (
         <ul className="lista-gestion desplaza">
-          {equipos.map((e) => (
-            <li key={e.id}>
+          {filasEquipo.map(({ item: e, clave, ...presencia }) => (
+            <li key={clave} className={clasePresencia(presencia).trim() || undefined}>
               <b>{e.nombre}</b>
               <span className="sub">{e.integrantes.length} {e.integrantes.length === 1 ? 'persona' : 'personas'}</span>
               {esLider && (
@@ -385,7 +400,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
             </li>
           ))}
         </ul>
-      ) : <p className="sub">El proyecto aún no tiene equipos.</p>}
+      ) : <p className="sub aparece">El proyecto aún no tiene equipos.</p>}
       {esLider && (
         <form className="fila-edicion" style={{ marginTop: 'auto', paddingTop: 12 }} onSubmit={enviar}>
           <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre}

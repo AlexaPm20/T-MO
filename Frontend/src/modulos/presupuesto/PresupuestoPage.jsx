@@ -34,6 +34,7 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { monto, obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
 import Indicador from '../../layout/Indicador'
+import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
 
@@ -56,6 +57,12 @@ export default function PresupuestoPage() {
     queryFn: () => api(GASTOS_DEL_PROYECTO(proyecto.id, archivados)),
     enabled: !!proyecto,
   })
+  // Los gastos que se registran o se archivan entran y salen; las cifras del resumen hacen un relevo al cambiar
+  const filas = useListaPresente(categoria ? gastos.filter((g) => g.categoria === categoria) : gastos)
+  const resumen = presupuesto?.resumen
+  const cambioTotal = useCambio(resumen?.presupuesto)
+  const cambioUsado = useCambio(resumen?.utilizado)
+  const cambioDisponible = useCambio(resumen?.disponible)
 
   if (!proyecto) {
     return <><Encabezado titulo="Presupuesto" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
@@ -76,13 +83,13 @@ export default function PresupuestoPage() {
       <div className="op-pagina">
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
         <div className="bento op-kpis op-kpis-dinero kpis-compactas" aria-busy={cargandoResumen || undefined}>
-          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? moneda(r.presupuesto) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
-          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? moneda(r.utilizado) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
+          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? <span className={`cifra-mov ${cambioTotal}`}>{moneda(r.presupuesto)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
+          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? <span className={`cifra-mov ${cambioUsado}`}>{moneda(r.utilizado)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
             nota={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
           </Indicador>
           <Indicador base="" className={`b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`} icono={PiggyBank}
-            titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? moneda(r.disponible) : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
+            titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? <span className={`cifra-mov ${cambioDisponible}`}>{moneda(r.disponible)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
         </div>
       )}
 
@@ -98,13 +105,13 @@ export default function PresupuestoPage() {
             </Selector>
             <Alternar activo={archivados} onCambio={(v) => { setArchivados(v); setViendo(null) }} icono={Archive} etiqueta="Archivados" />
           </div>
-          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : visibles.length ? (
+          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : filas.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
                 <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>
                 <tbody className="escalonada">
-                  {visibles.map((g) => (
-                    <tr key={g.id} className={`clic${g.id === elegido?.id ? ' elegido' : ''}`} tabIndex={0} onClick={() => setViendo(g)}
+                  {filas.map(({ item: g, clave, ...p }) => (
+                    <tr key={clave} className={`clic${g.id === elegido?.id ? ' elegido' : ''}${clasePresencia(p)}`} tabIndex={0} onClick={() => setViendo(g)}
                       onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
                       <td><b>{g.concepto}</b></td>
                       <td><span className="tag">{g.categoria}</span></td>
@@ -117,7 +124,7 @@ export default function PresupuestoPage() {
               </table>
             </div>
           ) : (
-            <div className="vacio op-vacio">
+            <div className="vacio op-vacio aparece">
               <i className="kpi-ico"><CircleDollarSign size={20} aria-hidden="true" /></i>
               <span>{gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
                 : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}</span>
