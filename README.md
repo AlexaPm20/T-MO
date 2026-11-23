@@ -53,7 +53,7 @@ El iniciador crea los archivos `.env` usando estas plantillas:
 - `Backend/.env.example`
 - `Frontend/.env.example`
 
-Puedes configurar ahí PostgreSQL, las URL locales, CORS y, opcionalmente, Cloudinary y correo SMTP. No compartas los archivos `.env`, ya que pueden contener credenciales.
+Puedes configurar ahí PostgreSQL, las URL locales, CORS y, opcionalmente, Cloudinary (sin `CLOUDINARY_URL` los archivos se guardan en `Backend/media/`), correo SMTP, la IA local (`IA_*`) y Google Calendar para las reuniones virtuales (`GOOGLE_*`, autorizado con `python manage.py autorizar_google`). No compartas los archivos `.env`, ya que pueden contener credenciales.
 
 ## Datos de demostración
 
@@ -78,18 +78,20 @@ python manage.py cargar_datos_prueba --limpiar
 
 ## Comandos útiles
 
-Desde `Backend/`:
+Desde `Backend/` (con el contenedor de PostgreSQL arriba):
 
 ```bash
-python manage.py test
-python manage.py migrate
+.venv/bin/python manage.py test
+.venv/bin/python manage.py test comun.tests.Actividades.test_cambio_de_estado   # una sola prueba
+.venv/bin/python manage.py migrate
 ```
 
 Desde `Frontend/`:
 
 ```bash
-npm run lint
+npm run lint      # oxlint
 npm run build
+BACKEND_URL=https://tmo.tailb3f7d8.ts.net npx vite --port 5179 --strictPort   # contra la API de producción
 ```
 
 Antes de abrir un Pull Request, desde la raíz (con PostgreSQL activo):
@@ -103,13 +105,18 @@ Revisa que la versión coincida en frontend, API y `CHANGELOG.md`, y corre las p
 ## Estructura
 
 ```text
-Backend/              API Django y aplicaciones por dominio
-Database/             Scripts SQL
+Backend/              API Django y aplicaciones por dominio; reglas de negocio en basedatos/sql
+Database/             Scripts SQL sueltos de referencia (la base real la crean las migraciones)
 Frontend/             Aplicación React
+IoT/                  Firmware del StickS3 y del ESP32 puente
+deploy/               Instalación y operación del servidor
+docs/                 Arquitectura y tools del agente
 iniciar_proyecto.py   Configuración y arranque local
 verificar.py          Verificación antes de integrar
 CHANGELOG.md          Cambios por versión
 ```
+
+Cómo está armado el código (reglas de negocio en PostgreSQL, roles por proyecto, rutas de la API en el frontend, estilos y pruebas): [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Agente y dispositivo (StickS3)
 
@@ -196,9 +203,15 @@ Navegador ──HTTPS──▶ Tailscale Funnel ──▶ Caddy :8080 ──┬�
 - **Base de datos:** PostgreSQL en Docker (`gestion_equipos_db`), con límite de memoria y solo
   en `127.0.0.1`.
 - **Correo:** Gmail por SMTP con una contraseña de aplicación de la cuenta del proyecto.
+- **Recordatorios:** el servicio `tmo-recordatorios` avisa de las reuniones 1 día, 1 hora y 15
+  minutos antes; duerme hasta el próximo aviso y la base lo despierta (LISTEN/NOTIFY) cuando una
+  reunión cambia.
 - **Respaldos:** el equipo de respaldo copia la base y `media` cada día a las 23:00 y los guarda
-  10 días. Cada lunes junta la semana en un zip (una carpeta por día) y lo sube a Google Drive,
-  donde se guardan unas 5 semanas.
+  10 días. Cada lunes (00:45) junta la semana en un zip (una carpeta por día) y lo sube a Google
+  Drive, donde se guardan unas 5 semanas. El primer domingo de cada mes prueba restaurar el último
+  respaldo.
+- **Vigilancia:** el equipo de respaldo revisa cada minuto la web, la API, los servicios y el
+  servidor, y avisa por correo a la responsable del proyecto si algo falla.
 - **Descanso diario:** de 06:00 a 12:00 el servidor instala las actualizaciones, se reinicia si
   hace falta y queda suspendido; a las 12:00 despierta solo. En ese horario TMO no responde.
 - **Red:** los dos equipos van por Wi-Fi (con una segunda red de respaldo) y además están unidos

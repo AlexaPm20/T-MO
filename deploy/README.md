@@ -57,10 +57,13 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   a mano: `manage.py enviar_recordatorios --una-vez` (una pasada y termina). Las reuniones virtuales crean su evento (y su link) en el
   calendario de Google de `tmo.avisos@gmail.com` (`GOOGLE_*` del `.env`; se autoriza con
   `manage.py autorizar_google`).
+- Archivos subidos (`POST /api/archivos/`): en producción `CLOUDINARY_URL` está vacía, así que
+  se guardan en `Backend/media/` (los sirve Caddy en `/media`) y entran en el respaldo diario.
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). La respalda el equipo de respaldo ([Respaldos](#respaldos));
-  `tmo-respaldo.timer` se instala pero queda **deshabilitado** en el servidor: `instalar.sh` lo apaga mientras exista
-  `/etc/tmo-respaldo-remoto` (`sudo touch /etc/tmo-respaldo-remoto`; sin ese archivo lo enciende, para un servidor sin equipo de respaldo).
+  `tmo-respaldo.timer` (respaldo local de `respaldar.sh`, a las 03:30) se instala pero queda **deshabilitado** en el
+  servidor: `instalar.sh` lo apaga mientras exista `/etc/tmo-respaldo-remoto` (`sudo touch /etc/tmo-respaldo-remoto`;
+  sin ese archivo lo enciende, para un servidor sin equipo de respaldo).
 - Tmo-T AI usa el Ollama del servidor (`127.0.0.1:11434`, compartido con otros servicios del
   servidor; en producción `IA_MODELO=qwen3:4b-instruct`, `IA_CONTEXTO=2048`, `IA_HILOS=3`, iguales a los del otro
   servicio para que Ollama no recargue el modelo) a través del ESP32 puente. Caddy abre `/puente-ia/` solo
@@ -115,6 +118,12 @@ si el servidor no contesta.
   los correos esperan en cola. `vigia --prueba` muestra lo que mandaría sin enviar nada.
 - En el servidor, `/usr/local/bin/hostpanel-avisos` (fuera del repo) avisa a `tmo.avisos@gmail.com`
   de lo del equipo (Tailscale, Caddy, corriente, red) cuando cambia de estado.
+- **Panel del servidor** (web con usuario y contraseña, fuera del repo; se actualiza cada minuto):
+  muestra el estado de TMO (su dirección pública, `tmo-gunicorn`, `gestion_equipos_db`, personas conectadas
+  y peticiones del día, contadas con el `/latido` que la web manda cada minuto y la bitácora JSON
+  de Caddy), el respaldo del día y el último zip semanal en Drive, los trabajos en curso y el
+  estado del equipo de respaldo. En la terminal del servidor, `estadoServer.sh` muestra lo mismo
+  (`--resumen`; al entrar por SSH, un resumen corto).
 
 ## Operación
 
@@ -122,8 +131,11 @@ Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tm
 
 - Desplegar: `git pull` y `bash deploy/instalar.sh` (o `bash deploy/desplegar.sh`, que hace las
   dos cosas); se puede repetir. Mejor dentro de `tmux` y con `umask 022`, y fuera del descanso
-  diario (06:00 a 12:00).
-- `systemctl status tmo-gunicorn caddy --no-pager` — estado de los servicios.
+  diario (06:00 a 12:00). El repositorio es privado y el servidor no guarda credenciales de
+  GitHub: el `git pull` se hace pasando un token en esa misma orden (por ejemplo con
+  `git -c http.extraheader=…`), sin dejarlo en la configuración ni en archivos.
+- `systemctl status tmo-gunicorn tmo-recordatorios caddy --no-pager` — estado de los servicios.
+- `journalctl -u tmo-recordatorios -n 50 --no-pager` — últimos recordatorios enviados.
 - `journalctl -u tmo-gunicorn -n 50 --no-pager` — últimos mensajes de la API.
 - `tailscale funnel status` — qué está publicado.
 - `sudo ufw status verbose` — reglas del firewall.
