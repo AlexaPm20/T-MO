@@ -1176,6 +1176,7 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 }
 .fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
 .filtro-categoria { min-width: 210px }
+@media (max-width: 560px) { .filtro-categoria { min-width: 0; flex: 1 1 140px } }
 @media (max-width: 900px) { .con-detalle { flex: none } }
 .ticket .evidencia-tarjeta { flex-wrap: wrap }
 .ticket .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }

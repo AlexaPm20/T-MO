@@ -59,6 +59,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Filtros iguales en la consola y en Modelos: el registro de la consola usa la barra de filtros compartida, el tipo de modelo se elige con el switch, «Por revisar» es un botón con ícono, y las etiquetas del editor de documentos y de «Enseñar» pasan a switch chico
 - Una sola zona para subir archivos (arrastrar o elegir, con borde punteado) en evidencias, archivos del proyecto, plantillas y «Tu trabajo» del detalle de una actividad, que alterna entre archivo y enlace con un switch; el switch ya no muestra contorno al hacer clic
 - Íconos uniformes en las acciones (editar, eliminar, descargar, volver y quitar), todos de 16 px, y archivar o eliminar pide confirmación antes de aplicarse
+- En el teléfono la barra de filtros deja las opciones en una sola fila que se desliza con el dedo (con un desvanecido en la orilla que avisa que hay más), los menús a todo lo ancho y la búsqueda con el switch de vista al final; la opción elegida se queda siempre a la vista
 
 ### Corregido
 - El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».

@@ -204,6 +204,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
   padding: 10px 12px; margin: 0 0 var(--bento) }
 .op-pagina > .barra-filtros { margin-bottom: 0 }
 .barra-filtros-izq, .barra-filtros-der { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0 }
+.barra-filtros-izq:empty { display: none }
 .barra-filtros-der { margin-left: auto }
 .barra-filtros .selector.chico { min-width: 160px }
 .barra-filtros .filtro { margin: 0 }
@@ -221,14 +222,29 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 /* Variante chica (selección única dentro de formularios y ventanas): menos relleno y letra menor, sin estirarse a lo ancho */
 .interruptor.chico { align-self: flex-start; max-width: 100%; gap: 2px; padding: 2px }
 .interruptor.chico .chip { gap: 5px; padding: 4px 12px; font-size: 12.5px }
+/* Pista deslizable (pantallas angostas): el desvanecido de la orilla avisa que hay más opciones hacia ese lado */
+.interruptor.pista-izq { mask-image: linear-gradient(to right, transparent, #000 26px); -webkit-mask-image: linear-gradient(to right, transparent, #000 26px) }
+.interruptor.pista-der { mask-image: linear-gradient(to left, transparent, #000 26px); -webkit-mask-image: linear-gradient(to left, transparent, #000 26px) }
+.interruptor.pista-izq.pista-der {
+  mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 26px, #000 calc(100% - 26px), transparent) }
 .interruptor .cuenta { display: inline-block; min-width: 20px; margin-left: 2px; padding: 0 6px; border-radius: 99px; background: var(--neutro-soft);
   color: var(--neutro); font-size: 12px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums }
 .interruptor .chip[aria-pressed=true] .cuenta { background: rgba(255, 255, 255, .22); color: #fff }
 .interruptor .chip.alerta:not([aria-pressed=true]) .cuenta { background: color-mix(in srgb, var(--bad) 12%, var(--card)); color: var(--bad) }
 .chip.alternar { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px }
 .chip.alternar[aria-pressed=true] { background: var(--p-soft); color: var(--p); border-color: var(--p); box-shadow: none }
+/* Teléfono: las opciones en una fila que se desliza con el dedo, los menús a todo lo ancho y la búsqueda con el
+   switch de vista en el último renglón */
 @media (max-width: 700px) {
-  .barra-filtros-der { margin-left: 0; width: 100% }
-  .barra-filtros .filtro.buscar { flex: 1; min-width: 0 }
-  .barra-filtros .selector.chico { min-width: 0; flex: 1 }
+  .barra-filtros { align-items: stretch; gap: 10px }
+  .barra-filtros-izq, .barra-filtros-der { width: 100%; gap: 8px }
+  .barra-filtros-der { margin-left: 0; justify-content: flex-end }
+  .barra-filtros-izq > .interruptor { flex: 1 1 100%; width: 100% }
+  .barra-filtros .interruptor, .analitica-pestanas {
+    flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100% }
+  .barra-filtros .interruptor::-webkit-scrollbar, .analitica-pestanas::-webkit-scrollbar { display: none }
+  .barra-filtros .interruptor .chip, .analitica-pestanas .chip { flex: none; white-space: nowrap }
+  .barra-filtros .filtro.buscar { flex: 1 1 220px; min-width: 0 }
+  .barra-filtros .selector.chico { min-width: 0; flex: 1 1 140px }
 }

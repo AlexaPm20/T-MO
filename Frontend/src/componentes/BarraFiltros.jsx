@@ -22,6 +22,7 @@ export default function BarraFiltros({ children, derecha, className = '', etique
 export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = false, pestanas = false, className = '' }) {
   const pista = useRef(null)
   const [pastilla, setPastilla] = useState(null)
+  const [bordes, setBordes] = useState({ izq: false, der: false })
   const valorPrevio = useRef(valor)
   const cambioEn = useRef(0) // cuándo cambió la opción la persona: mientras se desliza, nada lo interrumpe
 
@@ -40,18 +41,52 @@ export function Interruptor({ opciones, valor, onCambio, etiqueta, soloIcono = f
         return { ...nueva, animar: animar || performance.now() - cambioEn.current < 450 }
       })
     }
+    // En pantallas angostas la pista se desliza: la opción elegida se queda a la vista
+    const dejarVisible = (animar) => {
+      const activa = caja.querySelector('.chip[aria-pressed="true"]')
+      if (!activa || caja.scrollWidth <= caja.clientWidth + 1) return
+      const cajaRect = caja.getBoundingClientRect()
+      const activaRect = activa.getBoundingClientRect()
+      const inicio = activaRect.left - cajaRect.left + caja.scrollLeft
+      const fin = inicio + activaRect.width
+      const margen = 30
+      const suave = animar && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto'
+      if (inicio - margen < caja.scrollLeft) caja.scrollTo({ left: Math.max(0, inicio - margen), behavior: suave })
+      else if (fin + margen > caja.scrollLeft + caja.clientWidth) caja.scrollTo({ left: fin + margen - caja.clientWidth, behavior: suave })
+    }
+    // Desvanecidos de la orilla: indican que hay más opciones hacia ese lado
+    const medirBordes = () => {
+      const izq = caja.scrollLeft > 2
+      const der = caja.scrollLeft + caja.clientWidth < caja.scrollWidth - 2
+      setBordes((b) => (b.izq === izq && b.der === der ? b : { izq, der }))
+    }
     const cambio = valorPrevio.current !== valor
     if (cambio) cambioEn.current = performance.now()
     medir(cambio)
+    dejarVisible(cambio)
+    medirBordes()
     valorPrevio.current = valor
-    const observador = new ResizeObserver(() => medir(false))
+    let cuadro = 0
+    const alDesplazar = () => { cancelAnimationFrame(cuadro); cuadro = requestAnimationFrame(medirBordes) }
+    caja.addEventListener('scroll', alDesplazar, { passive: true })
+    let anchoCaja = caja.clientWidth
+    const observador = new ResizeObserver(() => {
+      // Si cambia el ancho de la barra (por ejemplo, al girar el teléfono), la opción elegida vuelve a quedar a la vista
+      if (caja.clientWidth !== anchoCaja) { anchoCaja = caja.clientWidth; dejarVisible(false) }
+      medir(false)
+      medirBordes()
+    })
     observador.observe(caja)
     caja.querySelectorAll('.chip').forEach((chip) => observador.observe(chip))
-    return () => observador.disconnect()
+    return () => {
+      cancelAnimationFrame(cuadro)
+      caja.removeEventListener('scroll', alDesplazar)
+      observador.disconnect()
+    }
   }, [valor, opciones.length])
 
   return (
-    <div ref={pista} className={`interruptor${pastilla ? ' con-pastilla' : ''} ${className}`} role={pestanas ? 'tablist' : 'group'} aria-label={etiqueta}>
+    <div ref={pista} className={`interruptor${pastilla ? ' con-pastilla' : ''}${bordes.izq ? ' pista-izq' : ''}${bordes.der ? ' pista-der' : ''} ${className}`} role={pestanas ? 'tablist' : 'group'} aria-label={etiqueta}>
       {pastilla && <span className={`interruptor-pastilla${pastilla.animar ? '' : ' quieta'}`} aria-hidden="true"
         style={{ width: pastilla.ancho, height: pastilla.alto, transform: `translate(${pastilla.x}px, ${pastilla.y}px)` }} />}
       {opciones.map((o) => {

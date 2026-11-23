@@ -17,10 +17,6 @@
 
 /* Notificaciones: el interruptor ocupa el ancho de la columna lateral */
 
-/* Analítica: pestañas con el aspecto del interruptor */
+/* Analítica: pestañas con el aspecto del interruptor (en teléfono se deslizan como las demás) */
 .interruptor.analitica-pestanas { max-width: 100%; margin-bottom: var(--bento) }
 .analitica-pestanas .chip { font-weight: 600 }
-@media (max-width: 760px) {
-  .interruptor.analitica-pestanas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: 18px }
-  .analitica-pestanas .chip { justify-content: center; white-space: normal; line-height: 1.25; text-align: center }
-}
