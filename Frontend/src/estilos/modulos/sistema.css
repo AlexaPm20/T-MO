@@ -228,7 +228,7 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 .kpis-compactas .kpi > span, .kpis-compactas .kpi .kpi-tit { flex: none; max-width: 100% }
 .kpis-compactas .kpi b, .bento.op-kpis.kpis-compactas .kpi b, .bento.op-kpis.op-kpis-dinero.kpis-compactas .kpi b,
 .kpis-compactas .kpi.sis-kpi b, .kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b, .grid.g4.kpis-compactas .kpi b {
-  flex: none; margin-left: 0; text-align: right; font-size: clamp(44px, 16cqi, 52px); line-height: 1.1 }
+  flex: none; margin-left: 0; text-align: left; font-size: clamp(44px, 16cqi, 52px); line-height: 1.1 }
 .kpis-compactas .kpi .bar { flex: none; margin: 0 }
 @media (min-width: 1201px) {
   .bento-dashboard { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);

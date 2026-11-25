@@ -33,7 +33,7 @@ export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destaca
         {!conMarca && <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>}
         <h2>{titulo}</h2>
         {destacado && <b className="ticket-destacado">{destacado}</b>}
-        {etiquetas && <div className="row envuelve ticket-etiquetas" style={{ gap: 6 }}>{etiquetas}</div>}
+        {etiquetas && <div className="row envuelve" style={{ gap: 6 }}>{etiquetas}</div>}
       </header>
       <div className="ticket-cuerpo">
         {children}

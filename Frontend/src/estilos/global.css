@@ -1207,7 +1207,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 /* Sin categoría visible: el título ocupa el encabezado y la X queda arriba a la derecha */
 .ticket-cab.sin-marca { position: relative; padding-right: 64px }
 .ticket-cab.sin-marca .ticket-cerrar { position: absolute; top: 12px; right: 16px }
-.ticket-cab.sin-marca .ticket-etiquetas { justify-content: flex-end }
 .ticket-destacado { display: block; margin: -2px 0 10px; font-size: 28px; font-weight: 800; letter-spacing: -.01em }
 .ticket-sub { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
 .ticket-texto { margin: 0 0 14px; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere }
