@@ -159,7 +159,7 @@ function DetalleGasto({ gasto, proyectoId, onCerrar }) {
     archivar.mutate()
   }
   return (
-    <Ticket marca="Gasto" icono={Receipt} titulo={gasto.concepto} onCerrar={onCerrar}
+    <Ticket titulo={gasto.concepto} onCerrar={onCerrar}
       pie={<div className="ticket-estado"><span className="sub" style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>
         {gasto.archivado ? 'Archivado · sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
         <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={alternarArchivo} /></div>}

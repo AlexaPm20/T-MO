@@ -20,13 +20,17 @@ export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destaca
   const capa = useRef(null)
   useSalida(capa, { tipo: 'ticket', fijar: true })
   useCerrarConEscape(cerrar)
+  const conMarca = Boolean(marca)
   return (
-    <section className="ticket" aria-label={`${marca}: ${titulo}`} ref={capa}>
-      <header className="ticket-parte ticket-cab">
-        <div className="row entre">
-          <span className="ticket-marca">{Icono && <Icono size={16} />} {marca}</span>
-          <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>
-        </div>
+    <section className="ticket" aria-label={conMarca ? `${marca}: ${titulo}` : titulo} ref={capa}>
+      <header className={`ticket-parte ticket-cab${conMarca ? '' : ' sin-marca'}`}>
+        {conMarca && (
+          <div className="row entre">
+            <span className="ticket-marca">{Icono && <Icono size={16} />} {marca}</span>
+            <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>
+          </div>
+        )}
+        {!conMarca && <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>}
         <h2>{titulo}</h2>
         {destacado && <b className="ticket-destacado">{destacado}</b>}
         {etiquetas && <div className="row envuelve" style={{ gap: 6 }}>{etiquetas}</div>}

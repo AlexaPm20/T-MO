@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { AlertTriangle, Archive, CheckCircle2, CircleAlert, Layers, Plus, ShieldCheck, Timer } from 'lucide-react'
+import { Archive, CheckCircle2, CircleAlert, Layers, Plus, ShieldCheck, Timer } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -164,7 +164,7 @@ function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
   })
 
   return (
-    <Ticket marca="Incidente" icono={AlertTriangle} titulo={incidente.nombre} onCerrar={onCerrar}
+    <Ticket titulo={incidente.nombre} onCerrar={onCerrar}
       etiquetas={<EtiquetaPrioridad prioridad={incidente.prioridad} />}
       pie={<>
         <div className="ticket-estado">
