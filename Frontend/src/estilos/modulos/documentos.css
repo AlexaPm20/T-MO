@@ -177,7 +177,6 @@
 .perfil-datos { grid-column: span 5 }
 .perfil-encabezado .encabezado-acciones { flex: 1; justify-content: flex-end; min-width: 0 }
 .perfil-tema-cabecera { display: flex; align-items: center; gap: 8px; white-space: nowrap }
-.perfil-tema-etiqueta { display: inline-flex; align-items: center; gap: 6px; color: var(--mu); font-size: 13px; font-weight: 600 }
 .perfil-tema-cabecera .interruptor-tema { flex-wrap: nowrap; gap: 2px; padding: 2px }
 .perfil-tema-cabecera .interruptor-tema .chip { justify-content: center; gap: 5px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap }
 .perfil-clave { grid-column: 1 / span 8; grid-row: 2 }
@@ -239,7 +238,6 @@
   .perfil-proyectos button { flex-wrap: wrap; gap: 8px }
 }
 @media (max-width: 560px) {
-  .perfil-tema-etiqueta { display: none }
   .perfil-tema-cabecera .interruptor-tema .chip { padding-inline: 8px }
 }
 @media (max-width: 360px) {

@@ -168,7 +168,6 @@ function Apariencia() {
   const { preferencia, tema, cambiarTema } = useTema()
   return (
     <div className="perfil-tema-cabecera">
-      <span className="perfil-tema-etiqueta"><Sun size={16} aria-hidden="true" /> Apariencia</span>
       <Interruptor etiqueta="Tema de la interfaz" valor={preferencia} onCambio={cambiarTema} className="interruptor-tema"
         opciones={[
           { valor: 'claro', etiqueta: 'Claro', icono: Sun },
