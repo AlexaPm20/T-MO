@@ -170,17 +170,18 @@
 /* Mi perfil */
 .perfil-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento); flex-direction: initial; align-items: stretch }
 .perfil-bento > * { min-width: 0 }
-/* Escritorio: foto y datos arriba, la contraseña debajo y «Mis proyectos» a la derecha a todo lo alto. La rejilla nunca
+/* Escritorio: foto y datos arriba, contraseña debajo y «Mis proyectos» en toda la columna derecha. La rejilla nunca
    queda más baja que su contenido (min-content), así que si la ventana es baja la página baja en vez de recortar tarjetas. */
 .perfil-bento.llena { min-height: min-content }
 .perfil-tarjeta { grid-column: span 3; flex-direction: column; justify-content: center; text-align: center; background: var(--p-fondo); padding: 28px 20px }
 .perfil-datos { grid-column: span 5 }
-.perfil-tema { grid-column: 9 / -1; display: flex; flex-direction: column; justify-content: center; gap: 12px }
-.perfil-tema .interruptor-tema { display: flex; width: 100% }
-.perfil-tema .interruptor-tema .chip { flex: 1 1 0; justify-content: center; padding-inline: 8px }
-.perfil-tema .sub { margin: 0; text-align: center; font-size: 13px }
+.perfil-encabezado .encabezado-acciones { flex: 1; justify-content: flex-end; min-width: 0 }
+.perfil-tema-cabecera { display: flex; align-items: center; gap: 8px; white-space: nowrap }
+.perfil-tema-etiqueta { display: inline-flex; align-items: center; gap: 6px; color: var(--mu); font-size: 13px; font-weight: 600 }
+.perfil-tema-cabecera .interruptor-tema { flex-wrap: nowrap; gap: 2px; padding: 2px }
+.perfil-tema-cabecera .interruptor-tema .chip { justify-content: center; gap: 5px; padding: 5px 10px; font-size: 12.5px; white-space: nowrap }
 .perfil-clave { grid-column: 1 / span 8; grid-row: 2 }
-.perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 2 }
+.perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 1 / span 2 }
 .perfil-proyectos:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: var(--r-s) }
 /* La contraseña va a lo ancho bajo los datos: sus tres campos en una fila y las reglas en tres columnas, para que la
    página quepa en el alto de una laptop de 1080 px (unos 945 px útiles con las barras del navegador) */
@@ -223,16 +224,26 @@
 .perfil-avance { background: var(--p-soft) }
 .perfil-avance i { background: var(--p) }
 @media (max-width: 1200px) {
-  .perfil-tarjeta, .perfil-datos, .perfil-tema, .perfil-clave, .perfil-mis-proyectos { grid-column: 1 / -1; grid-row: auto }
+  .perfil-tarjeta, .perfil-datos, .perfil-clave, .perfil-mis-proyectos { grid-column: 1 / -1; grid-row: auto }
   .perfil-tarjeta { flex-direction: row; text-align: left }
   .perfil-tarjeta .row { justify-content: flex-start }
   .perfil-tarjeta .perfil-identidad { flex: 1; width: auto }
+}
+@media (max-width: 900px) {
+  .perfil-encabezado .encabezado-acciones { flex: 1 0 100%; justify-content: flex-end }
 }
 @media (max-width: 760px) {
   .perfil-tarjeta { flex-direction: column; text-align: center }
   .perfil-tarjeta .row { justify-content: center }
   .perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
   .perfil-proyectos button { flex-wrap: wrap; gap: 8px }
+}
+@media (max-width: 560px) {
+  .perfil-tema-etiqueta { display: none }
+  .perfil-tema-cabecera .interruptor-tema .chip { padding-inline: 8px }
+}
+@media (max-width: 360px) {
+  .perfil-tema-cabecera .interruptor-tema .chip { gap: 4px; padding-inline: 6px }
 }
 
 /* Hoja del documento: siempre blanca como papel, con borde sutil sobre el lienzo gris (minutas, reportes, plantillas y vistas previas) */

@@ -38,12 +38,13 @@ export default function PerfilPage() {
 
   return (
     <>
-      <Encabezado titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta" />
+      <Encabezado className="perfil-encabezado" titulo="Mi perfil" sub="Tus datos, tus proyectos y la seguridad de tu cuenta">
+        <Apariencia />
+      </Encabezado>
       {/* En escritorio la rejilla llena el alto bajo la cabecera y solo «Mis proyectos» se desplaza por dentro */}
       <div className="perfil-pagina perfil-bento llena">
         <TarjetaPerfil usuario={usuario} />
         <DatosPersonales usuario={usuario} />
-        <Apariencia />
         <Contrasena />
         <MisProyectos />
       </div>
@@ -166,18 +167,18 @@ function DatosPersonales({ usuario }) {
 function Apariencia() {
   const { preferencia, tema, cambiarTema } = useTema()
   return (
-    <section className="card perfil-tema">
-      <h3 className="perfil-titulo"><Sun size={18} /> Apariencia</h3>
+    <div className="perfil-tema-cabecera">
+      <span className="perfil-tema-etiqueta"><Sun size={16} aria-hidden="true" /> Apariencia</span>
       <Interruptor etiqueta="Tema de la interfaz" valor={preferencia} onCambio={cambiarTema} className="interruptor-tema"
         opciones={[
           { valor: 'claro', etiqueta: 'Claro', icono: Sun },
           { valor: 'oscuro', etiqueta: 'Oscuro', icono: Moon },
           { valor: 'sistema', etiqueta: 'Sistema', icono: Monitor },
         ]} />
-      <p className="sub">
+      <span className="oculto" aria-live="polite">
         {preferencia === 'sistema' ? `Sigue el tema del sistema (ahora ${tema}).` : 'Se guarda en este navegador.'}
-      </p>
-    </section>
+      </span>
+    </div>
   )
 }
 
