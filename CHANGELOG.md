@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.16.1] - 2026-11-25
+
+### Cambios
+- Limpieza de estilos sin uso que quedaron del rediseño de la consola; no cambia el comportamiento ni las pantallas.
+
 ## [0.16.0] - 2026-11-25
 
 ### Agregado
@@ -418,6 +423,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
 - Se quitan logos sin uso.
 
+[0.16.1]: https://github.com/AlexaPm20/T-MO/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/AlexaPm20/T-MO/compare/v0.15.1...v0.16.0
 [0.3.0]: https://github.com/AlexaPm20/T-MO/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AlexaPm20/T-MO/compare/v0.1.0...v0.2.0
