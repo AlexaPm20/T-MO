@@ -173,7 +173,7 @@
 /* Escritorio: foto y datos arriba, contraseña debajo y «Mis proyectos» en toda la columna derecha. La rejilla nunca
    queda más baja que su contenido (min-content), así que si la ventana es baja la página baja en vez de recortar tarjetas. */
 .perfil-bento.llena { min-height: min-content }
-.perfil-tarjeta { grid-column: span 3; flex-direction: column; justify-content: center; text-align: center; background: var(--p-fondo); padding: 28px 20px }
+.perfil-tarjeta { grid-column: span 3; flex-direction: column; justify-content: center; text-align: center; background: var(--perfil-fondo); padding: 28px 20px }
 .perfil-datos { grid-column: span 5 }
 .perfil-encabezado .encabezado-acciones { flex: 1; justify-content: flex-end; min-width: 0 }
 .perfil-tema-cabecera { display: flex; align-items: center; gap: 8px; white-space: nowrap }
