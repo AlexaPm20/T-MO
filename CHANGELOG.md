@@ -4,6 +4,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.16.0] - 2026-11-25
+
 ### Agregado
 - La consola mide la voz del Stick por etapas: cuánto tarda el audio en volverse texto, cuánto el agente y cuánto la voz, con el tiempo hasta el primer sonido y los segundos de la respuesta. El registro separa el canal «Voz del Stick» del chat web y de la consola.
 - Ajustes de las capas: al cerrar una ventana el foco vuelve al botón que la abrió; la salida de las ventanas ya no redibuja el desenfoque (sin tirones), y los avisos, ventanas, paneles y menús abiertos siguen visibles encima durante el cambio de página.
@@ -59,6 +61,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- La consola quedó más ordenada: la voz del Stick vive en el dashboard como una barra con las etapas de un turno, Enseñar muestra todas las funciones en una lista con buscador y nombres claros, y Conocimiento se analiza con un solo botón que explica sus resultados en frases simples y guarda los detalles técnicos en un apartado plegado.
 - La extracción de conocimientos ahora aprende de las preguntas al agente y vive en la consola de Tmo-T AI (sección Conocimiento): predice qué preguntas necesitarán la IA con un árbol de decisión y agrupa los temas de los que más se pregunta con K-means, en un flujo de extraer, entrenar y ver resultados. Se quitó del menú de proyectos, junto con la regresión logística y la ruta `/api/analitica/dataset/`.
 - El Stick confirma con lenguaje natural («Confirma», «sí quedo listo», «claro, sí, hazlo») y sigue tratando «sí, pero mejor el viernes» como corrección. Corrige transcripciones truncadas como «EME una nueva reunión» o «gíndame una nueva reunión» y ya no las confunde con una consulta.
 - Cuando falta el proyecto, la pregunta incluye la acción («¿En qué proyecto quieres agendar la nueva reunión?») y, si se piden los proyectos, lee todos los válidos sin archivados. «Para qué proyecto» o «no lo recuerdo» muestran las opciones en vez de repetir la pregunta.
@@ -100,6 +103,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - El módulo Extracción de conocimientos del menú de proyectos, la regresión logística y la ruta `/api/analitica/dataset/`. El conocimiento ahora vive en la consola del agente, sección Conocimiento.
 
 ### Corregido
+- La voz del Stick ya mide el tiempo del agente (antes la etapa «Agente» salía en 0 s).
 - El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».
 
 ## [0.15.1] - 2026-11-18
@@ -414,6 +418,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
 - Se quitan logos sin uso.
 
+[0.16.0]: https://github.com/AlexaPm20/T-MO/compare/v0.15.1...v0.16.0
 [0.3.0]: https://github.com/AlexaPm20/T-MO/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/AlexaPm20/T-MO/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AlexaPm20/T-MO/releases/tag/v0.1.0

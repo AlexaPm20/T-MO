@@ -343,7 +343,7 @@ Página de la misma web para quien administra el agente (`Usuario.admin_agente`;
 «Consola» aparece solo a quien tiene acceso.
 
 - **Inicio**: dashboard de los últimos 30 días (preguntas, no entendidas, respuestas del banco, tiempo promedio),
-  preguntas por día (14 días) y por hora, cómo se resolvieron y lo que más no entiende.
+  preguntas por día (14 días) y por hora, cómo se resolvieron y la voz del Stick como barra de etapas.
 - **Chat**: el mismo agente con los permisos de quien prueba; cada respuesta dice cómo se resolvió y queda en el
   registro con canal «consola».
 - **Banco de respuestas**: «Personalizadas» (`RespuestaBanco`) se devuelven tal cual, sin IA, cuando el mensaje es
@@ -352,7 +352,8 @@ Página de la misma web para quien administra el agente (`Usuario.admin_agente`;
   «repite». «Incluidas en Tmo-T AI» lista las preguntas frecuentes de `banco_memoria.yaml` (solo lectura); las
   fijas se pueden personalizar.
 - **Registro de preguntas**: cada mensaje del chat (`PreguntaAgente`) con su respuesta, la vía, la tool, los tokens
-  y el tiempo; se filtra por vía, persona, canal, texto y fechas (máximo 300). «Enseñar» crea la respuesta en el banco.
+  y el tiempo; se filtra por vía, persona, canal, texto y fechas (máximo 300). «Enseñar» elige una de las
+  funciones del agente en una lista con buscador y nombres claros, y aprende la frase para esa función.
 
 Vías (`PreguntaAgente.via`): `banco`, `fija` (respuesta incluida), `atajo`, `herramienta` (consulta con datos),
 `accion` (por confirmar), `pregunta` (pidió un dato), `ia`, `fuera` (no entendida), `sin_ia` e `inactivo`. El
