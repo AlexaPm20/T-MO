@@ -17,7 +17,7 @@ import time
 import _thread
 import network
 
-from . import caritas, credenciales, estado, saludo, voz
+from . import caritas, credenciales, estado, registro, saludo, voz
 from .pantalla import AMBAR, GRIS, ROJO, VERDE, Pantalla, color_hex
 from .placa import Placa, a_estereo, amplitud, escala
 
@@ -33,6 +33,9 @@ ATENUAR_MS = 45000
 DORMIR_MS = 180000
 ESTABLE_MS = 60000
 ESPERA_HORA_SALUDO_MS = 8000  # al encender: hasta cuánto se espera la hora para elegir «buenos días/tardes/noches»
+ESPERA_WIFI_SALUDO_MS = 15000  # y hasta cuánto se espera el Wi-Fi: la bocina y la conexión juntas piden más corriente
+VOLUMEN_SALUDO = 45  # tope del saludo de encendido, aunque la web tenga más: es lo primero que suena al arrancar
+RAMPA_SALUDO_BLOQUES = 10  # el saludo empieza al 25 % y sube en estos bloques (unos 0.4 s)
 SIN_WIFI_MS = 20000  # al arrancar, «Iniciando» hasta este tiempo; después, «Sin Wi-Fi» si no encontró red
 BATERIA_MS = 30000
 BRILLO_ACTIVO, BRILLO_BAJO = 70, 12
@@ -86,9 +89,15 @@ def hora_local():
 
 
 class Interfaz:
-    def __init__(self):
+    def __init__(self, saludar=True):
         self.placa = Placa()
         self.pantalla = Pantalla()
+        try:
+            bateria, usb, bateria_valida = self.placa.energia()
+        except OSError:
+            bateria, usb, bateria_valida = None, None, False
+        registro.anotar("interfaz", saludar=saludar, bateria=bateria, bateria_valida=bateria_valida, usb=usb,
+                        libre=gc.mem_free())
         self.sta = network.WLAN(network.STA_IF)
         try:  # sin red propia: si quedó encendida de una versión anterior, se apaga
             network.WLAN(network.AP_IF).active(False)
@@ -112,7 +121,14 @@ class Interfaz:
         self.clave = None  # lo último que se dibujó: si no cambia, no se redibuja
         self._colores = (None, 0, 0)
         self._bateria = (time.ticks_add(ahora, -BATERIA_MS), None)
-        self.saludado = False  # el saludo de encendido suena una sola vez
+        self.permitir_saludo = saludar  # tras varios reinicios se arranca sin saludo para no repetir la caída
+        self.saludado = not saludar  # el saludo de encendido suena una sola vez
+
+    def _wifi_lista(self):
+        try:
+            return self.sta.isconnected()
+        except OSError:
+            return False
 
     # ── Colores, batería y hora ──────────────────────────────────────────────────────
     def colores(self):
@@ -126,7 +142,8 @@ class Interfaz:
         """Nivel 0-4 con batería, None con USB. Se lee cada 30 s: el I2C no hace falta en cada cuadro."""
         if time.ticks_diff(ahora, self._bateria[0]) >= BATERIA_MS:
             try:
-                nivel = None if self.placa.con_usb() else max(0, min(4, (self.placa.bateria_mv() - 3300) * 4 // 900))
+                mv, usb, valida = self.placa.energia()
+                nivel = None if usb or not valida else max(0, min(4, (mv - 3300) * 4 // 900))
             except OSError:
                 nivel = None
             self._bateria = (ahora, nivel)
@@ -347,23 +364,47 @@ class Interfaz:
         return self._sonar(lambda escribir, seguir: voz.hablar(texto, escribir, seguir))
 
     def saludar(self):
-        """Saludo de encendido guardado en la flash, según la hora del día (o el general si aún no hay hora)."""
+        """Saludo de encendido guardado en la flash, según la hora del día (o el general si aún no hay hora). Suena más
+        bajo y con rampa: es lo primero que pide corriente al arrancar, cuando el Wi-Fi también está conectando."""
         self.saludado = True
         archivo = saludo.ruta(saludo.franja(hora_del_dia()))
         if archivo is None:
             return  # Stick recién instalado: el puente lo descarga en segundo plano y sonará en el próximo encendido
+        volumen = min(credenciales.ajustes["volumen"], VOLUMEN_SALUDO)
+        try:
+            bateria, usb, bateria_valida = self.placa.energia()
+        except OSError:
+            bateria, usb, bateria_valida = None, None, False
+        registro.anotar("saludo_inicio", archivo=archivo, volumen=volumen, bateria=bateria,
+                        bateria_valida=bateria_valida, usb=usb, libre=gc.mem_free())
         self.despertar()
-        if self._sonar(lambda escribir, seguir: saludo.reproducir(archivo, escribir, seguir)):
+        hablo = None
+        try:
+            hablo = self._sonar(lambda escribir, seguir: saludo.reproducir(archivo, escribir, seguir),
+                                volumen=volumen, rampa=True)
+        except Exception as error:
+            registro.error("saludo", error)
+            raise
+        finally:
+            try:
+                bateria, usb, bateria_valida = self.placa.energia()
+            except OSError:
+                pass
+            registro.anotar("saludo_fin", hablo=hablo, bateria=bateria, bateria_valida=bateria_valida, usb=usb,
+                            libre=gc.mem_free())
+        if hablo:
             self.reaccionar("feliz", 1500)
         self.actividad = time.ticks_ms()
 
-    def _sonar(self, alimentar):
+    def _sonar(self, alimentar, volumen=None, rampa=False):
         """Reproduce lo que entrega `alimentar(escribir, seguir)` con la boca al ritmo del audio y el volumen de los
-        ajustes. True si terminó, False si se interrumpió con un botón y None si no sonó nada."""
+        ajustes (o el que se indique). Con `rampa`, empieza bajo y sube en los primeros bloques para no pedir el pico
+        de corriente de golpe. True si terminó, False si se interrumpió con un botón y None si no sonó nada."""
         placa = self.placa
         estereo = bytearray(BLOQUE_HABLA * 2)
         vista_estereo = memoryview(estereo)
-        nivel = escala(credenciales.ajustes["volumen"])
+        nivel = escala(credenciales.ajustes["volumen"] if volumen is None else volumen)
+        nivel_actual = [max(1, nivel // 4) if rampa and nivel else nivel]
         bocas = [0] * (RETRASO_BOCA + 1)
         cuadro = [0]
         interrumpido = [False]
@@ -379,7 +420,9 @@ class Interfaz:
                         boca += 1
                 bocas.append(boca)
                 del bocas[0]  # bocas[0] es lo que está sonando ahora
-                a_estereo(parte, estereo, muestras, nivel)
+                a_estereo(parte, estereo, muestras, nivel_actual[0])
+                if rampa and nivel_actual[0] < nivel:
+                    nivel_actual[0] = min(nivel, nivel_actual[0] + max(1, nivel // RAMPA_SALUDO_BLOQUES))
                 salida.write(vista_estereo[:muestras * 4])
                 cuadro[0] += 1
                 if cuadro[0] % 2 == 0:  # un cuadro cada ~90 ms: la animación no frena a la bocina
@@ -394,9 +437,11 @@ class Interfaz:
         self.pantalla.brillo(BRILLO_BAJO)  # menos consumo mientras suena la bocina
         salida = placa.abrir_bocina()
         terminado = False
+        estado.hablando = True  # el puente no descarga firmware ni saludo mientras la bocina suena
         try:
             terminado = alimentar(escribir, seguir)
         finally:
+            estado.hablando = False
             placa.cerrar_bocina(salida)
             estereo = vista_estereo = None
             self.pantalla.brillo(BRILLO_ACTIVO)
@@ -410,7 +455,10 @@ class Interfaz:
             try:
                 self.botones()
                 ahora = time.ticks_ms()
-                if not self.saludado and (estado.con_hora or time.ticks_diff(ahora, self.inicio) > ESPERA_HORA_SALUDO_MS) \
+                espera = time.ticks_diff(ahora, self.inicio)
+                if self.permitir_saludo and not self.saludado \
+                        and (estado.con_hora or espera > ESPERA_HORA_SALUDO_MS) \
+                        and (self._wifi_lista() or espera > ESPERA_WIFI_SALUDO_MS) \
                         and not estado.codigo and not estado.actualizando:
                     self.saludar()
                     ahora = time.ticks_ms()
@@ -430,13 +478,14 @@ class Interfaz:
 ANCHO_RELOJ = 240 - 5 * 8 - 6  # «HH:MM» arriba a la derecha
 
 
-def _hilo(archivo_intentos):
+def _hilo(archivo_intentos, saludar=True):
     try:
-        Interfaz().ciclo(archivo_intentos)
+        Interfaz(saludar).ciclo(archivo_intentos)
     except Exception as error:
+        registro.error("interfaz_detenida", error)
         print("Interfaz detenida:", type(error).__name__, error)
 
 
-def iniciar(archivo_intentos=None):
+def iniciar(archivo_intentos=None, saludar=True):
     _thread.stack_size(PILA_HILO)
-    _thread.start_new_thread(_hilo, (archivo_intentos,))
+    _thread.start_new_thread(_hilo, (archivo_intentos, saludar))

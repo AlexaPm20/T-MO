@@ -23,6 +23,8 @@ class Incidente(models.Model):
     estado = models.CharField(max_length=20, choices=Estado, default=Estado.ABIERTO, db_default=Estado.ABIERTO)
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     evidencia = models.URLField(max_length=500, null=True, blank=True)
+    # Último aviso de «falta evidencia»: el vigilante diario no repite el recordatorio el mismo día
+    ultimo_recordatorio = models.DateTimeField(null=True, blank=True, db_column='ultimoRecordatorio')
     prioridad = models.CharField(max_length=20, choices=Prioridad, default=Prioridad.MEDIA, db_default=Prioridad.MEDIA)
     reportado_por = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='reportadoPor',
                                       related_name='incidentes_reportados')

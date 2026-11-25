@@ -63,9 +63,12 @@ plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
 plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
 plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
 plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.service
+plantilla tmo-evidencias.service /etc/systemd/system/tmo-evidencias.service
+plantilla tmo-evidencias.timer /etc/systemd/system/tmo-evidencias.timer
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
-sudo systemctl enable tmo-gunicorn tmo-recordatorios caddy
+sudo systemctl enable tmo-gunicorn tmo-recordatorios caddy tmo-evidencias.timer
+sudo systemctl start tmo-evidencias.timer
 sudo systemctl restart tmo-gunicorn tmo-recordatorios
 # Respaldo local solo si no lo hace un equipo aparte: con /etc/tmo-respaldo-remoto presente
 # (deploy/README.md, «Respaldos») el timer local queda apagado y no se duplican las copias.

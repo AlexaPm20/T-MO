@@ -67,11 +67,13 @@ class ConversacionDetalleView(APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None, turnos=6, consola=False):
+def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None, aclara=None, turnos=6, consola=False,
+              canal=None):
     """Atiende un mensaje de una conversación guardada. `turnos` es cuántos turnos previos van como historial a la IA
     (la voz manda menos). Con `consola`, es el chat de prueba de la consola: se comporta igual que el principal (mismo
-    historial y vencimientos) pero queda con canal «consola» y fuera de la lista de conversaciones. La IA se consulta fuera de toda transacción: el ESP puente lee la cola desde otra conexión y
-    no vería un trabajo sin confirmar."""
+    historial y vencimientos) pero queda con canal «consola» y fuera de la lista de conversaciones. `canal` permite
+    marcar la voz del Stick sin cambiar el resto del flujo. La IA se consulta fuera de toda transacción: el ESP puente
+    lee la cola desde otra conexión y no vería un trabajo sin confirmar."""
     if not mensaje.strip():
         raise ValidationError({'mensaje': 'Escribe una petición para continuar la conversación.'})
     conversacion = None
@@ -98,7 +100,7 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
             {'role': 'user', 'content': turno.mensaje},
             {'role': 'assistant', 'content': turno.resultado['respuesta'][:600]},
         ])
-    canal = PreguntaAgente.Canal.CONSOLA if consola else PreguntaAgente.Canal.WEB
+    canal = canal or (PreguntaAgente.Canal.CONSOLA if consola else PreguntaAgente.Canal.WEB)
     resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial, aclara=aclara)
     proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
     if proyecto or contexto.get('proyecto_actual'):

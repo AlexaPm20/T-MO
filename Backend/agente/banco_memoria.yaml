@@ -20,6 +20,8 @@ valores:
   modalidad: [presencial, virtual]
   canal_aviso: [aviso, correo, ambos]
   tipo_plantilla: [reporte, minuta]
+  periodo: [hoy, semana, mes, mes_pasado, todo]
+  recurso_datos: [proyectos, actividades, incidentes, minutas, reportes, gastos]
 
 intenciones:
   resumen_inicio:
@@ -93,13 +95,20 @@ intenciones:
 
   consultar_datos:
     tool: consultar_datos
-    descripcion: Consulta flexible de solo lectura para contar, listar o sumar actividades, reuniones, incidentes, gastos o proyectos, con filtros y agrupaciones.
+    descripcion: Consulta flexible de solo lectura para contar, listar o sumar actividades, minutas, reportes, incidentes, gastos o proyectos, con filtros, periodos y agrupaciones.
     modifica: false
     roles: [lider, miembro]
     obligatorios:
-      recurso: {pregunta: '¿Qué quieres consultar: actividades, reuniones, incidentes, gastos o proyectos?'}
-    opcionales: {}
-    frases: ['¿Cuántas actividades urgentes hay?', '¿Cuánto se gastó en octubre?', '¿Cuántos incidentes abiertos hay por proyecto?']
+      recurso: {pregunta: '¿Qué quieres consultar: actividades, minutas, reportes, incidentes, gastos o proyectos?', valores: recurso_datos}
+    opcionales:
+      periodo: {pregunta: '¿De qué periodo: hoy, esta semana, este mes, el mes pasado o todo?', valores: periodo}
+    frases:
+      - ¿Cuántas actividades urgentes hay?
+      - ¿Cuánto se gastó en octubre?
+      - ¿Cuántos incidentes abiertos hay por proyecto?
+      - ¿Qué minutas hay este mes?
+      - ¿Qué reportes nuevos hay esta semana?
+      - ¿Cuántos reportes hay por proyecto?
 
   buscar_proyecto:
     tool: buscar_proyecto
@@ -185,6 +194,26 @@ intenciones:
       notas: {pregunta: '¿Quieres agregar notas?'}
     frases: ['Agenda una reunión el jueves a las 4.', 'Agenda reunión el jueves con todo el equipo.']
 
+  consultar_minutas_pendientes:
+    tool: consultar_minutas_pendientes
+    descripcion: Reuniones aprobadas que ya pasaron y todavía no tienen minuta. Solo lectura; no crea documentos.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      periodo: {pregunta: '¿De qué periodo: hoy, esta semana, este mes, el mes pasado o todo?', valores: periodo}
+      desde: {pregunta: '¿Desde qué día?'}
+      hasta: {pregunta: '¿Hasta qué día?'}
+      reunion: {pregunta: '¿De cuál reunión?'}
+      fecha: {pregunta: '¿De qué día es la reunión?'}
+    frases:
+      - ¿Qué minutas me faltan?
+      - ¿Qué minutas faltan por crear?
+      - ¿Tengo minutas pendientes?
+      - ¿Qué reuniones no tienen minuta?
+      - ¿Ya hay minuta de la reunión de hoy?
+
   listar_plantillas:
     tool: listar_plantillas
     descripcion: Plantillas de reportes o minutas disponibles en el proyecto.
@@ -195,35 +224,6 @@ intenciones:
     opcionales:
       proyecto: {pregunta: '¿De cuál proyecto?'}
     frases: ['¿Qué plantillas hay?', 'No sé cuáles hay.']
-
-  crear_reporte:
-    tool: preparar_reporte
-    descripcion: Llena una plantilla de reporte con lo que dicte el usuario y muestra la vista previa antes de guardarlo.
-    modifica: true
-    roles: [lider, miembro]
-    obligatorios:
-      plantilla: {pregunta: '¿Quieres usar la plantilla por defecto o prefieres otra?'}
-      equipo: {pregunta: '¿De cuál equipo es el reporte?'}
-      campos: {pregunta: '¿Qué escribo en «{campo}»?'}
-    opcionales:
-      nombre: {pregunta: '¿Qué nombre le pongo al reporte?', por_defecto: 'nombre de la plantilla y fecha de hoy'}
-      descripcion: {pregunta: '¿Quieres agregar una descripción corta?'}
-    frases: ['Haz un reporte de avance.', 'Quiero crear un reporte.']
-
-  crear_minuta:
-    tool: preparar_minuta
-    descripcion: Arma la minuta de una reunión aprobada (una por reunión) con los puntos clave que dé el usuario, redactados en los campos de la plantilla, y la guarda tras confirmar.
-    modifica: true
-    roles: [lider, miembro]
-    obligatorios:
-      reunion: {pregunta: '¿De cuál reunión es la minuta?'}
-      plantilla: {pregunta: '¿Quieres usar la plantilla por defecto o prefieres otra?'}
-      puntos_clave: {pregunta: '¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes.'}
-      campos: {pregunta: '¿Qué escribo en «{campo}»?'}
-    opcionales:
-      nombre: {pregunta: '¿Qué nombre le pongo a la minuta?', por_defecto: 'título de la reunión'}
-      equipo: {pregunta: '¿De cuál equipo es la minuta?'}
-    frases: ['Haz la minuta de hoy.', 'Crea la minuta de la reunión de seguimiento.']
 
   registrar_incidente:
     tool: preparar_incidente
@@ -291,8 +291,8 @@ preguntas_frecuentes:
   - {pregunta: 'Avísale a Y que…', intencion: 'enviar_aviso', respuesta: 'Flujo de enviar avisos y correos urgentes.'}
   - {pregunta: 'Agenda una reunión.', intencion: 'agendar_reunion', respuesta: 'Flujo de agendar reuniones.'}
   - {pregunta: '¿Tengo reuniones hoy?', intencion: 'consultar_reuniones', respuesta: 'Reuniones aprobadas del día con hora y modalidad.'}
-  - {pregunta: '¿Qué plantillas hay?', intencion: 'listar_plantillas', respuesta: 'Lista de plantillas de reportes o minutas según lo que se esté creando.'}
-  - {pregunta: 'Haz un reporte / una minuta.', intencion: 'crear_reporte', respuesta: 'Pregunta por la plantilla y sigue el flujo de reportes o minutas.'}
+  - {pregunta: '¿Qué plantillas hay?', intencion: 'listar_plantillas', respuesta: 'Lista las plantillas disponibles para consultarlas; el chat ya no crea documentos.'}
+  - {pregunta: '¿Qué minutas me faltan?', intencion: 'consultar_minutas_pendientes', respuesta: 'Reuniones aprobadas que ya pasaron y no tienen minuta.'}
   - {pregunta: 'Quiero reportar un problema.', intencion: 'registrar_incidente', respuesta: 'Flujo de reportar incidentes.'}
   - {pregunta: '¿Cuánto presupuesto queda?', intencion: 'consultar_presupuesto', respuesta: 'Presupuesto utilizado y disponible del proyecto (solo líder).'}
   - {pregunta: 'Léeme mis avisos.', intencion: 'leer_avisos', respuesta: 'Lee los avisos no leídos y pregunta si los marca como leídos.'}
@@ -302,13 +302,13 @@ preguntas_frecuentes:
     intencion: ayuda
     respuesta_fija:
       lider: >-
-        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones, presupuesto y el avance
-        del proyecto; asignar actividades, cambiar su estado, enviar avisos o correos, agendar reuniones, crear reportes
-        y minutas, registrar incidentes y cambiar su estado.
+        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones, presupuesto, reportes,
+        minutas y el avance del proyecto; asignar actividades, cambiar su estado, enviar avisos o correos, agendar
+        reuniones, registrar incidentes y cambiar su estado.
       miembro: >-
-        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones y el avance del proyecto;
-        cambiar el estado de tus actividades, crear reportes y minutas, registrar incidentes, enviar avisos urgentes en
-        una emergencia, y proponer reuniones o asignaciones para que el líder las apruebe.
+        Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones, reportes, minutas y el
+        avance del proyecto; cambiar el estado de tus actividades, registrar incidentes, enviar avisos urgentes en una
+        emergencia, y proponer reuniones o asignaciones para que el líder las apruebe.
 
 permisos:
   resumen_inicio: {lider: si, miembro: si}
@@ -318,12 +318,17 @@ permisos:
   enviar_avisos_y_correos_urgentes: {lider: si, miembro: 'si, en emergencias (va como urgente con copia al líder)'}
   agendar_reuniones: {lider: si, miembro: solo proponer}
   aprobar_propuestas: {lider: si, miembro: 'no'}
-  crear_reportes_y_minutas: {lider: si, miembro: si}
+  consultar_reportes_y_minutas: {lider: si, miembro: si}
   reportar_incidentes: {lider: si, miembro: si}
   cambiar_estado_de_incidentes: {lider: si, miembro: 'no'}
   consultar_presupuesto: {lider: si, miembro: 'no'}
   consultar_dashboard: {lider: proyecto completo, miembro: solo sus actividades}
   apoyo_cognitivo: {lider: si, miembro: si}
+
+errores_voz:
+  sin_entregables: Necesita al menos un entregable antes de marcarla como terminada. No puedo subirlo por voz.
+  fuera_de_alcance: 'Eso no lo puedo hacer. Te ayudo con actividades, reuniones, avisos, reportes y minutas ya registrados, incidentes, presupuesto y avance; por ejemplo «¿qué vence esta semana?» o «¿qué minutas me faltan?».'
+  proyecto_no_indicado: ¿En cuál proyecto?
 
 errores:
   datos_faltantes: Me falta un dato para continuar.
@@ -344,7 +349,7 @@ errores:
   agente_inactivo: Tmo-T AI no está disponible porque su dispositivo puente no está conectado. Intenta más tarde.
   sin_conexion: No tengo conexión en este momento; no ejecuté ninguna acción.
   sin_respuesta: Repite la pregunta una vez; si sigue sin respuesta, cancela la acción.
-  fuera_de_alcance: 'Eso no lo puedo hacer. Te ayudo con actividades, reuniones, avisos, reportes, minutas, incidentes, presupuesto y avance; por ejemplo «¿qué vence esta semana?» o «agenda una reunión el jueves a las 4».'
+  fuera_de_alcance: 'Eso no lo puedo hacer. Te ayudo con actividades, reuniones, avisos, reportes y minutas ya registrados, incidentes, presupuesto y avance; por ejemplo «¿qué vence esta semana?» o «¿qué minutas me faltan?».'
 
 # ===================== Atajos: preguntas y respuestas predefinidas =====================
 # Se atienden sin modelo (0 tokens) cuando el usuario elige la sugerencia o escribe el texto o una de sus frases
@@ -423,16 +428,71 @@ atajos:
     tool: listar_plantillas
     argumentos: {tipo: minuta}
   # --- Para empezar una acción (el agente pregunta lo que falte) ---
-  - id: nuevo_reporte
-    texto: 'Haz un reporte con la plantilla por defecto'
-    frases: ['haz un reporte', 'crea un reporte', 'nuevo reporte', 'quiero hacer un reporte']
-    tool: preparar_reporte
-    argumentos: {usar_predeterminada: true}
-  - id: nueva_minuta
-    texto: 'Haz la minuta de la reunión de hoy'
-    frases: ['haz la minuta', 'minuta de hoy', 'haz la minuta de hoy', 'crea la minuta', 'nueva minuta']
-    tool: preparar_minuta
+  # --- Reportes y minutas: solo consulta (crear se hace en la web) ---
+  - id: minutas_pendientes
+    texto: '¿Qué minutas me faltan?'
+    frases: ['que minutas me faltan', 'minutas pendientes', 'que minutas faltan', 'minutas por crear', 'que minutas me faltan por crear', 'reuniones sin minuta', 'que reuniones no tienen minuta', 'tengo minutas pendientes', 'que minutas me hacen falta', 'minutas que faltan', 'minutas que me faltan', 'cuantas minutas faltan', 'cuantas minutas me faltan', 'numero de minutas pendientes', 'actas pendientes', 'que actas faltan', 'juntas sin minuta', 'juntas sin acta']
+    tool: consultar_minutas_pendientes
+  - id: minuta_de_hoy
+    texto: '¿Ya hay minuta de la reunión de hoy?'
+    frases: ['ya hay minuta de la reunion de hoy', 'hay minuta de la reunion de hoy', 'ya hay minuta de hoy', 'hay minuta de hoy', 'ya hay acta de la reunion de hoy', 'ya hay acta de hoy']
+    tool: consultar_minutas_pendientes
     argumentos: {fecha: hoy}
+  - id: minuta_de_ayer
+    texto: '¿Ya hay minuta de la reunión de ayer?'
+    frases: ['ya hay minuta de la reunion de ayer', 'hay minuta de la reunion de ayer', 'ya hay minuta de ayer', 'hay minuta de ayer', 'ya hay acta de la reunion de ayer']
+    tool: consultar_minutas_pendientes
+    argumentos: {fecha: ayer}
+  - id: minutas_hoy
+    texto: '¿Qué minutas hay de hoy?'
+    frases: ['minutas de hoy', 'que minutas hay hoy', 'minutas de las reuniones de hoy', 'actas de hoy', 'actas de las reuniones de hoy']
+    tool: consultar_datos
+    argumentos: {recurso: minutas, operacion: listar, periodo: hoy}
+  - id: minutas_semana
+    texto: '¿Qué minutas hay esta semana?'
+    frases: ['minutas de esta semana', 'que minutas hay esta semana', 'minutas de la semana', 'actas de esta semana', 'actas de la semana', 'que minutas se hicieron esta semana']
+    tool: consultar_datos
+    argumentos: {recurso: minutas, operacion: listar, periodo: semana}
+  - id: minutas_mes
+    texto: '¿Qué minutas hay este mes?'
+    frases: ['minutas de este mes', 'que minutas hay este mes', 'minutas del mes', 'actas de este mes', 'actas del mes']
+    tool: consultar_datos
+    argumentos: {recurso: minutas, operacion: listar, periodo: mes}
+  - id: minutas_mes_pasado
+    texto: '¿Qué minutas hubo el mes pasado?'
+    frases: ['minutas del mes pasado', 'que minutas hubo el mes pasado', 'actas del mes pasado', 'que actas hubo el mes pasado']
+    tool: consultar_datos
+    argumentos: {recurso: minutas, operacion: listar, periodo: mes_pasado}
+  - id: reportes_hoy
+    texto: '¿Qué reportes hay de hoy?'
+    frases: ['reportes de hoy', 'que reportes hay hoy', 'tengo reportes de hoy', 'informes de hoy']
+    tool: consultar_datos
+    argumentos: {recurso: reportes, operacion: listar, periodo: hoy}
+  - id: reportes_semana
+    texto: '¿Qué reportes nuevos hay esta semana?'
+    frases: ['reportes nuevos', 'reportes de esta semana', 'reportes nuevos esta semana', 'que reportes hay esta semana', 'tengo reportes nuevos', 'tengo reportes nuevos esta semana', 'informes de esta semana', 'informes nuevos', 'reportes subidos esta semana', 'reportes que subi esta semana', 'que reportes se subieron esta semana']
+    tool: consultar_datos
+    argumentos: {recurso: reportes, operacion: listar, periodo: semana}
+  - id: reportes_mes
+    texto: '¿Qué reportes nuevos hay este mes?'
+    frases: ['reportes de este mes', 'reportes nuevos este mes', 'que reportes hay este mes', 'tengo reportes nuevos este mes', 'reportes del mes', 'informes de este mes', 'reportes subidos este mes', 'reportes que subi este mes', 'que reportes se subieron este mes']
+    tool: consultar_datos
+    argumentos: {recurso: reportes, operacion: listar, periodo: mes}
+  - id: reportes_mes_pasado
+    texto: '¿Qué reportes hubo el mes pasado?'
+    frases: ['reportes del mes pasado', 'que reportes hubo el mes pasado', 'informes del mes pasado']
+    tool: consultar_datos
+    argumentos: {recurso: reportes, operacion: listar, periodo: mes_pasado}
+  - id: solo_consultar_documentos
+    texto: '¿Qué reportes y minutas hay?'
+    frases: ['haz un reporte', 'crea un reporte', 'nuevo reporte', 'quiero hacer un reporte', 'haz la minuta', 'minuta de hoy', 'haz la minuta de hoy', 'crea la minuta', 'nueva minuta', 'crear reporte', 'crear minuta', 'hacer una minuta', 'hacer un reporte', 'elabora un reporte', 'elabora una minuta']
+    contiene: true
+    respuesta: >-
+      Ya no creo reportes ni minutas desde el chat. Puedo consultarte los que ya están registrados, por ejemplo
+      «¿qué reportes hay este mes?» o «¿qué minutas me faltan?». Para crear uno, usa Documentos en la web.
+    respuesta_voz: >-
+      No puedo crear reportes ni minutas. Por ahora eso lo tiene que hacer la persona. Sí puedo consultarte los que
+      ya están registrados o decirte cuáles minutas faltan.
   - id: nuevo_incidente
     texto: 'Quiero reportar un problema'
     frases: ['quiero reportar un problema', 'reportar un problema', 'tengo un problema', 'registrar incidente', 'nuevo incidente', 'reporta un incidente']
@@ -457,6 +517,9 @@ atajos:
     respuesta: >-
       Cuando un miembro pide algo que solo puede hacer el líder, como asignar una actividad o agendar una reunión,
       queda como propuesta en «Por aprobar». Se ejecuta cuando un líder la aprueba.
+    respuesta_voz: >-
+      Cuando un miembro pide algo que solo puede hacer el líder, queda como propuesta. Un líder la revisa y la aprueba
+      o la rechaza; te avisaremos del resultado.
   - id: como_aprobar
     texto: '¿Cómo apruebo una propuesta?'
     frases: ['como apruebo una propuesta', 'como apruebo', 'donde apruebo', 'como rechazo una propuesta']
@@ -464,6 +527,9 @@ atajos:
     respuesta:
       lider: 'En la pantalla del agente, en «Por aprobar», revisa cada propuesta y elige Aprobar o Rechazar. Al aprobarla se ejecuta.'
       miembro: 'Las propuestas las aprueba o rechaza un líder del proyecto en «Por aprobar». Te avisaremos del resultado.'
+    respuesta_voz:
+      lider: 'Un líder del proyecto revisa cada propuesta y la aprueba o la rechaza. Al aprobarla se ejecuta.'
+      miembro: 'Un líder del proyecto revisa las propuestas y las aprueba o rechaza. Te avisaremos del resultado.'
   - id: por_que_no_termina
     texto: '¿Por qué no puedo terminar una actividad?'
     frases: ['por que no puedo terminar', 'no me deja terminar', 'no puedo marcarla como terminada', 'no puedo terminar la actividad']
@@ -471,13 +537,43 @@ atajos:
     respuesta: >-
       Una actividad solo se puede marcar como terminada si tiene al menos un entregable, y solo la cambian su
       responsable o un líder. Sube el entregable en la actividad y vuelve a intentarlo.
+    respuesta_voz: >-
+      Una actividad solo se puede marcar como terminada si tiene al menos un entregable, y solo la cambian su
+      responsable o un líder. No puedo subir el entregable por voz.
   - id: que_es_plantilla_defecto
     texto: '¿Qué es la plantilla por defecto?'
     frases: ['que es la plantilla por defecto', 'que es la plantilla predeterminada', 'para que sirve la plantilla por defecto']
     contiene: true
     respuesta: >-
-      Es la plantilla que se usa si no eliges otra al crear un reporte o una minuta. Si el equipo no tiene una, te
-      muestro las disponibles para que elijas.
+      Es la que el equipo marca como principal para sus reportes o minutas. Puedes consultarla, pero el chat ya no
+      crea documentos: para crear uno, usa Documentos en la web.
+    respuesta_voz: >-
+      Es la que el equipo marca como principal para sus reportes o minutas. Puedes consultarla, pero no puedo crear
+      documentos.
+  - id: donde_crear_documentos
+    texto: '¿Dónde creo un reporte o una minuta?'
+    frases: ['donde creo un reporte', 'donde creo una minuta', 'donde hago un reporte', 'donde hago una minuta', 'como creo un reporte', 'como creo una minuta', 'donde se crean los reportes', 'donde se crean las minutas']
+    contiene: true
+    respuesta: >-
+      Los reportes y las minutas se crean en la web, en la sección Documentos del proyecto. Yo puedo consultarte los
+      que ya están registrados, las plantillas disponibles y las minutas que faltan.
+    respuesta_voz: >-
+      No puedo crear reportes ni minutas. Por ahora eso lo tiene que hacer la persona. Sí puedo consultarte los que
+      ya están registrados, las plantillas disponibles y las minutas que faltan.
+  - id: que_documentos_puedo_consultar
+    texto: '¿Qué reportes y minutas puedo consultar?'
+    frases: ['que reportes puedo consultar', 'que minutas puedo consultar', 'puedo consultar reportes', 'puedo consultar minutas', 'puedo ver reportes', 'puedo ver minutas']
+    contiene: true
+    respuesta: >-
+      Puedo consultar los reportes y minutas de todos tus proyectos: los de hoy, esta semana, este mes, el mes pasado
+      o todos; también decirte qué reuniones aprobadas todavía no tienen minuta. Solo lectura: no los creo ni los edito.
+  - id: que_proyecto_usas
+    texto: '¿Qué proyecto estás usando?'
+    frases: ['que proyecto estas usando', 'que proyecto usas', 'en que proyecto estamos', 'cual es el proyecto actual', 'que proyecto tienes']
+    contiene: true
+    respuesta: >-
+      Uso el proyecto que elegiste en esta conversación. Si no has elegido uno, te pregunto cuál antes de una acción.
+      Puedes cambiarlo diciendo «cambia de proyecto» o mencionando el nombre del proyecto.
   - id: quien_envia_avisos
     texto: '¿Quién puede enviar avisos?'
     frases: ['quien puede enviar avisos', 'puedo enviar avisos', 'puedo mandar correos', 'quien manda avisos']
@@ -497,6 +593,9 @@ atajos:
     respuesta: >-
       Ya confirmado, el cambio no se deshace solo. Pídeme el cambio contrario (por ejemplo, regresar la actividad a
       «en proceso») o corrígelo desde su pantalla.
+    respuesta_voz: >-
+      Ya confirmado, el cambio no se deshace solo. Pídeme el cambio contrario, por ejemplo, regresar la actividad a
+      «en proceso».
   - id: no_disponible
     texto: '¿Por qué a veces no estás disponible?'
     frases: ['por que no estas disponible', 'por que no funcionas', 'agente no disponible', 'dispositivo puente']
@@ -538,10 +637,10 @@ dinamicas:
     texto: '¿En qué va «{titulo}»?'
     tool: consultar_actividades
     argumentos: {actividad: '{id}'}
-  minuta_reunion:
+  minuta_pendiente:
     fuente: reuniones_sin_minuta
-    texto: 'Haz la minuta de «{titulo}»'
-    tool: preparar_minuta
+    texto: '¿Ya hay minuta de «{titulo}»?'
+    tool: consultar_minutas_pendientes
     argumentos: {reunion: '{id}'}
   actividades_de:
     fuente: integrantes
@@ -565,11 +664,12 @@ siguientes:
   resumen_inicio: [avisos, vence_semana, reuniones_hoy]
   consultar_actividades: [terminar_actividad, vence_semana, avance]
   consultar_vencimientos: [terminar_actividad, retrasado, mis_actividades]
-  consultar_reuniones: [minuta_reunion, nueva_reunion]
+  consultar_reuniones: [minuta_pendiente, nueva_reunion]
   leer_avisos: [marcar_leidos, resumen]
   marcar_avisos_leidos: [resumen]
   consultar_dashboard: [retrasado, presupuesto, mis_actividades]
   consultar_presupuesto: [avance]
-  listar_plantillas: [nuevo_reporte, nueva_minuta]
+  listar_plantillas: [minutas_pendientes, reportes_mes]
+  consultar_minutas_pendientes: [minutas_semana, reportes_semana]
   confirmar_accion: [resumen, mis_actividades]
   cancelar_accion: [resumen]

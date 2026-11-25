@@ -24,6 +24,7 @@ from proyectos.models import ProyectoMiembro
 from reuniones.models import Reunion
 
 from .banco import banco
+from .canal import es_voz
 from .interprete import normalizar, proyectos_abiertos
 
 POR_PLANTILLA = 8  # filas por plantilla dinámica (la web muestra pocas; las demás sirven al escribir)
@@ -157,7 +158,8 @@ def resolver(usuario, id_):
     if not dato or not _permitido(dato, rol) or _tipo(dato) == 'completar':
         return None
     if dato.get('respuesta'):
-        return {'respuesta': _texto_de(dato['respuesta'], rol), 'atajo': nombre}
+        respuesta = dato.get('respuesta_voz') if es_voz() and dato.get('respuesta_voz') else dato['respuesta']
+        return {'respuesta': _texto_de(respuesta, rol), 'atajo': nombre}
     return {'tool': dato['tool'], 'argumentos': dict(dato.get('argumentos') or {}), 'atajo': nombre}
 
 

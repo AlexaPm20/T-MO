@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 from proyectos.models import ProyectoMiembro
 
+from .canal import es_voz
 from .interprete import normalizar, proyectos_abiertos
 
 
@@ -33,8 +34,6 @@ REGLAS = {
     'preparar_estado_incidente': Regla('cambiar el estado de un incidente', 'no'),
     'consultar_presupuesto': Regla('consultar el presupuesto', 'no'),
     'preparar_aviso': Regla('enviar avisos', 'directo', 'solo avisos urgentes, con copia al líder'),
-    'preparar_reporte': Regla('crear reportes', 'directo', 'de los equipos a los que perteneces'),
-    'preparar_minuta': Regla('crear minutas', 'directo', 'de los equipos a los que perteneces'),
     'preparar_incidente': Regla('registrar incidentes', 'directo'),
 }
 
@@ -47,7 +46,7 @@ PALABRAS = [
     ('preparar_reunion', ('reunion',)), ('preparar_reunion', ('agend',)),
     ('consultar_presupuesto', ('presupuesto',)), ('consultar_presupuesto', ('gasto',)),
     ('preparar_aviso', ('aviso',)), ('preparar_aviso', ('avis',)), ('preparar_aviso', ('correo',)),
-    ('preparar_reporte', ('reporte',)), ('preparar_minuta', ('minuta',)), ('preparar_incidente', ('incidente',)),
+    ('preparar_incidente', ('incidente',)),
 ]
 
 
@@ -101,8 +100,11 @@ def revisar(usuario, tool, argumentos):
         return None
     roles = roles_de(usuario)
     if not roles:
-        raise SinPermiso('sin_proyecto', f'Para {regla.accion} necesitas pertenecer a un proyecto, y aún no estás en '
-                                         'ninguno abierto. Crea uno o acepta una invitación desde Proyectos.')
+        raise SinPermiso('sin_proyecto', (
+            f'Para {regla.accion} necesitas pertenecer a un proyecto, y aún no estás en ninguno abierto. '
+            'Pide a un líder que te invite.' if es_voz() else
+            f'Para {regla.accion} necesitas pertenecer a un proyecto, y aún no estás en '
+            'ninguno abierto. Crea uno o acepta una invitación desde Proyectos.'))
     if 'proyecto' in argumentos and argumentos['proyecto'] not in (None, ''):
         indicado = _proyecto_indicado(roles, argumentos['proyecto'])
         if indicado is None and not any(normalizar(str(argumentos['proyecto'])) in normalizar(p.nombre) for p, _ in roles):
@@ -121,6 +123,8 @@ def revisar(usuario, tool, argumentos):
     donde = _lista(miembro_en)
     if regla.miembro == 'no':
         liderados = [p.nombre for p, r in roles if r == 'lider']
+        if es_voz() and tool == 'preparar_asignar_actividad':
+            raise SinPermiso('sin_permiso', 'Solo un líder puede crear o asignar actividades.')
         if not liderados:
             raise SinPermiso('sin_permiso', f'Solo un líder puede {regla.accion}, y no lideras ningún proyecto.')
         raise SinPermiso('sin_permiso', f'En {donde} tienes rol de miembro y solo el líder del proyecto puede '
@@ -144,6 +148,9 @@ def capacidades(usuario):
     """Texto de lo que puede hacer en cada uno de sus proyectos según su rol (respuesta a «¿qué puedo hacer?»)."""
     roles = roles_de(usuario)
     if not roles:
+        if es_voz():
+            return ('Aún no participas en ningún proyecto abierto, así que solo puedo leerte tus avisos. '
+                    'Pide a un líder que te invite.')
         return ('Aún no perteneces a ningún proyecto abierto, así que solo puedo leerte tus avisos. Crea un proyecto o '
                 'acepta una invitación desde Proyectos y podré ayudarte con actividades, reuniones, reportes, minutas '
                 'e incidentes.')
@@ -155,10 +162,10 @@ def capacidades(usuario):
         if rol == 'lider':
             partes.append(f'En {_lista(nombres)} eres líder: puedo consultar actividades, vencimientos, reuniones, '
                           'presupuesto y avance; asignar actividades, cambiar su estado, enviar avisos, agendar reuniones, '
-                          'crear reportes y minutas, registrar incidentes y cambiar su estado.')
+                          'consultar reportes y minutas, registrar incidentes y cambiar su estado.')
         else:
             partes.append(f'En {_lista(nombres)} eres miembro: puedo consultar tus actividades, vencimientos y '
-                          'reuniones; cambiar el estado de tus actividades, enviar avisos urgentes, crear reportes y '
+                          'reuniones; cambiar el estado de tus actividades, enviar avisos urgentes, consultar reportes y '
                           'minutas y registrar incidentes. También puedes proponer reuniones para que el líder las '
                           'apruebe, pero no crear ni asignar actividades, consultar el presupuesto ni cambiar el estado de '
                           'los incidentes.')
@@ -180,6 +187,9 @@ def puede(usuario, tool):
     regla = REGLAS[tool]
     roles = roles_de(usuario)
     if not roles:
+        if es_voz():
+            return (f'No: para {regla.accion} necesitas pertenecer a un proyecto, y aún no estás en ninguno abierto. '
+                    'Pide a un líder que te invite.')
         return (f'No: para {regla.accion} necesitas pertenecer a un proyecto, y aún no estás en ninguno abierto. Crea '
                 'uno o acepta una invitación desde Proyectos.')
     grupos = {}

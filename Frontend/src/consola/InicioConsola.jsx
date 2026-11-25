@@ -38,6 +38,13 @@ export default function InicioConsola() {
 
   const resueltas = d.preguntas - d.no_entendidas
   const vias = d.por_via.filter((v) => v.total > 0).sort((a, b) => b.total - a.total)
+  // La voz del Stick se parte en sus tres esperas; la barra más larga llena el ancho
+  const mayorVoz = Math.max(0.1, d.voz?.transcripcion ?? 0, d.voz?.agente ?? 0, d.voz?.habla ?? 0)
+  const pasosVoz = d.voz ? [
+    { clave: 'audio', etiqueta: 'Audio a texto', segundos: d.voz.transcripcion, color: '#8a93b8' },
+    { clave: 'ia', etiqueta: 'Respuesta (IA)', segundos: d.voz.agente, color: '#b97612' },
+    { clave: 'voz', etiqueta: 'Texto a voz', segundos: d.voz.habla, color: '#2a8a68' },
+  ] : []
   return (
     <>
       {encabezado}
@@ -49,6 +56,26 @@ export default function InicioConsola() {
         <Indicador icono={Timer} titulo="Respuesta promedio" valor={`${d.segundos_promedio.toLocaleString('es-MX')} s`}
           nota={`${numero(d.tokens)} tokens · ${numero(d.usuarios)} personas`} />
       </div>
+
+      {d.voz?.turnos > 0 && (
+        <section className="card columna">
+          <h2>Voz del Stick</h2>
+          <p className="sub">
+            Promedio de {numero(d.voz.turnos)} turnos hablados: {d.voz.hasta_sonar} s desde que terminas de hablar hasta
+            que empieza a sonar, con {d.voz.audio} s de respuesta ({d.voz.habla_total} s para generarla, {d.voz.tiempo_real}× tiempo real).
+            El resto del tiempo es la red del Stick.
+          </p>
+          <ul className="consola-barras">
+            {pasosVoz.map((p) => (
+              <li key={p.clave} title={`${p.etiqueta}: ${p.segundos} s en promedio`}>
+                <span>{p.etiqueta}</span>
+                <i style={{ '--ancho': `${(p.segundos / mayorVoz) * 100}%`, '--color': p.color }} />
+                <b>{p.segundos} s</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className={`consola-dash llena ${entrada}`}>
         <section className="card columna consola-ancha">

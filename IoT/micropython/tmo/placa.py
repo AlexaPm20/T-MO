@@ -107,6 +107,27 @@ class Placa:
     def bateria_mv(self):
         return struct.unpack("<H", self.i2c.readfrom_mem(PM1, 0x22, 2))[0] & 0x0FFF
 
+    def energia(self):
+        """(mV, usb, valida) con tres lecturas y mediana. Una lectura suelta del PM1 a veces da 4 u 8 mV."""
+        try:
+            usb = self.con_usb()
+        except OSError:
+            usb = None
+        lecturas = []
+        for intento in range(3):
+            try:
+                mv = self.bateria_mv()
+            except OSError:
+                mv = None
+            if mv is not None and 3000 <= mv <= 4500:
+                lecturas.append(mv)
+            if intento < 2:
+                time.sleep_ms(20)
+        if lecturas:
+            lecturas.sort()
+            return lecturas[len(lecturas) // 2], usb, True
+        return None, usb, False
+
     def con_usb(self):
         return self.i2c.readfrom_mem(PM1, 0x04, 1)[0] & 0x07 != 2
 

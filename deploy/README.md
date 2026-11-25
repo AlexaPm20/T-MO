@@ -57,6 +57,9 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   a mano: `manage.py enviar_recordatorios --una-vez` (una pasada y termina). Las reuniones virtuales crean su evento (y su link) en el
   calendario de Google de `tmo.avisos@gmail.com` (`GOOGLE_*` del `.env`; se autoriza con
   `manage.py autorizar_google`).
+- `tmo-evidencias.timer` corre todos los días a las 12:30 `manage.py recordar_evidencias`: avisa en la
+  aplicación a quien reportó un incidente y a los líderes del proyecto si todavía falta la evidencia. No repite el
+  aviso el mismo día (`Incidente.ultimo_recordatorio`) y deja de recordar cuando la evidencia ya está subida.
 - Archivos subidos (`POST /api/archivos/`): en producción `CLOUDINARY_URL` está vacía, así que
   se guardan en `Backend/media/` (los sirve Caddy en `/media`) y entran en el respaldo diario.
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor

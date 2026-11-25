@@ -150,11 +150,11 @@ RAMAS = {
     'Proyectos y equipo': ['listar_mis_proyectos', 'buscar_proyecto', 'listar_integrantes', 'buscar_miembro',
                            'listar_mis_invitaciones', 'consultar_dashboard', 'consultar_presupuesto'],
     'Reuniones': ['consultar_reuniones'],
-    'Documentos': ['listar_plantillas', 'consultar_datos'],
+    'Documentos': ['listar_plantillas', 'consultar_datos', 'consultar_minutas_pendientes'],
     'Avisos': ['leer_avisos'],
     'Resumen y ayuda': ['resumen_inicio'],
     AUTOMATIZAR: ['preparar_asignar_actividad', 'preparar_estado_actividad', 'preparar_reunion', 'preparar_aviso',
-                  'preparar_reporte', 'preparar_minuta', 'preparar_incidente', 'preparar_estado_incidente',
+                  'preparar_incidente', 'preparar_estado_incidente',
                   'marcar_avisos_leidos'],
     OTRAS: [],
 }

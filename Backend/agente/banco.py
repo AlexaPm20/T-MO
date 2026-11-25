@@ -4,6 +4,7 @@ from pathlib import Path
 
 import yaml
 
+from .canal import es_voz
 from .interprete import normalizar
 
 ARCHIVO = Path(__file__).with_name('banco_memoria.yaml')
@@ -57,7 +58,8 @@ def pregunta(tool, campo, /, **formato):
 
 
 def error(codigo, /, **formato):
-    texto = banco()['errores'].get(codigo, codigo)
+    errores = banco().get('errores_voz' if es_voz() else 'errores') or banco()['errores']
+    texto = errores.get(codigo) or banco()['errores'].get(codigo, codigo)
     try:
         return texto.format(**formato)
     except (KeyError, IndexError):

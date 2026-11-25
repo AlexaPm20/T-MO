@@ -320,7 +320,7 @@ proyecto abierto y qué rol tiene en él, y responde de inmediato, sin pedir dat
 | Agendar reuniones | Sí | Como propuesta: se le avisa desde la primera respuesta |
 | Cambiar el estado de una actividad | Sí | Solo las suyas (el aviso sale si intenta otra) |
 | Cambiar el estado de un incidente, consultar el presupuesto | Sí | No: se niega antes de pedir datos (`sin_permiso`) |
-| Enviar avisos, crear reportes y minutas, registrar incidentes | Sí | Sí (avisos solo urgentes; reportes y minutas de sus equipos) |
+| Enviar avisos, consultar reportes y minutas, registrar incidentes | Sí | Sí (avisos solo urgentes; reportes y minutas de sus equipos, solo lectura) |
 
 Sin proyectos abiertos responde `sin_proyecto` (403); si nombra un proyecto al que no pertenece, `no_encontrado` con
 la lista de sus proyectos. Cuando el proyecto no se indica y tiene varios, el aviso se basa en todos: si lidera alguno
@@ -1349,13 +1349,13 @@ Ejemplo:
 }
 ```
 
-### `preparar_reporte`
+### `consultar_minutas_pendientes`
 
-Prepara un reporte desde una plantilla con el contenido que dicte el usuario y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto (usar_predeterminada) u otra. Requiere confirmar_accion.
+Consulta de solo lectura: reuniones aprobadas que ya pasaron y todavía no tienen minuta. Filtra por proyecto, reunión, fecha o periodo; no crea ni modifica documentos.
 
 - Rol: lider, miembro
-- Modifica datos: sí (preparar → confirmar)
-- Ruta: `POST /api/agente/tools/preparar_reporte/`
+- Modifica datos: no
+- Ruta: `POST /api/agente/tools/consultar_minutas_pendientes/`
 
 Parámetros:
 
@@ -1363,42 +1363,13 @@ Parámetros:
 {
   "type": "object",
   "properties": {
-    "proyecto": {
-      "type": [
-        "integer",
-        "string"
-      ]
-    },
-    "descripcion": {
-      "type": "string"
-    },
-    "campos": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "description": "Contenido por campo de la plantilla: {etiqueta o clave: texto}"
-    },
-    "plantilla": {
-      "type": [
-        "integer",
-        "string"
-      ],
-      "description": "Id o nombre"
-    },
-    "usar_predeterminada": {
-      "type": "boolean",
-      "description": "true si el usuario quiere la plantilla por defecto"
-    },
-    "nombre": {
-      "type": "string"
-    },
-    "equipo": {
-      "type": [
-        "integer",
-        "string"
-      ]
-    }
+    "proyecto": {"type": ["integer", "string"]},
+    "reunion": {"type": ["integer", "string"], "description": "Id o título de una reunión concreta"},
+    "fecha": {"type": "string", "description": "Fecha de la reunión, p. ej. «hoy»"},
+    "desde": {"type": "string", "description": "Fecha inicial inclusiva (AAAA-MM-DD)"},
+    "hasta": {"type": "string", "description": "Fecha final inclusiva (AAAA-MM-DD)"},
+    "periodo": {"type": "string", "enum": ["hoy", "semana", "mes", "mes_pasado", "todo"]},
+    "limite": {"type": "integer", "minimum": 1, "maximum": 20}
   },
   "required": []
 }
@@ -1408,111 +1379,19 @@ Ejemplo:
 
 ```json
 // petición
-{"campos": {"Resumen": "Vamos bien"}}
+{"periodo": "mes"}
 // respuesta
 {
-  "ok": false,
-  "codigo": "datos_faltantes",
-  "mensaje": "¿Quieres usar la plantilla por defecto o prefieres otra?",
-  "faltantes": [
-    {
-      "campo": "plantilla",
-      "pregunta": "¿Quieres usar la plantilla por defecto o prefieres otra?"
-    }
-  ],
-  "opciones": [
-    {
-      "id": 3,
-      "texto": "Avance semanal"
-    },
-    {
-      "id": 4,
-      "texto": "Presupuesto"
-    }
-  ]
+  "ok": true,
+  "mensaje": "Faltan 2 minutas: «Revisión de sprint» (el 24 nov a las 10:00, «App de inventario»); «Sitio web» (el 24 nov a las 10:00, «Sitio web del cliente»).",
+  "datos": {
+    "total": 2,
+    "reuniones": [
+      {"id": 7, "titulo": "Revisión de sprint", "fecha": "2026-11-24", "hora": "10:00", "proyecto": "App de inventario"}
+    ]
+  }
 }
 ```
-
-### `preparar_minuta`
-
-Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Si no hay contenido por campo, pide los puntos clave de la reunión (puntos_clave) y redacta los campos con ellos. Requiere confirmar_accion.
-
-- Rol: lider, miembro
-- Modifica datos: sí (preparar → confirmar)
-- Ruta: `POST /api/agente/tools/preparar_minuta/`
-
-Parámetros:
-
-```json
-{
-  "type": "object",
-  "properties": {
-    "reunion": {
-      "type": [
-        "integer",
-        "string"
-      ],
-      "description": "Id o título de la reunión"
-    },
-    "fecha": {
-      "type": "string",
-      "description": "Fecha de la reunión, p. ej. «hoy»"
-    },
-    "puntos_clave": {
-      "type": "string",
-      "description": "De qué trató la reunión, tal como lo dijo el usuario"
-    },
-    "campos": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "string"
-      },
-      "description": "Contenido por campo de la plantilla: {etiqueta o clave: texto}"
-    },
-    "plantilla": {
-      "type": [
-        "integer",
-        "string"
-      ],
-      "description": "Id o nombre"
-    },
-    "usar_predeterminada": {
-      "type": "boolean",
-      "description": "true si el usuario quiere la plantilla por defecto"
-    },
-    "nombre": {
-      "type": "string"
-    },
-    "equipo": {
-      "type": [
-        "integer",
-        "string"
-      ]
-    }
-  },
-  "required": []
-}
-```
-
-Ejemplo:
-
-```json
-// petición sin contenido: pide los puntos clave
-{"fecha": "hoy", "plantilla": "Minuta estándar"}
-// respuesta
-{
-  "ok": false,
-  "codigo": "datos_faltantes",
-  "mensaje": "¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes.",
-  "faltantes": [{"campo": "puntos_clave", "pregunta": "¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes."}]
-}
-// petición con los puntos clave: la IA redacta cada campo de la plantilla (salida JSON con las claves de la
-// plantilla) y regresa la vista previa para confirmar
-{"fecha": "hoy", "plantilla": "Minuta estándar", "puntos_clave": "revisamos el login, se acordó terminarlo el lunes"}
-```
-
-Lo que el usuario dicte por campo (`campos`) tiene prioridad sobre lo redactado. Sin puente o si la IA no responde,
-regresa `agente_inactivo` o `ia_no_disponible`; con `campos` completos no se usa la IA.
 
 ### `preparar_incidente`
 

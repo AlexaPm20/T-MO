@@ -47,7 +47,7 @@ import ntptime
 
 import secrets
 
-from . import credenciales, estado, saludo
+from . import credenciales, estado, registro, saludo
 
 RAIZ ="/tmo/isrg_raiz.pem"
 WIFI_USB = "/wifi_usb.json"
@@ -65,7 +65,8 @@ ESPERA_IA = 35  # el servidor deja de esperar a los 40 s
 ESPERA_CONEXION = 45  # para abrir la conexión segura
 ESPERA_REINTENTO = 15  # tras un error de red: si el servidor está bien, responde en 1 o 2 s
 FALLOS_RECONECTAR = 3  # errores de red seguidos antes de rehacer el Wi-Fi desde cero
-FALLOS_REINICIAR = 6  # y antes de reiniciar el Stick (cuando el servidor se reinicia, el ESP a veces no se recupera)
+SIN_SERVIDOR_MS = 60000  # aviso en /eventos.txt mientras dure una caída, sin reiniciar
+MAX_ESPERA_RED = 60  # la espera entre reintentos no pasa de un minuto
 POTENCIA_WIFI_DBM = 11
 INTENTOS_HORA = 1  # sin hora se atiende igual (la conexión segura no la necesita): se reintenta en segundo plano
 REINTENTO_HORA_MS = 300000
@@ -205,6 +206,10 @@ class Puente:
             self.clave_puente = ""
         self.rechazos = 0
         self.fallos = 0  # errores de red seguidos
+        self.inicio_fallos = None  # ticks del primer error de la racha
+        self.ultimo_aviso = None  # último aviso de «sin servidor» para no escribir en cada reintento
+        self.perro = None  # watchdog; se asigna al entrar a ejecutar()
+        self.etapa = None  # última etapa de red: dns, tcp, tls, leer, escribir…
         self.preferida = _leer_preferida()
         self.red_error = None  # red preferida que falló; se reporta a la web
         self.saltar = None  # red preferida que falló en este arranque: la automática no la vuelve a intentar primero
@@ -219,21 +224,29 @@ class Puente:
         self.sock = self.crudo = None
 
     # ── Red ──────────────────────────────────────────────────────────────────────────
+    def _comer(self):
+        """Alimenta el watchdog antes de una operación que puede tardar (scan, DNS, TLS, lectura)."""
+        if self.perro is not None:
+            self.perro.feed()
+
     def conectar(self):
         """Se conecta a la mejor red disponible: primero las conocidas que se ven (de mayor a menor señal), luego
         las conocidas ocultas y al final una red abierta. Así funciona en cualquier lugar con Wi-Fi, sin
         importar a qué computadora o cargador esté conectado el ESP (solo le da energía)."""
+        self._comer()
         if self.wlan.isconnected():
             return True
         self._cerrar()  # la conexión TLS de la red anterior ya no sirve
         visibles = {}  # ssid -> (señal, abierta)
         try:
             for r in self.wlan.scan():
+                self._comer()
                 ssid = r[0].decode("utf-8", "ignore")
                 if ssid and (ssid not in visibles or r[3] > visibles[ssid][0]):
                     visibles[ssid] = (r[3], r[4] == 0)
         except OSError:
             pass
+        self._comer()
         conocidas = _redes()
         claves = dict(conocidas)
         cerca = sorted((s for s in claves if s in visibles), key=lambda s: -visibles[s][0])
@@ -245,6 +258,7 @@ class Puente:
         if preferida:  # la red elegida en la web va primero; si falla, sigue la automática
             orden = [preferida] + [s for s in orden if s != preferida]
         for ssid in orden:
+            self._comer()
             if self._intentar(ssid, claves.get(ssid)):
                 if ssid == preferida:
                     self.red_error = None
@@ -309,7 +323,8 @@ class Puente:
         except OSError as e:
             print("Wi-Fi:", e)
             return False
-        for _ in range(40):  # hasta 10 s por red (todo el recorrido cabe en el watchdog de 120 s)
+        for _ in range(40):  # hasta 10 s por red; se alimenta el watchdog por si hay varias redes
+            self._comer()
             if self.wlan.isconnected():
                 print("Wi-Fi: conectado a", ssid, self.wlan.ifconfig()[0])
                 return True
@@ -321,28 +336,37 @@ class Puente:
         """Pone la hora del reloj con el servidor de hora de internet. Dos intentos rápidos: si no responde, el puente
         arranca igual y se reintenta más tarde (antes podía tardar hasta ~30 s en arrancar)."""
         for _ in range(2):
+            self._comer()
             try:
                 ntptime.settime()
                 estado.con_hora = True
                 return True
             except OSError:
                 time.sleep_ms(500)
+                self._comer()
         print("Hora: sin respuesta del servidor de hora")
         return False
 
     # ── HTTPS ────────────────────────────────────────────────────────────────────────
     # Una sola conexión TLS reutilizada (keep-alive): el handshake cuesta ~2 s en el ESP32.
     def _abrir(self, espera):
+        self.etapa = "dns"
+        self._comer()
         direccion = socket.getaddrinfo(self.host, 443, 0, socket.SOCK_STREAM)[0][-1]
         crudo = socket.socket()
         # La entrada pública (Funnel) a veces tarda en el saludo seguro: se le da más margen que a las lecturas
         crudo.settimeout(ESPERA_REINTENTO if self.fallos else max(espera, ESPERA_CONEXION))
         try:
+            self.etapa = "tcp"
+            self._comer()
             crudo.connect(direccion)
+            self.etapa = "tls"
+            self._comer()
             ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
             ctx.verify_mode = ssl.CERT_REQUIRED
             ctx.load_verify_locations(cadata=self.raiz)
             self.sock = ctx.wrap_socket(crudo, server_hostname=self.host)
+            self._comer()
             crudo.settimeout(espera)
             self.crudo = crudo
         except Exception:
@@ -360,7 +384,10 @@ class Puente:
     def _leer(self, n):
         partes, falta = [], n
         while falta > 0:
+            self.etapa = "leer"
+            self._comer()
             trozo = self.sock.read(min(falta, 2048))
+            self._comer()
             if not trozo:
                 raise OSError("conexión cerrada a media respuesta")
             partes.append(trozo)
@@ -368,18 +395,23 @@ class Puente:
         return b"".join(partes)
 
     def _intercambio(self, metodo, ruta, datos, espera):
+        self.etapa = "escribir"
+        self._comer()
         self.crudo.settimeout(espera)
         cabeza = "%s %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-puente\r\n" % (metodo, ruta, self.host)
         for clave, valor in self._cabeceras():
             cabeza += "%s: %s\r\n" % (clave, valor)
         cabeza += "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: keep-alive\r\n\r\n" % len(datos)
         self.sock.write(cabeza.encode() + datos)
+        self._comer()
+        self.etapa = "http"
         linea = self.sock.readline()
         if not linea:
             raise OSError("el servidor cerró la conexión")
         estado = int(linea.split()[1])
         largo, trozos, cerrar = None, False, False
         while True:
+            self._comer()
             h = self.sock.readline()
             if not h or h == b"\r\n":
                 break
@@ -428,12 +460,16 @@ class Puente:
         """Petición HTTPS verificada: (estado, cuerpo en bytes). Si la conexión guardada ya no sirve, abre otra
         y reintenta una vez."""
         datos = json.dumps(cuerpo).encode() if cuerpo is not None else b""
+        self.etapa = None
+        self._comer()
         for intento in (0, 1):
             nueva = self.sock is None
             try:
                 if nueva:
                     self._abrir(espera)
-                return self._intercambio(metodo, ruta, datos, espera)
+                respuesta = self._intercambio(metodo, ruta, datos, espera)
+                self.etapa = None
+                return respuesta
             except (OSError, ValueError, IndexError):
                 self._cerrar()
                 if nueva or intento:
@@ -450,15 +486,24 @@ class Puente:
                   % (metodo, ruta, host, puerto, autorizacion, len(datos)))
         s = socket.socket()
         s.settimeout(espera)
+        self.etapa = "dns"
+        self._comer()
         try:
+            self.etapa = "tcp"
+            self._comer()
             s.connect(socket.getaddrinfo(host, puerto, 0, socket.SOCK_STREAM)[0][-1])
+            self.etapa = "escribir"
+            self._comer()
             s.sendall(cabeza.encode() + datos)
+            self.etapa = "leer"
             partes = []
             while True:
+                self._comer()
                 trozo = s.recv(2048)
                 if not trozo:
                     break
                 partes.append(trozo)
+            self.etapa = None
         finally:
             s.close()
         encabezados, _, respuesta = b"".join(partes).partition(b"\r\n\r\n")
@@ -581,6 +626,7 @@ class Puente:
         pedida, self.actualizar = self.actualizar, None
         descargados = []
         estado.actualizando, estado.progreso = True, 0.0
+        registro.anotar("ota_inicio", version=pedida, libre=gc.mem_free())
         print("Actualización: descargando", pedida)
         try:
             if self.local:
@@ -618,12 +664,14 @@ class Puente:
             with open(VERSION, "w") as f:
                 f.write(lista.get("version") or pedida)
             print("Actualización: instalada", lista.get("version") or pedida, "; reiniciando")
+            registro.anotar("ota_instalada", version=lista.get("version") or pedida)
             time.sleep_ms(300)
             machine.reset()
         except Exception as e:  # noqa: cualquier falla deja la versión actual intacta
             for ruta in descargados:
                 _borrar(ruta)
             self.error_ota = ("%s" % e)[:80] or type(e).__name__
+            registro.anotar("ota_fallo", error=self.error_ota)
             print("Actualización: falló:", self.error_ota)
             self._cerrar()
         finally:
@@ -635,6 +683,7 @@ class Puente:
         servidor no está lista (503) o algo falla, conserva el saludo anterior y lo vuelve a intentar en 5 minutos."""
         pedida, self.saludo_pendiente = self.saludo_pendiente, None
         descargados = []
+        registro.anotar("saludo_descarga", version=pedida, libre=gc.mem_free())
         try:
             if self.local:
                 return  # con servidor de desarrollo no se descarga
@@ -658,8 +707,10 @@ class Puente:
                 nombres.append(nombre)
             saludo.instalar(nombres, lista.get("version") or pedida)
             descargados = []
+            registro.anotar("saludo_guardado", version=lista.get("version") or pedida)
             print("Saludo: guardado", lista.get("version") or pedida)
         except Exception as e:  # noqa: el saludo nunca debe tumbar al puente
+            registro.anotar("saludo_fallo", error=str(e)[:80])
             print("Saludo: no se pudo descargar:", e)
             self.saludo_reintento = time.ticks_add(time.ticks_ms(), REINTENTO_SALUDO_MS)
             self.saludo_pendiente = pedida
@@ -777,10 +828,13 @@ class Puente:
         })
 
     def ejecutar(self):
-        perro = machine.WDT(timeout=120000)  # si algo se cuelga, el ESP se reinicia solo
+        # Se alimenta en cada etapa de red. Un cuelgue real sigue reiniciando, pero una red lenta ya no.
+        self.perro = perro = machine.WDT(timeout=180000)
+        registro.anotar("wdt_inicio", timeout=180)
         while not self.conectar():
             perro.feed()
             time.sleep(5)
+        registro.anotar("red_conectada", host=self.host)
         con_hora = False
         for intento in range(INTENTOS_HORA):  # antes se esperaba la hora sin límite y el puente no arrancaba
             perro.feed()
@@ -794,6 +848,7 @@ class Puente:
             self.vincular(perro)
         print("Puente de Tmo-T AI listo en", self.host, "" if con_hora else "(sin hora; se reintentará)")
         self.fallos = 0
+        self.inicio_fallos = None
         ultima_senal = time.ticks_add(time.ticks_ms(), -SENAL_MS)
         while True:
             perro.feed()
@@ -812,17 +867,25 @@ class Puente:
                 if self.cambiar:
                     self.cambiar_red(perro)
                     continue
-                if self.actualizar:
+                # Descargar por Wi-Fi mientras la bocina suena suma corriente y puede reiniciar el Stick: se espera
+                if self.actualizar and not estado.hablando:
                     self.actualizar_firmware(perro)
                     continue
-                if self.saludo_pendiente and (self.saludo_reintento is None
+                if self.saludo_pendiente and not estado.hablando and (self.saludo_reintento is None
                                               or time.ticks_diff(time.ticks_ms(), self.saludo_reintento) >= 0):
                     self.saludo_reintento = None
                     self.descargar_saludo(perro)
                     continue
                 codigo, cuerpo = self.servidor("GET", "/api/dispositivo/puente/tomar/", espera=ESPERA_TOMAR)
                 self.rechazado(codigo, perro)
+                if self.fallos:
+                    edad = (time.ticks_diff(time.ticks_ms(), self.inicio_fallos) // 1000
+                            if self.inicio_fallos is not None else 0)
+                    registro.anotar("red_recuperada", fallos=self.fallos, edad_s=edad)
                 self.fallos = 0
+                self.inicio_fallos = None
+                self.ultimo_aviso = None
+                self.etapa = None
                 if codigo == 401:  # rechazado() ya decidió si hay que volver a vincular
                     estado.puente = "Sin vincular"
                     time.sleep(2)
@@ -839,13 +902,21 @@ class Puente:
                     time.sleep(5)
             except (OSError, ValueError) as e:
                 estado.puente = "Sin servidor"
+                ahora = time.ticks_ms()
                 self.fallos += 1
+                if self.inicio_fallos is None:
+                    self.inicio_fallos = ahora
+                    self.ultimo_aviso = None
                 print("Error de red:", e)
                 self._cerrar()
-                if self.fallos >= FALLOS_REINICIAR:
-                    print("Red: sin recuperarse; reiniciando")
-                    time.sleep(1)
-                    machine.reset()
+                if self.fallos in (1, FALLOS_RECONECTAR, 6, 12, 30):
+                    registro.anotar("red_fallo", fallos=self.fallos, etapa=self.etapa or "?",
+                                    error=str(e)[:80])
+                if self.ultimo_aviso is None or time.ticks_diff(ahora, self.ultimo_aviso) >= SIN_SERVIDOR_MS:
+                    registro.anotar("red_sin_servidor", fallos=self.fallos,
+                                    edad_s=time.ticks_diff(ahora, self.inicio_fallos) // 1000,
+                                    etapa=self.etapa or "?", error=str(e)[:80])
+                    self.ultimo_aviso = ahora
                 if self.fallos >= FALLOS_RECONECTAR:
                     if self._en_preferida():
                         self._fallo_preferida()  # la red preferida no llega a T-MO: se vuelve a la automática
@@ -856,7 +927,7 @@ class Puente:
                         pass
                     gc.collect()
                     continue  # conectar() vuelve a elegir red al inicio del ciclo
-                time.sleep(2 * self.fallos)
+                time.sleep(min(2 * self.fallos, MAX_ESPERA_RED))
 
 
 def ejecutar():

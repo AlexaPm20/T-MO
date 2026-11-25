@@ -91,7 +91,8 @@ En cada señal (`POST /api/dispositivo/conexion/`) la respuesta trae
 Se aplican al momento y se guardan en `/ajustes.json`; lo que falte o no sea válido se deja como estaba (por defecto
 fondo `#101828`, color `#FFFFFF`, animaciones y hora encendidas). Sin animaciones, la carita queda quieta y no se
 duerme. El volumen 100 equivale al máximo seguro de la bocina (37.5 % de la señal: más volumen reinicia el Stick por
-caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue moviendo.
+caída de voltaje cuando va por USB); en 0 no suena, pero la boca se sigue moviendo. El saludo de encendido tiene su
+propio tope (45) y una rampa corta, porque es lo primero que pide corriente al arrancar.
 
 La pantalla solo se manda cuando algo cambia: en reposo, alrededor de un envío por segundo con animaciones y ninguno sin
 ellas (antes, uno cada 2 s siempre).
@@ -100,8 +101,9 @@ Los cambios llegan en segundos: cuando se cambian en la web, la espera larga de 
 Stick manda la señal de inmediato (un Stick que no es puente también espera ahí hasta 15 s antes de recibir `403`).
 
 Si el servidor se reinicia (por ejemplo, en un despliegue) y el Stick deja de poder abrir conexiones, tras 3 errores de
-red seguidos rehace el Wi-Fi desde cero y tras 6 se reinicia; después del primer error cada intento espera 15 s en lugar
-de 45. Así se recupera en uno o dos minutos en lugar de quedarse en «Sin conexion con T-MO».
+red seguidos rehace el Wi-Fi desde cero y sigue reintentando. Ya no se reinicia por fallos de red: la espera entre
+intentos crece hasta un minuto, y el watchdog solo reinicia si el firmware se cuelga de verdad. Después del primer error
+cada intento espera 15 s en lugar de 45.
 
 ### Red Wi-Fi desde la web
 
@@ -137,8 +139,10 @@ Con `/servidor_local.json` (pruebas) la actualización por Wi-Fi no se hace.
 Al encender, el Stick dice un saludo corto de Tmo-T AI con el nombre de pila de su dueño, según la hora local: «¡Buenos
 días, Alexa! Tmo-T AI listo para ayudarte.» (5:00–11:59), «¡Buenas tardes, Alexa! Aquí Tmo-T AI.» (12:00–18:59) o
 «¡Buenas noches, Alexa! Tmo-T AI a tu servicio.» (19:00–4:59). Si a los 8 s del arranque todavía no tiene la hora de
-internet, usa «¡Hola, Alexa! Soy Tmo-T AI.». Suena con la boca al ritmo del audio y el volumen de los ajustes, y un
-botón lo interrumpe.
+internet, usa «¡Hola, Alexa! Soy Tmo-T AI.». Espera a que el Wi-Fi esté conectado (hasta 15 s) para no sumar la
+conexión y la bocina, suena con un volumen máximo de 45 y una rampa corta, y un botón lo interrumpe. Si el Stick se
+reinició 3 veces antes de llegar a los 60 s estables, arranca sin saludo para no repetir la caída; al minuto estable
+se borra la cuenta y el saludo vuelve en el siguiente encendido.
 
 Los cuatro audios (PCM de 16 bits, mono, 22050 Hz; unos 110–190 KB cada uno) viven en `/saludo/<franja>.pcm` con su
 versión en `/saludo/version.txt`, así suenan aunque el servidor o la voz tarden. La señal trae `saludo_version`; solo
@@ -147,6 +151,36 @@ si cambia (otro nombre, otra cuenta o frases editadas), el puente descarga `GET 
 del servidor no está lista (503), conserva el saludo anterior y lo reintenta a los 5 minutos. Un Stick recién instalado
 no dice nada la primera vez: lo descarga en segundo plano y saluda desde el siguiente encendido. Al desvincularse borra
 el saludo, porque llevaba el nombre del dueño anterior.
+
+### Diagnóstico de reinicios
+
+El Stick guarda en su flash lo necesario para saber por qué se reinició, sin tener que reproducirlo con la computadora
+conectada:
+
+- `/arranques.txt`: las últimas 20 líneas `causa motivo libre=<bytes>`. Las causas son las de MicroPython:
+  `1` encendido o caída de voltaje, `2` falla grave, `3` perro guardián, `4` reinicio por software, `5` despertar.
+- `/eventos.txt`: las últimas 120 marcas con los ticks de ese arranque: `arranque`, `interfaz`, `saludo_inicio`,
+  `saludo_fin`, `red_conectada`, `red_fallo`, `red_sin_servidor`, `red_recuperada`, `saludo_descarga`, `ota_inicio`,
+  etc. El saludo anota batería, USB, si la lectura es válida, volumen y memoria libre antes y después de sonar.
+- `/errores.txt`: las últimas excepciones con su traza (`interfaz`, `saludo`, `puente`).
+
+Los fallos de red ya no reinician el Stick. `red_sin_servidor` se repite cada minuto mientras dure la caída y
+`red_recuperada` marca cuándo volvió el servidor. `red_fallo` incluye `etapa=dns|tcp|tls|leer|escribir|http` para
+saber dónde se quedó. El watchdog de 180 s solo reinicia si el firmware se cuelga de verdad.
+
+Con el Stick por USB, desde `IoT/micropython`:
+
+```bash
+mpremote fs cat :/arranques.txt
+mpremote fs cat :/eventos.txt
+mpremote fs cat :/errores.txt
+```
+
+Si `/arranques.txt` repite `1` justo después de `saludo_inicio`, es caída de voltaje al sonar: baja el volumen en la
+web, prueba otro cable o un puerto USB directo (sin hub) y revisa la batería en `saludo_fin`. Si repite `3`, algo se
+quedó colgado y el perro guardián reinició; si repite `2`, mira la traza en `/errores.txt`. Una batería `4–8 mV` o
+`bateria_valida=False` es una lectura inválida del PM1, no una batería descargada: el nivel se ignora con USB. Para
+borrar la cuenta de reinicios y volver a probar el saludo: `mpremote fs rm :/interfaz_intentos`.
 
 ## Programa de la laptop
 

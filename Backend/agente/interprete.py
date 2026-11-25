@@ -196,9 +196,13 @@ def _hora(texto):
     if m := re.search(r'\b(?:a(?:l)? )?medio ?dia\b', texto):
         return time(12, 0), texto.replace(m.group(0), ' ')
     numero = r'(\d{1,2}|' + '|'.join(NUMEROS) + r')'
+    sufijo = r'(am|pm|a m|p m|de la manana|de la tarde|de la noche|hrs|horas)'
     patron = (rf'\ba (?:las|la) {numero}(?:(?::| y )(\d{{2}}|media|cuarto))?'
-              r'(?: ?(am|pm|a m|p m|de la manana|de la tarde|de la noche|hrs|horas))?\b')
+              rf'(?: ?{sufijo})?\b')
     m = re.search(patron, texto)
+    if not m:
+        # «4 de la tarde» sin «a las»: el sufijo deja claro que es una hora, no el día de una fecha
+        m = re.search(rf'\b{numero}(?:(?::| y )(\d{{2}}|media|cuarto))? ?{sufijo}\b', texto)
     if not m:
         return None, texto
     horas = int(m.group(1)) if m.group(1).isdigit() else NUMEROS[m.group(1)]
@@ -228,6 +232,8 @@ def _fecha(texto, hoy):
         return hoy + timedelta(days=1)
     if re.search(r'\bhoy\b', texto):
         return hoy
+    if re.search(r'\bayer\b', texto):
+        return hoy - timedelta(days=1)
     if m := re.search(r'\b(?:en|dentro de) (\d+|' + '|'.join(CANTIDADES) + r') (dias?|semanas?)\b', texto):
         cantidad = int(m[1]) if m[1].isdigit() else CANTIDADES[m[1]]
         return hoy + timedelta(days=cantidad * (7 if m[2].startswith('semana') else 1))
@@ -244,7 +250,7 @@ def _fecha(texto, hoy):
     if m := re.search(r'\b(\d{1,2})/(\d{1,2})(?:/(\d{2,4}))?\b', texto):
         anio = int(m.group(3)) if m.group(3) else hoy.year
         return _fecha_valida(int(m.group(1)), int(m.group(2)), anio + 2000 if anio < 100 else anio, hoy, not m.group(3))
-    if m := re.search(r'\b(?:el|para el|este) (\d{1,2})(?: de (' + '|'.join(MESES) + r'))?\b', texto):
+    if m := re.search(r'\b(?:(?:el|para el|este) )?(\d{1,2})(?: de (' + '|'.join(MESES) + r'))?\b', texto):
         if m.group(2) and (anio := re.match(r'\s+(?:de el |del |de )?(\d{4})\b', texto[m.end():])):
             return _fecha_valida(int(m.group(1)), MESES.index(m.group(2)) + 1, int(anio[1]), hoy, False)
         mes = MESES.index(m.group(2)) + 1 if m.group(2) else hoy.month

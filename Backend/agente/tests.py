@@ -239,7 +239,7 @@ class Plantillas(ToolsTestCase):
         self.entrar(MAURICIO)
         c = self.tool('listar_plantillas', tipo='reporte')[1]
         self.assertEqual([p['nombre'] for p in c['datos']['plantillas']], ['Avance semanal', 'Presupuesto'])
-        self.assertTrue(c['mensaje'].endswith('¿Cuál usamos?'))
+        self.assertTrue(c['mensaje'].endswith('.'))
 
     def test_falta_el_tipo(self):
         self.entrar(MAURICIO)
@@ -529,112 +529,6 @@ class AgendarReunion(ToolsTestCase):
         estado, c = self.tool('preparar_reunion', proyecto=3, fecha=self.manana(), hora='10:00', modalidad='virtual',
                               participantes='todos')
         self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
-
-
-class CrearReporte(ToolsTestCase):
-    CAMPOS = {'Resumen': 'Vamos bien', 'Logros': 'Login listo', 'Pendientes': 'Correo'}
-
-    def test_sin_plantilla_pregunta_por_la_de_por_defecto(self):
-        self.entrar(MAURICIO)
-        c = self.tool('preparar_reporte', campos=self.CAMPOS)[1]
-        self.assertEqual(self.falta(c, 'plantilla'), '¿Quieres usar la plantilla por defecto o prefieres otra?')
-        self.assertEqual([o['texto'] for o in c['opciones']], ['Avance semanal', 'Presupuesto'])
-
-    def test_plantilla_por_defecto_vista_previa_y_confirmar(self):
-        PlantillaDocumento.objects.filter(pk=3).update(predeterminada=True)
-        self.entrar(MAURICIO)
-        c = self.preparada('preparar_reporte', usar_predeterminada=True, campos=self.CAMPOS)
-        self.assertIn('Vista previa del reporte', c['mensaje'])
-        self.assertIn('Logros: Login listo.', c['mensaje'])
-        estado, c = self.confirmar(c)
-        self.assertEqual(estado, 200)
-        reporte = Reporte.objects.get(pk=c['datos']['reporte'])
-        self.assertEqual((reporte.creado_por_id, reporte.contenido['log']), (MAURICIO, '<p>Login listo</p>'))
-
-    def test_sin_plantilla_por_defecto_lista_las_disponibles(self):
-        self.entrar(MAURICIO)
-        c = self.tool('preparar_reporte', usar_predeterminada=True, campos=self.CAMPOS)[1]
-        self.assertIn('No hay una plantilla por defecto', c['mensaje'])
-
-    def test_faltan_campos(self):
-        self.entrar(MAURICIO)
-        c = self.tool('preparar_reporte', plantilla='avance semanal', campos={'Resumen': 'Bien'})[1]
-        self.assertEqual(self.falta(c, 'campos.Logros'), '¿Qué escribo en «Logros»?')
-
-    def test_plantilla_ambigua(self):
-        PlantillaDocumento.objects.create(nombre='Avance mensual', tipo='reporte', campos=[{'clave': 'a', 'etiqueta': 'A'}])
-        self.entrar(MAURICIO)
-        self.assertEqual(self.tool('preparar_reporte', plantilla='avance', campos={})[1]['codigo'], 'ambiguo')
-
-    def test_sin_acceso_al_proyecto(self):
-        self.entrar(MAURICIO)
-        estado, c = self.tool('preparar_reporte', proyecto='Manual de usuario', plantilla=3, campos=self.CAMPOS)
-        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
-
-
-class CrearMinuta(ToolsTestCase):
-    CAMPOS = {'Asistentes': 'Todos', 'Temas tratados': 'Avance', 'Acuerdos': 'Seguir', 'Próxima reunión': 'Lunes'}
-
-    def setUp(self):
-        super().setUp()
-        self.reunion = Reunion.objects.create(titulo='Seguimiento', fecha=timezone.localdate(), hora='08:00',
-                                              modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
-
-    def test_minuta_de_hoy_y_confirmar(self):
-        self.entrar(MAURICIO)
-        c = self.preparada('preparar_minuta', fecha='hoy', plantilla='Minuta estándar', campos=self.CAMPOS)
-        self.assertIn('«Seguimiento»', c['mensaje'])
-        estado, c = self.confirmar(c)
-        self.assertEqual(estado, 200, c)
-        self.assertEqual(Minuta.objects.get(pk=c['datos']['minuta']).nombre, 'Seguimiento')
-        # La reunión ya tiene minuta
-        c = self.tool('preparar_minuta', reunion=self.reunion.pk, plantilla=1, campos=self.CAMPOS)[1]
-        self.assertEqual(c['codigo'], 'invalido')
-
-    def test_sin_reunion_pregunta_cual(self):
-        self.entrar(MAURICIO)
-        c = self.tool('preparar_minuta', plantilla=1, campos=self.CAMPOS)[1]
-        self.assertEqual(self.falta(c, 'reunion'), '¿De cuál reunión es la minuta?')
-        self.assertTrue(c['opciones'])
-
-    def test_reunion_ambigua(self):
-        Reunion.objects.create(titulo='Seguimiento técnico', fecha=timezone.localdate(), hora='09:00',
-                               modalidad='virtual', proyecto_id=1, creado_por_id=ELIAS)
-        self.entrar(MAURICIO)
-        self.assertEqual(self.tool('preparar_minuta', fecha='hoy', plantilla=1, campos=self.CAMPOS)[1]['codigo'],
-                         'ambiguo')
-
-    def test_sin_acceso_a_reuniones_de_otro_proyecto(self):
-        self.entrar(MAURICIO)
-        estado, c = self.tool('preparar_minuta', reunion=999999, plantilla=1, campos=self.CAMPOS)
-        self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
-
-
-    def test_sin_contenido_pide_los_puntos_clave(self):
-        self.entrar(MAURICIO)
-        c = self.tool('preparar_minuta', fecha='hoy', plantilla='Minuta estándar')[1]
-        self.assertEqual(self.falta(c, 'puntos_clave'),
-                         '¿De qué trató la reunión? Dime los puntos clave: temas, acuerdos y pendientes.')
-
-    def test_redacta_los_campos_con_los_puntos_clave(self):
-        plantilla = PlantillaDocumento.objects.get(nombre='Minuta estándar')
-        redactado = {c['clave']: f'Texto de {c["etiqueta"]}' for c in plantilla.campos}
-        self.entrar(MAURICIO)
-        with mock.patch('agente.tools.puente.pedir',
-                        return_value=({'role': 'assistant', 'content': json.dumps(redactado)}, 120, 60)) as pedir:
-            c = self.preparada('preparar_minuta', fecha='hoy', plantilla='Minuta estándar',
-                               puntos_clave='revisamos el login, se acordó terminarlo el lunes')
-        cuerpo = pedir.call_args[0][0]
-        self.assertIn('revisamos el login', cuerpo['messages'][1]['content'])
-        self.assertEqual(set(cuerpo['format']['required']), set(redactado))
-        self.assertIn('Texto de Acuerdos', c['mensaje'])
-
-    def test_sin_ia_no_redacta(self):
-        from .puente import IANoDisponible
-        self.entrar(MAURICIO)
-        with mock.patch('agente.tools.puente.pedir', side_effect=IANoDisponible('x')):
-            estado, c = self.tool('preparar_minuta', fecha='hoy', plantilla=1, puntos_clave='avance')
-        self.assertEqual((estado, c['codigo']), (503, 'ia_no_disponible'))
 
 
 class RegistrarIncidente(ToolsTestCase):
@@ -1434,11 +1328,12 @@ class Sugerencias(ToolsTestCase):
         ia.assert_not_called()
         self.assertIn('las aprueba o rechaza un líder', como)
 
-    def test_peticion_con_datos_si_va_a_la_ia(self):
+    def test_crear_documento_ya_no_va_a_la_ia(self):
         self.entrar(MAURICIO)
-        with mock.patch('agente.chat.ollama', return_value=({'role': 'assistant', 'content': ''}, 10, 1)) as ia:
-            self.chat('haz un reporte de avance con la plantilla por defecto')
-        ia.assert_called_once()
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('haz un reporte de avance con la plantilla por defecto')
+        ia.assert_not_called()
+        self.assertIn('Ya no creo reportes ni minutas', c['respuesta'])
 
     def test_consulta_breve_de_avisos_cierra_la_accion_a_medias(self):
         self.entrar(MAURICIO)

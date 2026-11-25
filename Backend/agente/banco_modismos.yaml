@@ -350,6 +350,27 @@ atajos_frases:
   - plantillas para minutas
   - que formatos de minuta hay
   - ver plantillas de minuta
+  solo_consultar_documentos:
+  - armame el reporte de avance
+  - ocupo hacer el reporte de la semana
+  - hazme un reporte con la plantilla de siempre
+  - echame la mano con el reporte del equipo
+  - saca un reporte de como vamos
+  - llena el reporte semanal
+  - vamos a hacer el reporte de avance del equipo de backend
+  - hazme el reporte semanal
+  - necesito entregar un reporte de avance
+  - armame un reporte del equipo
+  - armame la minuta de la junta de hoy
+  - hazme la minuta de la reunion de ayer
+  - ocupo levantar la minuta de la junta
+  - apunta los acuerdos de la reunion en una minuta
+  - hay que sacar la minuta de la junta de seguimiento
+  - pasa en limpio lo que vimos en la junta
+  - hazme la minuta de la junta de hoy
+  - levanta el acta de la reunion
+  - quiero pasar en limpio lo que vimos en la junta
+  - levantame el acta
 atajos_nuevos:
 - id: mis_retrasadas
   texto: ¿Voy atrasado en algo?
@@ -826,27 +847,6 @@ intenciones_frases:
   - Propón una reunión de seguimiento para el viernes.
   - Ocupo una junta con Elías hoy en la tarde.
   - Organiza una reunión de equipo para la próxima semana.
-  crear_reporte:
-  - Ármame el reporte de avance.
-  - Ocupo hacer el reporte de la semana.
-  - Hazme un reporte con la plantilla de siempre.
-  - Échame la mano con el reporte del equipo.
-  - Saca un reporte de cómo vamos.
-  - Llena el reporte semanal.
-  - Vamos a hacer el reporte de avance del equipo de backend.
-  - Hazme el reporte semanal.
-  - Necesito entregar un reporte de avance.
-  - Ármame un reporte del equipo.
-  crear_minuta:
-  - Ármame la minuta de la junta de hoy.
-  - Hazme la minuta de la reunión de ayer.
-  - Ocupo levantar la minuta de la junta.
-  - Apunta los acuerdos de la reunión en una minuta.
-  - Hay que sacar la minuta de la junta de seguimiento.
-  - Pasa en limpio lo que vimos en la junta.
-  - Hazme la minuta de la junta de hoy.
-  - Levanta el acta de la reunión.
-  - Quiero pasar en limpio lo que vimos en la junta.
   registrar_incidente:
   - Se descompuso el servidor.
   - Se cayó la página y no carga.

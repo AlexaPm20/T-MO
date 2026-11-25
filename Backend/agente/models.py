@@ -265,6 +265,7 @@ class CalificacionPregunta(models.TextChoices):
 class CanalPregunta(models.TextChoices):
     WEB = 'web', 'Chat web'
     CONSOLA = 'consola', 'Consola'
+    VOZ = 'voz', 'Voz del Stick'
 
 
 class RespuestaBanco(models.Model):
@@ -320,6 +321,12 @@ class PreguntaAgente(models.Model):
     # Tiempo dentro de la llamada a la IA y, de él, lo que esperó en la cola a que el ESP puente la tomara
     ms_ia = models.PositiveIntegerField(null=True, blank=True, db_column='msIa')
     ms_cola = models.PositiveIntegerField(null=True, blank=True, db_column='msCola')
+    # Voz del Stick: el turno se parte en tres tiempos para saber dónde se va la espera. «milisegundos» es el agente
+    # (IA y tools); estos son el audio a texto y el texto a voz. bytes_habla / 44100 da los segundos de la respuesta.
+    ms_transcripcion = models.PositiveIntegerField(null=True, blank=True)
+    ms_habla = models.PositiveIntegerField(null=True, blank=True)  # hasta el primer trozo de audio
+    ms_habla_total = models.PositiveIntegerField(null=True, blank=True)  # hasta el último trozo (o el corte)
+    bytes_habla = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         db_table = 'PREGUNTA_AGENTE'

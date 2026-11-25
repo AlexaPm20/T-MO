@@ -1,7 +1,9 @@
 """Consultas de lectura con filtros y agrupaciones definidos por T-MO."""
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.db.models import Count, Sum
+from django.utils import timezone
 from rest_framework import serializers
 
 from actividades.models import Actividad
@@ -30,6 +32,22 @@ RECURSOS = {
     'gastos': Recurso(Gasto, 'proyecto', 'fecha_gasto', 'concepto', ('categoria', 'monto'), True),
 }
 AGRUPACIONES = ('proyecto', 'estado', 'prioridad', 'categoria', 'fecha')
+PERIODOS = ('hoy', 'semana', 'mes', 'mes_pasado', 'todo')
+
+
+def rango_periodo(periodo):
+    """Fechas inclusivas de un periodo corto, en la zona local. «todo» no pone límites."""
+    hoy = timezone.localdate()
+    if periodo == 'hoy':
+        return hoy, hoy
+    if periodo == 'semana':
+        return hoy - timedelta(days=hoy.weekday()), hoy
+    if periodo == 'mes':
+        return hoy.replace(day=1), hoy
+    if periodo == 'mes_pasado':
+        fin = hoy.replace(day=1) - timedelta(days=1)
+        return fin.replace(day=1), fin
+    return None, None
 
 
 class FiltrosConsulta(serializers.Serializer):
@@ -43,6 +61,7 @@ class FiltrosConsulta(serializers.Serializer):
     desde = serializers.DateField(required=False)
     hasta = serializers.DateField(required=False)
     antes_de = serializers.DateField(required=False)
+    periodo = serializers.ChoiceField(choices=PERIODOS, required=False)
     solo_mias = serializers.BooleanField(required=False, default=False)
     agrupar_por = serializers.ChoiceField(choices=AGRUPACIONES, required=False)
     limite = serializers.IntegerField(min_value=1, max_value=20, default=10)
@@ -78,6 +97,8 @@ def consultar(usuario, argumentos):
     datos = FiltrosConsulta(data=argumentos)
     datos.is_valid(raise_exception=True)
     a = datos.validated_data
+    if a.get('periodo') and a['periodo'] != 'todo' and not (a.get('desde') or a.get('hasta') or a.get('antes_de')):
+        a['desde'], a['hasta'] = rango_periodo(a['periodo'])
     recurso = RECURSOS[a['recurso']]
     gastos = a['recurso'] == 'gastos'
     proyectos = proyectos_liderados(usuario) if gastos else proyectos_visibles(usuario)
@@ -111,7 +132,14 @@ def consultar(usuario, argumentos):
         filas = list(qs.order_by(f'-{recurso.fecha}', '-pk').values(*campos)[:a['limite']])
         cuenta = qs.count()
         items = [' · '.join(str(f[c]) for c in campos if f[c] is not None) for f in filas]
-        texto = f'{cuenta} resultados de {a["recurso"]}.' if cuenta else f'No se encontraron {a["recurso"]}.'
+        if cuenta:
+            texto = f'{cuenta} resultados de {a["recurso"]}.'
+        elif a['recurso'] == 'actividades' and a.get('solo_mias') and 'terminada' not in (a.get('estados') or []):
+            texto = 'Por el momento no tienes actividades pendientes.'
+        elif a['recurso'] == 'actividades':
+            texto = 'Por el momento no hay actividades que coincidan con esos filtros.'
+        else:
+            texto = f'Por el momento no hay {a["recurso"]} que coincidan con esos filtros.'
         if items:
             texto += '\n' + '\n'.join('- ' + i for i in items)
         if cuenta > len(filas):

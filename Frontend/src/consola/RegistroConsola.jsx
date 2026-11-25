@@ -61,9 +61,10 @@ export default function RegistroConsola() {
           {(data?.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
         </Selector>
         <Selector className="chico" value={filtros.canal} aria-label="Canal" onChange={cambiar('canal')}>
-          <option value="">Web y consola</option>
+          <option value="">Todos los canales</option>
           <option value="web">Chat web</option>
           <option value="consola">Consola</option>
+          <option value="voz">Voz del Stick</option>
         </Selector>
         <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
         <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
@@ -85,7 +86,7 @@ export default function RegistroConsola() {
                   <span className="tag" style={{ '--color': VIAS[p.via]?.color }}><i className="punto-via" />{VIAS[p.via]?.etiqueta ?? p.via_etiqueta}</span>
                   {p.tool && <small className="sub">{p.tool}</small>}
                   <small className="sub">{p.usuario_nombre} · {fechaHora(p.fecha_registro)}</small>
-                  <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? ` · ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ' · consola' : ''}</small>
+                  <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? ` · ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ' · consola' : ''}{p.canal === 'voz' ? ` · voz ${((p.ms_transcripcion ?? 0) / 1000).toFixed(1)} s audio + ${((p.ms_habla ?? 0) / 1000).toFixed(1)} s` : ''}</small>
                   <Calificar key={`${p.id}-${p.calificacion ?? ''}`} pregunta={p.id} valor={p.calificacion ?? null} />
                 </div>
                 <div className="registro-acciones">

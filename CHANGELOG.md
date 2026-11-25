@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- La consola mide la voz del Stick por etapas: cuánto tarda el audio en volverse texto, cuánto el agente y cuánto la voz, con el tiempo hasta el primer sonido y los segundos de la respuesta. El registro separa el canal «Voz del Stick» del chat web y de la consola.
 - Ajustes de las capas: al cerrar una ventana el foco vuelve al botón que la abrió; la salida de las ventanas ya no redibuja el desenfoque (sin tirones), y los avisos, ventanas, paneles y menús abiertos siguen visibles encima durante el cambio de página.
 - Movimiento suave en dashboard, analítica, perfil, agente y consola: cifras del dashboard con relevo, pestañas de analítica y paneles del agente que entran al cambiar, burbujas del chat que entran desde su lado con sus botones en cascada, autocompletado y atajos que entran y salen, filas del historial, por aprobar, registro, banco y aprendizaje con entrada y salida, ajustes del Stick que se despliegan y cruce al cambiar la foto de perfil.
 - Cambio de página suave: la página anterior sale mientras entra la nueva, cruzadas (View Transitions de React), y el título de la barra superior cambia con el mismo cruce; también en la consola. En navegadores sin esa función la página nueva entra con su desvanecido de siempre.
@@ -58,6 +59,15 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- El Stick ya no habla de la interfaz web: no pide «menú lateral» ni manda a Documentos, Proyectos o Por aprobar. Si una acción necesita proyecto, pregunta si quieres oír los proyectos y después pide el nombre; para crear o asignar actividades solo ofrece los proyectos donde eres líder. Las respuestas del chat web no cambian.
+- El agente no crea reportes ni minutas en ningún canal: la persona las hace. Las consultas de documentos siguen disponibles.
+- Los incidentes registrados sin evidencia dejan una notificación a quien los reportó y a los líderes del proyecto; un vigilante diario insiste hasta que se suba la evidencia. La evidencia vacía o en blanco se rechaza y no se puede borrar al editar.
+- Las actividades sin pendientes responden «Por el momento no tienes actividades pendientes» en vez de «no hay actividades que coincidan».
+- El Stick ya no se reinicia por fallos temporales de red: reconecta el Wi-Fi, espera con un tope de un minuto y registra `red_sin_servidor` / `red_recuperada`; solo el watchdog de 180 s reinicia si el firmware se cuelga de verdad. Los avisos `red_fallo` incluyen la etapa (`dns`, `tcp`, `tls`, `leer`, `escribir` o `http`).
+- La batería se lee tres veces y se descarta si queda fuera de 3000–4500 mV; con USB o una lectura inválida no se muestra nivel. El saludo y la interfaz anotan `bateria_valida` y `bateria_mv` para distinguir una caída real de un error del PM1.
+- Tmo-T AI ya no crea reportes ni minutas desde el chat: las consultas siguen disponibles y se puede preguntar qué minutas faltan, qué reportes hay hoy, esta semana, este mes, el mes pasado o en todos los proyectos. Para crear o editar documentos se usa la web. Las consultas de documentos recorren todos los proyectos visibles, no solo el del menú lateral.
+- Las acciones validan cada dato en cuanto llega: una fecha, hora, prioridad o persona mal escrita se corrige en ese momento, sin esperar a que estén los demás campos. La conversación recuerda el proyecto elegido para las siguientes acciones y avisa una sola vez que lo usará; «cambia de proyecto» lo olvida.
+- El chat acepta fechas y horas largas dichas por voz («25 de noviembre», «4 de la tarde») y el Stick las pronuncia igual («25 de noviembre», «4 de la tarde») en vez de leer «16:00» o «25 nov». El banco de preguntas suma variantes de reportes, minutas, actas, informes y conteos.
 - Sin línea bajo la cabecera. «Mi perfil» ya no tiene scroll de página en escritorio: solo la lista «Mis proyectos» se desplaza.
 - Paneles y ventanas como tarjeta flotante: radio de 24 px, 12 px de separación del borde y borde suave; el panel del Calendario ya no va pegado a la derecha y el detalle tipo ticket en teléfono deja margen. Las sombras con color fijo pasaron a variables.
 - Confirmar una acción: «sí», «ok», «listo», «adelante» u «ok gracias» la confirman si el mensaje es solo eso; «sí, pero el martes» la corrige y «no, mejor a las 5» pregunta «¿La cambio a las 17:00?» antes de tocarla («no» la deja igual, «cancela» la cancela). Una consulta a mitad de una acción la conserva («Sigue pendiente: …») y el siguiente «sí» la confirma.

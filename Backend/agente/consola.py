@@ -29,6 +29,11 @@ from .models import AprendizajeAgente, PreguntaAgente, RespuestaBanco
 DIAS_GRAFICA = 14
 DIAS_RESUMEN = 30
 MAX_REGISTRO = 300
+BYTES_POR_SEGUNDO_HABLA = 22050 * 2  # la voz del Stick: PCM de 16 bits, mono y 22050 Hz
+
+
+def _segundos(milisegundos):
+    return round((milisegundos or 0) / 1000, 1)
 
 
 class EsAdminAgente(BasePermission):
@@ -66,6 +71,11 @@ class ResumenView(ConsolaMixin, APIView):
                         .values_list('h').annotate(total=Count('id')))
         por_via = dict(recientes.values_list('via').annotate(total=Count('id')))
         tiempo = dict(recientes.values_list('via').annotate(ms=Avg('milisegundos')))
+        # La voz se parte en sus tres esperas: audio a texto, el agente y texto a voz
+        voz = recientes.filter(canal=PreguntaAgente.Canal.VOZ).aggregate(
+            total=Count('id'), transcripcion=Avg('ms_transcripcion'), agente=Avg('milisegundos'),
+            habla=Avg('ms_habla'), habla_total=Avg('ms_habla_total'), bytes_habla=Avg('bytes_habla'))
+        segundos_audio = (voz['bytes_habla'] or 0) / BYTES_POR_SEGUNDO_HABLA
         herramientas = list(recientes.exclude(tool__isnull=True).exclude(tool='')
                             .values('tool').annotate(total=Count('id')).order_by('-total')[:6])
 
@@ -118,6 +128,17 @@ class ResumenView(ConsolaMixin, APIView):
             'no_entendidas_top': sorted(no_entendidas.values(), key=lambda f: -f['total'])[:6],
             'caen_ia_top': caen_ia_top,
             'caen_ia_por_campo': por_campo,
+            'voz': {
+                'turnos': voz['total'] or 0,
+                'transcripcion': _segundos(voz['transcripcion']),
+                'agente': _segundos(voz['agente']),
+                'habla': _segundos(voz['habla']),
+                'habla_total': _segundos(voz['habla_total']),
+                'audio': round(segundos_audio, 1),
+                'tiempo_real': round((voz['habla_total'] or 0) / 1000 / segundos_audio, 2) if segundos_audio else 0,
+                'hasta_responder': _segundos((voz['transcripcion'] or 0) + (voz['agente'] or 0)),
+                'hasta_sonar': _segundos((voz['transcripcion'] or 0) + (voz['agente'] or 0) + (voz['habla'] or 0)),
+            },
         })
 
 
@@ -224,7 +245,8 @@ class PreguntaSerializer(serializers.ModelSerializer):
     class Meta:
         model = PreguntaAgente
         fields = ['id', 'fecha_registro', 'usuario', 'usuario_nombre', 'mensaje', 'respuesta', 'via', 'via_etiqueta',
-                  'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'en_banco', 'calificacion']
+                  'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'ms_transcripcion', 'ms_habla',
+                  'ms_habla_total', 'bytes_habla', 'en_banco', 'calificacion']
 
     def get_en_banco(self, p):
         return normalizar(p.mensaje) in self.context.get('en_banco', set())

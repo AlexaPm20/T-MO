@@ -33,7 +33,6 @@ from basedatos.models import (VistaActividadPorVencer, VistaCargaTrabajo, VistaD
 from comun import correo
 from comun.api import proyectos_liderados, proyectos_visibles
 from documentos.models import Minuta, PlantillaDocumento
-from documentos.serializers import MinutaSerializer, ReporteSerializer
 from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
@@ -43,6 +42,7 @@ from reuniones.models import Reunion
 from reuniones.serializers import ReunionSerializer
 from usuarios.models import Usuario
 
+from .canal import es_voz
 from . import permisos
 
 from . import banco, consultas, puente
@@ -87,6 +87,11 @@ def _compacto(datos):
 
 def ok(mensaje, datos=None, **extra):
     return _compacto({'ok': True, 'mensaje': mensaje, 'datos': datos, **extra})
+
+
+def _texto(web, voz):
+    """Mensaje para el chat web o para el Stick; el de voz nunca menciona la interfaz."""
+    return voz if es_voz() else web
 
 
 def faltan(tool, *campos, opciones=None, mensaje=None, **formato):
@@ -216,8 +221,11 @@ def _guardar_preparacion(herramienta, usuario, prep):
     accion = AccionAgente.objects.create(usuario=usuario, tool=herramienta.nombre, resumen=prep.resumen,
                                          parametros={**prep.parametros, '_propuesta': prep.propuesta})
     aprueba_lider = prep.propuesta if prep.aprueba_lider is None else prep.aprueba_lider
-    return ok(prep.resumen, prep.datos, accion={'id': str(accion.pk), 'propuesta': aprueba_lider,
-                                                'expira_minutos': AccionAgente.VIGENCIA_MINUTOS})
+    datos = dict(prep.datos or {})
+    if 'proyecto' in prep.parametros and 'proyecto_id' not in datos:
+        datos['proyecto_id'] = prep.parametros['proyecto']  # la conversación recuerda el proyecto elegido
+    return ok(prep.resumen, datos, accion={'id': str(accion.pk), 'propuesta': aprueba_lider,
+                                           'expira_minutos': AccionAgente.VIGENCIA_MINUTOS})
 
 
 def _vigencia():
@@ -249,7 +257,8 @@ def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
                 peticion = PeticionAgente.objects.create(**comun, riesgo=PeticionAgente.Riesgo.ALTO,
                                                          actividad_id=parametros.get('actividad'))
             accion.delete()
-            return ok('Listo. Quedó como propuesta; el líder la revisa en «Por aprobar».',
+            return ok(_texto('Listo. Quedó como propuesta; el líder la revisa en «Por aprobar».',
+                             'Listo. Quedó como propuesta; un líder la revisará.'),
                       {'peticion': peticion.pk, 'estado': peticion.estado})
         resultado = herramienta.ejecutar(usuario, parametros)
         with traducir_errores():
@@ -493,7 +502,9 @@ def resolver_actividad(valor, proyectos, incluir_terminadas=True):
 def resolver_equipo(usuario, valor, proyecto, tool):
     equipos = list(Equipo.objects.filter(proyecto=proyecto).order_by('nombre'))
     if not equipos:
-        raise FallaTool('invalido', f'«{proyecto.nombre}» todavía no tiene equipos; crea uno desde la web.')
+        raise FallaTool('invalido', _texto(
+            f'«{proyecto.nombre}» todavía no tiene equipos; crea uno desde la web.',
+            f'«{proyecto.nombre}» todavía no tiene equipos. Pide a un líder que cree uno.'))
     if valor is not None:
         if (pk := _entero(valor)) is not None:
             equipo = next((e for e in equipos if e.pk == pk), None)
@@ -544,7 +555,9 @@ def resolver_plantilla(argumentos, tipo, proyecto, equipo, tool):
         raise FallaTool('no_encontrado', f'No encontré la plantilla «{valor}». Las disponibles son: '
                                          f'{lista(o["texto"] for o in opciones)}.', opciones=opciones)
     if plantilla.archivo:
-        raise FallaTool('invalido', f'«{plantilla.nombre}» es una plantilla de Word; ese documento se llena desde la web.')
+        raise FallaTool('invalido', _texto(
+            f'«{plantilla.nombre}» es una plantilla de Word; ese documento se llena desde la web.',
+            f'«{plantilla.nombre}» es una plantilla de Word; no puedo llenarla por voz.'))
     return plantilla
 
 
@@ -698,11 +711,18 @@ def consultar_actividades(usuario, a):
                                + (f', a cargo de {x.responsable.nombre_completo}' if equipo else '') for x in primeras)
                    + ('… ¿Quieres que siga con las demás?' if hay_mas else '. Esas son todas.'))
     elif omitir:
-        mensaje = 'Ya no hay más actividades que coincidan.'
+        mensaje = 'Ya no hay más actividades pendientes.'
     elif not total:
-        mensaje = ('No hay actividades del equipo que coincidan.' if equipo
-                   else 'No hay actividades asignadas a esa persona que coincidan.' if persona != usuario
-                   else 'No tienes actividades asignadas que coincidan.')
+        if equipo:
+            mensaje = 'Por el momento no hay actividades pendientes en el equipo.'
+        elif persona != usuario:
+            mensaje = f'Por el momento {persona.nombre_completo} no tiene actividades pendientes.'
+        elif a.get('estado') == 'en_proceso':
+            mensaje = 'Por el momento no tienes actividades en proceso.'
+        elif a.get('estado') == 'terminada':
+            mensaje = 'Todavía no tienes actividades terminadas.'
+        else:
+            mensaje = 'Por el momento no tienes actividades pendientes.'
     else:
         estado = ESTADO_TEXTO.get(a.get('estado'), 'sin terminar')
         mensaje = (f'{quien} {total} {estado}: '
@@ -837,8 +857,8 @@ def marcar_avisos_leidos(usuario, a):
     return ok('Listo, los marqué como leídos.' if marcados else 'No había avisos por marcar.', {'marcados': marcados})
 
 
-@tool('listar_plantillas', 'Plantillas de reporte o de minuta disponibles en el proyecto (las generales y las de sus '
-      'equipos), indicando cuál es la de por defecto.',
+@tool('listar_plantillas', 'Consulta de solo lectura: plantillas de reporte o de minuta disponibles en el proyecto '
+      '(las generales y las de sus equipos), indicando cuál es la de por defecto.',
       {'tipo': {'type': 'string', 'enum': ['reporte', 'minuta']}, 'proyecto': {'type': ['integer', 'string']}},
       requeridos=['tipo'])
 def listar_plantillas(usuario, a):
@@ -849,8 +869,9 @@ def listar_plantillas(usuario, a):
         return ok(f'No hay plantillas de {tipo} en «{proyecto.nombre}».', {'plantillas': []})
 
     def nombre(p):
-        return p.nombre + (' (por defecto)' if p.predeterminada else '') + (' (Word, se llena en la web)' if p.archivo else '')
-    return ok(f'Las plantillas disponibles son: {lista(nombre(p) for p in plantillas)}. ¿Cuál usamos?',
+        word = _texto(' (Word, se llena en la web)', ' (Word; no se puede llenar por voz)') if p.archivo else ''
+        return p.nombre + (' (por defecto)' if p.predeterminada else '') + word
+    return ok(f'Las plantillas disponibles son: {lista(nombre(p) for p in plantillas)}.',
               {'plantillas': [{'id': p.pk, 'nombre': p.nombre, 'predeterminada': p.predeterminada, 'word': bool(p.archivo),
                                'campos': [c['etiqueta'] for c in p.campos]} for p in plantillas]})
 
@@ -887,7 +908,8 @@ def listar_mis_invitaciones(usuario, a):
     nombres = lista(f'«{fila["proyecto__nombre"]}»' for fila in filas)
     mensaje = f'Tienes {_cantidad(total, "invitación pendiente", "invitaciones pendientes")}. Proyectos: {nombres}.'
     if total > len(filas):
-        mensaje += ' Consulta Invitaciones para ver las demás.'
+        mensaje += _texto(' Consulta Invitaciones para ver las demás.',
+                          ' Puedo mencionarte las primeras si quieres.')
     return ok(mensaje, {'total': total, 'invitaciones': filas})
 
 
@@ -897,7 +919,9 @@ def listar_mis_proyectos(usuario, a):
     if not proyectos:
         return ok('No tienes proyectos visibles.', {'proyectos': []})
     texto = ', '.join(f'«{p["nombre"]}»' for p in proyectos[:20])
-    sufijo = '. Consulta Proyectos para ver el resto.' if len(proyectos) > 20 else '.'
+    sufijo = (_texto('. Consulta Proyectos para ver el resto.',
+                     '. Te muestro los primeros 20; dime el nombre de otro si quieres.')
+              if len(proyectos) > 20 else '.')
     return ok('Tus proyectos son ' + texto + sufijo, {'proyectos': proyectos[:20]})
 
 
@@ -919,6 +943,8 @@ def listar_mis_proyectos(usuario, a):
         'desde': {'type': 'string', 'description': 'Fecha inicial inclusiva en formato AAAA-MM-DD.'},
         'hasta': {'type': 'string', 'description': 'Fecha final inclusiva en formato AAAA-MM-DD.'},
         'antes_de': {'type': 'string', 'description': 'Fecha final excluida (antes de), en formato AAAA-MM-DD.'},
+        'periodo': {'type': 'string', 'enum': list(consultas.PERIODOS),
+                    'description': 'Atajo de fechas: hoy, semana, mes, mes_pasado o todo.'},
         'solo_mias': {'type': 'boolean', 'description': 'En actividades, incluye solo las asignadas al usuario actual.'},
         'agrupar_por': {'type': 'string', 'enum': list(consultas.AGRUPACIONES)},
         'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20},
@@ -1139,21 +1165,19 @@ def preparar_asignar_actividad(usuario, a):
     proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool, solo_liderados=True)
     if not usuario.es_lider_de(proyecto):
         raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» no eres líder: solo un líder puede crear actividades.')
-    if 'titulo' not in a:
-        faltan(nombre_tool, 'titulo')
-    if 'responsable' not in a:
-        _pedir_responsable(nombre_tool, proyecto)
-    persona = _responsable_actividad(a['responsable'], proyecto, nombre_tool)
-    if 'fecha_limite' not in a:
-        faltan(nombre_tool, 'fecha_limite')
+    # Primero se valida lo que sí vino; después se pregunta lo que falta. Así un dato mal escrito no espera al final.
+    titulo = str(a['titulo']).strip()[:200] if 'titulo' in a else None
+    persona = _responsable_actividad(a['responsable'], proyecto, nombre_tool) if 'responsable' in a else None
     inicio = leer_fecha(a['fecha_inicio'], 'fecha_inicio') if 'fecha_inicio' in a else hoy
-    limite = leer_fecha(a['fecha_limite'], 'fecha_limite')
-    if limite < hoy:
+    limite = leer_fecha(a['fecha_limite'], 'fecha_limite') if 'fecha_limite' in a else None
+    if limite is not None and limite < hoy:
         pregunta = 'La fecha límite ya pasó. ¿Para cuándo debe estar lista?'
         raise FallaTool('fecha_pasada', pregunta, faltantes=[{'campo': 'fecha_limite', 'pregunta': pregunta}])
-    if 'prioridad' not in a:
-        faltan(nombre_tool, 'prioridad')
-    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad')
+    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad') if 'prioridad' in a else None
+    if vacios := [c for c in ('titulo', 'responsable', 'fecha_limite', 'prioridad') if c not in a]:
+        if vacios[0] == 'responsable':
+            _pedir_responsable(nombre_tool, proyecto)
+        faltan(nombre_tool, *vacios)
     if 'funcion' in a:
         funcion = _resolver_funcion(a['funcion'], proyecto)
         _revisar_funcion(a, persona, proyecto, funcion)
@@ -1161,7 +1185,7 @@ def preparar_asignar_actividad(usuario, a):
         funcion = _funcion_de(persona, proyecto)
         if not funcion:
             faltan(nombre_tool, 'funcion', opciones=[_opcion(f.pk, f.nombre) for f in proyecto.funciones.all()])
-    datos = {'titulo': str(a['titulo']).strip()[:200], 'descripcion': a.get('descripcion'), 'fecha_inicio': inicio,
+    datos = {'titulo': titulo, 'descripcion': a.get('descripcion'), 'fecha_inicio': inicio,
              'fecha_limite': limite, 'prioridad': prioridad, 'responsable': persona.pk, 'proyecto': proyecto.pk,
              'funcion': funcion.pk}
     _validar(ActividadSerializer, datos)
@@ -1246,13 +1270,16 @@ def _es_urgente(usuario, persona):
 def preparar_aviso(usuario, a):
     nombre_tool = 'preparar_aviso'
     proyectos = [resolver_proyecto(usuario, a['proyecto'], nombre_tool)] if 'proyecto' in a else proyectos_abiertos(usuario)
+    # Valida lo que vino antes de preguntar lo que falta
+    persona = resolver_persona(a['destinatario'], proyectos, 'destinatario') if 'destinatario' in a else None
+    canal = leer_opcion(a['canal'], CANALES, nombre_tool, 'canal') if 'canal' in a else None
+    texto = str(a['mensaje']).strip() if 'mensaje' in a else None
+    if texto is not None and not texto:
+        faltan(nombre_tool, 'mensaje')
     if vacios := [c for c in ('destinatario', 'mensaje', 'canal') if c not in a]:
         faltan(nombre_tool, *vacios)
-    persona = resolver_persona(a['destinatario'], proyectos, 'destinatario')
     if persona.pk == usuario.pk:
         raise FallaTool('invalido', 'No puedes enviarte un aviso a ti mismo.')
-    canal = leer_opcion(a['canal'], CANALES, nombre_tool, 'canal')
-    texto = str(a['mensaje']).strip()
     urgente = _es_urgente(usuario, persona)
     como = {'aviso': 'El aviso', 'correo': 'El correo', 'ambos': 'El aviso y el correo'}[canal]
     nota = ' Como eres miembro, irá como aviso urgente y el líder recibirá una copia.' if urgente else ''
@@ -1316,18 +1343,19 @@ def _participantes(valor, proyecto):
 def preparar_reunion(usuario, a):
     nombre_tool = 'preparar_reunion'
     proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    # Valida lo que vino antes de preguntar lo que falta
+    fecha = leer_fecha(a['fecha'], 'fecha') if 'fecha' in a else None
+    hora = leer_hora(a['hora']) if 'hora' in a else None
+    modalidad = leer_opcion(a['modalidad'], MODALIDADES, nombre_tool, 'modalidad') if 'modalidad' in a else None
+    personas = _participantes(a['participantes'], proyecto) if 'participantes' in a else None
     if vacios := [c for c in ('fecha', 'hora', 'modalidad', 'participantes') if c not in a]:
         faltan(nombre_tool, *vacios)
-    fecha = leer_fecha(a['fecha'], 'fecha')
-    hora = leer_hora(a['hora'])
     if timezone.make_aware(datetime.combine(fecha, hora)) < timezone.now():
         # Se queda a medias en la fecha: la siguiente respuesta («el viernes», «a las 5») la completa
         campo = 'hora' if fecha == _hoy() else 'fecha'
         pregunta = (f'Entendí {fecha_texto(fecha)} a las {hora_texto(hora)} y eso ya pasó. '
                     + ('¿A qué otra hora?' if campo == 'hora' else '¿Qué otro día?'))
         raise FallaTool('fecha_pasada', pregunta, faltantes=[{'campo': campo, 'pregunta': pregunta}])
-    modalidad = leer_opcion(a['modalidad'], MODALIDADES, nombre_tool, 'modalidad')
-    personas = _participantes(a['participantes'], proyecto)
     ids = list(dict.fromkeys([usuario.pk, *(p.pk for p in personas)]))
     choque = (Reunion.objects.filter(fecha=fecha, hora=hora, estado__in=[Reunion.Estado.APROBADA, Reunion.Estado.PROPUESTA])
               .filter(Q(proyecto=proyecto) | Q(participantes__usuario__in=ids)).first())
@@ -1368,50 +1396,10 @@ def ejecutar_reunion(usuario, p):
     return {'mensaje': mensaje, 'reunion': reunion, 'datos': {'reunion': reunion.pk, 'estado': reunion.estado}}
 
 
-# ===================== Reportes y minutas =====================
+# ===================== Minutas (solo lectura) =====================
 
-DOCUMENTO = {'campos': {'type': 'object', 'additionalProperties': {'type': 'string'},
-                        'description': 'Contenido por campo de la plantilla: {etiqueta o clave: texto}'},
-             'plantilla': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
-             'usar_predeterminada': {'type': 'boolean', 'description': 'true si el usuario quiere la plantilla por defecto'},
-             'nombre': {'type': 'string'}, 'equipo': {'type': ['integer', 'string']}}
-
-
-def _vista_previa(tipo, nombre, plantilla, contenido):
-    filas = ' '.join(f'{c["etiqueta"]}: {contenido[c["clave"]] or "(vacío)"}.' for c in plantilla.campos)
-    return f'Vista previa {tipo} «{nombre}» con la plantilla {plantilla.nombre}. {filas} ¿Lo guardo?'
-
-
-def _contenido_html(contenido):
-    return {clave: _parrafos(texto) for clave, texto in contenido.items()}
-
-
-@tool('preparar_reporte', 'Prepara un reporte desde una plantilla con el contenido que dicte el usuario y devuelve la '
-      'vista previa. Sin plantilla, pregunta si usa la de por defecto (usar_predeterminada) u otra. Requiere confirmar_accion.',
-      {'proyecto': {'type': ['integer', 'string']}, 'descripcion': {'type': 'string'}, **DOCUMENTO},
-      modifica=True, tipo=PeticionAgente.Tipo.CREAR_REPORTE)
-def preparar_reporte(usuario, a):
-    nombre_tool = 'preparar_reporte'
-    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
-    equipo = resolver_equipo(usuario, a.get('equipo'), proyecto, nombre_tool)
-    plantilla = resolver_plantilla(a, 'reporte', proyecto, equipo, nombre_tool)
-    contenido = llenar_campos(plantilla, a.get('campos'), nombre_tool)
-    nombre = str(a.get('nombre') or f'{plantilla.nombre} · {_hoy():%d/%m/%Y}').strip()[:200]
-    datos = {'nombre': nombre, 'descripcion': a.get('descripcion'), 'contenido': _contenido_html(contenido),
-             'equipo': equipo.pk, 'plantilla_documento': plantilla.pk}
-    _validar(ReporteSerializer, datos)
-    return Preparacion(_vista_previa('del reporte', nombre, plantilla, contenido), datos,
-                       datos={'plantilla': plantilla.nombre, 'equipo': equipo.nombre})
-
-
-@ejecutor('preparar_reporte')
-def ejecutar_reporte(usuario, p):
-    serializer = _validar(ReporteSerializer, p)
-    if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(usuario):
-        raise FallaTool('sin_permiso', 'No tienes acceso a ese equipo.')
-    with traducir_errores():
-        reporte = serializer.save(creado_por=usuario)
-    return {'mensaje': 'Reporte guardado. Puedes descargarlo en PDF desde la web.', 'datos': {'reporte': reporte.pk}}
+def _inicio_reunion(reunion):
+    return timezone.make_aware(datetime.combine(reunion.fecha, reunion.hora))
 
 
 def resolver_reunion(usuario, a, tool):
@@ -1442,78 +1430,82 @@ def resolver_reunion(usuario, a, tool):
     faltan(tool, 'reunion', opciones=[_opcion(r.pk, texto(r)) for r in candidatas[:MAX_OPCIONES]])
 
 
-REDACTAR = ('Redactas minutas de reuniones de trabajo en español de México. Con los puntos clave que dio el usuario '
-            'escribe cada campo de la plantilla en prosa clara y breve (máximo tres frases por campo). Usa solo lo que '
-            'dicen los puntos clave y los asistentes; no inventes nombres, fechas, cifras ni acuerdos. Si un campo no '
-            'tiene información en los puntos, escribe «Sin información».')
+def _fila_reunion(reunion):
+    return {'id': reunion.pk, 'titulo': reunion.titulo, 'fecha': reunion.fecha.isoformat(),
+            'hora': reunion.hora.strftime('%H:%M'), 'proyecto': reunion.proyecto.nombre}
 
 
-def redactar_campos(plantilla, reunion, puntos):
-    """La IA (por el ESP puente) arma el texto de cada campo de la plantilla a partir de los puntos clave."""
-    claves = [c['clave'] for c in plantilla.campos]
-    nombres = [u.usuario.nombre_completo for u in reunion.participantes.select_related('usuario')]
-    asistentes = lista(nombres) if nombres else 'sin registro'
-    formato = {'type': 'object', 'properties': {c: {'type': 'string'} for c in claves}, 'required': claves}
-    campos = '; '.join(f'{c["clave"]} = {c["etiqueta"]}' for c in plantilla.campos)
-    try:
-        mensaje, _, _ = puente.pedir(puente.cuerpo([
-            {'role': 'system', 'content': REDACTAR},
-            {'role': 'user', 'content': f'Reunión: {reunion.titulo}, {reunion.fecha:%d/%m/%Y} a las '
-                                        f'{hora_texto(reunion.hora)}. Asistentes: {asistentes}.\nCampos: {campos}.\n'
-                                        f'Puntos clave: {puntos}'}], formato=formato, num_predict=400))
-    except puente.AgenteInactivo:
-        raise FallaTool('agente_inactivo') from None
-    except puente.IANoDisponible:
-        raise FallaTool('ia_no_disponible') from None
-    try:
-        redactado = json.loads(mensaje.get('content') or '{}')
-    except json.JSONDecodeError:
-        raise FallaTool('ia_no_disponible') from None
-    return {c['etiqueta']: str(redactado.get(c['clave']) or 'Sin información').strip() for c in plantilla.campos}
+def _cuando_reunion(reunion):
+    return f'{fecha_texto(reunion.fecha)} a las {hora_texto(reunion.hora)}, «{reunion.proyecto.nombre}»'
 
 
-@tool('preparar_minuta', 'Prepara la minuta de una reunión aprobada (una por reunión) desde una plantilla de minuta y '
-      'devuelve la vista previa. Sin plantilla, pregunta si usa la de por defecto u otra. Si no hay contenido por campo, '
-      'pide los puntos clave de la reunión (puntos_clave) y redacta los campos con ellos. Requiere confirmar_accion.',
-      {'reunion': {'type': ['integer', 'string'], 'description': 'Id o título de la reunión'},
+@tool('consultar_minutas_pendientes',
+      'Consulta de solo lectura: reuniones aprobadas que ya pasaron y todavía no tienen minuta. Filtra por proyecto, '
+      'reunión o periodo. No crea ni modifica nada.',
+      {'proyecto': {'type': ['integer', 'string']},
+       'reunion': {'type': ['integer', 'string'], 'description': 'Id o título de una reunión concreta'},
        'fecha': {'type': 'string', 'description': 'Fecha de la reunión, p. ej. «hoy»'},
-       'puntos_clave': {'type': 'string', 'description': 'De qué trató la reunión, tal como lo dijo el usuario'},
-       **DOCUMENTO},
-      modifica=True, tipo=PeticionAgente.Tipo.CREAR_MINUTA)
-def preparar_minuta(usuario, a):
-    nombre_tool = 'preparar_minuta'
-    reunion = resolver_reunion(usuario, a, nombre_tool)
-    if Minuta.objects.filter(equipo__proyecto=reunion.proyecto, fecha_inicio=_inicio_reunion(reunion)).exists():
-        raise FallaTool('invalido', f'«{reunion.titulo}» ya tiene minuta.')
-    equipo = resolver_equipo(usuario, a.get('equipo'), reunion.proyecto, nombre_tool)
-    plantilla = resolver_plantilla(a, 'minuta', reunion.proyecto, equipo, nombre_tool)
-    campos = a.get('campos') if isinstance(a.get('campos'), dict) else {}
-    if 'puntos_clave' in a and {normalizar(c['etiqueta']) for c in plantilla.campos} - {normalizar(k) for k in campos}:
-        # Lo que dictó por campo tiene prioridad sobre lo redactado
-        campos = {**redactar_campos(plantilla, reunion, str(a['puntos_clave'])), **campos}
-    elif not campos:
-        faltan(nombre_tool, 'puntos_clave')
-    contenido = llenar_campos(plantilla, campos, nombre_tool)
-    nombre = str(a.get('nombre') or reunion.titulo).strip()[:200]
-    datos = {'nombre': nombre, 'contenido': _contenido_html(contenido), 'equipo': equipo.pk,
-             'plantilla_documento': plantilla.pk, 'fecha_inicio': _inicio_reunion(reunion).isoformat()}
-    _validar(MinutaSerializer, datos)
-    return Preparacion(_vista_previa('de la minuta', nombre, plantilla, contenido), datos,
-                       datos={'reunion': reunion.titulo, 'plantilla': plantilla.nombre, 'equipo': equipo.nombre})
+       'desde': {'type': 'string', 'description': 'Fecha inicial inclusiva (AAAA-MM-DD)'},
+       'hasta': {'type': 'string', 'description': 'Fecha final inclusiva (AAAA-MM-DD)'},
+       'periodo': {'type': 'string', 'enum': list(consultas.PERIODOS)},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_minutas_pendientes(usuario, a):
+    nombre_tool = 'consultar_minutas_pendientes'
+    if 'reunion' in a or 'fecha' in a:
+        reunion = resolver_reunion(usuario, a, nombre_tool)
+        if _inicio_reunion(reunion) > timezone.now():
+            return ok(f'«{reunion.titulo}» todavía no ha pasado ({_cuando_reunion(reunion)}); su minuta se revisa '
+                      f'después de la reunión.', {'total': 0, 'reuniones': []})
+        if Minuta.objects.filter(equipo__proyecto=reunion.proyecto_id,
+                                 fecha_inicio=_inicio_reunion(reunion)).exists():
+            return ok(f'«{reunion.titulo}» ya tiene minuta.', {'total': 0, 'reuniones': []})
+        return ok(f'Falta la minuta de «{reunion.titulo}» ({_cuando_reunion(reunion)}).',
+                  {'total': 1, 'reuniones': [_fila_reunion(reunion)]})
 
-
-def _inicio_reunion(reunion):
-    return timezone.make_aware(datetime.combine(reunion.fecha, reunion.hora))
-
-
-@ejecutor('preparar_minuta')
-def ejecutar_minuta(usuario, p):
-    serializer = _validar(MinutaSerializer, p)
-    if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(usuario):
-        raise FallaTool('sin_permiso', 'No tienes acceso a ese equipo.')
-    with traducir_errores():
-        minuta = serializer.save(creado_por=usuario)
-    return {'mensaje': 'Minuta guardada. Puedes descargarla en PDF desde la web.', 'datos': {'minuta': minuta.pk}}
+    proyectos = proyectos_visibles(usuario)
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    qs = (Reunion.objects.filter(proyecto__in=proyectos, estado=Reunion.Estado.APROBADA)
+          .select_related('proyecto'))
+    hoy = timezone.localdate()
+    desde = leer_fecha(a['desde'], 'desde') if 'desde' in a else None
+    hasta = leer_fecha(a['hasta'], 'hasta') if 'hasta' in a else None
+    if a.get('periodo') and a['periodo'] != 'todo':
+        pdesde, phasta = consultas.rango_periodo(a['periodo'])
+        desde = desde or pdesde
+        hasta = hasta or phasta
+    if desde and hasta and desde > hasta:
+        raise FallaTool('invalido', 'La fecha inicial debe ser anterior o igual a la fecha final.')
+    if desde:
+        qs = qs.filter(fecha__gte=desde)
+    if hasta:
+        qs = qs.filter(fecha__lte=hasta)
+    qs = qs.filter(fecha__lte=min(hasta, hoy) if hasta else hoy)
+    limite = min(int(a.get('limite') or 5), 20)
+    pendientes, total = [], 0
+    for reunion in qs.order_by('-fecha', '-hora')[:100]:
+        if Minuta.objects.filter(equipo__proyecto=reunion.proyecto_id,
+                                 fecha_inicio=_inicio_reunion(reunion)).exists():
+            continue
+        total += 1
+        if len(pendientes) < limite:
+            pendientes.append(reunion)
+    if not total:
+        if not qs.exists():
+            return ok('No hay reuniones aprobadas en ese periodo.', {'total': 0, 'reuniones': []})
+        return ok('No faltan minutas: todas las reuniones aprobadas de ese periodo ya tienen la suya.',
+                  {'total': 0, 'reuniones': []})
+    filas = [_fila_reunion(r) for r in pendientes]
+    detalle = '; '.join(f'«{r.titulo}» ({_cuando_reunion(r)})' for r in pendientes)
+    if total == 1:
+        mensaje = f'Falta la minuta de {detalle}.'
+    else:
+        mensaje = f'Faltan {total} minutas: {detalle}.'
+        if total > len(pendientes):
+            mensaje += f' Te muestro {len(pendientes)}; acota por proyecto o fecha para ver el resto.'
+    return ok(mensaje, {'total': total, 'reuniones': filas})
 
 
 # ===================== Incidentes =====================
@@ -1528,23 +1520,47 @@ def ejecutar_minuta(usuario, p):
       modifica=True, tipo=PeticionAgente.Tipo.REGISTRAR_INCIDENTE)
 def preparar_incidente(usuario, a):
     nombre_tool = 'preparar_incidente'
+    # Valida lo que vino antes de preguntar lo que falta
+    actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario)) if 'actividad' in a else None
+    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad') if 'prioridad' in a else None
+    descripcion = str(a['descripcion']).strip() if 'descripcion' in a else None
+    if descripcion is not None and not descripcion:
+        faltan(nombre_tool, 'descripcion')
+    equipo = (resolver_equipo(usuario, a['equipo'], actividad.proyecto, nombre_tool)
+              if actividad is not None and 'equipo' in a else None)
     if vacios := [c for c in ('actividad', 'descripcion', 'prioridad') if c not in a]:
         faltan(nombre_tool, *vacios)
-    actividad = resolver_actividad(a['actividad'], proyectos_abiertos(usuario))
-    prioridad = leer_opcion(a['prioridad'], PRIORIDADES, nombre_tool, 'prioridad')
     if prioridad in ('alta', 'urgente') and 'avisar_lider' not in a:
         faltan(nombre_tool, 'avisar_lider')
-    equipo = resolver_equipo(usuario, a.get('equipo'), actividad.proyecto, nombre_tool)
-    descripcion = str(a['descripcion']).strip()
+    if equipo is None:
+        equipo = resolver_equipo(usuario, a.get('equipo'), actividad.proyecto, nombre_tool)
     nombre = str(a.get('nombre') or descripcion).strip()
     nombre = nombre if len(nombre) <= 80 else nombre[:77].rsplit(' ', 1)[0] + '…'
     datos = {'nombre': nombre, 'descripcion': descripcion, 'contenido': a.get('detalle'), 'prioridad': prioridad,
              'equipo': equipo.pk, 'actividad': actividad.pk}
     _validar(IncidenteSerializer, datos)
     aviso = ' y avisaré al líder por correo' if a.get('avisar_lider') else ''
-    return Preparacion(f'Registraré el incidente «{nombre}», en la actividad «{actividad.titulo}», prioridad '
-                       f'{prioridad}{aviso}. La evidencia puedes subirla después desde la web. ¿Lo registro?',
-                       {**datos, 'avisar_lider': bool(a.get('avisar_lider'))})
+    return Preparacion(_texto(
+        f'Registraré el incidente «{nombre}», en la actividad «{actividad.titulo}», prioridad '
+        f'{prioridad}{aviso}. La evidencia puedes subirla después desde la web. ¿Lo registro?',
+        f'Registraré el incidente «{nombre}», en la actividad «{actividad.titulo}», prioridad '
+        f'{prioridad}{aviso}. La evidencia no se puede adjuntar por voz; dejaré un recordatorio para subirla. '
+        f'¿Lo registro?'),
+        {**datos, 'avisar_lider': bool(a.get('avisar_lider'))})
+
+
+def _recordar_evidencia(incidente, usuario):
+    """Avisa a quien reportó y a los líderes que falta la evidencia. Se repite a diario mientras siga faltando."""
+    destinatarios = {usuario.pk: usuario}
+    for lider in (Usuario.objects.filter(participaciones__proyecto=incidente.equipo.proyecto,
+                                         participaciones__rol='lider')):
+        destinatarios.setdefault(lider.pk, lider)
+    mensaje = f'Falta subir la evidencia del incidente «{incidente.nombre}».'
+    Notificacion.objects.bulk_create([
+        Notificacion(usuario=persona, tipo=Notificacion.Tipo.INCIDENTE, mensaje=mensaje, enlace='/incidentes')
+        for persona in destinatarios.values()
+    ])
+    Incidente.objects.filter(pk=incidente.pk).update(ultimo_recordatorio=timezone.now())
 
 
 @ejecutor('preparar_incidente')
@@ -1556,15 +1572,21 @@ def ejecutar_incidente(usuario, p):
     with traducir_errores():
         # El trigger avisa en la aplicación a los líderes del proyecto
         incidente = serializer.save(reportado_por=usuario)
-    mensaje = 'Incidente registrado; el líder ya fue avisado en la aplicación.'
+    if not incidente.evidencia:
+        _recordar_evidencia(incidente, usuario)
+    mensaje = _texto('Incidente registrado; el líder ya fue avisado en la aplicación.',
+                     'Incidente registrado; el líder ya fue avisado.')
     if p.get('avisar_lider'):
         lideres = Usuario.objects.filter(participaciones__proyecto=incidente.equipo.proyecto,
                                          participaciones__rol='lider').exclude(pk=usuario.pk)
         texto = (f'{usuario.nombre_completo} reportó el incidente «{incidente.nombre}» (prioridad {incidente.prioridad}) '
                  f'en la actividad «{incidente.actividad.titulo}»: {incidente.descripcion}')
         enviados = [correo.enviar(lider.correo, 'Incidente reportado', texto) for lider in lideres]
-        mensaje = ('Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
-                   'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso en la aplicación.')
+        mensaje = _texto(
+            'Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
+            'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso en la aplicación.',
+            'Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
+            'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso.')
     return {'mensaje': mensaje, 'actividad': incidente.actividad, 'datos': {'incidente': incidente.pk}}
 
 

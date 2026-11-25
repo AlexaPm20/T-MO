@@ -13,6 +13,11 @@ class IncidenteSerializer(serializers.ModelSerializer):
                   'reportado_por', 'reportado_por_nombre', 'equipo', 'actividad', 'archivado']
         read_only_fields = ['estado', 'fecha_registro', 'reportado_por', 'archivado']
 
+    def validate_evidencia(self, valor):
+        if valor is not None and not str(valor).strip():
+            raise serializers.ValidationError('La evidencia no puede ir vacía.')
+        return valor
+
 
 class ArchivarSerializer(serializers.Serializer):
     """Archiva (true) o desarchiva (false) un registro."""

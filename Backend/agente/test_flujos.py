@@ -116,32 +116,6 @@ class HiloYConfirmacion(Flujos):
         self.assertIn('avisaré al líder por correo', c['respuesta'])
         self.sin_ia()
 
-    def test_04_la_plantilla_por_defecto(self):
-        PlantillaDocumento.objects.filter(pk=3).update(predeterminada=True)
-        for respuesta in ('la de por defecto', 'sí'):
-            with self.subTest(respuesta=respuesta):
-                self.entrar(ELIAS)
-                contexto = {'pendiente': {'tool': 'preparar_reporte', 'falta': 'plantilla',
-                                          'argumentos': {'proyecto': 1, 'equipo': 1},
-                                          'opciones': [{'id': 3, 'texto': 'Avance semanal'},
-                                                       {'id': 4, 'texto': 'Presupuesto'}]}}
-                c = self.chat(respuesta, contexto)
-                self.assertEqual(c['tool'], 'preparar_reporte', c)
-                self.assertIn('Resumen', c['respuesta'])  # primer campo de «Avance semanal»
-                self.assertEqual(self.falta(c), 'campos.Resumen')
-        self.sin_ia()
-
-    def test_04_otra_plantilla_lista_las_opciones(self):
-        self.entrar(ELIAS)
-        contexto = {'pendiente': {'tool': 'preparar_reporte', 'falta': 'plantilla', 'argumentos': {'proyecto': 1},
-                                  'opciones': [{'id': 3, 'texto': 'Avance semanal'}, {'id': 4, 'texto': 'Presupuesto'}]}}
-        c = self.chat('no, otra', contexto)
-        self.assertIn('Avance semanal y Presupuesto', c['respuesta'])
-        self.assertEqual(self.falta(c), 'plantilla')
-        c = self.chat('la segunda', c['contexto'])
-        self.assertEqual(c['contexto']['pendiente']['argumentos'].get('plantilla'), 4, c)
-        self.sin_ia()
-
     def test_05_si_pero_mejor_el_martes_vuelve_a_preparar(self):
         c = self.reunion_preparada()
         anterior = c['accion']['id']
@@ -322,33 +296,6 @@ class DatosSinIA(Flujos):
         c = self.chat('el otro proyecto', contexto)
         self.assertEqual(c['tool'], 'consultar_presupuesto', c)
         self.assertIn('Manual de usuario', c['respuesta'])
-        self.sin_ia()
-
-    def test_19_reporte_campo_por_campo(self):
-        self.entrar(ELIAS)
-        c = self.chat('Haz un reporte', sidebar=1)
-        respuestas = {'equipo': 'Equipo de desarrollo', 'plantilla': 'Avance semanal', 'campos.Resumen': 'Vamos bien',
-                      'campos.Logros': 'Terminamos el login', 'campos.Pendientes': 'El tablero'}
-        while (falta := self.falta(c)) in respuestas:
-            c = self.chat(respuestas.pop(falta), c['contexto'], sidebar=1)
-        self.assertIn('Vista previa del reporte', c['respuesta'], c)
-        self.assertIn('Logros: Terminamos el login.', c['respuesta'])
-        self.sin_ia()
-
-    def test_20_minuta_con_puntos_clave(self):
-        hoy = timezone.localtime()
-        reunion = Reunion.objects.create(titulo='Seguimiento', fecha=hoy.date(), hora=(hoy - timedelta(hours=1)).time(),
-                                         modalidad='virtual', proyecto_id=3, creado_por_id=ELIAS)
-        UsuarioReunion.objects.create(reunion=reunion, usuario_id=ELIAS)
-        self.entrar(ELIAS)
-        contexto = {'pendiente': {'tool': 'preparar_minuta', 'falta': 'puntos_clave',
-                                  'argumentos': {'reunion': reunion.pk, 'plantilla': 2}}}
-        redactado = {'role': 'assistant', 'content': '{"bien": "Avance", "mejorar": "Tiempos", "acciones": "Revisar"}'}
-        with mock.patch('agente.tools.puente.pedir', return_value=(redactado, 10, 10)) as redactar:
-            c = self.chat('Revisamos el avance y quedó pendiente el manual', contexto)
-        redactar.assert_called_once()
-        self.assertIn('Revisamos el avance y quedó pendiente el manual', redactar.call_args[0][0]['messages'][1]['content'])
-        self.assertEqual(c['tool'], 'preparar_minuta', c)
         self.sin_ia()
 
     def test_21_prioridad_invalida_conserva_lo_demas(self):

@@ -6,11 +6,14 @@ voz se pausa durante los despliegues y, con VOZ_VIGILAR_OLLAMA, también cuando 
 """
 import fcntl
 import json
+import logging
 import os
 import re
 import socket
 import subprocess
 import tempfile
+import time
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
@@ -26,10 +29,15 @@ from comun.api import proyectos_visibles
 
 from . import conversaciones, puente, vocabulario
 from .interprete import proyectos_abiertos
-from .models import ConversacionAgente
+from .models import ConversacionAgente, PreguntaAgente
 from .views import DispositivoView
 
 MESES = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic')
+MESES_LARGOS = ('enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+                'noviembre', 'diciembre')
+VENCE_MEDICION = timedelta(minutes=5)  # la voz de un turno se pide enseguida; después ya no es de esa pregunta
+
+registro = logging.getLogger(__name__)
 
 
 def conversacion_del_dia(agente):
@@ -117,10 +125,54 @@ def _apartar():
     return candado
 
 
+def _fecha_larga(m):
+    anio = int(m[3]) if m[3] else None
+    texto = f'{int(m[1])} de {MESES_LARGOS[int(m[2]) - 1]}'
+    if anio and anio != timezone.localdate().year:
+        texto += f' de {anio}'
+    return texto
+
+
+def _fecha_iso(m):
+    try:
+        return _fecha_larga((m[0], m[3], m[2], m[1]))
+    except (IndexError, ValueError):
+        return m[0]
+
+
+def _hora_larga(m):
+    horas, minutos = int(m[1]), int(m[2])
+    if horas == 12:
+        parte = 'del mediodía'
+    elif horas == 0:
+        horas, parte = 12, 'de la medianoche'
+    elif horas < 6:
+        parte = 'de la madrugada'
+    elif horas < 12:
+        parte = 'de la mañana'
+    elif horas < 20:
+        horas -= 12
+        parte = 'de la tarde'
+    else:
+        parte = 'de la noche'
+        horas -= 12
+    if minutos == 0:
+        return f'{horas} {parte}'
+    if minutos == 15:
+        return f'{horas} y cuarto {parte}'
+    if minutos == 30:
+        return f'{horas} y media {parte}'
+    return f'{horas}:{minutos:02d} {parte}'
+
+
 def para_hablar(texto):
-    """Quita las marcas de la pantalla que no se deben leer en voz alta."""
+    """Quita las marcas de la pantalla y dice fechas y horas como se hablan («25 de noviembre», «4 de la tarde»)."""
     texto = re.sub(r'https?://\S+', '', texto).replace('**', '').replace('«', '').replace('»', '')
     texto = re.sub(r'^\s*[-•]\s*', '', texto, flags=re.M)
+    texto = re.sub(r'\b(\d{4})-(\d{2})-(\d{2})\b', _fecha_iso, texto)
+    texto = re.sub(r'\b(\d{1,2}) (ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\b',
+                   lambda m: f'{int(m[1])} de {MESES_LARGOS[MESES.index(m[2])]}', texto, flags=re.I)
+    texto = re.sub(r'\b(\d{1,2}):(\d{2})\b', _hora_larga, texto)
     return re.sub(r'\s+', ' ', texto).strip()[:MAX_HABLA]
 
 
@@ -160,6 +212,48 @@ def hablar(texto):
     return flujo()
 
 
+def _anotar_transcripcion(pregunta, milisegundos):
+    """Guarda en la pregunta del turno cuánto tardó el audio en volverse texto. Medir nunca corta la respuesta."""
+    if not pregunta:
+        return
+    try:
+        PreguntaAgente.objects.filter(pk=pregunta).update(ms_transcripcion=milisegundos)
+    except Exception:
+        registro.exception('No se pudo medir la transcripción de la voz')
+
+
+def _anotar_habla(request, primero, bytes_audio, total):
+    """Guarda los tiempos de la voz generada en la última pregunta de voz del dueño del Stick: quién la pidió y que
+    todavía no tenga voz la identifican (la voz se atiende de a una, así que es la del turno que acaba de responder)."""
+    if not bytes_audio:
+        return
+    try:
+        pregunta = (PreguntaAgente.objects
+                    .filter(usuario=request.user, canal=PreguntaAgente.Canal.VOZ, ms_habla__isnull=True,
+                            fecha_registro__gte=timezone.now() - VENCE_MEDICION)
+                    .order_by('-id').first())
+        if pregunta:
+            PreguntaAgente.objects.filter(pk=pregunta.pk).update(
+                ms_habla=primero, ms_habla_total=total, bytes_habla=bytes_audio)
+    except Exception:
+        registro.exception('No se pudo medir la voz generada')
+
+
+def audio_medido(request, audio):
+    """Entrega el audio conforme sale y, al terminar (o si el Stick corta la conexión), deja los tiempos en la pregunta
+    del turno: cuánto tardó el primer trozo (lo que espera la persona) y cuánto el total."""
+    inicio = time.monotonic()
+    primero, bytes_audio = None, 0
+    try:
+        for trozo in audio:
+            if primero is None:
+                primero = int((time.monotonic() - inicio) * 1000)
+            bytes_audio += len(trozo)
+            yield trozo
+    finally:
+        _anotar_habla(request, primero or 0, bytes_audio, int((time.monotonic() - inicio) * 1000))
+
+
 class VozThrottle(UserRateThrottle):
     scope = 'agente_voz'
     rate = '12/min'
@@ -186,7 +280,7 @@ class DispositivoHablarView(DispositivoView):
             audio = hablar(texto)
         except VozNoDisponible as error:
             return DispositivoVozView._error(error.codigo, error.mensaje, 503)
-        return StreamingHttpResponse(audio, content_type=TIPO_AUDIO)
+        return StreamingHttpResponse(audio_medido(request, audio), content_type=TIPO_AUDIO)
 
 
 class DispositivoVozView(DispositivoView):
@@ -207,10 +301,13 @@ class DispositivoVozView(DispositivoView):
             return self._error('voz_duracion', 'Habla entre medio segundo y ocho segundos.', 400)
         if en_pausa():
             return self._error('voz_en_pausa', 'La voz está en pausa por mantenimiento. Intenta más tarde.', 503)
+        inicio = time.monotonic()
         try:
             texto = transcribir(request.body)
         except VozNoDisponible as error:
             return self._error(error.codigo, error.mensaje, 503)
+        # Incluye la espera si otro audio se estaba transcribiendo: es lo que de verdad espera el Stick
+        ms_transcripcion = int((time.monotonic() - inicio) * 1000)
         if not texto:
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
@@ -219,7 +316,8 @@ class DispositivoVozView(DispositivoView):
         conversacion = conversacion_del_dia(request.auth)
         resultado = conversaciones.responder(request.user, conversacion.pk, texto, None,
                                              proyecto_activo=proyecto_de_voz(request.user, conversacion),
-                                             turnos=TURNOS_VOZ)
+                                             turnos=TURNOS_VOZ, canal=PreguntaAgente.Canal.VOZ)
+        _anotar_transcripcion(resultado.get('pregunta'), ms_transcripcion)
         return Response({'texto': texto, 'respuesta': resultado['respuesta'],
                          'conversacion': (resultado.get('conversacion') or {}).get('id'),
                          'confirmar': bool(resultado.get('accion')), 'codigo': resultado.get('codigo')})
