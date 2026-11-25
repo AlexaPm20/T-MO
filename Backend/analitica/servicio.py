@@ -63,7 +63,8 @@ ALGORITMOS = {
 
 PALABRAS_VACIAS = ['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'a', 'al', 'en', 'y', 'o', 'que', 'por', 'para',
                    'con', 'me', 'mi', 'mis', 'tu', 'se', 'es', 'lo', 'le', 'les', 'hay', 'tengo', 'como', 'esta',
-                   'este', 'eso', 'si', 'no', 'ya', 'hola', 'porfa', 'favor']
+                   'este', 'eso', 'si', 'no', 'ya', 'hola', 'porfa', 'favor', 'tus', 'mis', 'quiero', 'dame',
+                   'puedes', 'gracias', 'ok', 'oye', 'porfavor', 'bien', 'buenas', 'buenos', 'dias', 'tardes']
 
 
 def _fila(p):
@@ -209,7 +210,8 @@ def _supervisado(parametros, entrenamiento, prueba):
     if len(set(y_tr)) < 2:
         raise ValidationError({'detail': 'Todas las preguntas del periodo se resolvieron igual (todas con IA o '
                                          'todas sin IA). Amplía el periodo.'})
-    modelo = DecisionTreeClassifier(random_state=SEMILLA, max_depth=parametros['max_depth']).fit(x_tr, y_tr)
+    modelo = DecisionTreeClassifier(random_state=SEMILLA, class_weight='balanced',
+                                         max_depth=parametros['max_depth']).fit(x_tr, y_tr)
     predichos = modelo.predict(x_te)
     probabilidades = modelo.predict_proba(x_te)[:, list(modelo.classes_).index(1)]
     tn, fp, fn, tp = confusion_matrix(y_te, predichos, labels=[0, 1]).ravel()
@@ -243,10 +245,18 @@ def _supervisado(parametros, entrenamiento, prueba):
 
 
 def _no_supervisado(parametros, filas):
-    textos = [normalizar(fila['mensaje']) for fila in filas]
     k = parametros['n_clusters']
-    if k >= len(filas):
-        raise ValidationError({'parametros': f'Con {len(filas)} preguntas usa a lo más {len(filas) - 1} temas.'})
+    utiles, textos, sin_tema = [], [], 0
+    for fila in filas:
+        palabras = [p for p in normalizar(fila['mensaje']).split()
+                    if len(p) >= 3 and p not in PALABRAS_VACIAS]
+        if len(palabras) < 2:
+            sin_tema += 1
+            continue
+        utiles.append(fila)
+        textos.append(normalizar(fila['mensaje']))
+    if k >= len(utiles):
+        raise ValidationError({'parametros': f'Con {len(utiles)} preguntas útiles usa a lo más {len(utiles) - 1} temas.'})
     try:
         vectorizador = TfidfVectorizer(stop_words=PALABRAS_VACIAS, min_df=1, max_features=300,
                                        token_pattern=r'(?u)\b[a-zñ]{3,}\b')
@@ -257,9 +267,9 @@ def _no_supervisado(parametros, filas):
         raise ValidationError({'detail': 'Los mensajes no tienen palabras suficientes para agrupar.'})
     modelo = KMeans(n_clusters=k, n_init=10, random_state=SEMILLA).fit(x)
     etiquetas = modelo.labels_
-    silueta = silhouette_score(x, etiquetas) if 1 < len(set(etiquetas)) < len(filas) else None
+    silueta = silhouette_score(x, etiquetas) if 1 < len(set(etiquetas)) < len(utiles) else None
     terminos = vectorizador.get_feature_names_out()
-    y = [int(fila[OBJETIVO]) for fila in filas]
+    y = [int(fila[OBJETIVO]) for fila in utiles]
     grupos = []
     for grupo in range(k):
         miembros = [i for i, etiqueta in enumerate(etiquetas) if etiqueta == grupo]
@@ -267,7 +277,15 @@ def _no_supervisado(parametros, filas):
             continue
         centros = modelo.cluster_centers_[grupo]
         palabras = list(terminos[np.argsort(-centros)[:5]])
-        ejemplos = [filas[i]['mensaje'] for i in miembros[:3]]
+        ejemplos, vistos = [], set()
+        for i in miembros:
+            clave = normalizar(utiles[i]['mensaje'])
+            if clave in vistos:
+                continue
+            vistos.add(clave)
+            ejemplos.append(utiles[i]['mensaje'])
+            if len(ejemplos) == 3:
+                break
         grupos.append({
             'grupo': grupo + 1,
             'tamano': len(miembros),
@@ -278,7 +296,7 @@ def _no_supervisado(parametros, filas):
     mas_frecuente = max(grupos, key=lambda g: g['tamano'])['grupo'] if grupos else None
     mas_ia = max(grupos, key=lambda g: g['porcentaje_con_ia']) if grupos else None
     return {
-        'registros': len(filas), 'grupos': grupos,
+        'registros': len(utiles), 'grupos': grupos, 'sin_tema': sin_tema,
         'silueta': round(float(silueta), 4) if silueta is not None else None,
         'inercia': round(float(modelo.inertia_), 4),
         'indicadores': {
@@ -287,6 +305,43 @@ def _no_supervisado(parametros, filas):
             'porcentaje_tema_mas_ia': mas_ia['porcentaje_con_ia'] if mas_ia else None,
         },
     }
+
+
+def _una_de_cada(parte):
+    if not parte:
+        return 'Ninguna de las'
+    return f'1 de cada {max(1, round(1 / parte))}'
+
+
+def _confiabilidad(supervisado):
+    if not supervisado:
+        return None
+    f1 = (supervisado.metricas or {}).get('f1', 0)
+    return 'buena' if f1 >= 0.6 else 'regular' if f1 >= 0.35 else 'baja'
+
+
+def _conclusiones(supervisado, no_supervisado):
+    frases = []
+    if supervisado:
+        m = supervisado.metricas
+        parte = m['indicadores']['porcentaje_con_ia']
+        frases.append(f'{_una_de_cada(parte)} preguntas termina en la IA ({round(parte * 100)} %).')
+        principales = [v['etiqueta'].lower() for v in m['importancia'][:2] if v['peso'] > 0]
+        if principales:
+            frases.append(f'Lo que más delata que irá a la IA: {" y ".join(principales)}.')
+        if _confiabilidad(supervisado) == 'baja':
+            frases.append('La predicción todavía es poco confiable: hacen falta más preguntas.')
+    if no_supervisado:
+        grupos = no_supervisado.metricas.get('grupos', [])
+        if grupos:
+            grande = max(grupos, key=lambda g: g['tamano'])
+            frases.append(f'De lo que más pregunta la gente: {", ".join(grande["palabras_clave"][:3])} '
+                          f'({grande["tamano"]} preguntas).')
+            ia = max(grupos, key=lambda g: g['porcentaje_con_ia'])
+            if ia['porcentaje_con_ia'] > 0:
+                frases.append(f'El tema que más cae a la IA es {", ".join(ia["palabras_clave"][:3])} '
+                              f'({round(ia["porcentaje_con_ia"] * 100)} %). Conviene agregarlo al banco de respuestas.')
+    return frases
 
 
 @transaction.atomic
@@ -321,13 +376,25 @@ def resumen():
     extracciones = Extraccion.objects.filter(fuente=FUENTE)
     modelos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__fuente=FUENTE)
     ultimo = lambda tipo: modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
+    supervisado, no_supervisado = ultimo('supervisado'), ultimo('no_supervisado')
     return {
         'extracciones': extracciones.count(),
         'modelos': modelos.count(),
         'ultima_extraccion': extracciones.order_by('-fecha_extraccion', '-id').first(),
-        'supervisado': ultimo('supervisado'),
-        'no_supervisado': ultimo('no_supervisado'),
+        'supervisado': supervisado,
+        'no_supervisado': no_supervisado,
+        'conclusiones': _conclusiones(supervisado, no_supervisado),
+        'confiabilidad': _confiabilidad(supervisado),
     }
+
+
+@transaction.atomic
+def analizar(usuario, periodo_inicio, periodo_fin, porcentaje_prueba=30, max_depth=4, n_clusters=4):
+    """Extrae y entrena los dos modelos en un paso. Regresa el resumen con sus conclusiones."""
+    extraccion = extraer(usuario, periodo_inicio, periodo_fin, porcentaje_prueba)
+    entrenar(extraccion, 'arbol_decision', {'max_depth': max_depth})
+    entrenar(extraccion, 'kmeans', {'n_clusters': n_clusters})
+    return resumen()
 
 
 def datos_origen(limite=200):

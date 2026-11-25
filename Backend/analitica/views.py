@@ -8,8 +8,9 @@ from agente.consola import EsAdminAgente
 
 from . import servicio
 from .models import ConjuntoDatos, Extraccion, ModeloAnalisis
-from .serializers import (AlgoritmoSerializer, ConjuntoDatosSerializer, DatoOrigenSerializer, EntrenarSerializer,
-                          ExtraccionSerializer, ModeloAnalisisSerializer, NuevaExtraccionSerializer, ResumenSerializer)
+from .serializers import (AlgoritmoSerializer, AnalizarSerializer, ConjuntoDatosSerializer, DatoOrigenSerializer,
+                          EntrenarSerializer, ExtraccionSerializer, ModeloAnalisisSerializer, NuevaExtraccionSerializer,
+                          ResumenSerializer)
 
 
 class ExtraccionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
@@ -92,6 +93,18 @@ class ResumenView(APIView):
     @extend_schema(responses=ResumenSerializer)
     def get(self, request):
         return Response(ResumenSerializer(servicio.resumen()).data)
+
+
+class AnalizarView(APIView):
+    """Extrae las preguntas del periodo y entrena los dos modelos en un paso."""
+
+    permission_classes = [IsAuthenticated, EsAdminAgente]
+
+    @extend_schema(request=AnalizarSerializer, responses=ResumenSerializer)
+    def post(self, request):
+        datos = AnalizarSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        return Response(ResumenSerializer(servicio.analizar(request.user, **datos.validated_data)).data)
 
 
 class DatosOrigenView(APIView):

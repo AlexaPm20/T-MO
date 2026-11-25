@@ -1,6 +1,12 @@
 // Rutas de la sección Conocimiento de la consola de Tmo-T AI (solo quien administra el agente)
 
 /**
+ * POST · Extrae y entrena en un paso.
+ * Módulo: Consola · Parte: botón «Analizar» de Conocimiento.
+ */
+export const ANALITICA_ANALIZAR = 'analitica/analizar/'
+
+/**
  * GET · Indicadores del resumen de conocimiento.
  * Módulo: Conocimiento · Parte: tarjetas de resultados de ConocimientoConsola.jsx.
  */

@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Download } from 'lucide-react'
+import { Download, Lightbulb, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -8,308 +8,307 @@ import { Link } from 'react-router-dom'
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import {
-  ANALITICA_DATOS, ANALITICA_EXTRACCIONES, ANALITICA_MODELOS, ANALITICA_RESUMEN,
-} from '../modulos/api'
+import { ANALITICA_ANALIZAR, ANALITICA_DATOS, ANALITICA_MODELOS, ANALITICA_RESUMEN } from '../modulos/api'
 
 // Componentes
 import Encabezado from '../componentes/Encabezado'
-import ErrorCampo from '../componentes/ErrorCampo'
 import Esqueleto from '../componentes/Esqueleto'
 import Selector from '../componentes/Selector'
-import SelectorFecha from '../componentes/SelectorFecha'
-import TextoAviso from '../modulos/TextoAviso'
 import { aviso } from '../componentes/aviso'
 import { VIAS } from '../modulos/agente/vias'
 
 // Utilidades
 import { fechaCorta, fechaHora, hoyIso, porcentaje } from '../utilidades/formato'
-import { invalido, useErrores } from '../utilidades/validacion'
-import { rangoFechas } from '../utilidades/reglas'
 
 // Gráficas
-import { AZUL, BarrasH, Columnas, Dona, ROJO } from './graficasConocimiento'
+import { AZUL, BarrasH, Dona, MatrizConfusion, ROJO } from './graficasConocimiento'
 
-const HACE_90 = (() => {
+const PERIODOS = { 30: 'Últimos 30 días', 90: 'Últimos 90 días', anio: 'Este año' }
+const CONFIANZA = {
+  buena: ['ok', 'Confiabilidad buena'],
+  regular: ['warn', 'Confiabilidad regular'],
+  baja: ['bad', 'Confiabilidad baja'],
+}
+const TIPOS = {
+  objetivo: ['Objetivo', 'La respuesta correcta de cada pregunta: si fue a la IA o no.'],
+  entrenamiento: ['Entrenamiento', 'Las preguntas con las que el modelo aprende.'],
+  prueba: ['Prueba', 'Preguntas que el modelo no vio; sirven para calificarlo.'],
+}
+
+const inicioDe = (clave) => {
   const fecha = new Date()
-  fecha.setDate(fecha.getDate() - 90)
+  if (clave === 'anio') return `${fecha.getFullYear()}-01-01`
+  fecha.setDate(fecha.getDate() - Number(clave))
   return fecha.toISOString().slice(0, 10)
-})()
-
-const TIPOS_CONJUNTO = { objetivo: 'Objetivo', entrenamiento: 'Entrenamiento', prueba: 'Prueba' }
-const AJUSTES = {
-  arbol_decision: { max_depth: 'Detalle del árbol' },
-  kmeans: { n_clusters: 'Número de temas' },
-}
-const resumenAjuste = (modelo) => {
-  const p = modelo?.parametros ?? {}
-  return Object.entries(p).map(([clave, valor]) => `${AJUSTES[modelo?.algoritmo]?.[clave] ?? clave}: ${valor}`).join(' · ')
 }
 
-// Conocimiento: extraer preguntas, entrenar los dos modelos y ver resultados
+// Conocimiento: un solo análisis, conclusiones en lenguaje simple y detalles técnicos plegados
 export default function ConocimientoConsola() {
   const cliente = useQueryClient()
-  const [periodo, setPeriodo] = useState({ periodo_inicio: HACE_90, periodo_fin: hoyIso(), porcentaje_prueba: 30 })
-  const [maxDepth, setMaxDepth] = useState(4)
-  const [nClusters, setNClusters] = useState(4)
+  const [periodo, setPeriodo] = useState('90')
+  const [ajustes, setAjustes] = useState({ porcentaje_prueba: 30, max_depth: 4, n_clusters: 4 })
   const [historialAbierto, setHistorialAbierto] = useState(false)
   const [datosAbiertos, setDatosAbiertos] = useState(false)
-  const { data: resumen, isLoading, error } = useQuery({ queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN) })
-  const { data: modelos = [] } = useQuery({ queryKey: ['analitica', 'modelos'], queryFn: () => api(ANALITICA_MODELOS) })
+  const { data: resumen, isLoading, error } = useQuery({
+    queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN),
+  })
+  const { data: modelos = [] } = useQuery({
+    queryKey: ['analitica', 'modelos'], queryFn: () => api(ANALITICA_MODELOS),
+  })
   const { data: datos = [], isLoading: cargandoDatos } = useQuery({
     queryKey: ['analitica', 'datos'], queryFn: () => api(ANALITICA_DATOS), enabled: datosAbiertos,
   })
-
-  const revisar = () => ({
-    periodo_inicio: !periodo.periodo_inicio ? 'Elige el inicio del periodo.' : '',
-    periodo_fin: !periodo.periodo_fin ? 'Elige el fin del periodo.' : rangoFechas(periodo.periodo_inicio, periodo.periodo_fin, 'No puede ser anterior al inicio.'),
-    porcentaje_prueba: !(Number(periodo.porcentaje_prueba) >= 10 && Number(periodo.porcentaje_prueba) <= 50)
-      ? 'Debe ser entre 10% y 50%.' : '',
-  })
-  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
-
-  const extraer = useMutation({
-    mutationFn: () => api(ANALITICA_EXTRACCIONES, { metodo: 'POST', datos: {
-      ...periodo, porcentaje_prueba: Number(periodo.porcentaje_prueba) } }),
-    onSuccess: (extraccion) => {
-      cliente.invalidateQueries({ queryKey: ['analitica'], refetchType: 'all' })
-      aviso(`Extracción lista: ${extraccion.estructura?.registros_utiles ?? extraccion.cantidad_registros} preguntas`)
-    },
-    onError: (e) => deApi(e, { periodo_inicio: 'periodo_inicio', periodo_fin: 'periodo_fin', porcentaje_prueba: 'porcentaje_prueba' }),
-  })
-
-  const entrenar = useMutation({
-    mutationFn: async () => {
-      const id = resumen?.ultima_extraccion?.id
-      if (!id) throw new Error('Primero haz una extracción.')
-      await api(ANALITICA_MODELOS, { metodo: 'POST', datos: {
-        extraccion: id, algoritmo: 'arbol_decision', parametros: { max_depth: Number(maxDepth) },
-      } })
-      await api(ANALITICA_MODELOS, { metodo: 'POST', datos: {
-        extraccion: id, algoritmo: 'kmeans', parametros: { n_clusters: Number(nClusters) },
-      } })
-    },
+  const analizar = useMutation({
+    mutationFn: () => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: {
+      periodo_inicio: inicioDe(periodo), periodo_fin: hoyIso(),
+      porcentaje_prueba: Number(ajustes.porcentaje_prueba),
+      max_depth: Number(ajustes.max_depth), n_clusters: Number(ajustes.n_clusters),
+    } }),
     onSuccess: () => {
       cliente.invalidateQueries({ queryKey: ['analitica'], refetchType: 'all' })
-      aviso('Modelos entrenados')
+      aviso('Análisis listo')
     },
     onError: (e) => aviso(e.message),
   })
 
-  const enviar = (e) => {
-    e.preventDefault()
-    if (!validar(revisar())) return
-    extraer.mutate()
-  }
-  const cambiar = (campo) => (valor) => {
-    setPeriodo({ ...periodo, [campo]: valor })
-    limpiar(campo)
-  }
-
   const extraccion = resumen?.ultima_extraccion
   const supervisado = resumen?.supervisado
   const noSupervisado = resumen?.no_supervisado
-  const entradas = useEntrada(isLoading)
+  const cambiarAjuste = (campo) => (e) => setAjustes({ ...ajustes, [campo]: e.target.value })
+
+  const encabezado = (
+    <Encabezado titulo="Conocimiento" sub={extraccion
+      ? `Lo que Tmo-T AI aprende de las preguntas que recibe · Último análisis: ${fechaCorta(extraccion.fecha_extraccion)} · ${extraccion.estructura?.registros_utiles ?? extraccion.cantidad_registros} preguntas`
+      : 'Lo que Tmo-T AI aprende de las preguntas que recibe'}>
+      <Selector className="chico" value={periodo} onChange={(e) => setPeriodo(e.target.value)} aria-label="Periodo">
+        {Object.entries(PERIODOS).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
+      </Selector>
+      <button className="btn" disabled={analizar.isPending} onClick={() => analizar.mutate()}>
+        <Sparkles size={16} aria-hidden="true" /> {analizar.isPending ? 'Analizando…' : 'Analizar'}
+      </button>
+    </Encabezado>
+  )
+
+  if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" etiqueta="Cargando el conocimiento" /></>
+  if (error) return <>{encabezado}<div className="card error">{error.message}</div></>
 
   return (
     <>
-      <Encabezado titulo="Conocimiento" sub="Qué aprende Tmo-T AI de las preguntas que recibe" />
-      {isLoading ? <Esqueleto forma="kpis" etiqueta="Cargando el conocimiento" /> : error ? <div className="card error">{error.message}</div> : (
+      {encabezado}
+      {!supervisado && !noSupervisado ? (
+        <div className="card vacio mt">
+          Aún no hay análisis. Pulsa <b>Analizar</b> para que Tmo-T AI revise las preguntas que ha recibido.
+        </div>
+      ) : (
         <>
-          <section className={`card columna ${entradas}`}>
-            <h2>1. Extraer las preguntas</h2>
-            <p className="sub">Toma las preguntas que la gente le hizo al agente en el periodo, las prepara y las divide en entrenamiento y prueba.</p>
-            <form className="frm c3" onSubmit={enviar} noValidate {...formulario}>
-              <label>Desde *<SelectorFecha valor={periodo.periodo_inicio} max={periodo.periodo_fin || undefined}
-                onCambio={cambiar('periodo_inicio')} etiqueta="Elegir inicio del periodo" {...invalido(errores, 'periodo_inicio')} />
-                <ErrorCampo campo="periodo_inicio" errores={errores} /></label>
-              <label>Hasta *<SelectorFecha valor={periodo.periodo_fin} min={periodo.periodo_inicio || undefined}
-                onCambio={cambiar('periodo_fin')} etiqueta="Elegir fin del periodo" {...invalido(errores, 'periodo_fin')} />
-                <ErrorCampo campo="periodo_fin" errores={errores} /></label>
-              <label>% para prueba *<input type="number" min={10} max={50} value={periodo.porcentaje_prueba}
-                onChange={(e) => cambiar('porcentaje_prueba')(e.target.value)} {...invalido(errores, 'porcentaje_prueba')} />
-                <ErrorCampo campo="porcentaje_prueba" errores={errores} /></label>
-              <div className="acciones">
-                <button className="btn" disabled={extraer.isPending}>{extraer.isPending ? 'Extrayendo…' : 'Extraer'}</button>
-              </div>
-            </form>
-            <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
-            {extraccion && (
-              <div className="conocimiento-ultima">
-                <p className="sub">
-                  Última: {fechaCorta(extraccion.fecha_extraccion)} · {extraccion.cantidad_registros} preguntas ·{' '}
-                  {extraccion.estructura?.registros_utiles ?? extraccion.cantidad_registros} útiles ·{' '}
-                  {porcentaje((extraccion.estructura?.clases?.con_ia ?? 0) /
-                    Math.max(1, extraccion.estructura?.registros_utiles ?? extraccion.cantidad_registros))} fue a la IA
-                </p>
-                <div className="row envuelve">
-                  {extraccion.conjuntos?.map((c) => (
-                    <a key={c.id} className="btn ghost chico" href={c.url} target="_blank" rel="noreferrer" download={c.nombre}>
-                      <Download size={15} aria-hidden="true" /> {TIPOS_CONJUNTO[c.tipo] ?? c.tipo}
-                    </a>
-                  ))}
-                </div>
-                {extraccion.estructura?.preparacion && (
-                  <details><summary>¿Cómo se prepararon?</summary>
-                    <ol className="pasos">{extraccion.estructura.preparacion.map((p) => <li key={p}>{p}</li>)}</ol>
-                  </details>
-                )}
-              </div>
-            )}
+          <section className="card columna mt">
+            <h2>Conclusiones</h2>
+            <ul className="conclusiones">
+              {(resumen.conclusiones ?? []).map((frase) => (
+                <li key={frase}><Lightbulb size={15} aria-hidden="true" /><span>{frase}</span></li>
+              ))}
+            </ul>
+            {resumen.confiabilidad && <span className={`tag ${CONFIANZA[resumen.confiabilidad]?.[0] ?? 'warn'}`}>
+              {CONFIANZA[resumen.confiabilidad]?.[1] ?? 'Confiabilidad regular'}
+            </span>}
           </section>
 
-          <section className={`card columna mt ${entradas}`}>
-            <h2>2. Entrenar los modelos</h2>
-            <p className="sub">Predice qué preguntas necesitarán la IA y agrupa los temas de los que más se pregunta.</p>
-            <div className="acciones">
-              <button className="btn" disabled={!extraccion || entrenar.isPending} onClick={() => entrenar.mutate()}>
-                {entrenar.isPending ? 'Entrenando…' : 'Entrenar los dos modelos'}
-              </button>
-            </div>
-            <details className="mt">
-              <summary>Ajustes</summary>
-              <div className="frm c2 mt">
-                <label>Detalle del árbol
-                  <Selector className="chico" value={maxDepth} onChange={(e) => setMaxDepth(e.target.value)}>
-                    {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-                  </Selector>
-                  <span className="sub">Más alto aprende más detalle, pero puede memorizar en vez de aprender.</span>
-                </label>
-                <label>Número de temas
-                  <Selector className="chico" value={nClusters} onChange={(e) => setNClusters(e.target.value)}>
-                    {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-                  </Selector>
-                </label>
-              </div>
-            </details>
-          </section>
-
-          <div className={`conocimiento-resultados mt ${entradas}`}>
+          <div className="conocimiento-resultados mt">
             <section className="card columna">
-              <h2>¿Qué preguntas necesitan la IA?</h2>
-              {supervisado ? <TarjetaSupervisado modelo={supervisado} /> : <p className="sub vacio">Aún no hay modelo supervisado.</p>}
+              <h2>¿Qué preguntas terminan en la IA?</h2>
+              {supervisado ? <TarjetaIA modelo={supervisado} confiabilidad={resumen.confiabilidad} /> : <p className="sub vacio">Sin modelo supervisado.</p>}
             </section>
             <section className="card columna">
-              <h2>Temas de los que más preguntan</h2>
-              {noSupervisado ? <TarjetaTemas modelo={noSupervisado} /> : <p className="sub vacio">Aún no hay modelo de temas.</p>}
+              <h2>¿De qué pregunta la gente?</h2>
+              {noSupervisado ? <TarjetaTemas modelo={noSupervisado} /> : <p className="sub vacio">Sin modelo de temas.</p>}
             </section>
           </div>
 
-          {!supervisado && !noSupervisado && (
-            <div className="card vacio mt">Aún no hay modelos. Extrae las preguntas y entrena los modelos.</div>
-          )}
-
-          <details className="card mt" onToggle={(e) => setHistorialAbierto(e.currentTarget.open)}>
-            <summary><b>Historial de modelos</b> <span className="sub">({modelos.length})</span></summary>
-            {historialAbierto && (modelos.length ? (
-              <div className="tabla desplaza mt"><table>
-                <thead><tr><th>Modelo</th><th>Versión</th><th>Fecha</th><th>Ajuste</th><th>Resultado</th></tr></thead>
-                <tbody>{modelos.map((m) => (
-                  <tr key={m.id}><td>{m.nombre}</td><td>v{m.version}</td><td>{fechaHora(m.fecha_entrenamiento)}</td>
-                    <td className="sub">{resumenAjuste(m)}</td>
-                    <td>{m.tipo === 'supervisado' ? `Exactitud ${porcentaje(m.metricas.exactitud)}`
-                      : `${m.metricas.grupos?.length ?? 0} temas · silueta ${m.metricas.silueta ?? '—'}`}</td></tr>
-                ))}</tbody>
-              </table></div>
-            ) : <p className="sub mt">Aún no hay modelos.</p>)}
-          </details>
-
-          <details className="card mt" onToggle={(e) => setDatosAbiertos(e.currentTarget.open)}>
-            <summary><b>Datos de origen</b> <span className="sub">últimas preguntas preparadas</span></summary>
-            {datosAbiertos && (cargandoDatos ? <Esqueleto forma="tabla" etiqueta="Cargando datos de origen" /> : (
-              <div className="tabla desplaza mt"><table>
-                <thead><tr><th>Mensaje</th><th>Canal</th><th>Vía</th><th className="num">Palabras</th><th>Pide acción</th><th>Pide información</th><th>Fue a la IA</th></tr></thead>
-                <tbody>{datos.map((f) => (
-                  <tr key={f.preguntaId}><td>{f.mensaje}</td><td>{f.canalVoz ? 'Stick' : f.canalConsola ? 'Consola' : 'Web'}</td>
-                    <td>{VIAS[f.via]?.etiqueta ?? f.via}</td><td className="num">{f.palabras}</td>
-                    <td>{f.verboAccion ? 'Sí' : 'No'}</td><td>{f.palabraConsulta ? 'Sí' : 'No'}</td>
-                    <td>{f.requirio_ia ? <span className="tag bad">Sí</span> : <span className="tag ok">No</span>}</td></tr>
-                ))}</tbody>
-              </table></div>
-            ))}
-          </details>
+          <DetallesTecnicos
+            extraccion={extraccion} supervisado={supervisado} noSupervisado={noSupervisado}
+            modelos={modelos} datos={datos} cargandoDatos={cargandoDatos}
+            ajustes={ajustes} cambiarAjuste={cambiarAjuste}
+            onAnalizar={() => analizar.mutate()} analizando={analizar.isPending}
+            historialAbierto={historialAbierto} setHistorialAbierto={setHistorialAbierto}
+            datosAbiertos={datosAbiertos} setDatosAbiertos={setDatosAbiertos}
+          />
         </>
       )}
     </>
   )
 }
 
-function TarjetaSupervisado({ modelo }) {
+function TarjetaIA({ modelo, confiabilidad }) {
   const m = modelo.metricas
-  const mc = m.matriz_confusion
-  const factor = m.importancia?.[0]
-  const ejemplos = [...(m.ejemplos ?? [])].sort((a, b) => b.probabilidad - a.probabilidad)
+  const ejemplos = [...(m.ejemplos ?? [])].sort((a, b) => b.probabilidad - a.probabilidad).slice(0, 5)
   return (
     <>
-      <p className="sub">Árbol de decisión v{modelo.version} · {m.registros_prueba} preguntas de prueba</p>
-      <Dona valor={m.exactitud} etiqueta="exactitud" partes={[
-        { etiqueta: 'Aciertos', valor: mc.verdaderos_negativos + mc.verdaderos_positivos, color: AZUL },
-        { etiqueta: 'Errores', valor: mc.falsos_positivos + mc.falsos_negativos, color: ROJO },
-      ]} />
-      <div className="lista-metricas">
-        <div title="De las que predijo que irían a la IA, cuántas fueron"><span>Precisión</span><b>{porcentaje(m.precision)}</b></div>
-        <div title="De las que fueron a la IA, cuántas detectó"><span>Sensibilidad</span><b>{porcentaje(m.recall)}</b></div>
-        <div title="Equilibrio entre precisión y sensibilidad"><span>F1</span><b>{porcentaje(m.f1)}</b></div>
-        <div title="Predijo IA y no fue / fue y no la detectó"><span>Falsas alarmas · no detectadas</span><b>{mc.falsos_positivos} · {mc.falsos_negativos}</b></div>
-        <div title="Diferencia entre entrenamiento y prueba"><span>Sobreajuste</span>
-          <span className={`tag ${m.indicadores?.sobreajuste > 0.2 ? 'warn' : 'ok'}`}>{porcentaje(m.indicadores?.sobreajuste)}</span></div>
-      </div>
-      <h3>Lo que más influye</h3>
-      <p className="sub">Pesa más: <b>{factor?.etiqueta ?? '—'}</b></p>
-      <Columnas porciento series={[{ clave: 'peso', etiqueta: 'Peso', color: AZUL }]}
-        grupos={m.importancia.filter((v) => v.peso > 0).slice(0, 5).map((v) => ({
-          clave: v.variable, etiqueta: v.etiqueta,
-          valores: [{ serie: 'peso', valor: v.peso, ayuda: `${v.etiqueta}: ${porcentaje(v.peso, 1)} del peso` }],
-        }))} />
-      <h3>Preguntas con más probabilidad de ir a la IA</h3>
-      <BarrasH datos={ejemplos.map((e) => ({
-        clave: e.pregunta_id, etiqueta: e.mensaje.length > 60 ? `${e.mensaje.slice(0, 60)}…` : e.mensaje,
-        valor: e.probabilidad, color: e.probabilidad >= 0.5 ? ROJO : AZUL,
-        ayuda: `${e.mensaje}: ${porcentaje(e.probabilidad)} de probabilidad · ${e.real ? 'fue a la IA' : 'sin IA'}`,
-        extra: <span className={`tag ${e.real ? 'bad' : 'ok'}`}>{e.real ? 'Fue a la IA' : 'Sin IA'}</span>,
+      <p className="voz-total"><b>{porcentaje(m.indicadores?.porcentaje_con_ia)}</b>{' '}
+        <span className="sub">de las preguntas de prueba va a la IA</span>{' '}
+        {confiabilidad && <span className={`tag ${CONFIANZA[confiabilidad]?.[0] ?? 'warn'}`}>{CONFIANZA[confiabilidad]?.[1]}</span>}
+      </p>
+      <h3>Lo que más lo delata</h3>
+      <BarrasH datos={(m.importancia ?? []).filter((v) => v.peso > 0).slice(0, 3).map((v) => ({
+        clave: v.variable, etiqueta: v.etiqueta, valor: v.peso, color: AZUL,
+        ayuda: `${v.etiqueta}: ${porcentaje(v.peso, 1)} del peso del modelo`,
       }))} />
+      <h3>Preguntas que probablemente irán a la IA</h3>
+      <ul className="preguntas-ia">
+        {ejemplos.map((e) => (
+          <li key={e.pregunta_id} title={e.mensaje}>
+            <span>{e.mensaje}</span>
+            <span className={`tag ${e.real ? 'bad' : 'ok'}`}>{e.real ? 'Fue a la IA' : 'Se resolvió sin IA'}</span>
+          </li>
+        ))}
+      </ul>
     </>
   )
 }
 
 function TarjetaTemas({ modelo }) {
   const m = modelo.metricas
-  const indicador = m.indicadores ?? {}
-  const tema = (m.grupos ?? []).find((g) => g.grupo === indicador.tema_mas_ia)
+  const [abierto, setAbierto] = useState(null)
+  const grupos = [...(m.grupos ?? [])].sort((a, b) => b.tamano - a.tamano)
+  const tema = grupos.find((g) => g.grupo === m.indicadores?.tema_mas_ia)
   return (
     <>
-      <p className="sub">K-means v{modelo.version} · {m.registros} preguntas · {m.grupos?.length ?? 0} temas</p>
-      <Columnas series={[
-        { clave: 'ia', etiqueta: 'Fueron a la IA', color: ROJO },
-        { clave: 'sin', etiqueta: 'Sin IA', color: AZUL },
-      ]} grupos={(m.grupos ?? []).map((g) => {
-        const ia = Math.round(g.tamano * g.porcentaje_con_ia)
-        return {
-          clave: g.grupo, etiqueta: (g.palabras_clave ?? []).slice(0, 2).join(', '),
-          valores: [
-            { serie: 'ia', valor: ia, ayuda: `Tema ${g.grupo}: ${ia} fueron a la IA · ${(g.palabras_clave ?? []).join(', ')}` },
-            { serie: 'sin', valor: g.tamano - ia, ayuda: `Tema ${g.grupo}: ${g.tamano - ia} sin IA · ${(g.palabras_clave ?? []).join(', ')}` },
-          ],
-        }
-      })} />
-      <div className="lista-temas">
-        {(m.grupos ?? []).map((g) => (
-          <div key={g.grupo} className="tema">
-            <b>Tema {g.grupo} · {(g.palabras_clave ?? []).join(', ')}</b>
-            <p className="sub">{g.ejemplos?.join(' · ')}</p>
-          </div>
-        ))}
+      <p className="sub">{m.registros} preguntas agrupadas en {grupos.length} temas</p>
+      <div className="temas-lista">
+        {grupos.map((g) => {
+          const conIa = Math.round(g.tamano * g.porcentaje_con_ia)
+          return (
+            <div key={g.grupo}>
+              <button type="button" className="tema-fila" aria-expanded={abierto === g.grupo}
+                onClick={() => setAbierto(abierto === g.grupo ? null : g.grupo)}>
+                <span><b>{(g.palabras_clave ?? []).slice(0, 3).join(', ')}</b><small>{g.tamano} preguntas</small></span>
+                <span className="sub">{porcentaje(g.porcentaje_con_ia)} con IA</span>
+              </button>
+              <div className="tema-barra" aria-hidden="true">
+                <i style={{ width: `${((g.tamano - conIa) / g.tamano) * 100}%`, background: AZUL }} />
+                <i style={{ width: `${(conIa / g.tamano) * 100}%`, background: ROJO }} />
+              </div>
+              {abierto === g.grupo && <p className="sub tema-ejemplos">{(g.ejemplos ?? []).join(' · ')}</p>}
+            </div>
+          )
+        })}
       </div>
       {tema && (
-        <p className="nota destacada" style={{ borderColor: 'var(--a)' }}>
-          El tema <b>{(tema.palabras_clave ?? []).join(', ')}</b> va a la IA el {porcentaje(indicador.porcentaje_tema_mas_ia)} de las veces.
-          <Link to="/consola/banco"> Agrégalo al banco de respuestas</Link> para contestarlo al momento.
-        </p>
+        <div className="nota destacada" style={{ borderColor: 'var(--a)' }}>
+          El tema <b>{(tema.palabras_clave ?? []).join(', ')}</b> va a la IA el {porcentaje(tema.porcentaje_con_ia)} de las veces.
+          <Link className="btn ghost chico" to="/consola/banco">Agregar al banco</Link>
+        </div>
       )}
+      {m.sin_tema > 0 && <p className="sub"> {m.sin_tema} mensajes muy cortos (saludos, gracias) no se agruparon.</p>}
     </>
   )
 }
 
-function useEntrada(cargando) {
-  return cargando ? '' : 'aparece'
+function DetallesTecnicos({
+  extraccion, supervisado, noSupervisado, modelos, datos, cargandoDatos, ajustes, cambiarAjuste,
+  onAnalizar, analizando, historialAbierto, setHistorialAbierto, datosAbiertos, setDatosAbiertos,
+}) {
+  const porcentajePrueba = extraccion?.estructura?.porcentaje_prueba ?? ajustes.porcentaje_prueba
+  return (
+    <details className="card mt detalles-tecnicos">
+      <summary><b>Detalles técnicos</b> <span className="sub">archivos, métricas, ajustes e historial</span></summary>
+      <h3>Qué datos se usaron</h3>
+      <div className="tabla"><table>
+        <thead><tr><th>Archivo</th><th>Para qué sirve</th><th>Descargar</th></tr></thead>
+        <tbody>{(extraccion?.conjuntos ?? []).map((c) => (
+          <tr key={c.id}>
+            <td><b>{TIPOS[c.tipo]?.[0] ?? c.tipo}</b></td>
+            <td className="sub">{TIPOS[c.tipo]?.[1] ?? ''}</td>
+            <td><a className="btn ghost chico" href={c.url} target="_blank" rel="noreferrer" download={c.nombre}>
+              <Download size={15} aria-hidden="true" /> Descargar
+            </a></td>
+          </tr>
+        ))}</tbody>
+      </table></div>
+      {extraccion?.estructura?.preparacion && (
+        <details className="mt"><summary>Cómo se prepararon</summary>
+          <ol className="pasos">{extraccion.estructura.preparacion.map((p) => <li key={p}>{p}</li>)}</ol>
+        </details>
+      )}
+
+      <h3>Calificación del modelo</h3>
+      {supervisado ? (
+        <>
+          <div className="metricas-tecnicas">
+            <div><b>Exactitud</b><span className="sub">De cada 100 preguntas de prueba, cuántas acertó.</span>
+              <Dona valor={supervisado.metricas.exactitud} etiqueta="exactitud" partes={[
+                { etiqueta: 'Aciertos', valor: supervisado.metricas.matriz_confusion.verdaderos_negativos + supervisado.metricas.matriz_confusion.verdaderos_positivos, color: AZUL },
+                { etiqueta: 'Errores', valor: supervisado.metricas.matriz_confusion.falsos_positivos + supervisado.metricas.matriz_confusion.falsos_negativos, color: ROJO },
+              ]} /></div>
+            <div><b>Precisión</b><span className="sub">Cuando dijo “irá a la IA”, cuántas veces tuvo razón.</span><strong>{porcentaje(supervisado.metricas.precision)}</strong></div>
+            <div><b>Sensibilidad</b><span className="sub">De las que sí fueron a la IA, cuántas detectó.</span><strong>{porcentaje(supervisado.metricas.recall)}</strong></div>
+            <div><b>F1</b><span className="sub">Balance entre precisión y sensibilidad.</span><strong>{porcentaje(supervisado.metricas.f1)}</strong></div>
+            <div><b>Sobreajuste</b><span className="sub">Si es alto, memorizó en vez de aprender.</span>
+              <span className={`tag ${supervisado.metricas.indicadores?.sobreajuste > 0.2 ? 'warn' : 'ok'}`}>{porcentaje(supervisado.metricas.indicadores?.sobreajuste)}</span></div>
+          </div>
+          <MatrizConfusion matriz={supervisado.metricas.matriz_confusion} />
+        </>
+      ) : <p className="sub">Sin modelo supervisado.</p>}
+      {noSupervisado && <p className="sub">Silueta de temas: <b>{noSupervisado.metricas.silueta ?? '—'}</b> · de −1 a 1; más alto, mejor.</p>}
+
+      <h3>Ajustes</h3>
+      <div className="frm c3">
+        <label>Detalle del árbol
+          <Selector className="chico" value={ajustes.max_depth} onChange={cambiarAjuste('max_depth')}>
+            {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+          </Selector>
+          <span className="sub">Más alto aprende más detalle.</span>
+        </label>
+        <label>Número de temas
+          <Selector className="chico" value={ajustes.n_clusters} onChange={cambiarAjuste('n_clusters')}>
+            {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+          </Selector>
+          <span className="sub">Cuántos grupos de preguntas formar.</span>
+        </label>
+        <label>% para prueba
+          <Selector className="chico" value={ajustes.porcentaje_prueba} onChange={cambiarAjuste('porcentaje_prueba')}>
+            {[10, 20, 30, 40, 50].map((n) => <option key={n} value={n}>{n} %</option>)}
+          </Selector>
+          <span className="sub">Parte que se reserva para calificar.</span>
+        </label>
+      </div>
+      <div className="acciones">
+        <button className="btn ghost" disabled={analizando} onClick={onAnalizar}>
+          {analizando ? 'Analizando…' : 'Volver a analizar con estos ajustes'}
+        </button>
+      </div>
+
+      <h3>Historial de versiones</h3>
+      <details onToggle={(e) => setHistorialAbierto(e.currentTarget.open)}>
+        <summary>{modelos.length} modelos entrenados</summary>
+        {historialAbierto && (modelos.length ? (
+          <div className="tabla desplaza mt"><table>
+            <thead><tr><th>Modelo</th><th>Versión</th><th>Fecha</th><th>Ajuste</th><th>Resultado</th></tr></thead>
+            <tbody>{modelos.map((m) => (
+              <tr key={m.id}><td>{m.nombre}</td><td>v{m.version}</td><td>{fechaHora(m.fecha_entrenamiento)}</td>
+                <td className="sub">{Object.entries(m.parametros ?? {}).map(([k, v]) => `${k}: ${v}`).join(' · ')}</td>
+                <td>{m.tipo === 'supervisado' ? `Exactitud ${porcentaje(m.metricas.exactitud)}`
+                  : `${m.metricas.grupos?.length ?? 0} temas · silueta ${m.metricas.silueta ?? '—'}`}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ) : <p className="sub mt">Aún no hay modelos.</p>)}
+      </details>
+
+      <h3>Datos de origen</h3>
+      <details onToggle={(e) => setDatosAbiertos(e.currentTarget.open)}>
+        <summary>Últimas preguntas preparadas</summary>
+        {datosAbiertos && (cargandoDatos ? <Esqueleto forma="tabla" etiqueta="Cargando datos de origen" /> : (
+          <div className="tabla desplaza mt"><table>
+            <thead><tr><th>Mensaje</th><th>Canal</th><th>Vía</th><th className="num">Palabras</th><th>Pide acción</th><th>Pide información</th><th>Fue a la IA</th></tr></thead>
+            <tbody>{datos.map((f) => (
+              <tr key={f.preguntaId}><td>{f.mensaje}</td><td>{f.canalVoz ? 'Stick' : f.canalConsola ? 'Consola' : 'Web'}</td>
+                <td>{VIAS[f.via]?.etiqueta ?? f.via}</td><td className="num">{f.palabras}</td>
+                <td>{f.verboAccion ? 'Sí' : 'No'}</td><td>{f.palabraConsulta ? 'Sí' : 'No'}</td>
+                <td>{f.requirio_ia ? <span className="tag bad">Sí</span> : <span className="tag ok">No</span>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        ))}
+      </details>
+      <p className="sub">División usada: {100 - porcentajePrueba} % entrenamiento y {porcentajePrueba} % prueba.</p>
+    </details>
+  )
 }

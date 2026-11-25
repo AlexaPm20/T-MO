@@ -14,7 +14,7 @@ from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVi
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
 from agente.saludo import SaludoAudioView, SaludoDispositivoView
 from agente.voz import DispositivoHablarView, DispositivoVozView
-from analitica.views import (AlgoritmosView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
+from analitica.views import (AlgoritmosView, AnalizarView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import SubirArchivoView
 from documentos.views import ComentarioViewSet, MinutaViewSet, PlantillaViewSet, ReporteViewSet
@@ -84,6 +84,7 @@ urlpatterns = [
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
+    path('api/analitica/analizar/', AnalizarView.as_view(), name='analitica-analizar'),
     path('api/analitica/datos/', DatosOrigenView.as_view(), name='analitica-datos'),
     path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),
     path('api/analitica/algoritmos/', AlgoritmosView.as_view(), name='analitica-algoritmos'),

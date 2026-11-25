@@ -31,6 +31,16 @@ class NuevaExtraccionSerializer(serializers.Serializer):
     porcentaje_prueba = serializers.IntegerField(min_value=10, max_value=50, default=30)
 
 
+class AnalizarSerializer(serializers.Serializer):
+    """Datos para analizar en un paso."""
+
+    periodo_inicio = serializers.DateField()
+    periodo_fin = serializers.DateField()
+    porcentaje_prueba = serializers.IntegerField(min_value=10, max_value=50, default=30)
+    max_depth = serializers.IntegerField(min_value=2, max_value=8, default=4)
+    n_clusters = serializers.IntegerField(min_value=2, max_value=8, default=4)
+
+
 class ModeloAnalisisSerializer(serializers.ModelSerializer):
     """Serializa los modelos entrenados."""
 
@@ -58,6 +68,8 @@ class ResumenSerializer(serializers.Serializer):
     ultima_extraccion = ExtraccionSerializer(allow_null=True)
     supervisado = ModeloAnalisisSerializer(allow_null=True)
     no_supervisado = ModeloAnalisisSerializer(allow_null=True)
+    conclusiones = serializers.ListField(child=serializers.CharField(), required=False)
+    confiabilidad = serializers.CharField(allow_null=True, required=False)
 
 
 class AlgoritmoSerializer(serializers.Serializer):
