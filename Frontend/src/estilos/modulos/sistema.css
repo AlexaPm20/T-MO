@@ -155,6 +155,10 @@
 .ensenar-tool code { font-weight: 600; color: var(--p) }
 .ensenar-tool .sub { font-size: 12.5px; overflow-wrap: anywhere }
 .ensenar-tool .tag { white-space: normal }
+.ensenar-lista { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; margin-top: 10px }
+.ensenar-rama { margin: 10px 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .7 }
+.ensenar-tecnico { font-size: 11px; opacity: .6 }
+.ensenar-tool > b { font-size: 14px }
 .ensenar-argumentos { margin-top: 0 }
 .ensenar-argumentos label small { display: block; margin-top: 4px; font-weight: 400; font-size: 11.5px }
 @media (max-width: 760px) {

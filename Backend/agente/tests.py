@@ -1411,6 +1411,13 @@ class Consola(ToolsTestCase):
         self.assertEqual((resumen['preguntas'], resumen['no_entendidas']), (1, 1))
         self.assertEqual(len(resumen['por_dia']), 14)
 
+    def test_catalogo_trae_todas_las_funciones_con_nombre_claro(self):
+        from . import aprendizaje
+        catalogo = aprendizaje.catalogo_ensenar()
+        nombres = {t['nombre'] for r in catalogo for t in r['tools']}
+        self.assertEqual(nombres, set(aprendizaje.ensenables()))
+        self.assertTrue(all(t['etiqueta'] != t['nombre'] for r in catalogo for t in r['tools']))
+
     def test_chat_de_la_consola_queda_con_su_canal(self):
         self.entrar(ELIAS)
         r = self.client.post('/api/agente/consola/chat/', {'mensaje': '¿Qué puedes hacer?'}, format='json')
@@ -2059,7 +2066,7 @@ class EnsenarDesdeConsola(AprendizajeTestCase):
         self.assertEqual((estado['tipo'], estado['opciones']), ('texto', ['pendiente', 'en_proceso', 'terminada']))
         limite = next(a for a in actividades['argumentos'] if a['nombre'] == 'limite')
         self.assertEqual((limite['tipo'], limite['opciones']), ('numero', None))
-        self.assertEqual(set(actividades), {'nombre', 'descripcion', 'modifica', 'argumentos'})
+        self.assertEqual(set(actividades), {'nombre', 'etiqueta', 'descripcion', 'modifica', 'argumentos'})
 
     def test_ensenar_consulta_con_argumentos_y_el_chat_la_responde_sin_ia(self):
         from .models import AprendizajeAgente, PreguntaAgente

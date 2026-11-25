@@ -159,6 +159,32 @@ RAMAS = {
     OTRAS: [],
 }
 # Tools internas del agente o que responden a un «sí» / «no»: no se enseñan
+# Nombre visible de cada función en «Enseñar» (la consola muestra esto; el nombre técnico va pequeño)
+ETIQUETAS = {
+    'resumen_inicio': 'Resumen al abrir el chat',
+    'consultar_actividades': 'Ver actividades',
+    'consultar_vencimientos': 'Ver lo que vence',
+    'buscar_actividad': 'Buscar una actividad',
+    'listar_mis_proyectos': 'Ver mis proyectos',
+    'buscar_proyecto': 'Buscar un proyecto',
+    'listar_integrantes': 'Ver integrantes del proyecto',
+    'buscar_miembro': 'Buscar a una persona',
+    'listar_mis_invitaciones': 'Ver mis invitaciones',
+    'consultar_dashboard': 'Ver cómo va el proyecto',
+    'consultar_presupuesto': 'Ver el presupuesto',
+    'consultar_reuniones': 'Ver reuniones',
+    'listar_plantillas': 'Ver plantillas de documentos',
+    'consultar_datos': 'Consultar gastos, minutas o reportes',
+    'consultar_minutas_pendientes': 'Ver minutas pendientes',
+    'leer_avisos': 'Leer avisos',
+    'marcar_avisos_leidos': 'Marcar avisos como leídos',
+    'preparar_asignar_actividad': 'Crear o asignar una actividad',
+    'preparar_estado_actividad': 'Cambiar el estado de una actividad',
+    'preparar_reunion': 'Agendar una reunión',
+    'preparar_aviso': 'Enviar un aviso o correo',
+    'preparar_incidente': 'Registrar un incidente',
+    'preparar_estado_incidente': 'Cambiar el estado de un incidente',
+}
 NO_ENSENABLES = NO_APRENDIBLES | {'consultar_banco_memoria'}
 MAX_TEXTO_ARGUMENTO = 200
 
@@ -198,7 +224,9 @@ def catalogo_ensenar():
     por_rama = {rama: [] for rama in RAMAS}
     for herramienta in ensenables().values():
         por_rama[rama_de(herramienta)].append({
-            'nombre': herramienta.nombre, 'descripcion': herramienta.descripcion, 'modifica': herramienta.modifica,
+            'nombre': herramienta.nombre, 'etiqueta': ETIQUETAS.get(herramienta.nombre,
+                                                                   herramienta.nombre.replace('_', ' ').capitalize()),
+            'descripcion': herramienta.descripcion, 'modifica': herramienta.modifica,
             'argumentos': [{'nombre': k, 'tipo': _tipo(v), 'opciones': v.get('enum') or v.get('items', {}).get('enum'),
                             'descripcion': v.get('description', '')}
                            for k, v in _argumentos_ensenables(herramienta).items()]})
