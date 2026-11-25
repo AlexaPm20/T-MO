@@ -58,7 +58,7 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 /* ===== 2B · Interruptor: una pastilla se desliza hasta la opción elegida ===== */
 .interruptor.con-pastilla { position: relative; isolation: isolate }
 .interruptor .interruptor-pastilla {
-  position: absolute; top: 0; left: 0; z-index: -1; border-radius: 99px; background: var(--p); pointer-events: none;
+  position: absolute; top: 0; left: 0; z-index: -1; border-radius: 99px; background: var(--p-fondo); pointer-events: none;
   transition: transform var(--anim-desliza) var(--curva-desliza), width var(--anim-desliza) var(--curva-desliza),
     height var(--anim-desliza) var(--curva-desliza);
 }
@@ -182,7 +182,7 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .esq-barra { position: relative; display: block; height: 12px; border-radius: 6px; background: color-mix(in srgb, var(--ln) 75%, var(--card)); overflow: hidden; flex: none }
 .esq-barra.redonda { border-radius: 99px }
 .esq-barra::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .65), transparent); animation: anim-brillo 1.4s ease-in-out infinite }
+  background: linear-gradient(90deg, transparent, var(--brillo-esqueleto), transparent); animation: anim-brillo 1.4s ease-in-out infinite }
 .esq-circulo, .esq-cuadro, .esq-dona { flex: none; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--ln) 75%, var(--card)) }
 .esq-cuadro { width: 36px; height: 36px; border-radius: 10px }
 .esq-fila { display: flex; align-items: center; gap: 10px; justify-content: space-between }

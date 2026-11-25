@@ -98,7 +98,7 @@
 .evidencia-archivo .archivo-texto { min-width: 0; overflow-wrap: anywhere }
 .evidencia-tarjeta { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
 .evidencia-miniatura, .evidencia-documento { border: 0; border-radius: var(--r-s); box-shadow: none }
-.evidencia-miniatura span, .evidencia-documento-capa span { background: var(--p); color: #fff; border-radius: var(--r-s); box-shadow: none; backdrop-filter: none }
+.evidencia-miniatura span, .evidencia-documento-capa span { background: var(--p-fondo); color: #fff; border-radius: var(--r-s); box-shadow: none; backdrop-filter: none }
 
 /* Tablas con detalle y ticket */
 .con-detalle { gap: var(--bento) }

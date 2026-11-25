@@ -21,8 +21,8 @@
 .btn.ghost:hover { background: var(--p-soft); border-color: transparent }
 .btn.sec { background: var(--a-soft); color: var(--a) }
 .btn.sec:hover { background: color-mix(in srgb, var(--a) 16%, var(--a-soft)); color: var(--a) }
-.btn.peligro { background: var(--bad) }
-.btn.peligro:hover { background: color-mix(in srgb, var(--bad) 85%, var(--tx)) }
+.btn.peligro { background: var(--bad-fondo) }
+.btn.peligro:hover { background: var(--bad-fuerte) }
 .btn.ghost.peligro-suave { color: var(--bad) }
 .btn.ghost.peligro-suave:hover { background: color-mix(in srgb, var(--bad) 7%, var(--card)); border-color: color-mix(in srgb, var(--bad) 25%, var(--ln)) }
 .btn.chico { padding: 5px 12px; font-size: 13px }
@@ -34,7 +34,7 @@
 .chip { border-radius: 99px; border: 1px solid var(--ln); background: var(--card); color: var(--mu); padding: 7px 16px; font-weight: 500;
   transition: background .15s, border-color .15s, color .15s }
 .chip:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); color: var(--p) }
-.chip[aria-pressed=true], .chip[aria-pressed=true]:hover { background: var(--p); border-color: var(--p); color: var(--card); box-shadow: none }
+.chip[aria-pressed=true], .chip[aria-pressed=true]:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff; box-shadow: none }
 .chip.chico { padding: 3px 10px }
 .chip-icono { padding: 7px 10px }
 .filtro.buscar { border-radius: 99px; padding: 6px 14px }
@@ -56,7 +56,7 @@
 /* ===== Campos de formulario y selectores ===== */
 .frm label, .frm .lbl { font-size: 13.5px; font-weight: 600; color: var(--tx) }
 .frm input, .frm select, .frm textarea, .campo, .selector-campo, .sel-fecha-campo, .campo-moneda {
-  border: 1px solid var(--ln); border-radius: 12px; background: var(--card); transition: border-color .15s, box-shadow .15s }
+  border: 1px solid var(--ln-campo); border-radius: 12px; background: var(--card); transition: border-color .15s, box-shadow .15s }
 .frm input:hover, .frm select:hover, .frm textarea:hover, .campo:not(.selector):hover, .campo-moneda:hover,
 .selector-campo:hover:not(:disabled), .sel-fecha-campo:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); background: var(--card) }
 .frm input:focus, .frm select:focus, .frm textarea:focus, .campo:focus, .campo-moneda:focus-within,
@@ -109,7 +109,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 }
 
 /* ===== Aviso breve (toast): píldora oscura que sube suavemente ===== */
-.toast { background: var(--side); color: var(--card); border-radius: 99px; padding: 11px 20px; font-weight: 500;
+.toast { background: var(--side); color: #fff; border-radius: 99px; padding: 11px 20px; font-weight: 500;
   box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 22%, transparent) }
 
 /* ===== Estado vacío, de carga o de error ===== */
@@ -183,7 +183,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .interruptor .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 14px; color: var(--mu); box-shadow: none }
 .interruptor .chip.chip-icono { padding: 6px 10px }
 .interruptor .chip:hover:not([aria-pressed=true]) { color: var(--p) }
-.interruptor .chip[aria-pressed=true] { background: var(--p); color: #fff; box-shadow: none }
+.interruptor .chip[aria-pressed=true] { background: var(--p-fondo); color: #fff; box-shadow: none }
 .interruptor .chip:focus-visible { outline: 2px solid color-mix(in srgb, var(--p) 45%, transparent); outline-offset: -2px }
 .interruptor .chip[aria-pressed=true]:focus-visible { outline-color: rgba(255, 255, 255, .7) }
 .interruptor.interruptor-blanco .chip[aria-pressed=true]:focus-visible { outline-color: color-mix(in srgb, var(--p) 45%, transparent) }

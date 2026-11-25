@@ -63,17 +63,17 @@ aside nav a > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height
 aside nav svg { flex: none; width: 20px; height: 20px; stroke-width: 1.8 }
 aside nav a:hover { background: rgba(255, 255, 255, .08); color: #fff }
 /* Opción activa: píldora azul sólida. Con la píldora deslizable (nav.con-pastilla) el fondo lo pone .menu-pastilla */
-aside nav a[aria-current=page] { background: var(--p); color: #fff; font-weight: 600 }
+aside nav a[aria-current=page] { background: var(--p-fondo); color: #fff; font-weight: 600 }
 aside nav.con-pastilla a[aria-current=page] { background: transparent }
 /* De borde a borde del <nav> (como las opciones): su ancho sigue al menú sin medirlo; pastillaMenu.js mueve solo en vertical */
-.menu-pastilla { position: absolute; top: 0; left: 0; right: 0; z-index: -1; border-radius: 12px; background: var(--p); pointer-events: none }
+.menu-pastilla { position: absolute; top: 0; left: 0; right: 0; z-index: -1; border-radius: 12px; background: var(--p-fondo); pointer-events: none }
 /* Foco visible en blanco sobre el fondo oscuro */
 aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 
 /* Pie: proyecto activo, línea y la tarjeta del usuario (avatar, nombre, rol y cerrar sesión), y la versión */
 .pie-lateral { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 12px }
 .usuario-lateral { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 12px 4px 0; border-top: 1px solid rgba(255, 255, 255, .14) }
-.usuario-lateral .av { width: 36px; height: 36px; font-size: 12px; border-radius: 10px; background-color: var(--p) }
+.usuario-lateral .av { width: 36px; height: 36px; font-size: 12px; border-radius: 10px; background-color: var(--p-fondo) }
 .usuario-lateral > div { flex: 1; min-width: 0 }
 .usuario-lateral b { display: block; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere }
 .usuario-lateral small { display: block; font-size: 12px; line-height: 1.3; opacity: .65 }
@@ -172,15 +172,15 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   border-radius: var(--r-s); background: var(--card); color: var(--p); cursor: pointer; transition: background .15s, color .15s }
 .ico-cab svg { width: 20px; height: 20px }
 .ico-cab:hover { background: var(--p-soft) }
-.ico-cab.active { background: var(--p); color: #fff }
+.ico-cab.active { background: var(--p-fondo); color: #fff }
 /* Contador de no leídas: punto sólido rojo con número blanco, recortado del fondo con un aro claro para que no se pierda */
 .ico-cab .badge { position: absolute; top: -6px; right: -7px; margin: 0; min-width: 20px; height: 20px; padding: 0 5px; border: 2px solid var(--bg);
-  border-radius: 99px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center }
+  border-radius: 99px; background: var(--bad-fondo); color: #fff; font-size: 11px; font-weight: 700; line-height: 16px; text-align: center }
 .perfil-cab { display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: var(--r-s); background: var(--card);
   color: var(--tx); font-weight: 600; font-size: 13px; text-decoration: none; transition: background .15s, color .15s }
 .perfil-cab:hover { background: var(--p-soft) }
 .perfil-cab .av { width: 32px; height: 32px; font-size: 12px; border-radius: 8px }
-.perfil-cab.active { background: var(--p); color: #fff }
+.perfil-cab.active { background: var(--p-fondo); color: #fff }
 .nombre-cab { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 
 /* ===== Encabezado de página (título, subtítulo y acciones) ===== */

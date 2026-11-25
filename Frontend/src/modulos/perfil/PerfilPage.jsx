@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, Trash2, UserRound } from 'lucide-react'
+import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, Monitor, Moon, Sun, Trash2, UserRound } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -21,12 +21,14 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import { Interruptor } from '../../componentes/BarraFiltros'
 
 // Utilidades
 import { ESTADOS_PROYECTO, iniciales, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { contrasena, obligatorio } from '../../utilidades/reglas'
 import ReglasContrasena from '../../componentes/ReglasContrasena'
+import { useTema } from '../../tema/contexto'
 
 const TAMANO_FOTO = 5 * 1024 * 1024
 
@@ -41,6 +43,7 @@ export default function PerfilPage() {
       <div className="perfil-pagina perfil-bento llena">
         <TarjetaPerfil usuario={usuario} />
         <DatosPersonales usuario={usuario} />
+        <Apariencia />
         <Contrasena />
         <MisProyectos />
       </div>
@@ -155,6 +158,25 @@ function DatosPersonales({ usuario }) {
           <button className="btn" disabled={!cambiado || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar cambios'}</button>
         </div>
       </form>
+    </section>
+  )
+}
+
+// Apariencia: tema claro, oscuro o el del sistema; la preferencia se guarda en este navegador
+function Apariencia() {
+  const { preferencia, tema, cambiarTema } = useTema()
+  return (
+    <section className="card perfil-tema">
+      <h3 className="perfil-titulo"><Sun size={18} /> Apariencia</h3>
+      <Interruptor etiqueta="Tema de la interfaz" valor={preferencia} onCambio={cambiarTema} className="interruptor-tema"
+        opciones={[
+          { valor: 'claro', etiqueta: 'Claro', icono: Sun },
+          { valor: 'oscuro', etiqueta: 'Oscuro', icono: Moon },
+          { valor: 'sistema', etiqueta: 'Sistema', icono: Monitor },
+        ]} />
+      <p className="sub">
+        {preferencia === 'sistema' ? `Sigue el tema del sistema (ahora ${tema}).` : 'Se guarda en este navegador.'}
+      </p>
     </section>
   )
 }

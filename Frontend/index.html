@@ -5,6 +5,19 @@
     <link rel="icon" type="image/svg+xml" href="/favicon-claro.svg" media="(prefers-color-scheme: light)" />
     <link rel="icon" type="image/svg+xml" href="/favicon-oscuro.svg" media="(prefers-color-scheme: dark)" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Tema antes de pintar: evita el destello claro al abrir en oscuro (la preferencia vive en este navegador) -->
+    <script>
+      (function () {
+        try {
+          var preferencia = localStorage.getItem('tmo-tema') || 'claro'
+          var sistemaOscuro = window.matchMedia('(prefers-color-scheme: dark)').matches
+          var oscuro = preferencia === 'oscuro' || (preferencia === 'sistema' && sistemaOscuro)
+          document.documentElement.dataset.tema = oscuro ? 'oscuro' : 'claro'
+        } catch (e) {
+          document.documentElement.dataset.tema = 'claro'
+        }
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
     <title>T'MO · Teammates Multi Organizational</title>

@@ -1,10 +1,10 @@
 // Etiquetas de los códigos que guarda la API y formatos de fecha y moneda (es-MX)
 
 export const PRIORIDADES = {
-  baja: { etiqueta: 'Baja', color: '#6a6578' },
-  media: { etiqueta: 'Media', color: '#244CA5' },
-  alta: { etiqueta: 'Alta', color: '#b97612' },
-  urgente: { etiqueta: 'Urgente', color: '#b8372b' },
+  baja: { etiqueta: 'Baja', color: 'var(--prio-baja)' },
+  media: { etiqueta: 'Media', color: 'var(--prio-media)' },
+  alta: { etiqueta: 'Alta', color: 'var(--prio-alta)' },
+  urgente: { etiqueta: 'Urgente', color: 'var(--prio-urgente)' },
 }
 
 export const ROLES_PROYECTO = { lider: 'Líder', miembro: 'Miembro' }

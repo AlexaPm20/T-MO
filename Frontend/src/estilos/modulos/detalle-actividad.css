@@ -50,7 +50,7 @@
 .panel-actividad .entrega-cab h3 { margin: 0; font-size: 15px }
 .panel-actividad .archivos-entrega li { min-width: 0; background: var(--gris-claro); border: 0; border-radius: var(--r-s) }
 .panel-actividad .archivos-entrega li.borrador { background: var(--card); border: 1px dashed var(--ln-fuerte) }
-.panel-actividad .archivos-entrega li.error { background: #fdf3f2; border: 0 }
+.panel-actividad .archivos-entrega li.error { background: var(--bad-soft-fuerte); border: 0 }
 .panel-actividad .archivos-entrega .archivo-texto { min-width: 0; overflow-wrap: anywhere }
 .panel-actividad .icono-archivo { background: var(--card) }
 .panel-actividad .entrega-enlace { background: var(--gris-claro); border: 0; border-radius: var(--r-s) }

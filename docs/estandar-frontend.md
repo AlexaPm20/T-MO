@@ -63,19 +63,25 @@ Todos de `lucide-react`.
 
 ## Colores y sombras
 
-Todas las variables están en `:root` de `estilos/global.css`; ningún otro archivo redefine los colores.
+Todas las variables están en `:root` y `:root[data-tema="oscuro"]` de `estilos/global.css`; ningún otro archivo
+redefine la paleta.
 
 | Variable | Para qué |
 | --- | --- |
 | `--p`, `--p-dark`, `--p-soft` | Azul principal: botón principal, *hover*, fondos suaves |
+| `--p-fondo` | Relleno principal que lleva texto blanco; en oscuro es más oscuro que `--p` |
 | `--a`, `--a-soft`, `--a-soft-fuerte`, `--a-oscuro`, `--a-texto` | Lila de acento; `--a-soft-fuerte` es el *hover* del botón secundario |
+| `--a-fondo` | Relleno de acento que lleva texto blanco |
 | `--side`, `--side-grad` | Fondo oscuro del menú lateral |
 | `--grad`, `--grad-acento` | Degradados de chips activos y elementos destacados |
 | `--bg`, `--fondo`, `--card`, `--hoja`, `--gris-claro` | Fondos de página, tarjetas y hojas |
 | `--tx`, `--cuerpo`, `--mu` | Texto: títulos, cuerpo y secundario |
 | `--ln`, `--ln-fuerte` | Bordes y líneas, normal y marcado |
+| `--ln-campo`, `--ln-campo-suave` | Bordes de campos, incluidos los que antes eran transparentes |
+| `--placeholder`, `--deshabilitado`, `--tenue` | Texto de ayuda, controles deshabilitados y contenido tenue |
 | `--neutro-soft`, `--neutro` | Fondo y texto de etiquetas y estados neutros |
-| `--ok`, `--warn`, `--bad` | Estados: bien, aviso, error o peligro (`.btn.peligro`) |
+| `--ok`, `--warn`, `--bad` y `--ok-soft`, `--warn-soft`, `--bad-soft` | Texto, íconos y fondos suaves para estados |
+| `--ok-fondo`, `--warn-fondo`, `--bad-fondo` | Rellenos de estado que llevan texto blanco |
 | `--velo` | Fondo oscurecido detrás de capas |
 | `--grafica-ideal`, `--grafica-alerta` | Línea ideal y avisos de las gráficas |
 | `--sombra-baja` | Chips y pastillas |
@@ -86,7 +92,27 @@ Todas las variables están en `:root` de `estilos/global.css`; ningún otro arch
 
 Donde las variables no llegan (iframes del editor, PDF, paletas guardadas en el servidor) se usan las
 constantes de `utilidades/colores.js`: `COLOR_TEXTO` (el mismo valor de `--tx`) y `COLORES_AREA`
-(paleta de las áreas de trabajo). Los colores y sombras nuevos se agregan como variable, no como valor suelto.
+(paleta de las áreas de trabajo).
+
+### Tema claro y oscuro
+
+- El tema inicial es **Claro**. En «Mi perfil» se puede elegir **Claro**, **Oscuro** o **Según el sistema**.
+- La preferencia se guarda en `localStorage` con la clave `tmo-tema`; «Según el sistema» sigue en vivo
+  `prefers-color-scheme`. Si no hay preferencia guardada o el almacenamiento no está disponible, se usa Claro.
+- Un script en `index.html` aplica `data-tema` antes del primer pintado para evitar el destello de otro tema.
+  `TemaProvider` mantiene el estado de React sincronizado y `color-scheme` adapta los controles nativos.
+- El tema se aplica en toda la aplicación, incluida la consola del agente. La vista previa de documentos y
+  minutas, y los PDF/HTML exportados, conservan la hoja blanca; el ticket sí usa los colores del tema.
+- Para leer o cambiar el tema desde React, usar `useTema()` de `tema/contexto.js`, que expone
+  `preferencia`, `tema` y `cambiarTema`.
+- Para probar los tres modos, abrir «Mi perfil», seleccionar cada opción y recargar. En «Según el sistema»,
+  cambiar el tema del sistema operativo o emular `prefers-color-scheme` en las herramientas del navegador.
+
+**Regla de color:** todo color nuevo de la interfaz debe ser una variable en `estilos/global.css`, con valor
+para `:root` (claro) y para `:root[data-tema="oscuro"]`. En componentes CSS y JSX se consumen esas variables;
+no se agregan colores literales ni se redefine la paleta en otros archivos. La excepción son los colores
+deliberadamente fijos de documentos, hojas de vista previa y contenido exportado, que deben seguir blancos.
+Al añadir o cambiar variables, comprobar ambos temas y mantener intactos los valores claros existentes.
 
 ## Movimiento
 
@@ -144,4 +170,3 @@ Si el componente padre ya confirma antes de llamar `onEliminar`, el hijo no vuel
 | Menú en teléfono (≤ 900 px) | Cajón flotante a 12 px del borde con fondo oscurecido (también en la consola); se cierra con la X, Escape, clic fuera y al navegar; el foco va a la primera opción y vuelve al botón de menú; el contenido queda `inert` mientras está abierto | `layout/Layout.jsx` |
 | Paneles y ventanas | Tarjeta flotante: radio `--r-panel` (24 px), `--separa-pantalla` (12 px) del borde y borde `--ln`. Aplica a `.panel`, `.ticket` en teléfono, `.dlg` (documento, vista previa, confirmaciones), `.panel-notif`, `.selector-panel` y `.sel-fecha-panel` | bloque final de `estilos/modulos/componentes.css` |
 | Sombra de ventana | `--sombra-ventana` para `.dlg` y la caja de acceso | `estilos/global.css` |
-

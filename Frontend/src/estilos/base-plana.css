@@ -37,7 +37,7 @@ h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 .btn.ghost:hover { background: var(--p-soft) }
 .btn.sec { background: var(--a-soft); color: var(--a) }
 .chip { border-radius: var(--r-s); background: var(--hoja); border-color: var(--ln); box-shadow: none }
-.chip[aria-pressed=true] { background: var(--p); color: #fff; box-shadow: none }
+.chip[aria-pressed=true] { background: var(--p-fondo); color: #fff; box-shadow: none }
 .tag { border-radius: 6px }
 
 /* Campos: blancos sobre el mosaico, con borde fino */
@@ -57,12 +57,12 @@ tr.clic:hover { background: var(--hoja) }
 .dlg, .panel, .panel-notif, .selector-panel, .sel-fecha-panel, .agente-autocompletar { background: var(--hoja) }
 .agente-autocompletar { border: 1px solid var(--ln); box-shadow: none; border-radius: var(--r) }
 .dlg .card, .panel .card { background: var(--card) }
-.toast { background: var(--p); border-radius: var(--r-s); box-shadow: none }
-.ticket-cab { background: var(--p) }
+.toast { background: var(--p-fondo); border-radius: var(--r-s); box-shadow: none }
+.ticket-cab { background: var(--p-fondo) }
 
 /* Calendario */
 .cal { border: 0; box-shadow: none; border-radius: var(--r); background: var(--ln) }
-.cal .h { background: var(--p) }
+.cal .h { background: var(--p-fondo) }
 
 /* Título del indicador con su icono */
 .kpi-tit { display: flex; align-items: center; gap: 10px; min-width: 0 }

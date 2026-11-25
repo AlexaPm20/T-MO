@@ -55,7 +55,7 @@ export function PorEstado({ resumen: r }) {
   const tramos = ESTADOS.map((e, i) => {
     const inicio = ESTADOS.slice(0, i).reduce((s, x) => s + valores[x.clave], 0) / total * 360
     const fin = inicio + (valores[e.clave] / total) * 360
-    return `${e.color} ${inicio}deg ${Math.max(inicio, fin - 1.5)}deg, #fff ${Math.max(inicio, fin - 1.5)}deg ${fin}deg`
+    return `${e.color} ${inicio}deg ${Math.max(inicio, fin - 1.5)}deg, var(--card) ${Math.max(inicio, fin - 1.5)}deg ${fin}deg`
   })
   return (
     <div className="card b-estado">
@@ -140,11 +140,11 @@ export function Burndown({ datos }) {
             {ultimo >= 0 && <path d={`${linea}L${x(ultimo)},${y(0)}L${x(0)},${y(0)}Z`} fill="var(--p)" opacity=".08" />}
             <line x1={x(0)} y1={y(total)} x2={x(dias)} y2={y(0)} stroke="var(--grafica-ideal)" strokeWidth="2" strokeDasharray="6 5" />
             <path d={linea} fill="none" stroke="var(--p)" strokeWidth="2" strokeLinejoin="round" />
-            {ultimo >= 0 && <circle cx={x(ultimo)} cy={y(restantes[ultimo])} r="4.5" fill="var(--p)" stroke="#fff" strokeWidth="2" />}
+            {ultimo >= 0 && <circle cx={x(ultimo)} cy={y(restantes[ultimo])} r="4.5" fill="var(--p)" stroke="var(--card)" strokeWidth="2" />}
             {punto != null && (
               <>
                 <line x1={x(punto)} x2={x(punto)} y1={m.arr} y2={m.arr + h} stroke="var(--mu)" strokeDasharray="3 3" />
-                <circle cx={x(punto)} cy={y(restantes[punto])} r="5" fill="var(--p)" stroke="#fff" strokeWidth="2" />
+                <circle cx={x(punto)} cy={y(restantes[punto])} r="5" fill="var(--p)" stroke="var(--card)" strokeWidth="2" />
               </>
             )}
             <rect x={m.izq} y={m.arr} width={w} height={h} fill="transparent" />

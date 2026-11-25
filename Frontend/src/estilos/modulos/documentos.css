@@ -45,9 +45,9 @@
 @container (min-width: 500px) { .proyecto-card .proyecto-datos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .proyecto-card-pie { border-top: 0; padding-top: 0; margin-top: 16px; flex-wrap: wrap }
 .proyecto-seleccionar { border-radius: var(--r-s); background: var(--hoja) }
-.proyecto-seleccionar:hover { background: var(--p); border-color: var(--p); color: #fff }
+.proyecto-seleccionar:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff }
 .proyecto-editar { background: var(--hoja); color: var(--p) }
-.proyecto-editar:hover { background: var(--p); border-color: var(--p); color: #fff }
+.proyecto-editar:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff }
 
 /* Proyecto seleccionado: mosaico destacado en azul */
 /* Proyecto seleccionado: solo se marca el borde; la tarjeta sigue blanca. El color sólido queda para controles chicos */
@@ -63,7 +63,7 @@
 .proyecto-guardando { flex: 1 1 auto; min-width: 0 }
 .proyecto-form-nota { background: var(--card); border: 0; border-radius: var(--r-s) }
 .proyecto-form-error { background: var(--hoja); border: 1px solid var(--bad); border-radius: var(--r-s) }
-.proyecto-detalle-hero { background: var(--p); border-radius: var(--r); padding: 22px 24px; margin-bottom: var(--bento) }
+.proyecto-detalle-hero { background: var(--p-fondo); border-radius: var(--r); padding: 22px 24px; margin-bottom: var(--bento) }
 .proyecto-detalle-hero > div { min-width: 0 }
 .proyecto-detalle-hero h2, .dlg .proyecto-detalle-hero h2 { color: #fff; overflow-wrap: anywhere; white-space: normal }
 .proyecto-detalle-hero .proyecto-etiqueta { background: var(--hoja) }
@@ -173,10 +173,14 @@
 /* Escritorio: foto y datos arriba, la contraseña debajo y «Mis proyectos» a la derecha a todo lo alto. La rejilla nunca
    queda más baja que su contenido (min-content), así que si la ventana es baja la página baja en vez de recortar tarjetas. */
 .perfil-bento.llena { min-height: min-content }
-.perfil-tarjeta { grid-column: span 3; flex-direction: column; justify-content: center; text-align: center; background: var(--p); padding: 28px 20px }
+.perfil-tarjeta { grid-column: span 3; flex-direction: column; justify-content: center; text-align: center; background: var(--p-fondo); padding: 28px 20px }
 .perfil-datos { grid-column: span 5 }
-.perfil-clave { grid-column: 1 / span 8 }
-.perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 1 / span 2 }
+.perfil-tema { grid-column: 9 / -1; display: flex; flex-direction: column; justify-content: center; gap: 12px }
+.perfil-tema .interruptor-tema { display: flex; width: 100% }
+.perfil-tema .interruptor-tema .chip { flex: 1 1 0; justify-content: center; padding-inline: 8px }
+.perfil-tema .sub { margin: 0; text-align: center; font-size: 13px }
+.perfil-clave { grid-column: 1 / span 8; grid-row: 2 }
+.perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 2 }
 .perfil-proyectos:focus-visible { outline: 2px solid var(--p); outline-offset: 2px; border-radius: var(--r-s) }
 /* La contraseña va a lo ancho bajo los datos: sus tres campos en una fila y las reglas en tres columnas, para que la
    página quepa en el alto de una laptop de 1080 px (unos 945 px útiles con las barras del navegador) */
@@ -198,12 +202,12 @@
 }
 .perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
 .perfil-tarjeta h2 { color: #fff }
-.perfil-tarjeta .sub { color: rgba(255, 255, 255, .78) }
+.perfil-tarjeta .sub { color: var(--sobre-p-suave) }
 .perfil-tarjeta .row { justify-content: center }
 .perfil-tarjeta .tag { background: var(--hoja); color: var(--p) }
 .perfil-tarjeta .tag.ok { color: var(--ok) }
 .perfil-av { box-shadow: none; background-color: var(--hoja); color: var(--p) }
-.perfil-camara { background: var(--a); border-color: var(--p) }
+.perfil-camara { background: var(--a-fondo); border-color: var(--p) }
 .perfil-proyectos button, .perfil-proyectos button:hover { background: var(--hoja); border: 1px solid transparent; border-radius: var(--r-s); box-shadow: none }
 .perfil-proyectos button:hover, .perfil-proyectos button.activo { border-color: var(--p) }
 .perfil-proyectos button.activo { background: var(--hoja) }
@@ -219,7 +223,7 @@
 .perfil-avance { background: var(--p-soft) }
 .perfil-avance i { background: var(--p) }
 @media (max-width: 1200px) {
-  .perfil-tarjeta, .perfil-datos, .perfil-clave, .perfil-mis-proyectos { grid-column: 1 / -1; grid-row: auto }
+  .perfil-tarjeta, .perfil-datos, .perfil-tema, .perfil-clave, .perfil-mis-proyectos { grid-column: 1 / -1; grid-row: auto }
   .perfil-tarjeta { flex-direction: row; text-align: left }
   .perfil-tarjeta .row { justify-content: flex-start }
   .perfil-tarjeta .perfil-identidad { flex: 1; width: auto }

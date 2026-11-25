@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App.jsx'
 import SesionProvider from './auth/SesionProvider'
+import { TemaProvider } from './tema/TemaProvider'
 import './estilos/global.css'
 import './estilos/base-plana.css'
 import './estilos/modulos/operacion.css'
@@ -37,7 +38,9 @@ createRoot(document.getElementById('root')).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <SesionProvider>
-          <App />
+          <TemaProvider>
+            <App />
+          </TemaProvider>
         </SesionProvider>
       </BrowserRouter>
     </QueryClientProvider>
