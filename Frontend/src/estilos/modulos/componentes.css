@@ -237,10 +237,10 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
   .barra-filtros-izq, .barra-filtros-der { width: 100%; gap: 8px }
   .barra-filtros-der { margin-left: 0; justify-content: flex-end }
   .barra-filtros-izq > .interruptor { flex: 1 1 100%; width: 100% }
-  .barra-filtros .interruptor, .analitica-pestanas {
+  .barra-filtros .interruptor {
     flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; max-width: 100% }
-  .barra-filtros .interruptor::-webkit-scrollbar, .analitica-pestanas::-webkit-scrollbar { display: none }
-  .barra-filtros .interruptor .chip, .analitica-pestanas .chip { flex: none; white-space: nowrap }
+  .barra-filtros .interruptor::-webkit-scrollbar { display: none }
+  .barra-filtros .interruptor .chip { flex: none; white-space: nowrap }
   .barra-filtros .filtro.buscar { flex: 1 1 220px; min-width: 0 }
   .barra-filtros .selector.chico { min-width: 0; flex: 1 1 140px }
 }

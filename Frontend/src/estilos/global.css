@@ -434,20 +434,8 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .metricas-tecnicas > div { padding: 10px 12px; border: 1px solid var(--ln); border-radius: var(--r-s); display: flex; flex-direction: column; gap: 4px }
 .metricas-tecnicas strong { font-size: 22px }
 .detalles-tecnicos h3 { margin-top: 18px }
-.conocimiento-ultima { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln) }
-.conocimiento-ultima details { margin-top: 8px }
-.lista-temas { display: grid; gap: 10px; margin-top: 12px }
-.lista-temas .tema { padding: 10px 0; border-top: 1px solid var(--ln) }
-.lista-temas .tema:first-child { border-top: 0 }
-.lista-temas .tema p { margin: 4px 0 0 }
 @media (max-width: 900px) { .conocimiento-resultados { grid-template-columns: 1fr } }
 /* Gráficas del dashboard analítico */
-.analitico { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px;
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "grupos grupos modelo" "variables probables modelo"; min-height: 420px }
-.analitico.sin-grupos { grid-template-areas: "variables probables modelo" "variables probables modelo" }
-.analitico.sin-supervisado { grid-template-columns: 1fr; grid-template-areas: "grupos" "grupos" }
-.analitico > .card { display: flex; flex-direction: column; min-height: 0 }
-.area-grupos { grid-area: grupos } .area-modelo { grid-area: modelo } .area-variables { grid-area: variables } .area-probables { grid-area: probables }
 .btn.al-pie { align-self: center; margin-top: auto }
 /* Columnas verticales: eje, guías, barras con valor en la punta, etiquetas y leyenda */
 .columnas { flex: 1; min-height: 150px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto;
@@ -528,14 +516,10 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .nota-graf { margin-top: 12px; font-size: 12px }
 /* Pantallas bajas: gráficas compactas; si aun así no cabe, la página baja con la rueda */
 @media (min-width: 901px) and (max-height: 820px) {
-  .analitico .cab-grafica { display: none }
-  .analitico h2 { margin-bottom: 6px }
-  .analitico > .card { padding-block: 14px }
   .dona-grande { width: 108px }
   .dona-centro b { font-size: 22px }
   .lista-metricas { margin: 6px 0 8px }
   .lista-metricas > div { padding: 4px 0 }
-  .analitico .leyenda { margin-top: 6px }
   .columnas { min-height: 110px }
 }
 .metrica { display: grid; grid-template-columns: 150px 1fr 56px; align-items: center; gap: 10px; padding: 6px 0 }
@@ -631,8 +615,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .dlg-documento .dlg-cuerpo > .ver-word { grid-template-columns: minmax(0, 1fr); flex: none }
   .dlg-documento .word-hoja { max-height: 60vh; min-height: 320px }
   .ver-lateral { overflow: visible }
-  .analitico, .analitico.sin-grupos { grid-template-columns: 1fr; grid-template-rows: none; grid-template-areas: "modelo" "grupos" "variables" "probables" }
-  .analitico .columnas { min-height: 220px }
   /* Sin alto fijo, la base 0 de flex dejaría tablas y listas con 0 px: toman el alto de su contenido */
   .llena, .desplaza, .recorta { flex: none; min-height: 0 }
   .desplaza:not(.tabla), .recorta { overflow: visible }
@@ -1403,10 +1385,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .voz-turno { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--ln) }
 .voz-turno > i { display: block; width: var(--ancho); background: var(--color) }
 .voz-leyenda { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px }
-.consola-top { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 8px; font-size: 13px }
-.consola-top li > * { vertical-align: middle } .consola-top li { padding-right: 4px }
-.consola-top li span { display: inline-block; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.consola-top li b { float: right; color: var(--bad) }
 .consola-pie { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: 13px }
 .consola-buscar { max-width: 320px; margin: 0 }
 .consola-lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ln); align-content: start }

@@ -15,7 +15,7 @@ h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 .card, .proyecto-card, .ticket, .cajon, .columna-actividades, .entrega {
   background: var(--card); border: 0; border-radius: var(--r); box-shadow: none }
 .card { padding: 20px }
-.grid, .bento, .proyectos-cards, .tablero-actividades, .con-detalle, .usuarios-rejilla, .analitico, .consola-dash { gap: var(--bento) }
+.grid, .bento, .proyectos-cards, .tablero-actividades, .con-detalle, .usuarios-rejilla, .consola-dash { gap: var(--bento) }
 /* Rejilla bento reutilizable: 12 columnas y mosaicos con .b-2 a .b-12 */
 .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)) }
 .b-2 { grid-column: span 2 } .b-3 { grid-column: span 3 } .b-4 { grid-column: span 4 } .b-5 { grid-column: span 5 } .b-6 { grid-column: span 6 }
