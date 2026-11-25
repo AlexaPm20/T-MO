@@ -16,7 +16,8 @@ from .interprete import DIAS, MESES, _fecha, _hora, normalizar
 # ===================== Sí y no =====================
 
 # Confirmaciones claras: bastan solas o con otras confirmaciones o cortesías («sí, gracias», «sí, adelante»)
-CONFIRMA = ['si', 'sip', 'sipi', 'claro', 'confirmo', 'confirmar', 'confirmalo', 'confirmala', 'adelante', 'dale',
+CONFIRMA = ['si', 'sip', 'sipi', 'claro', 'confirmo', 'confirma', 'confirmas', 'confirmado', 'confirmar', 'confirmalo', 'confirmala',
+            'claro que si', 'si confirmo', 'si quedo listo', 'quedo listo', 'adelante', 'dale',
             'hazlo', 'envialo', 'mandalo', 'agendala', 'agendalo', 'asignala', 'reasignala', 'registralo', 'guardalo',
             'proponla', 'proponlo', 'procede', 'si claro', 'si por favor', 'por supuesto', 'si hazlo']
 # Confirmaciones de una palabra; también con cortesías («ok gracias», «listo, gracias»): decisión de la persona usuaria
@@ -24,7 +25,7 @@ DEBILES = ['ok', 'okay', 'okey', 'oki', 'va', 'sale', 'listo', 'hecho', 'perfect
            'correcto', 'por favor', 'porfa', 'vale', 'exacto', 'eso es', 'asi es']
 NIEGA = ['no', 'nop', 'nel', 'nopi', 'mejor no', 'no gracias', 'para nada', 'negativo', 'todavia no', 'aun no',
          'ahorita no', 'cancela', 'cancelar', 'cancelalo', 'cancelala', 'olvidalo', 'dejalo', 'mejor olvidalo']
-CORTESIA = ['gracias', 'muchas gracias', 'por favor', 'porfa', 'oye', 'ya']
+CORTESIA = ['gracias', 'muchas gracias', 'por favor', 'porfa', 'oye', 'ya', 'quedo']
 
 
 def _modismos(clave):

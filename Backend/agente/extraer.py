@@ -20,7 +20,7 @@ from . import campos, tools
 from .interprete import (DIAS, SEMANA_SIGUIENTE, _titulo_reunion, buscar_personas, normalizar,
                          proyectos_abiertos)
 
-AGENDAR = re.compile(r'\b(?:agenda|agendar|agendame|programa|programar|programame|organiza|convoca|crea|crear|'
+AGENDAR = re.compile(r'\b(?:agenda|agendar|agendame|asigna|asignar|asigname|programa|programar|programame|organiza|convoca|crea|crear|'
                      r'creame|pon|ponme|haz|hazme|propon|proponer)\b(?:\s+\w+){0,3}?\s+(?:una |la )?(?:reunion|junta)\b')
 REUNION_TEMA = re.compile(r'(?:reuni[oó]n|junta)\s+(?:de|para|sobre)\s+', re.I)
 

@@ -65,7 +65,7 @@ def _al_inicio(base, modismo):
     return re.compile(r'^(' + '|'.join(sorted(set(palabras), key=len, reverse=True)) + r')\b')
 
 
-SI = _al_inicio(['si', 'sip', 'claro', 'confirmo', 'confirmar', 'adelante', 'dale', 'ok', 'okay', 'va', 'de acuerdo',
+SI = _al_inicio(['si', 'sip', 'claro', 'confirmo', 'confirma', 'confirmas', 'confirmar', 'adelante', 'dale', 'ok', 'okay', 'va', 'de acuerdo',
                  'hazlo', 'correcto', 'esta bien', 'por favor', 'si por favor', 'si claro', 'envialo', 'mandalo',
                  'agendala', 'asignala', 'registralo', 'guardalo', 'proponla'], 'confirmar')
 NO = _al_inicio(['no', 'nop', 'cancela', 'cancelar', 'cancelalo', 'olvidalo', 'mejor no', 'dejalo'], 'negar')
@@ -109,6 +109,7 @@ PROYECTO_ACTIVO = re.compile(r'\bproyecto (?:activo|actual|que (?:esta|tengo) ac
                             r'(?:estoy|esta iniciada mi sesion))\b')
 ESTE_PROYECTO = re.compile(r'\b(?:este|el mismo) proyecto\b')
 CAMBIA_PROYECTO = re.compile(r'^(?:cambia(?:r)? (?:de |el )?proyecto|otro proyecto)$')
+PROYECTOS_PREGUNTA = re.compile(r'\b(?:cuales? (?:son )?(?:mis )?proyectos?|que proyectos?|menciona(?:me|r)?|recuerda(?:me)?|para que proyecto|en que proyecto|cual proyecto|no se|no lo recuerdo|no me acuerdo|opciones|lista)\b')
 TITULO_ACTIVIDAD = re.compile(r'\b(?:se llama(?:r[aá])?|llamad[ao]|con (?:el )?(?:nombre|t[ií]tulo))\s+[«"“]?([^\n»"”.!?]+)', re.I)
 RESPONSABLE_DICTADO = re.compile(
     r'\b(?:as[ií]gna(?:sela|selo|la|lo|r)?|asignas\s+l[ao]|asigna\s+l[ao])\s+a\s+([^,.;!?\n]+)', re.I,
@@ -237,6 +238,24 @@ def _respuesta(texto, contexto, tokens=(0, 0), **extra):
             **{k: v for k, v in extra.items() if v not in (None, [], {})}}
 
 
+def _pregunta_proyecto(nombre):
+    """Pregunta hablada del proyecto, con el verbo de la acción. Sin referencias a la web."""
+    accion = {
+        'preparar_asignar_actividad': 'registrar la nueva actividad',
+        'preparar_reunion': 'agendar la nueva reunión',
+        'preparar_aviso': 'enviar el aviso',
+        'preparar_incidente': 'registrar el incidente',
+    }.get(nombre, 'hacerlo')
+    if nombre == 'preparar_aviso':
+        return (f'Claro. ¿A cuál proyecto quieres {accion}? Si no lo recuerdas, dime '
+                '«mencióname los proyectos» y te los menciono.')
+    if nombre == 'preparar_incidente':
+        return ('Claro. ¿En cuál proyecto está la actividad del incidente? Si no lo recuerdas, dime '
+                '«mencióname los proyectos» y te los menciono.')
+    return (f'Claro. ¿En qué proyecto quieres {accion}? Si no lo recuerdas, dime '
+            '«mencióname los proyectos» y te los menciono.')
+
+
 def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
     """Convierte el resultado de una tool en respuesta del chat y actualiza la tool a medias o la acción."""
     contexto = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion', 'seguimiento', 'entidades')}
@@ -253,9 +272,7 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
     if canal_voz.get() and cuerpo.get('codigo') in A_MEDIAS:
         faltantes = cuerpo.get('faltantes') or []
         if faltantes and faltantes[0].get('campo') == 'proyecto' and cuerpo.get('opciones'):
-            preguntar_proyectos = ('¿Quieres que te mencione los proyectos donde eres líder?'
-                                   if nombre == 'preparar_asignar_actividad'
-                                   else '¿Quieres que te mencione los proyectos disponibles?')
+            preguntar_proyectos = _pregunta_proyecto(nombre)
             cuerpo = {**cuerpo, 'mensaje': preguntar_proyectos}
     if 'accion' in cuerpo:
         contexto['accion'] = cuerpo['accion']['id']
@@ -930,13 +947,18 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         opciones = pendiente.get('opciones') or []
         pendiente['falta'] = 'proyecto'
         contexto['pendiente'] = pendiente
-        if campos.es_confirmacion(normal):
-            nombres = [o['texto'] for o in opciones]
+        nombres = [o['texto'] for o in opciones]
+        if campos.es_confirmacion(normal) or PROYECTOS_PREGUNTA.search(normal):
+            if not nombres:
+                return _respuesta('No hay proyectos disponibles para esta acción.', contexto)
             return _respuesta(f'Puedes decirme: {lista_texto(nombres)}. ¿Cuál eliges?', contexto, opciones=opciones)
         if campos.es_negacion(normal) and not CANCELA.match(normal):
             return _respuesta('Dime el nombre del proyecto.', contexto)
         if llenado := _llenar(usuario, mensaje, normal, pendiente, contexto):
             return llenado
+        if nombres:
+            return _respuesta(f'No entendí el proyecto. Puedes decirme: {lista_texto(nombres)}. ¿Cuál eliges?',
+                              contexto, opciones=opciones)
         return _respuesta('Dime el nombre del proyecto.', contexto)
     # La respuesta a la pregunta pendiente: el dato se lee sin IA (fecha, hora, opción, sí/no, texto libre…)
     if pendiente.get('falta') and not contexto.get('accion') and (llenado := _llenar(usuario, mensaje, normal, pendiente, contexto)):

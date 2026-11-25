@@ -428,7 +428,7 @@ def _nombre_real_de_proyecto(usuario, valor):
 
 def resolver_proyecto(usuario, valor, tool, obligatorio=True, solo_liderados=False):
     """Proyecto abierto del usuario por id o nombre; sin indicar, el único que tiene."""
-    candidatos = proyectos_abiertos(usuario)
+    candidatos = proyectos_abiertos(usuario).filter(archivado=False)
     if solo_liderados:
         candidatos = candidatos.filter(pk__in=proyectos_liderados(usuario).values('pk'))
     if valor is None:
@@ -439,7 +439,8 @@ def resolver_proyecto(usuario, valor, tool, obligatorio=True, solo_liderados=Fal
             return None
         if not candidatos:
             raise FallaTool('no_encontrado', 'No participas en ningún proyecto abierto.')
-        faltan(tool, 'proyecto', opciones=[_opcion(p.pk, p.nombre) for p in candidatos[:MAX_OPCIONES]],
+        opciones = [_opcion(p.pk, p.nombre) for p in candidatos]
+        faltan(tool, 'proyecto', opciones=opciones if es_voz() else opciones[:MAX_OPCIONES],
                mensaje=banco.error('proyecto_no_indicado'))
     if (pk := _entero(valor)) is not None:
         proyecto = proyectos_visibles(usuario).filter(pk=pk).first()
@@ -915,14 +916,17 @@ def listar_mis_invitaciones(usuario, a):
 
 @tool('listar_mis_proyectos', 'Lista los proyectos visibles para la cuenta que inició sesión.')
 def listar_mis_proyectos(usuario, a):
-    proyectos = list(proyectos_visibles(usuario).order_by('nombre', 'pk').values('id', 'nombre', 'estado')[:21])
+    qs = (proyectos_visibles(usuario).filter(archivado=False).order_by('nombre', 'pk')
+          .values('id', 'nombre', 'estado'))
+    proyectos = list(qs if es_voz() else qs[:21])
     if not proyectos:
         return ok('No tienes proyectos visibles.', {'proyectos': []})
-    texto = ', '.join(f'«{p["nombre"]}»' for p in proyectos[:20])
+    mostrados = proyectos if es_voz() else proyectos[:20]
+    texto = ', '.join(f'«{p["nombre"]}»' for p in mostrados)
     sufijo = (_texto('. Consulta Proyectos para ver el resto.',
                      '. Te muestro los primeros 20; dime el nombre de otro si quieres.')
-              if len(proyectos) > 20 else '.')
-    return ok('Tus proyectos son ' + texto + sufijo, {'proyectos': proyectos[:20]})
+              if not es_voz() and len(proyectos) > 20 else '.')
+    return ok('Tus proyectos son ' + texto + sufijo, {'proyectos': mostrados})
 
 
 @tool(

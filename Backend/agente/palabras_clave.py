@@ -49,6 +49,7 @@ actualiza actualizar edita editar mueve mover muevela reprograma reprogramar apr
 rechazar propon proponer proponla convoca convocar invita invitar invitale cierra cerrar resuelve resolver
 empieza inicia iniciar arranca pon ponle redacta redactar escribe escribir llena llenar notifica notificar
 '''.split())
+NUEVA_REUNION = re.compile(r'\b(?:nueva|nuevo) (?:reunion|junta)\b')
 AGENDA_ACCION = re.compile(r'(?:^|\b(?:me|nos|le|les|tu|y|luego|ahora|porfa)\s)agenda\b|\bagenda (?:un|una|la|el|me|nos|para|junta|reunion)\b')
 UN_PROBLEMA = re.compile(r'\b(?:un|una|otro|otra) (?:problema|bronca|falla|fallo|error|incidente|bug)\b')
 AYUDA = re.compile(r'\b(?:puedo|podria|podemos|permiso|permisos|rol|ayuda|ayudame|como (?:hago|le hago|se hace|se puede|'
@@ -392,6 +393,10 @@ def interpretar(normal, usuario, proyecto=None):
     if not palabras or len(palabras) > MAX_PALABRAS:
         return None
     texto = ' '.join(palabras)
+    # «nueva reunión» sin verbo claro: es una acción de agendar, no una consulta de reuniones
+    if NUEVA_REUNION.search(texto) and not re.search(
+            r'\b(?:que|cual|cuales|hay|tengo|tenemos|mis|proximas?|agendadas?)\b', texto):
+        return 'preparar_reunion', {}
     if (ACCIONES & set(palabras) or AGENDA_ACCION.search(texto) or UN_PROBLEMA.search(texto) or AYUDA.search(texto)
             or CONCRETO.search(texto) or COMPLEJO.search(texto)):
         return None

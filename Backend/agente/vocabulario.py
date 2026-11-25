@@ -167,6 +167,10 @@ def _frases(fichas, normales, cambiar):
         elif (normal in {'nena', 'llena'} and anterior in CUANTO) or \
                 (normal == 'nena' and anterior in ANTES_DE_LANA and PISTAS_LANA & set(normales)):
             cambiar(i, i, _como(fichas[i][2], 'lana'))
+        # «EME una nueva reunión» / «gíndame una reunión»: el transcriptor se come el verbo «agenda»
+        elif normal in {'eme', 'gindame', 'giendame', 'gindeme'} and \
+                any(p in {'reunion', 'junta'} for p in normales[i + 1:i + 5]):
+            cambiar(i, i, _como(fichas[i][2], 'agenda'))
 
 
 def _proyectos(fichas, normales, vocabulario, usadas, cambiar):

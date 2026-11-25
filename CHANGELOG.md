@@ -59,6 +59,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- El Stick confirma con lenguaje natural («Confirma», «sí quedo listo», «claro, sí, hazlo») y sigue tratando «sí, pero mejor el viernes» como corrección. Corrige transcripciones truncadas como «EME una nueva reunión» o «gíndame una nueva reunión» y ya no las confunde con una consulta.
+- Cuando falta el proyecto, la pregunta incluye la acción («¿En qué proyecto quieres agendar la nueva reunión?») y, si se piden los proyectos, lee todos los válidos sin archivados. «Para qué proyecto» o «no lo recuerdo» muestran las opciones en vez de repetir la pregunta.
 - El Stick ya no habla de la interfaz web: no pide «menú lateral» ni manda a Documentos, Proyectos o Por aprobar. Si una acción necesita proyecto, pregunta si quieres oír los proyectos y después pide el nombre; para crear o asignar actividades solo ofrece los proyectos donde eres líder. Las respuestas del chat web no cambian.
 - El agente no crea reportes ni minutas en ningún canal: la persona las hace. Las consultas de documentos siguen disponibles.
 - Los incidentes registrados sin evidencia dejan una notificación a quien los reportó y a los líderes del proyecto; un vigilante diario insiste hasta que se suba la evidencia. La evidencia vacía o en blanco se rechaza y no se puede borrar al editar.
