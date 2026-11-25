@@ -822,64 +822,95 @@ class Archivos(ApiTestCase):
 
 
 class Analitica(ApiTestCase):
-    """Pruebas de la API de analítica."""
+    """Pruebas de la extracción de conocimientos del agente."""
+
     def setUp(self):
         carpeta = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, carpeta)
         ajustes = override_settings(MEDIA_ROOT=carpeta, CLOUDINARY_URL='')
         ajustes.enable()
         self.addCleanup(ajustes.disable)
+        Usuario.objects.filter(pk=1).update(admin_agente=True)
+        Usuario.objects.filter(pk=2).update(admin_agente=False)
         self.entrar(1)
 
     def extraer(self, **datos):
         return self.client.post('/api/analitica/extracciones/',
                                 {'periodo_inicio': '2026-01-01', 'periodo_fin': '2026-12-31', **datos}, format='json')
 
-    def test_solo_el_lider(self):
+    def test_solo_quien_administra_el_agente(self):
         self.entrar(2)
         self.assertEqual(self.client.get('/api/analitica/resumen/').status_code, 403)
         self.assertEqual(self.extraer().status_code, 403)
+        self.entrar(3)
+        self.assertEqual(self.client.get('/api/analitica/resumen/').status_code, 403)
 
-    def test_extraccion_genera_los_tres_conjuntos(self):
+    def test_extraccion_de_preguntas_genera_los_tres_conjuntos(self):
         r = self.extraer(porcentaje_prueba=30)
-        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.status_code, 201, r.content)
         datos = r.json()
-        self.assertEqual(datos['cantidad_registros'], 9)
-        self.assertEqual(datos['estructura']['objetivo'], 'vencida')
-        self.assertNotIn('estado', datos['estructura']['columnas'])
+        self.assertEqual(datos['fuente'], 'PREGUNTA_AGENTE')
+        self.assertEqual(datos['estructura']['objetivo'], 'requirio_ia')
         conjuntos = {c['tipo']: c['cantidad_registros'] for c in datos['conjuntos']}
-        self.assertEqual(conjuntos, {'objetivo': 9, 'entrenamiento': 6, 'prueba': 3})
+        self.assertEqual(set(conjuntos), {'objetivo', 'entrenamiento', 'prueba'})
+        self.assertEqual(conjuntos['entrenamiento'] + conjuntos['prueba'], datos['estructura']['registros_utiles'])
+        self.assertGreaterEqual(datos['estructura']['registros_utiles'], 20)
+        self.assertEqual(datos['estructura']['descartados'], 2)
 
     def test_periodo_sin_datos_suficientes(self):
         r = self.extraer(periodo_inicio='2020-01-01', periodo_fin='2020-12-31')
         self.assertEqual(r.status_code, 400)
         self.assertIn('Amplía el periodo', self.detalle(r))
 
-    def test_entrenar_reentrenar_y_resumen(self):
+    def test_entrenar_ajustar_y_resumen(self):
         extraccion = self.extraer().json()['id']
         entrenar = lambda algoritmo, **parametros: self.client.post('/api/analitica/modelos/', {
             'extraccion': extraccion, 'algoritmo': algoritmo, 'parametros': parametros}, format='json')
 
-        r = entrenar('arbol_decision', max_depth=2)
-        self.assertEqual(r.status_code, 201)
+        r = entrenar('arbol_decision', max_depth=3)
+        self.assertEqual(r.status_code, 201, r.content)
         metricas = r.json()['metricas']
-        self.assertTrue({'exactitud', 'precision', 'recall', 'f1', 'matriz_confusion', 'importancia'} <= set(metricas))
-        self.assertTrue(all('titulo' in p for p in metricas['predicciones']))
-        self.assertEqual(entrenar('arbol_decision', max_depth=4).json()['version'], '2')
+        self.assertTrue({'exactitud', 'precision', 'recall', 'f1', 'matriz_confusion', 'importancia',
+                         'ejemplos', 'indicadores'} <= set(metricas))
+        self.assertTrue(metricas['ejemplos'])
+        self.assertEqual(entrenar('arbol_decision', max_depth=5).json()['version'], '2')
 
         r = entrenar('kmeans', n_clusters=3)
-        self.assertEqual(r.status_code, 201)
+        self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()['tipo'], 'no_supervisado')
-        self.assertEqual(sum(g['tamano'] for g in r.json()['metricas']['grupos']), 9)
-
+        self.assertEqual(sum(g['tamano'] for g in r.json()['metricas']['grupos']), len(
+            [p for p in self._preguntas_utiles()]))
+        self.assertTrue(all(g['palabras_clave'] for g in r.json()['metricas']['grupos']))
         self.assertEqual(entrenar('kmeans', n_clusters=50).status_code, 400)
-        r = self.client.post('/api/analitica/modelos/', {'extraccion': 1, 'algoritmo': 'kmeans'}, format='json')
-        self.assertEqual(r.status_code, 400)
+
         resumen = self.client.get('/api/analitica/resumen/').json()
         self.assertEqual(resumen['modelos'], 3)
         self.assertEqual(resumen['ultima_extraccion']['id'], extraccion)
         self.assertEqual(resumen['supervisado']['version'], '2')
-        self.assertEqual(len(self.client.get('/api/analitica/algoritmos/').json()), 3)
+        self.assertEqual(len(self.client.get('/api/analitica/algoritmos/').json()), 2)
+
+    def test_no_ve_extracciones_del_modulo_anterior(self):
+        from analitica.models import Extraccion
+        Extraccion.objects.create(
+            fuente='vw_dataset_actividades', usuario_id=1, periodo_inicio='2026-01-01', periodo_fin='2026-01-31',
+            cantidad_registros=1, tipos_datos={}, estructura={})
+        r = self.client.get('/api/analitica/extracciones/')
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(any(x['fuente'] != 'PREGUNTA_AGENTE' for x in r.json()))
+
+    def test_datos_de_origen(self):
+        r = self.client.get('/api/analitica/datos/')
+        self.assertEqual(r.status_code, 200)
+        filas = r.json()
+        self.assertTrue(filas)
+        self.assertNotIn('inactivo', {f['via'] for f in filas})
+        self.assertIn('requirio_ia', filas[0])
+        self.assertIn('mensaje', filas[0])
+
+    @staticmethod
+    def _preguntas_utiles():
+        from agente.models import PreguntaAgente
+        return list(PreguntaAgente.objects.exclude(via='inactivo').exclude(mensaje=''))
 
 
 class Documentacion(ApiTestCase):

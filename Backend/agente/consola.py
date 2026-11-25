@@ -9,6 +9,7 @@
   dice al agente qué función (y con qué opciones) responde esa frase, eligiendo la rama en el catálogo.
 - Aprendizaje: frases aprendidas de los likes, las aclaraciones, lo enseñado en la consola y sus variantes; se pueden
   desactivar o borrar. Las variantes que propone la IA llegan «por revisar» (apagadas) y se aprueban una por una.
+- Conocimiento: extracción, conjuntos y modelos sobre las preguntas al agente (app analitica).
 """
 from datetime import timedelta
 

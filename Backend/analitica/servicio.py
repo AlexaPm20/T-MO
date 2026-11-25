@@ -1,94 +1,100 @@
+"""Extracción de conocimiento a partir de las preguntas que recibe Tmo-T AI.
+
+La fuente es PREGUNTA_AGENTE. El modelo supervisado predice si una pregunta necesitará la IA y el no
+supervisado agrupa los temas de los que pregunta la gente. Todo el texto y los comentarios van en español.
+"""
 import csv
 import io
+import re
 
 import numpy as np
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 from sklearn.cluster import KMeans
-from sklearn.linear_model import LogisticRegression
+from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, silhouette_score
 from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
 from sklearn.tree import DecisionTreeClassifier
 
-from actividades.models import Actividad
-from basedatos.models import VistaDatasetActividad
-from comun.api import proyectos_liderados
+from agente.interprete import normalizar
+from agente.models import PreguntaAgente
 from comun.archivos import leer, subir
 
 from .models import ConjuntoDatos, Extraccion, ModeloAnalisis
 
-FUENTE = 'vw_dataset_actividades'
-OBJETIVO = 'vencida'
-MINIMO_REGISTROS = 6
+FUENTE = 'PREGUNTA_AGENTE'
+OBJETIVO = 'requirio_ia'
+MINIMO_REGISTROS = 20
 SEMILLA = 42
-ORDEN_PRIORIDAD = {'baja': 0, 'media': 1, 'alta': 2, 'urgente': 3}
+VIAS_CON_IA = {'ia', 'fuera', 'sin_ia'}
+VIAS_DESCARTADAS = {'inactivo'}
 
-NUMERICAS = {
-    'duracionPlaneadaDias': 'duracion_planeada_dias',
-    'diaDelProyecto': 'dia_del_proyecto',
-    'comentarios': 'comentarios',
-    'entregables': 'entregables',
-    'incidentes': 'incidentes',
-    'cargaResponsable': 'carga_responsable',
-}
+# Palabras que delatan una orden o una consulta (normalizadas: sin acentos y en minúsculas).
+VERBOS_ACCION = {'crea', 'crear', 'agenda', 'agendar', 'asigna', 'asignar', 'reasigna', 'marca', 'pon', 'registra',
+                 'avisa', 'avisale', 'cambia', 'mueve', 'programa', 'termina', 'termine'}
+PALABRAS_CONSULTA = {'que', 'cuales', 'cuantas', 'cuantos', 'cuando', 'quien', 'muestra', 'lista', 'dime', 'ver'}
+PALABRAS_FECHA = {'hoy', 'manana', 'ayer', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo',
+                  'semana', 'mes'}
 
-ETIQUETAS = {
-    'duracionPlaneadaDias': 'Duración planeada (días)',
-    'diaDelProyecto': 'Día del proyecto en que se creó',
-    'comentarios': 'Comentarios',
-    'entregables': 'Entregables',
-    'incidentes': 'Incidentes',
-    'cargaResponsable': 'Carga del responsable',
-    'prioridad': 'Prioridad',
-    'prioridadProyecto': 'Prioridad del proyecto',
+# Variables numéricas del árbol, en el orden en que se escriben en los CSV.
+VARIABLES = {
+    'longitud': 'Largo del mensaje (letras)',
+    'palabras': 'Número de palabras',
+    'esPregunta': 'Es pregunta (¿?)',
+    'tieneNumero': 'Trae un número',
+    'mencionaFecha': 'Menciona una fecha o día',
+    'verboAccion': 'Pide una acción (crear, agendar…)',
+    'palabraConsulta': 'Pide información (qué, cuáles…)',
+    'contestaAlAgente': 'Contesta una pregunta del agente',
+    'esAclaracion': 'Aclara un «no me gusta»',
+    'hora': 'Hora del día',
+    'finDeSemana': 'Fin de semana',
+    'canalWeb': 'Canal: chat web',
+    'canalConsola': 'Canal: consola',
+    'canalVoz': 'Canal: voz del Stick',
 }
 
 ALGORITMOS = {
-    'arbol_decision': ('supervisado', 'Árbol de decisión', {
-        'max_depth': (int, 1, 20, 3), 'min_samples_leaf': (int, 1, 20, 1)}),
-    'regresion_logistica': ('supervisado', 'Regresión logística', {
-        'C': (float, 0.001, 100.0, 1.0)}),
-    'kmeans': ('no_supervisado', 'K-means', {
-        'n_clusters': (int, 2, 10, 3)}),
+    'arbol_decision': ('supervisado', 'Árbol de decisión', {'max_depth': (int, 2, 8, 4)}),
+    'kmeans': ('no_supervisado', 'K-means', {'n_clusters': (int, 2, 8, 4)}),
 }
 
-
-def etiqueta(columna):
-    if columna.startswith('funcion_'):
-        return f'Función: {columna.removeprefix("funcion_")}'
-    return ETIQUETAS.get(columna, columna)
+PALABRAS_VACIAS = ['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'a', 'al', 'en', 'y', 'o', 'que', 'por', 'para',
+                   'con', 'me', 'mi', 'mis', 'tu', 'se', 'es', 'lo', 'le', 'les', 'hay', 'tengo', 'como', 'esta',
+                   'este', 'eso', 'si', 'no', 'ya', 'hola', 'porfa', 'favor']
 
 
-# ===================== Extracción y preparación =====================
+def _fila(p):
+    """Convierte una PreguntaAgente en una fila preparada.
 
-def _filas_de_la_vista(usuario, periodo_inicio, periodo_fin, proyecto):
-    # Sin proyecto, se toman todos los que lidera quien extrae
-    actividades = Actividad.objects.filter(fecha_inicio__range=(periodo_inicio, periodo_fin),
-                                           proyecto__in=proyectos_liderados(usuario))
-    if proyecto is not None:
-        actividades = actividades.filter(proyecto=proyecto)
-    return list(VistaDatasetActividad.objects.filter(actividad_id__in=actividades.values('id'))
-                .order_by('actividad_id').values())
-
-
-def _preparar(filas):
-    funciones = sorted({f['funcion'] for f in filas if f['funcion']})
-    columnas = [*NUMERICAS, 'prioridad', 'prioridadProyecto', *[f'funcion_{f}' for f in funciones]]
-    preparadas, descartadas = [], 0
-    for f in filas:
-        valores = [f[campo] for campo in NUMERICAS.values()]
-        if any(v is None for v in valores) or f['prioridad'] not in ORDEN_PRIORIDAD or f['vencida'] is None:
-            descartadas += 1
-            continue
-        fila = {'actividadId': f['actividad_id'], **dict(zip(NUMERICAS, (int(v) for v in valores))),
-                'prioridad': ORDEN_PRIORIDAD[f['prioridad']],
-                'prioridadProyecto': ORDEN_PRIORIDAD.get(f['prioridad_proyecto'], 1),
-                **{f'funcion_{fn}': int(f['funcion'] == fn) for fn in funciones},
-                OBJETIVO: int(bool(f['vencida']))}
-        preparadas.append(fila)
-    return columnas, preparadas, descartadas
+    Solo usa lo que se sabe antes de responder (mensaje, canal y hora). Nada de tokens, tool ni tiempos de IA:
+    esos datos delatarían el objetivo.
+    """
+    texto = normalizar(p.mensaje or '')
+    palabras = re.findall(r'[a-zñ]+', texto)
+    conjunto = set(palabras)
+    fecha = timezone.localtime(p.fecha_registro)
+    return {
+        'preguntaId': p.id,
+        'mensaje': (p.mensaje or '').strip().replace('\n', ' ')[:300],
+        'longitud': len(p.mensaje or ''),
+        'palabras': len(palabras),
+        'esPregunta': int('?' in (p.mensaje or '') or '¿' in (p.mensaje or '')),
+        'tieneNumero': int(bool(re.search(r'\d', p.mensaje or ''))),
+        'mencionaFecha': int(bool(conjunto & PALABRAS_FECHA)),
+        'verboAccion': int(bool(conjunto & VERBOS_ACCION)),
+        'palabraConsulta': int(bool(conjunto & PALABRAS_CONSULTA)),
+        'contestaAlAgente': int(bool(p.pendiente_tool)),
+        'esAclaracion': int(p.aclara_id is not None),
+        'hora': fecha.hour,
+        'finDeSemana': int(fecha.weekday() >= 5),
+        'canalWeb': int(p.canal == 'web'),
+        'canalConsola': int(p.canal == 'consola'),
+        'canalVoz': int(p.canal == 'voz'),
+        OBJETIVO: int(p.via in VIAS_CON_IA),
+    }
 
 
 def _csv(filas, columnas):
@@ -99,83 +105,79 @@ def _csv(filas, columnas):
     return salida.getvalue().encode('utf-8')
 
 
+def leer_csv(url):
+    return list(csv.DictReader(io.StringIO(leer(url).decode('utf-8'))))
+
+
 @transaction.atomic
-def extraer(usuario, periodo_inicio, periodo_fin, proyecto=None, porcentaje_prueba=30):
+def extraer(usuario, periodo_inicio, periodo_fin, porcentaje_prueba=30):
+    """Extrae las preguntas del periodo y genera los tres conjuntos de datos."""
     if periodo_fin < periodo_inicio:
         raise ValidationError({'periodo_fin': 'El fin del periodo no puede ser anterior al inicio.'})
-    filas = _filas_de_la_vista(usuario, periodo_inicio, periodo_fin, proyecto)
-    columnas, preparadas, descartadas = _preparar(filas)
-    if len(preparadas) < MINIMO_REGISTROS:
-        raise ValidationError({'detail': f'El periodo tiene {len(preparadas)} actividades utilizables; '
-                                         f'se necesitan al menos {MINIMO_REGISTROS}. Amplía el periodo.'})
 
-    y = [f[OBJETIVO] for f in preparadas]
-    clases = {'vencidas': sum(y), 'no_vencidas': len(y) - sum(y)}
+    preguntas = (PreguntaAgente.objects
+                 .filter(fecha_registro__date__range=(periodo_inicio, periodo_fin))
+                 .order_by('id'))
+    total = preguntas.count()
+    filas, descartadas = [], 0
+    for pregunta in preguntas:
+        if pregunta.via in VIAS_DESCARTADAS or not (pregunta.mensaje or '').strip():
+            descartadas += 1
+            continue
+        filas.append(_fila(pregunta))
+
+    if len(filas) < MINIMO_REGISTROS:
+        raise ValidationError({'detail': f'El periodo tiene {len(filas)} preguntas útiles; se necesitan al menos '
+                                         f'{MINIMO_REGISTROS}. Amplía el periodo.'})
+
+    y = [fila[OBJETIVO] for fila in filas]
+    clases = {'con_ia': sum(y), 'sin_ia': len(y) - sum(y)}
     estratificar = y if min(clases.values()) >= 2 else None
     try:
-        entrenamiento, prueba = train_test_split(preparadas, test_size=porcentaje_prueba / 100,
+        entrenamiento, prueba = train_test_split(filas, test_size=porcentaje_prueba / 100,
                                                  random_state=SEMILLA, stratify=estratificar)
     except ValueError:
         estratificar = None
-        entrenamiento, prueba = train_test_split(preparadas, test_size=porcentaje_prueba / 100,
-                                                 random_state=SEMILLA)
+        entrenamiento, prueba = train_test_split(filas, test_size=porcentaje_prueba / 100, random_state=SEMILLA)
 
     extraccion = Extraccion.objects.create(
-        fuente=FUENTE,
-        usuario=usuario,
-        periodo_inicio=periodo_inicio,
-        periodo_fin=periodo_fin,
-        cantidad_registros=len(filas),
-        tipos_datos={**{c: 'entero' for c in NUMERICAS}, 'prioridad': 'ordinal (0 baja – 3 urgente)',
-                     'prioridadProyecto': 'ordinal (0 baja – 3 urgente)',
-                     **{c: 'binario (one-hot)' for c in columnas if c.startswith('funcion_')},
-                     OBJETIVO: 'booleano (objetivo)'},
+        fuente=FUENTE, usuario=usuario, periodo_inicio=periodo_inicio, periodo_fin=periodo_fin,
+        cantidad_registros=total,
+        tipos_datos={
+            'mensaje': 'texto (cualitativo)',
+            **{c: 'entero' for c in ('longitud', 'palabras', 'hora')},
+            **{c: 'binario' for c in VARIABLES if c not in ('longitud', 'palabras', 'hora')},
+            OBJETIVO: 'booleano (objetivo)',
+        },
         estructura={
-            'formato': 'csv', 'filas': 'una por actividad', 'llave': 'actividadId', 'objetivo': OBJETIVO,
-            'columnas': columnas,
-            'proyecto': proyecto.pk if proyecto else None,
-            'proyecto_nombre': proyecto.nombre if proyecto else 'Todos los proyectos',
-            'porcentaje_prueba': porcentaje_prueba,
-            'registros_utiles': len(preparadas),
-            'descartados': descartadas,
-            'clases': clases,
+            'formato': 'csv', 'filas': 'una por pregunta al agente', 'llave': 'preguntaId', 'objetivo': OBJETIVO,
+            'columnas': list(VARIABLES), 'texto': 'mensaje', 'porcentaje_prueba': porcentaje_prueba,
+            'registros_utiles': len(filas), 'descartados': descartadas, 'clases': clases,
             'estratificado': estratificar is not None,
             'preparacion': [
-                'Filtrado por fecha de inicio de la actividad dentro del periodo',
-                'Se quitan estado y estadoProyecto: delatan si la actividad vence',
-                'Prioridades convertidas a escala ordinal 0–3',
-                'Función codificada en columnas binarias (one-hot)',
-                f'Se descartaron {descartadas} filas incompletas',
+                'Preguntas hechas al agente dentro del periodo',
+                'Se quitan las que llegaron con el agente apagado y las vacías',
+                'Del texto se sacan variables: largo, palabras, si pide una acción, una consulta o una fecha',
+                'El canal se convierte en columnas binarias',
+                'No se usan tokens, tool ni tiempos de IA: delatarían el objetivo',
+                f'Se descartaron {descartadas} preguntas',
                 f'División {100 - porcentaje_prueba}/{porcentaje_prueba} entre entrenamiento y prueba'
                 + (' estratificada' if estratificar is not None else ''),
             ],
         },
     )
 
-    # ===================== Conjuntos de datos =====================
-    todas = ['actividadId', *columnas, OBJETIVO]
-    for tipo, datos, cols in [('objetivo', preparadas, ['actividadId', OBJETIVO]),
-                              ('entrenamiento', entrenamiento, todas),
-                              ('prueba', prueba, todas)]:
-        nombre = f'extraccion{extraccion.pk}_{tipo}.csv'
-        url = subir(ContentFile(_csv(datos, cols), name=nombre), 'analitica')
+    todas = ['preguntaId', 'mensaje', *VARIABLES, OBJETIVO]
+    for tipo, datos, columnas in (
+            ('objetivo', filas, ['preguntaId', OBJETIVO]),
+            ('entrenamiento', entrenamiento, todas),
+            ('prueba', prueba, todas)):
+        nombre = f'conocimiento{extraccion.pk}_{tipo}.csv'
+        url = subir(ContentFile(_csv(datos, columnas), name=nombre), 'analitica')
         ConjuntoDatos.objects.create(nombre=nombre, tipo=tipo, url=url, cantidad_registros=len(datos),
                                      extraccion=extraccion)
     return extraccion
 
-
-def leer_csv(url):
-    return list(csv.DictReader(io.StringIO(leer(url).decode('utf-8'))))
-
-
-def _matriz(filas, columnas):
-    x = np.array([[float(f[c]) for c in columnas] for f in filas])
-    y = np.array([int(f[OBJETIVO]) for f in filas])
-    ids = [int(f['actividadId']) for f in filas]
-    return x, y, ids
-
-
-# ===================== Modelos y evaluación =====================
 
 def validar_parametros(algoritmo, parametros):
     if algoritmo not in ALGORITMOS:
@@ -194,33 +196,35 @@ def validar_parametros(algoritmo, parametros):
     return limpios
 
 
-def _supervisado(algoritmo, parametros, columnas, entrenamiento, prueba):
-    x_tr, y_tr, _ = _matriz(entrenamiento, columnas)
-    x_te, y_te, ids_te = _matriz(prueba, columnas)
-    if len(set(y_tr)) < 2:
-        raise ValidationError({'detail': 'El conjunto de entrenamiento solo tiene actividades de una clase '
-                                         '(todas vencidas o ninguna). Haz una extracción con un periodo más amplio.'})
-    if algoritmo == 'arbol_decision':
-        modelo = DecisionTreeClassifier(random_state=SEMILLA, **parametros).fit(x_tr, y_tr)
-        pesos = modelo.feature_importances_
-    else:
-        escala = StandardScaler().fit(x_tr)
-        modelo = LogisticRegression(max_iter=1000, **parametros).fit(escala.transform(x_tr), y_tr)
-        x_tr, x_te = escala.transform(x_tr), escala.transform(x_te)
-        pesos = np.abs(modelo.coef_[0])
-        pesos = pesos / pesos.sum() if pesos.sum() else pesos
+def _matriz(filas):
+    x = np.array([[float(fila[columna]) for columna in VARIABLES] for fila in filas])
+    y = np.array([int(fila[OBJETIVO]) for fila in filas])
+    ids = [int(fila['preguntaId']) for fila in filas]
+    return x, y, ids
 
+
+def _supervisado(parametros, entrenamiento, prueba):
+    x_tr, y_tr, _ = _matriz(entrenamiento)
+    x_te, y_te, ids_te = _matriz(prueba)
+    if len(set(y_tr)) < 2:
+        raise ValidationError({'detail': 'Todas las preguntas del periodo se resolvieron igual (todas con IA o '
+                                         'todas sin IA). Amplía el periodo.'})
+    modelo = DecisionTreeClassifier(random_state=SEMILLA, max_depth=parametros['max_depth']).fit(x_tr, y_tr)
     predichos = modelo.predict(x_te)
     probabilidades = modelo.predict_proba(x_te)[:, list(modelo.classes_).index(1)]
     tn, fp, fn, tp = confusion_matrix(y_te, predichos, labels=[0, 1]).ravel()
     exactitud_entrenamiento = accuracy_score(y_tr, modelo.predict(x_tr))
     exactitud = accuracy_score(y_te, predichos)
-    importancia = sorted(({'variable': c, 'etiqueta': etiqueta(c), 'peso': round(float(p), 4)}
-                          for c, p in zip(columnas, pesos)), key=lambda v: -v['peso'])
+    importancia = sorted(({'variable': columna, 'etiqueta': VARIABLES[columna], 'peso': round(float(peso), 4)}
+                          for columna, peso in zip(VARIABLES, modelo.feature_importances_)), key=lambda v: -v['peso'])
+    mensajes = {int(fila['preguntaId']): fila['mensaje'] for fila in prueba}
+    ejemplos = [{'pregunta_id': int(pregunta_id), 'mensaje': mensajes.get(int(pregunta_id), ''),
+                 'real': int(real), 'predicho': int(predicho), 'probabilidad': round(float(probabilidad), 4)}
+                for pregunta_id, real, predicho, probabilidad in zip(ids_te, y_te, predichos, probabilidades)]
+    ejemplos.sort(key=lambda ejemplo: -ejemplo['probabilidad'])
     return {
         'objetivo': OBJETIVO,
-        'registros_entrenamiento': len(entrenamiento),
-        'registros_prueba': len(prueba),
+        'registros_entrenamiento': len(entrenamiento), 'registros_prueba': len(prueba),
         'exactitud': round(float(exactitud), 4),
         'precision': round(float(precision_score(y_te, predichos, zero_division=0)), 4),
         'recall': round(float(recall_score(y_te, predichos, zero_division=0)), 4),
@@ -229,111 +233,105 @@ def _supervisado(algoritmo, parametros, columnas, entrenamiento, prueba):
         'matriz_confusion': {'verdaderos_negativos': int(tn), 'falsos_positivos': int(fp),
                              'falsos_negativos': int(fn), 'verdaderos_positivos': int(tp)},
         'importancia': importancia,
-        'predicciones': [{'actividad_id': i, 'real': int(r), 'predicho': int(p), 'probabilidad': round(float(pr), 4)}
-                         for i, r, p, pr in zip(ids_te, y_te, predichos, probabilidades)],
+        'ejemplos': ejemplos[:8],
         'indicadores': {
-            'riesgo_predicho': round(float(predichos.mean()), 4) if len(predichos) else 0,
+            'porcentaje_con_ia': round(float(y_te.mean()), 4) if len(y_te) else 0,
             'sobreajuste': round(float(exactitud_entrenamiento - exactitud), 4),
             'factor_principal': importancia[0]['etiqueta'] if importancia else None,
         },
     }
 
 
-def _no_supervisado(parametros, columnas, filas):
-    x, y, ids = _matriz(filas, columnas)
+def _no_supervisado(parametros, filas):
+    textos = [normalizar(fila['mensaje']) for fila in filas]
     k = parametros['n_clusters']
     if k >= len(filas):
-        raise ValidationError({'parametros': f'Con {len(filas)} registros usa a lo más {len(filas) - 1} grupos.'})
-    escala = StandardScaler().fit(x)
-    x_esc = escala.transform(x)
-    modelo = KMeans(n_clusters=k, n_init=10, random_state=SEMILLA).fit(x_esc)
+        raise ValidationError({'parametros': f'Con {len(filas)} preguntas usa a lo más {len(filas) - 1} temas.'})
+    try:
+        vectorizador = TfidfVectorizer(stop_words=PALABRAS_VACIAS, min_df=1, max_features=300,
+                                       token_pattern=r'(?u)\b[a-zñ]{3,}\b')
+        x = vectorizador.fit_transform(textos)
+    except ValueError:
+        raise ValidationError({'detail': 'Los mensajes no tienen palabras suficientes para agrupar.'})
+    if x.shape[1] == 0:
+        raise ValidationError({'detail': 'Los mensajes no tienen palabras suficientes para agrupar.'})
+    modelo = KMeans(n_clusters=k, n_init=10, random_state=SEMILLA).fit(x)
     etiquetas = modelo.labels_
-    silueta = silhouette_score(x_esc, etiquetas) if 1 < len(set(etiquetas)) < len(filas) else None
-    centroides = escala.inverse_transform(modelo.cluster_centers_)
-    medias = x.mean(axis=0)
+    silueta = silhouette_score(x, etiquetas) if 1 < len(set(etiquetas)) < len(filas) else None
+    terminos = vectorizador.get_feature_names_out()
+    y = [int(fila[OBJETIVO]) for fila in filas]
     grupos = []
-    for g in range(k):
-        miembros = etiquetas == g
-        centro = centroides[g]
-        desvio = (centro - medias) / np.where(escala.scale_ == 0, 1, escala.scale_)
-        rasgos = [f'{"más" if desvio[i] > 0 else "menos"} {etiqueta(columnas[i]).lower()}'
-                  for i in np.argsort(-np.abs(desvio))[:2] if abs(desvio[i]) >= 0.5]
+    for grupo in range(k):
+        miembros = [i for i, etiqueta in enumerate(etiquetas) if etiqueta == grupo]
+        if not miembros:
+            continue
+        centros = modelo.cluster_centers_[grupo]
+        palabras = list(terminos[np.argsort(-centros)[:5]])
+        ejemplos = [filas[i]['mensaje'] for i in miembros[:3]]
         grupos.append({
-            'grupo': g + 1,
-            'tamano': int(miembros.sum()),
-            'porcentaje_vencidas': round(float(y[miembros].mean()), 4) if miembros.any() else 0,
-            'centroide': {c: round(float(v), 2) for c, v in zip(columnas, centro)},
-            'rasgos': rasgos,
-            'actividades': [i for i, m in zip(ids, miembros) if m],
+            'grupo': grupo + 1,
+            'tamano': len(miembros),
+            'palabras_clave': palabras,
+            'porcentaje_con_ia': round(float(np.mean([y[i] for i in miembros])), 4),
+            'ejemplos': ejemplos,
         })
-    riesgo = max(grupos, key=lambda gr: gr['porcentaje_vencidas'])
+    mas_frecuente = max(grupos, key=lambda g: g['tamano'])['grupo'] if grupos else None
+    mas_ia = max(grupos, key=lambda g: g['porcentaje_con_ia']) if grupos else None
     return {
-        'registros': len(filas),
-        'grupos': grupos,
+        'registros': len(filas), 'grupos': grupos,
         'silueta': round(float(silueta), 4) if silueta is not None else None,
         'inercia': round(float(modelo.inertia_), 4),
-        'variables': [{'variable': c, 'etiqueta': etiqueta(c)} for c in columnas],
         'indicadores': {
-            'grupo_mayor_riesgo': riesgo['grupo'],
-            'riesgo_grupo': riesgo['porcentaje_vencidas'],
-            'grupo_mas_grande': max(grupos, key=lambda gr: gr['tamano'])['grupo'],
+            'tema_mas_frecuente': mas_frecuente,
+            'tema_mas_ia': mas_ia['grupo'] if mas_ia else None,
+            'porcentaje_tema_mas_ia': mas_ia['porcentaje_con_ia'] if mas_ia else None,
         },
     }
 
 
-def _agregar_titulos(metricas):
-    ids = {p['actividad_id'] for p in metricas.get('predicciones', [])}
-    ids |= {i for g in metricas.get('grupos', []) for i in g['actividades']}
-    titulos = dict(Actividad.objects.filter(id__in=ids).values_list('id', 'titulo'))
-    for p in metricas.get('predicciones', []):
-        p['titulo'] = titulos.get(p['actividad_id'], f'Actividad {p["actividad_id"]}')
-    for g in metricas.get('grupos', []):
-        g['titulos'] = [titulos.get(i, f'Actividad {i}') for i in g['actividades']]
-
-
 @transaction.atomic
-def entrenar(extraccion, algoritmo, parametros=None, nombre=None):
+def entrenar(extraccion, algoritmo, parametros=None):
     tipo, nombre_algoritmo, _ = ALGORITMOS.get(algoritmo, (None, None, None))
     parametros = validar_parametros(algoritmo, parametros)
-    conjuntos = {c.tipo: c for c in extraccion.conjuntos.all()}
+    if extraccion.fuente != FUENTE:
+        raise ValidationError({'extraccion': 'Esa extracción es del módulo anterior. Haz una extracción nueva.'})
+    conjuntos = {conjunto.tipo: conjunto for conjunto in extraccion.conjuntos.all()}
     if not {'entrenamiento', 'prueba'} <= conjuntos.keys():
         raise ValidationError({'extraccion': 'La extracción no tiene conjuntos de entrenamiento y prueba.'})
-    columnas = (extraccion.estructura or {}).get('columnas')
-    if not columnas:
-        raise ValidationError({'extraccion': 'Esa extracción no la preparó el sistema. Haz una extracción nueva.'})
     try:
         entrenamiento = leer_csv(conjuntos['entrenamiento'].url)
         prueba = leer_csv(conjuntos['prueba'].url)
     except (OSError, ValueError):
-        raise ValidationError({'extraccion': 'No se pudieron leer los conjuntos de esa extracción. Haz una extracción nueva.'})
-
+        raise ValidationError({'extraccion': 'No se pudieron leer los conjuntos de esa extracción. '
+                                             'Haz una extracción nueva.'})
     if tipo == 'supervisado':
-        metricas = _supervisado(algoritmo, parametros, columnas, entrenamiento, prueba)
+        metricas = _supervisado(parametros, entrenamiento, prueba)
     else:
-        metricas = _no_supervisado(parametros, columnas, entrenamiento + prueba)
+        metricas = _no_supervisado(parametros, entrenamiento + prueba)
     metricas['extraccion'] = extraccion.pk
-    _agregar_titulos(metricas)
-
-    nombre = (nombre or '').strip() or (
-        f'{nombre_algoritmo} · riesgo de vencimiento' if tipo == 'supervisado'
-        else f'{nombre_algoritmo} · grupos de actividades')
+    nombre = ('¿Necesita IA? · Árbol de decisión' if tipo == 'supervisado'
+              else 'Temas de preguntas · K-means')
     version = ModeloAnalisis.objects.filter(nombre=nombre).count() + 1
     return ModeloAnalisis.objects.create(
         nombre=nombre, tipo=tipo, algoritmo=algoritmo, parametros=parametros, metricas=metricas,
         version=str(version), conjunto_datos=conjuntos['entrenamiento'])
 
 
-# ===================== Resumen para el dashboard =====================
-
-def resumen(usuario):
-    modelos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__usuario=usuario)
-    extracciones = Extraccion.objects.filter(usuario=usuario)
+def resumen():
+    extracciones = Extraccion.objects.filter(fuente=FUENTE)
+    modelos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__fuente=FUENTE)
     ultimo = lambda tipo: modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
-    ultima = extracciones.order_by('-fecha_extraccion', '-id').first()
     return {
         'extracciones': extracciones.count(),
         'modelos': modelos.count(),
-        'ultima_extraccion': ultima,
+        'ultima_extraccion': extracciones.order_by('-fecha_extraccion', '-id').first(),
         'supervisado': ultimo('supervisado'),
         'no_supervisado': ultimo('no_supervisado'),
     }
+
+
+def datos_origen(limite=200):
+    """Las últimas preguntas ya preparadas, para la tabla «Datos de origen»."""
+    preguntas = (PreguntaAgente.objects.exclude(via__in=VIAS_DESCARTADAS)
+                 .order_by('-fecha_registro')[:limite])
+    return [{**_fila(pregunta), 'via': pregunta.via} for pregunta in preguntas]

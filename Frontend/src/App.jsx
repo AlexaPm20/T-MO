@@ -6,6 +6,7 @@ import Esqueleto from './componentes/Esqueleto'
 import AprendizajeConsola from './consola/AprendizajeConsola'
 import BancoConsola from './consola/BancoConsola'
 import ChatConsola from './consola/ChatConsola'
+import ConocimientoConsola from './consola/ConocimientoConsola'
 import ConsolaLayout from './consola/ConsolaLayout'
 import InicioConsola from './consola/InicioConsola'
 import RegistroConsola from './consola/RegistroConsola'
@@ -16,7 +17,6 @@ import { useProyectoActivo } from './layout/proyectoActivo'
 import ActividadesPage from './modulos/actividades/ActividadesPage'
 import AgentePage from './modulos/agente/AgentePage'
 import HistorialAgentePage from './modulos/agente/HistorialAgentePage'
-import AnaliticaPage from './modulos/analitica/AnaliticaPage'
 import CalendarioPage from './modulos/calendario/CalendarioPage'
 import DashboardPage from './modulos/dashboard/DashboardPage'
 import IncidentesPage from './modulos/incidentes/IncidentesPage'
@@ -39,7 +39,6 @@ const PAGINAS = {
   minutas: MinutasPage,
   incidentes: IncidentesPage,
   presupuesto: PresupuestoPage,
-  analitica: AnaliticaPage,
   agente: AgentePage,
   perfil: PerfilPage,
 }
@@ -83,6 +82,7 @@ export default function App() {
         <Route path="banco" element={<BancoConsola />} />
         <Route path="registro" element={<RegistroConsola />} />
         <Route path="aprendizaje" element={<AprendizajeConsola />} />
+        <Route path="conocimiento" element={<ConocimientoConsola />} />
       </Route>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />

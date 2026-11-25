@@ -7,7 +7,7 @@ from comun.modelos import DB_RESTRICT, check_choices
 
 
 class Extraccion(models.Model):
-    """Extracción de datos de un periodo para el análisis."""
+    """Extracción de preguntas al agente en un periodo para el análisis de conocimiento."""
 
     fuente = models.CharField(max_length=150)
     fecha_extraccion = models.DateTimeField(db_default=Now(), db_column='fechaExtraccion')
@@ -36,7 +36,7 @@ class TipoConjuntoDatos(models.TextChoices):
 
 
 class ConjuntoDatos(models.Model):
-    """Archivo CSV generado por una extracción."""
+    """Archivo CSV generado por una extracción de preguntas."""
 
     Tipo = TipoConjuntoDatos
     nombre = models.CharField(max_length=150)
@@ -64,7 +64,7 @@ class TipoModeloAnalisis(models.TextChoices):
 
 
 class ModeloAnalisis(models.Model):
-    """Modelo entrenado con sus parámetros y métricas."""
+    """Modelo de conocimiento entrenado con sus parámetros y métricas."""
 
     Tipo = TipoModeloAnalisis
     nombre = models.CharField(max_length=150)

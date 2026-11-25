@@ -29,7 +29,7 @@ Una aplicación de Django por dominio:
 | `incidentes` | Incidentes y su estado. |
 | `reuniones` | Reuniones, participantes, aprobación, evento de Google Calendar con link de Meet (`google.py`) y recordatorios (`recordatorios.py`). |
 | `notificaciones` | Notificaciones in-app. |
-| `analitica` | Extracciones, conjuntos de datos y modelos de análisis. |
+| `analitica` | Extracciones, conjuntos de datos y modelos de conocimiento a partir de las preguntas al agente. |
 | `agente` | Tmo-T AI: tools, chat, puente de la IA, StickS3, voz y consola ([agent-tools.md](agent-tools.md), [`Backend/agente/endpoints.md`](../Backend/agente/endpoints.md)). |
 | `basedatos` | SQL de negocio, modelos de solo lectura sobre las vistas, procedimientos y traducción de errores. |
 | `comun` | Permisos por proyecto, mixins, manejador de errores, subida de archivos y correo. |
@@ -152,7 +152,7 @@ Frontend/src/
   `useFunciones`, `useEquipos`).
 - **Proyecto y rol activos:** `useProyectoActivo()` y `useRol()` de `layout/proyectoActivo.js`.
   `layout/menu.js` define los módulos, su sección y qué rol los ve (Dashboard, Usuarios y equipos,
-  Presupuesto y Extracción de conocimientos solo para el líder).
+  Presupuesto solo para el líder; Conocimiento vive en la consola del agente).
 - **Formularios:** `useErrores(revisar)` e `invalido` de `utilidades/validacion.js`. Con una función
   `revisar` que regresa `{ campo: mensaje }`, cada campo se revisa al salir de él y, si tuvo error, en
   vivo hasta quedar bien; al enviar con errores el cursor va al primero. Las reglas comunes con

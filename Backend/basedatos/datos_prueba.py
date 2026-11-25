@@ -8,8 +8,7 @@ from django.core.management.color import no_style
 from django.db import connection, transaction
 
 from actividades.models import Actividad, Entregable
-from agente.models import Agente, PeticionAgente
-from analitica.models import ConjuntoDatos, Extraccion
+from agente.models import Agente, PeticionAgente, PreguntaAgente
 from documentos.models import Comentario, Minuta, PlantillaDocumento, Reporte, Vista
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
@@ -47,6 +46,8 @@ def cargar():
             (4, 'Mauricio', 'Romero', 'mauricio@ut-tijuana.edu.mx', False),
         ]
     ])
+
+    Usuario.objects.filter(pk=1).update(admin_agente=True)
 
     # ===================== Proyectos y equipos =====================
     Proyecto.objects.bulk_create([
@@ -257,20 +258,67 @@ def cargar():
     ])
     procedimientos.resolver_peticion(4, 1, False, 'No tienes permiso para asignar actividades.')
 
-    # ===================== Módulo analítico =====================
-    Extraccion.objects.create(
-        id=1, fuente='vw_dataset_actividades', fecha_extraccion=dt('2026-10-22 20:00'),
-        tipos_datos={'prioridad': 'categórico', 'estado': 'categórico', 'funcion': 'categórico',
-                     'duracionPlaneadaDias': 'entero', 'comentarios': 'entero', 'entregables': 'entero',
-                     'incidentes': 'entero', 'cargaResponsable': 'entero', 'vencida': 'booleano'},
-        estructura={'formato': 'csv', 'filas': 'una por actividad', 'objetivo': 'vencida'},
-        periodo_inicio=d('2026-09-01'), periodo_fin=d('2026-10-22'), cantidad_registros=9, usuario_id=1)
-    ConjuntoDatos.objects.bulk_create([
-        ConjuntoDatos(nombre='actividades_entrenamiento', tipo='entrenamiento', cantidad_registros=7, extraccion_id=1,
-                      url=f'{CDN}/raw/upload/actividades_entrenamiento.csv'),
-        ConjuntoDatos(nombre='actividades_prueba', tipo='prueba', cantidad_registros=2, extraccion_id=1,
-                      url=f'{CDN}/raw/upload/actividades_prueba.csv'),
-    ])
+    # ===================== Preguntas al agente (conocimiento) =====================
+    mensajes = [
+        ('¿Qué actividades tengo hoy?', 'herramienta', 'web', 'Tienes tres actividades para hoy.'),
+        ('¿Qué tengo pendiente?', 'herramienta', 'voz', 'Tienes dos actividades pendientes.'),
+        ('¿Cuáles son mis proyectos?', 'herramienta', 'web', 'Tus proyectos son App de inventario y Manual de usuario.'),
+        ('¿Qué reuniones tengo esta semana?', 'atajo', 'voz', 'Tienes una reunión el jueves.'),
+        ('¿Cuánto presupuesto queda?', 'herramienta', 'web', 'Quedan 24,500 pesos disponibles.'),
+        ('¿Qué actividades tiene Alexa?', 'herramienta', 'consola', 'Alexa tiene dos actividades abiertas.'),
+        ('¿Hay algo retrasado?', 'atajo', 'voz', 'No hay actividades retrasadas.'),
+        ('Léeme mis avisos', 'herramienta', 'voz', 'Tienes un aviso nuevo.'),
+        ('¿Cómo va el proyecto?', 'herramienta', 'web', 'El proyecto va en 62 por ciento.'),
+        ('¿Qué vence esta semana?', 'atajo', 'web', 'Vencen dos actividades esta semana.'),
+        ('¿Qué minutas me faltan?', 'herramienta', 'voz', 'Falta la minuta de la reunión del lunes.'),
+        ('¿Qué reportes hay este mes?', 'herramienta', 'web', 'Hay dos reportes este mes.'),
+        ('Muestra los incidentes abiertos', 'herramienta', 'consola', 'Hay un incidente abierto.'),
+        ('¿Cuántas actividades hay por estado?', 'herramienta', 'web', 'Hay 5 pendientes y 3 en proceso.'),
+        ('¿Qué integrantes tiene el equipo?', 'herramienta', 'voz', 'El equipo tiene cuatro integrantes.'),
+        ('Agenda una reunión de planeación el viernes a las 10', 'accion', 'voz', 'Preparé la reunión; falta confirmar.'),
+        ('Crea una actividad para revisar el login', 'accion', 'web', 'Preparé la actividad; falta confirmar.'),
+        ('Asigna el tablero a Mauricio', 'accion', 'consola', 'Preparé la asignación; falta confirmar.'),
+        ('Marca la actividad de pruebas como terminada', 'accion', 'voz', 'Preparé el cambio; falta confirmar.'),
+        ('Registra un incidente en la actividad de pagos', 'accion', 'web', 'Preparé el incidente; falta confirmar.'),
+        ('Avísale a Luis que la entrega es hoy', 'accion', 'voz', 'Preparé el aviso; falta confirmar.'),
+        ('¿Cómo creo un proyecto?', 'banco', 'web', 'Puedes crear un proyecto desde Proyectos.'),
+        ('¿Qué es un incidente?', 'banco', 'voz', 'Un incidente es un problema registrado en una actividad.'),
+        ('¿Qué es una propuesta?', 'banco', 'consola', 'Una propuesta espera la aprobación de un líder.'),
+        ('¿Cómo apruebo una propuesta?', 'banco', 'web', 'El líder la aprueba desde Por aprobar.'),
+        ('¿Qué prioridades hay?', 'banco', 'voz', 'Las prioridades son baja, media, alta y urgente.'),
+        ('Explícame por qué el proyecto va atrasado y qué recomiendas', 'ia', 'web', 'El retraso viene de las dependencias entre actividades.'),
+        ('Hazme un resumen de cómo va el equipo esta semana', 'ia', 'voz', 'El equipo avanzó en las tareas de backend.'),
+        ('Necesito un plan para recuperar la entrega del cliente', 'ia', 'consola', 'Te propongo priorizar las actividades críticas.'),
+        ('¿Qué debería revisar antes de la reunión con el cliente?', 'ia', 'web', 'Revisa los entregables y los incidentes abiertos.'),
+        ('Dame ideas para mejorar la organización del equipo', 'ia', 'voz', 'Puedes dividir el trabajo por entregables.'),
+        ('Redacta un mensaje para explicar el retraso al cliente', 'ia', 'web', 'Preparé un mensaje breve para el cliente.'),
+        ('Analiza las actividades con más riesgo esta semana', 'ia', 'consola', 'Las actividades con más riesgo son las de pruebas.'),
+        ('Recomiéndame qué hacer con el presupuesto restante', 'ia', 'voz', 'Reserva el presupuesto para las pruebas finales.'),
+        ('¿Qué pasó con el proyecto la semana pasada?', 'ia', 'web', 'La semana pasada se cerraron tres actividades.'),
+        ('Ayúdame a preparar la junta de seguimiento', 'ia', 'voz', 'Prepara los avances, riesgos y pendientes.'),
+        ('Quiero entender el estado general del equipo', 'ia', 'consola', 'El equipo está en una etapa estable.'),
+        ('Hazme una lista de riesgos del proyecto', 'ia', 'web', 'Los principales riesgos son tiempos y dependencias.'),
+        ('No entiendo lo que me pediste', 'fuera', 'voz', 'No entendí la petición.'),
+        ('Haz algo con el proyecto', 'fuera', 'web', 'No entendí qué acción querías hacer.'),
+        ('Necesito eso que hablamos ayer', 'fuera', 'consola', 'No encontré a qué te referías.'),
+        ('¿Puedes resolverlo tú solo?', 'fuera', 'voz', 'No puedo hacer esa acción sin más datos.'),
+        ('Quiero que lo hagas ahora', 'sin_ia', 'web', 'La IA no está disponible en este momento.'),
+        ('Dame una recomendación personalizada', 'sin_ia', 'voz', 'La IA no está disponible en este momento.'),
+        ('Mensaje con el agente apagado', 'inactivo', 'web', 'El agente estaba inactivo.'),
+        ('Otra pregunta con el agente apagado', 'inactivo', 'consola', 'El agente estaba inactivo.'),
+    ]
+    preguntas = []
+    for i, (mensaje, via, canal, respuesta) in enumerate(mensajes):
+        mes = 10 if i < 31 else 11
+        dia = (i % 31) + 1
+        hora = 8 + (i % 10)
+        preguntas.append(PreguntaAgente(
+            mensaje=mensaje, respuesta=respuesta, via=via, canal=canal,
+            usuario_id=1 + (i % 4), fecha_registro=dt(f'2026-{mes:02d}-{dia:02d} {hora:02d}:00'),
+            pendiente_tool='preparar_reunion' if 'reunión' in mensaje.lower() and via == 'accion' else None,
+            aclara_id=None,
+        ))
+    PreguntaAgente.objects.bulk_create(preguntas)
 
     Notificacion.objects.filter(tipo='asignacion', usuario_id__in=[1, 2]).update(leida=True)
 

@@ -415,6 +415,15 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .matriz .c { background: var(--p-soft); font-weight: 700; font-size: 18px }
 .matriz .x { background: var(--bad-soft); color: var(--bad); font-weight: 700; font-size: 18px }
 .matriz .e { color: var(--mu); font-weight: 600 }
+/* Conocimiento: dos tarjetas de resultados y lista de temas */
+.conocimiento-resultados { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start }
+.conocimiento-ultima { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln) }
+.conocimiento-ultima details { margin-top: 8px }
+.lista-temas { display: grid; gap: 10px; margin-top: 12px }
+.lista-temas .tema { padding: 10px 0; border-top: 1px solid var(--ln) }
+.lista-temas .tema:first-child { border-top: 0 }
+.lista-temas .tema p { margin: 4px 0 0 }
+@media (max-width: 900px) { .conocimiento-resultados { grid-template-columns: 1fr } }
 /* Gráficas del dashboard analítico */
 .analitico { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px;
   grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: "grupos grupos modelo" "variables probables modelo"; min-height: 420px }

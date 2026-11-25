@@ -1356,6 +1356,8 @@ class Consola(ToolsTestCase):
 
     def setUp(self):
         super().setUp()
+        from .models import PreguntaAgente
+        PreguntaAgente.objects.all().delete()
         Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
 
     def chat(self, mensaje, contexto=None):
@@ -1810,6 +1812,7 @@ class AprenderConLike(AprendizajeTestCase):
         self.assertFalse(AprendizajeAgente.objects.exists())
 
     def test_el_campo_pregunta_va_en_la_respuesta_y_en_los_turnos_guardados(self):
+        Usuario.objects.filter(pk=ELIAS).update(admin_agente=False)
         self.entrar(ELIAS)
         self.assertIsNone(self.chat('')['pregunta'])  # el resumen al abrir no se registra
         r = self.client.post('/api/agente/chat/', {'mensaje': '¿Cuáles son mis proyectos?', 'conversacion': None},

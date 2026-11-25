@@ -1,4 +1,4 @@
-import { porcentaje } from '../../utilidades/formato'
+import { porcentaje } from '../utilidades/formato'
 
 // Barra de una métrica entre 0 y 1
 export function BarraMetrica({ etiqueta, valor, color = 'var(--p)', ayuda }) {

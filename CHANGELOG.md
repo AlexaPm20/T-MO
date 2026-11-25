@@ -59,6 +59,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Opciones apagadas por defecto para conectar el chat web directo a Ollama (`IA_OLLAMA_URL`) o a OpenAI (`IA_PROVEEDOR_WEB`).
 
 ### Cambios
+- La extracción de conocimientos ahora aprende de las preguntas al agente y vive en la consola de Tmo-T AI (sección Conocimiento): predice qué preguntas necesitarán la IA con un árbol de decisión y agrupa los temas de los que más se pregunta con K-means, en un flujo de extraer, entrenar y ver resultados. Se quitó del menú de proyectos, junto con la regresión logística y la ruta `/api/analitica/dataset/`.
 - El Stick confirma con lenguaje natural («Confirma», «sí quedo listo», «claro, sí, hazlo») y sigue tratando «sí, pero mejor el viernes» como corrección. Corrige transcripciones truncadas como «EME una nueva reunión» o «gíndame una nueva reunión» y ya no las confunde con una consulta.
 - Cuando falta el proyecto, la pregunta incluye la acción («¿En qué proyecto quieres agendar la nueva reunión?») y, si se piden los proyectos, lee todos los válidos sin archivados. «Para qué proyecto» o «no lo recuerdo» muestran las opciones en vez de repetir la pregunta.
 - El Stick ya no habla de la interfaz web: no pide «menú lateral» ni manda a Documentos, Proyectos o Por aprobar. Si una acción necesita proyecto, pregunta si quieres oír los proyectos y después pide el nombre; para crear o asignar actividades solo ofrece los proyectos donde eres líder. Las respuestas del chat web no cambian.
@@ -94,6 +95,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Una sola zona para subir archivos (arrastrar o elegir, con borde punteado) en evidencias, archivos del proyecto, plantillas y «Tu trabajo» del detalle de una actividad, que alterna entre archivo y enlace con un switch; el switch ya no muestra contorno al hacer clic
 - Íconos uniformes en las acciones (editar, eliminar, descargar, volver y quitar), todos de 16 px, y archivar o eliminar pide confirmación antes de aplicarse
 - En el teléfono la barra de filtros deja las opciones en una sola fila que se desliza con el dedo (con un desvanecido en la orilla que avisa que hay más), los menús a todo lo ancho y la búsqueda con el switch de vista al final; la opción elegida se queda siempre a la vista
+
+### Quitado
+- El módulo Extracción de conocimientos del menú de proyectos, la regresión logística y la ruta `/api/analitica/dataset/`. El conocimiento ahora vive en la consola del agente, sección Conocimiento.
 
 ### Corregido
 - El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».

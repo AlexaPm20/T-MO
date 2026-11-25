@@ -516,6 +516,7 @@ class Medicion(Flujos):
 
 class ConsolaGuardada(Flujos):
     def test_la_consola_guarda_su_conversacion_fuera_de_la_lista(self):
+        PreguntaAgente.objects.all().delete()
         Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
         self.entrar(ELIAS)
         r = self.client.post('/api/agente/consola/chat/', {'mensaje': 'agenda una reunión', 'conversacion': None,

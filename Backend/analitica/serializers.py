@@ -1,14 +1,12 @@
 from rest_framework import serializers
 
-from basedatos.models import VistaDatasetActividad
-from proyectos.models import Proyecto
-
 from .models import ConjuntoDatos, Extraccion, ModeloAnalisis
-from .servicio import ALGORITMOS
+from .servicio import ALGORITMOS, OBJETIVO, VARIABLES
 
 
 class ConjuntoDatosSerializer(serializers.ModelSerializer):
     """Serializa los conjuntos de datos."""
+
     class Meta:
         model = ConjuntoDatos
         fields = ['id', 'nombre', 'tipo', 'url', 'cantidad_registros', 'fecha_registro', 'extraccion']
@@ -16,6 +14,7 @@ class ConjuntoDatosSerializer(serializers.ModelSerializer):
 
 class ExtraccionSerializer(serializers.ModelSerializer):
     """Serializa una extracción con sus conjuntos."""
+
     conjuntos = ConjuntoDatosSerializer(many=True, read_only=True)
 
     class Meta:
@@ -26,14 +25,15 @@ class ExtraccionSerializer(serializers.ModelSerializer):
 
 class NuevaExtraccionSerializer(serializers.Serializer):
     """Datos para crear una extracción."""
+
     periodo_inicio = serializers.DateField()
     periodo_fin = serializers.DateField()
-    proyecto = serializers.PrimaryKeyRelatedField(queryset=Proyecto.objects.all(), required=False, allow_null=True)
     porcentaje_prueba = serializers.IntegerField(min_value=10, max_value=50, default=30)
 
 
 class ModeloAnalisisSerializer(serializers.ModelSerializer):
     """Serializa los modelos entrenados."""
+
     extraccion = serializers.IntegerField(source='conjunto_datos.extraccion_id', read_only=True)
 
     class Meta:
@@ -44,14 +44,15 @@ class ModeloAnalisisSerializer(serializers.ModelSerializer):
 
 class EntrenarSerializer(serializers.Serializer):
     """Datos para entrenar un modelo."""
+
     extraccion = serializers.PrimaryKeyRelatedField(queryset=Extraccion.objects.all())
     algoritmo = serializers.ChoiceField(list(ALGORITMOS))
     parametros = serializers.DictField(required=False)
-    nombre = serializers.CharField(required=False, allow_blank=True, max_length=150)
 
 
 class ResumenSerializer(serializers.Serializer):
-    """Resumen del dashboard analítico."""
+    """Resumen del dashboard de conocimiento."""
+
     extracciones = serializers.IntegerField()
     modelos = serializers.IntegerField()
     ultima_extraccion = ExtraccionSerializer(allow_null=True)
@@ -61,14 +62,40 @@ class ResumenSerializer(serializers.Serializer):
 
 class AlgoritmoSerializer(serializers.Serializer):
     """Describe un algoritmo disponible y sus parámetros."""
+
     clave = serializers.CharField()
     tipo = serializers.CharField()
     nombre = serializers.CharField()
     parametros = serializers.DictField()
 
 
-class DatasetSerializer(serializers.ModelSerializer):
-    """Serializa las filas del dataset de actividades."""
-    class Meta:
-        model = VistaDatasetActividad
-        fields = '__all__'
+class DatoOrigenSerializer(serializers.Serializer):
+    """Una pregunta al agente ya preparada para una extracción."""
+
+    preguntaId = serializers.IntegerField()
+    mensaje = serializers.CharField()
+    via = serializers.CharField()
+    longitud = serializers.IntegerField()
+    palabras = serializers.IntegerField()
+    esPregunta = serializers.IntegerField()
+    tieneNumero = serializers.IntegerField()
+    mencionaFecha = serializers.IntegerField()
+    verboAccion = serializers.IntegerField()
+    palabraConsulta = serializers.IntegerField()
+    contestaAlAgente = serializers.IntegerField()
+    esAclaracion = serializers.IntegerField()
+    hora = serializers.IntegerField()
+    finDeSemana = serializers.IntegerField()
+    canalWeb = serializers.IntegerField()
+    canalConsola = serializers.IntegerField()
+    canalVoz = serializers.IntegerField()
+    requirio_ia = serializers.IntegerField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Las variables viven en el servicio; se declaran explícitamente para que Swagger las muestre.
+        for nombre in VARIABLES:
+            if nombre not in self.fields:
+                self.fields[nombre] = serializers.IntegerField()
+        if OBJETIVO not in self.fields:
+            self.fields[OBJETIVO] = serializers.IntegerField()
