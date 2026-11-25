@@ -137,9 +137,7 @@ export const AGENTE_TOOLS = 'agente/tools/'
 /**
  * GET · Dashboard de la consola: {activo, dias, preguntas, no_entendidas, usuarios, tokens, segundos_promedio, banco, hoy,
  * por_dia[{fecha,total,no_entendidas}], por_hora[{hora,total}], por_via[{via,etiqueta,total,segundos}],
- * herramientas[{tool,total}], no_entendidas_top[{mensaje,total}],
- * caen_ia_top[{mensaje,tool,pendiente_tool,pendiente_campo,total,segundos_ia,segundos_cola}] (lo que gastó tokens de IA),
- * caen_ia_por_campo[{pendiente_tool,pendiente_campo,total}] (respuestas a una pregunta del agente que aun así fueron a la IA)}.
+ * herramientas[{tool,total}], voz{turnos, transcripcion, agente, habla…}}.
  * Módulo: Consola · Parte: Inicio.
  */
 export const CONSOLA_RESUMEN = 'agente/consola/resumen/'

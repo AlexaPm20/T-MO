@@ -1409,11 +1409,7 @@ class Consola(ToolsTestCase):
         self.assertEqual([p['mensaje'] for p in registro['preguntas']], ['¿Cuál es la capital de Francia?'])
         resumen = self.client.get('/api/agente/consola/resumen/').json()
         self.assertEqual((resumen['preguntas'], resumen['no_entendidas']), (1, 1))
-        self.assertEqual(resumen['no_entendidas_top'][0]['total'], 1)
         self.assertEqual(len(resumen['por_dia']), 14)
-        # Gastó tokens de salida: aparece entre lo que cae a la IA
-        self.assertEqual([(x['mensaje'], x['total']) for x in resumen['caen_ia_top']],
-                         [('¿Cuál es la capital de Francia?', 1)])
 
     def test_chat_de_la_consola_queda_con_su_canal(self):
         self.entrar(ELIAS)
@@ -1596,6 +1592,15 @@ class VozDispositivo(ToolsTestCase):
             r = self.enviar()
         self.assertEqual((r.status_code, r.json()['codigo']), (200, 'sin_voz'))
         self.assertFalse(ConversacionAgente.objects.exists())
+
+    def test_guarda_el_tiempo_del_agente_en_la_voz(self):
+        from agente.models import PreguntaAgente
+
+        with mock.patch('agente.voz.transcribir', return_value=self.PREGUNTA):
+            self.assertEqual(self.enviar().status_code, 200)
+        pregunta = PreguntaAgente.objects.filter(canal=PreguntaAgente.Canal.VOZ).order_by('-id').first()
+        self.assertIsNotNone(pregunta)
+        self.assertGreater(pregunta.milisegundos, 0)
 
     def test_responde_y_continua_la_misma_conversacion(self):
         from agente.models import ConversacionAgente
