@@ -312,7 +312,7 @@ def ensenar(pregunta, tool, argumentos, usuario):
         raise EnsenanzaInvalida('Esa frase no se puede enseñar: es muy corta o confirma, cancela o repite en el chat.')
     disparar_variantes()
     if aprendido.tipo == AprendizajeAgente.Tipo.CONSULTA:
-        mensaje = f'Listo. Cuando pregunten «{aprendido.frase}», Tmo-T AI usará {herramienta.nombre} sin IA.'
+        mensaje = f'Listo. Cuando pregunten «{aprendido.frase}», Tmo-T AI usará {herramienta.nombre} de forma automatizada.'
     else:
         mensaje = (f'Listo. «{aprendido.frase}» quedó como intención de {herramienta.nombre}: preguntará los datos que '
                    'falten y siempre pedirá confirmación.')

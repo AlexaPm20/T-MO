@@ -38,3 +38,8 @@ export const fechaDe = (valor) => {
 // Periodo analizado: inicio – fin
 export const periodoDe = (extraccion) =>
   extraccion ? `${fechaDe(extraccion.periodo_inicio)} – ${fechaDe(extraccion.periodo_fin)}` : '—'
+
+// Los reportes viejos guardaron «sin IA»; en pantalla se lee «automatizado»
+export const automatizado = (texto) => String(texto ?? '')
+  .replace(/se resolvió sin IA/g, 'se resolvió de forma automatizada')
+  .replace(/^Sin IA, /, 'Automatizada, ')

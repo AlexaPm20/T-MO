@@ -9,7 +9,8 @@ import { SALIDA_MS } from './salida'
 // Se cierra con clic fuera o con Escape (el foco vuelve al ícono). El panel crece desde el ícono y se encoge al cerrarse
 // (si se reabre a media salida regresa desde donde va); mientras sale queda inerte.
 // icono: el elemento del ícono ya armado. activo: marca el ícono como activo aunque el panel esté cerrado.
-export default function Flotante({ icono, titulo, etiqueta = titulo, cuenta = 0, abierto, onCambio, activo = false, panelEtiqueta = titulo, children }) {
+export default function Flotante({ icono, titulo, etiqueta = titulo, cuenta = 0, abierto, onCambio, activo = false,
+                                   panelEtiqueta = titulo, claseBoton = 'ico-cab', clasePanel = '', children }) {
   const ancla = useRef(null)
   const panel = useRef(null)
   const { montado, saliendo } = usePresencia(abierto, SALIDA_MS)
@@ -25,13 +26,13 @@ export default function Flotante({ icono, titulo, etiqueta = titulo, cuenta = 0,
 
   return (
     <div className="ancla-notif">
-      <button type="button" ref={ancla} className={`ico-cab${abierto || activo ? ' active' : ''}`} title={titulo} aria-label={etiqueta}
+      <button type="button" ref={ancla} className={`${claseBoton}${abierto || activo ? ' active' : ''}`} title={titulo} aria-label={etiqueta}
         aria-haspopup="dialog" aria-expanded={abierto} onClick={() => onCambio(!abierto)}>
         {icono}
         {cuenta > 0 && <span className="badge">{cuenta}</span>}
       </button>
       {montado && (
-        <div className={`panel-notif${saliendo ? ' saliendo' : ''}`} ref={panel} role="dialog" aria-label={panelEtiqueta}
+        <div className={`panel-notif${clasePanel ? ` ${clasePanel}` : ''}${saliendo ? ' saliendo' : ''}`} ref={panel} role="dialog" aria-label={panelEtiqueta}
           inert={saliendo || undefined}>
           {typeof children === 'function' ? children(() => onCambio(false)) : children}
         </div>

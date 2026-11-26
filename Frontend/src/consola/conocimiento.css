@@ -14,6 +14,16 @@
 .conocimiento-anteriores h2 { margin: 0 }
 .conocimiento-anteriores .vacio { margin: 8px 0 0 }
 
+/* Menú de periodo del botón «Generar reporte» (y panel de descargas del detalle) */
+.panel-notif.panel-periodo { width: 260px }
+.periodo-opciones { display: flex; flex-direction: column; padding: 6px }
+.periodo-opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px;
+  border: 0; border-radius: var(--r-s); background: none; color: var(--tx); font: inherit; text-align: left; cursor: pointer }
+.periodo-opcion:hover:not(:disabled) { background: var(--p-soft); color: var(--p) }
+.periodo-opcion:disabled { opacity: .6; cursor: default }
+.periodo-opcion b { font-size: var(--t-sm) }
+.periodo-opcion small { color: var(--mu); font-size: var(--t-xs) }
+
 .conclusiones { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
 .conclusiones li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35 }
 .conclusiones li svg { color: var(--a); flex: none; margin-top: 2px }

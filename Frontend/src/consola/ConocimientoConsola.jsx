@@ -1,7 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, CircleHelp, Lightbulb, MessagesSquare, Sparkles, Users } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowRight, CircleCheck, CircleHelp, Lightbulb, MessagesSquare, Users } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 
 // Conexión con el backend (API)
@@ -14,10 +13,10 @@ import { ANALITICA_ANALIZAR, ANALITICA_EXTRACCIONES, ANALITICA_RESUMEN } from '.
 import Encabezado from '../componentes/Encabezado'
 import Esqueleto from '../componentes/Esqueleto'
 import Indicador from '../layout/Indicador'
-import { Interruptor } from '../componentes/BarraFiltros'
 import { aviso } from '../componentes/aviso'
 import { LineaDias } from '../componentes/graficas'
-import { DIAS, confianza, fechaDe, periodoDe, preguntasDe } from './conocimiento/comun'
+import { automatizado, confianza, fechaDe, periodoDe, preguntasDe } from './conocimiento/comun'
+import GenerarReporte from './conocimiento/GenerarReporte'
 
 // Estilos propios de esta página
 import './conocimiento.css'
@@ -38,7 +37,6 @@ function cambio(actual, anterior, { puntos = false, dias = null } = {}) {
 export default function ConocimientoConsola() {
   const cliente = useQueryClient()
   const navegar = useNavigate()
-  const [dias, setDias] = useState(7)
   const { data: resumen, isLoading, error } = useQuery({
     queryKey: ['analitica', 'resumen'], queryFn: () => api(ANALITICA_RESUMEN),
   })
@@ -46,7 +44,7 @@ export default function ConocimientoConsola() {
     queryKey: ['analitica', 'extracciones'], queryFn: () => api(ANALITICA_EXTRACCIONES),
   })
   const analizar = useMutation({
-    mutationFn: () => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: { dias } }),
+    mutationFn: (dias) => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: { dias } }),
     onSuccess: (nuevo) => {
       cliente.invalidateQueries({ queryKey: ['analitica'], refetchType: 'all' })
       aviso('Reporte listo')
@@ -65,11 +63,7 @@ export default function ConocimientoConsola() {
 
   const encabezado = (
     <Encabezado titulo="Conocimiento" sub="Lo que Tmo-T AI aprende de las preguntas que recibe">
-      <Interruptor etiqueta="Periodo del reporte" valor={dias} onCambio={(valor) => setDias(Number(valor))}
-        opciones={DIAS.map((d) => ({ valor: d, etiqueta: `${d} días` }))} />
-      <button className="btn" disabled={analizar.isPending} onClick={() => analizar.mutate()}>
-        <Sparkles size={16} aria-hidden="true" /> {analizar.isPending ? 'Generando…' : 'Generar reporte'}
-      </button>
+      <GenerarReporte generando={analizar.isPending} onGenerar={(dias) => analizar.mutate(dias)} />
     </Encabezado>
   )
 
@@ -102,7 +96,7 @@ export default function ConocimientoConsola() {
               <Indicador icono={MessagesSquare} titulo="Preguntas recibidas"
                 valor={numero(cifras?.preguntas ?? preguntasDe(extraccion))}
                 nota={cambio(cifras?.preguntas, previas?.preguntas, { dias: reporte?.dias })} />
-              <Indicador icono={CircleCheck} titulo="Resueltas sin IA"
+              <Indicador icono={CircleCheck} titulo="Automatizadas"
                 valor={`${cifras?.sin_ia_pct ?? 0} %`}
                 nota={cambio(cifras?.sin_ia_pct, previas?.sin_ia_pct, { puntos: true, dias: reporte?.dias })} />
               <Indicador icono={CircleHelp} titulo="Sin respuesta"
@@ -115,7 +109,7 @@ export default function ConocimientoConsola() {
             <h3 className="conocimiento-sub">Conclusiones</h3>
             <ul className="conclusiones">
               {(reporte?.conclusiones ?? resumen.conclusiones ?? []).map((frase) => (
-                <li key={frase}><Lightbulb size={15} aria-hidden="true" /><span>{frase}</span></li>
+                <li key={frase}><Lightbulb size={15} aria-hidden="true" /><span>{automatizado(frase)}</span></li>
               ))}
             </ul>
 

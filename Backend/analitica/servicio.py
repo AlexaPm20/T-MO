@@ -35,8 +35,8 @@ VIAS_DESCARTADAS = {'inactivo'}
 
 # Grupos de vías para el reporte, en el orden en que se muestran.
 GRUPOS_RESOLUCION = [
-    ('sin_ia_guardada', 'Sin IA, respuesta guardada', {'banco', 'fija', 'aprendida'}),
-    ('sin_ia_consulta', 'Sin IA, consulta o atajo', {'atajo', 'herramienta', 'accion', 'pregunta'}),
+    ('sin_ia_guardada', 'Automatizada, respuesta guardada', {'banco', 'fija', 'aprendida'}),
+    ('sin_ia_consulta', 'Automatizada, consulta o atajo', {'atajo', 'herramienta', 'accion', 'pregunta'}),
     ('con_ia', 'Con IA', {'ia'}),
     ('no_entendida', 'No entendida', {'fuera'}),
     ('ia_no_disponible', 'IA no disponible', {'sin_ia', 'inactivo'}),
@@ -238,7 +238,7 @@ def _supervisado(parametros, entrenamiento, prueba):
     x_te, y_te, ids_te = _matriz(prueba)
     if len(set(y_tr)) < 2:
         raise ValidationError({'detail': 'Todas las preguntas del periodo se resolvieron igual (todas con IA o '
-                                         'todas sin IA). Amplía el periodo.'})
+                                         'todas automatizadas). Amplía el periodo.'})
     modelo = DecisionTreeClassifier(random_state=SEMILLA, class_weight='balanced',
                                          max_depth=parametros['max_depth']).fit(x_tr, y_tr)
     predichos = modelo.predict(x_te)
@@ -402,7 +402,7 @@ def entrenar(extraccion, algoritmo, parametros=None):
 
 
 def _reporte_cifras(qs):
-    """Cifras principales de un periodo: preguntas, resueltas sin IA, sin respuesta y personas."""
+    """Cifras principales de un periodo: preguntas, automatizadas, sin respuesta y personas."""
     total = qs.count()
     sin_ia = qs.filter(via__in=VIAS_SIN_IA).count()
     sin_respuesta = qs.filter(via__in=VIAS_SIN_RESPUESTA).count()
@@ -506,7 +506,7 @@ def _reporte_conclusiones(dias, cifras, por_dia, canales, temas):
         return ['No se recibieron preguntas en este periodo.']
     frases = [f'Se recibieron {total} preguntas de {cifras["usuarios"]} '
               f'{"persona" if cifras["usuarios"] == 1 else "personas"}.']
-    frases.append(f'{cifras["sin_ia_pct"]} % se resolvió sin IA y {cifras["sin_respuesta_pct"]} % quedó sin respuesta.')
+    frases.append(f'{cifras["sin_ia_pct"]} % se resolvió de forma automatizada y {cifras["sin_respuesta_pct"]} % quedó sin respuesta.')
     if total < MINIMO_REGISTROS:
         frases.append('Hubo pocas preguntas para encontrar patrones; el reporte muestra solo los conteos.')
     pico = max(por_dia, key=lambda dia: dia['preguntas'])

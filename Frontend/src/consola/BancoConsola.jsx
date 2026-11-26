@@ -60,7 +60,7 @@ export default function BancoConsola() {
 
   return (
     <>
-      <Encabezado titulo="Banco de respuestas" sub="Respuestas fijas que Tmo-T AI devuelve tal cual, al instante y sin IA">
+      <Encabezado titulo="Banco de respuestas" sub="Respuestas fijas que Tmo-T AI devuelve tal cual, al instante y de forma automatizada">
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva respuesta</button>
       </Encabezado>
 

@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { BarraApilada, BarrasH, LineaDias, LineaSilueta, MapaCalor, MatrizConfusion } from '../../componentes/graficas'
 import Indicador from '../../layout/Indicador'
 import { porcentaje } from '../../utilidades/formato'
-import { fechaDe, periodoDe } from './comun'
+import { automatizado, fechaDe, periodoDe } from './comun'
 
 const COLORES_RESOLUCION = {
   sin_ia_guardada: 'var(--ok)',
@@ -45,7 +45,7 @@ export default function DocumentoConocimiento({ resumen, extraccion }) {
         <div className="grid g4 conocimiento-kpis documento-kpis">
           <Indicador className="documento-kpi" icono={Sparkles} titulo="Preguntas recibidas" valor={numero(cifras.preguntas)}
             nota={cambio(cifras.preguntas, previas.preguntas, false, reporte.dias)} />
-          <Indicador className="documento-kpi" icono={CircleCheck} titulo="Resueltas sin IA" valor={`${cifras.sin_ia_pct ?? 0} %`}
+          <Indicador className="documento-kpi" icono={CircleCheck} titulo="Automatizadas" valor={`${cifras.sin_ia_pct ?? 0} %`}
             nota={cambio(cifras.sin_ia_pct, previas.sin_ia_pct, true, reporte.dias)} />
           <Indicador className="documento-kpi" icono={CircleHelp} titulo="Sin respuesta" valor={`${cifras.sin_respuesta_pct ?? 0} %`}
             nota={cambio(cifras.sin_respuesta_pct, previas.sin_respuesta_pct, true, reporte.dias)} />
@@ -55,7 +55,7 @@ export default function DocumentoConocimiento({ resumen, extraccion }) {
 
         <h2>Conclusiones</h2>
         <ul className="conclusiones documento-conclusiones">
-          {(reporte.conclusiones ?? []).map((frase) => <li key={frase}><span>{frase}</span></li>)}
+          {(reporte.conclusiones ?? []).map((frase) => <li key={frase}><span>{automatizado(frase)}</span></li>)}
         </ul>
 
         <h2>Preguntas por día</h2>
@@ -65,7 +65,7 @@ export default function DocumentoConocimiento({ resumen, extraccion }) {
       <Hoja numero={2} total={paginas}>
         <h2 className="documento-primero">Cómo se resolvieron</h2>
         <BarraApilada datos={(reporte.resolucion ?? []).map((item) => ({
-          ...item, color: COLORES_RESOLUCION[item.grupo] ?? 'var(--p)',
+          ...item, etiqueta: automatizado(item.etiqueta), color: COLORES_RESOLUCION[item.grupo] ?? 'var(--p)',
         }))} />
 
         <h2>Canales</h2>

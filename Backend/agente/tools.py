@@ -1072,7 +1072,7 @@ def consultar_dashboard(usuario, a):
                         'por_vencer': por_vencer, 'propuestas_por_aprobar': propuestas})
 
 
-@tool('consultar_banco_memoria', 'Conocimiento fijo del agente, sin IA: campos y preguntas de cada intención, preguntas '
+@tool('consultar_banco_memoria', 'Conocimiento fijo del agente, automatizado: campos y preguntas de cada intención, preguntas '
       'frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección.',
       {'intencion': {'type': 'string'}, 'palabras': {'type': 'string'},
        'seccion': {'type': 'string', 'enum': banco.SECCIONES}})

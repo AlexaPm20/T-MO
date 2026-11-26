@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { aIso, deIso, fechaCorta, hoyIso, porcentaje, vence } from '../utilidades/formato'
 
 // Matriz de confusión del modelo supervisado. El positivo es lo que resolvió la IA; el negativo, lo que se resolvió sin ella.
-export function MatrizConfusion({ matriz: m, etiquetas = { positivo: 'Fue a la IA', negativo: 'Sin IA' } }) {
+export function MatrizConfusion({ matriz: m, etiquetas = { positivo: 'Fue a la IA', negativo: 'Automatizada' } }) {
   return (
     <div className="matriz" role="table" aria-label="Matriz de confusión">
       <div role="row" className="matriz-fila">
