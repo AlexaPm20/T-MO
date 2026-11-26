@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q
 from drf_spectacular.utils import extend_schema
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -10,7 +10,8 @@ from basedatos import procedimientos
 from comun.api import BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider
 
 from .models import Actividad, Entregable
-from .serializers import ActividadSerializer, EntregaSerializer, EntregableSerializer, EstadoSerializer
+from .serializers import (ActividadSerializer, EntregableListaSerializer, EntregaSerializer, EntregableSerializer,
+                          EstadoSerializer)
 
 
 class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.ModelViewSet):
@@ -71,3 +72,28 @@ class ActividadViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Mo
             raise NotFound('El entregable no existe.')
         procedimientos.quitar_entregable(objeto, request.user)
         return Response(status=204)
+
+
+class EntregableViewSet(FiltroProyectoMixin, viewsets.ReadOnlyModelViewSet):
+    """Entregables de las actividades del proyecto, para consultarlos todos en un solo lugar."""
+
+    serializer_class = EntregableListaSerializer
+    permission_classes = [IsAuthenticated]
+    campo_proyecto = 'actividad__proyecto'
+    queryset = (Entregable.objects.select_related('actividad', 'usuario')
+                .order_by('-fecha_registro', '-id'))
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        filtros = {}
+        if tipo := self.request.query_params.get('tipo'):
+            filtros['tipo'] = tipo
+        if usuario := self.request.query_params.get('usuario'):
+            filtros['usuario_id'] = usuario
+        if actividad := self.request.query_params.get('actividad'):
+            filtros['actividad_id'] = actividad
+        if filtros:
+            qs = qs.filter(**filtros)
+        if buscar := self.request.query_params.get('buscar'):
+            qs = qs.filter(Q(nombre__icontains=buscar) | Q(actividad__titulo__icontains=buscar))
+        return qs

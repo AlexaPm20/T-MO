@@ -368,6 +368,42 @@ class Proyectos(ApiTestCase):
         self.assertEqual(self.detalle(r), 'El monto debe ser mayor a cero.')
 
 
+class ArchivosDeActividades(ApiTestCase):
+    """Entregables de las actividades del proyecto para el módulo Archivos."""
+
+    def test_miembro_ve_solo_los_entregables_de_su_proyecto(self):
+        self.entrar(4)  # Mauricio solo pertenece al proyecto 1
+        r = self.client.get('/api/entregables/?proyecto=1')
+        self.assertEqual(r.status_code, 200)
+        ids = {e['id'] for e in r.json()}
+        esperados = set(Entregable.objects.filter(actividad__proyecto=1).values_list('id', flat=True))
+        self.assertEqual(ids, esperados)
+        fila = r.json()[0]
+        self.assertEqual(set(fila['actividad']), {'id', 'titulo'})
+        self.assertEqual(set(fila['usuario']), {'id', 'nombre', 'foto'})
+        self.assertEqual(self.client.get('/api/entregables/?proyecto=2').status_code, 404)
+
+    def test_filtra_por_tipo_usuario_y_actividad(self):
+        enlace = Entregable.objects.create(nombre='Figma', tipo='enlace', url='https://figma.com/proyecto',
+                                           actividad_id=4, usuario_id=4)
+        self.entrar(1)
+        r = self.client.get('/api/entregables/?proyecto=1&tipo=enlace')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json())
+        self.assertTrue(all(e['tipo'] == 'enlace' for e in r.json()))
+        self.assertIn(enlace.pk, {e['id'] for e in r.json()})
+
+        r = self.client.get('/api/entregables/?proyecto=1&usuario=4')
+        self.assertTrue(all(e['usuario']['id'] == 4 for e in r.json()))
+
+        r = self.client.get('/api/entregables/?proyecto=1&actividad=4')
+        self.assertTrue(all(e['actividad']['id'] == 4 for e in r.json()))
+
+    def test_exige_el_proyecto(self):
+        self.entrar(1)
+        self.assertEqual(self.client.get('/api/entregables/').status_code, 400)
+
+
 class Actividades(ApiTestCase):
     ARCHIVO = {'nombre': 'Avance.pdf', 'tipo': 'archivo', 'url': 'https://ejemplo.com/avance.pdf'}
 

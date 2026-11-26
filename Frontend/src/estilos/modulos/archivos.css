@@ -1,0 +1,21 @@
+/* Archivos: entregables de las actividades del proyecto en una sola tabla. */
+
+.archivos-card { padding: 8px 16px 12px }
+.archivos-tabla table { min-width: 820px }
+.archivos-nombre { display: flex; align-items: center; gap: 10px; min-width: 240px }
+.archivos-nombre-texto { display: flex; flex-direction: column; min-width: 0 }
+.archivos-nombre .archivo-nombre { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere }
+.archivos-dominio { color: var(--mu); font-size: var(--t-xs) }
+.archivos-persona { gap: 8px; white-space: nowrap }
+.archivos-persona .av { width: 26px; height: 26px; font-size: 10px }
+.archivos-fecha { white-space: nowrap; font-variant-numeric: tabular-nums }
+.archivos-accion { text-align: right; white-space: nowrap }
+.archivos-accion .btn { display: inline-flex; align-items: center; gap: 6px }
+
+@media (max-width: 560px) {
+  .archivos-card { padding: 4px }
+  .archivos-tabla table { min-width: 0 }
+  .archivos-nombre { min-width: 0 }
+  .archivos-persona { white-space: normal }
+  .archivos-accion { text-align: left }
+}

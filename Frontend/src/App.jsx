@@ -17,6 +17,7 @@ import { MODULOS, inicioDe, requiereProyecto } from './layout/menu'
 import { useProyectoActivo } from './layout/proyectoActivo'
 import ActividadesPage from './modulos/actividades/ActividadesPage'
 import AgentePage from './modulos/agente/AgentePage'
+import ArchivosPage from './modulos/archivos/ArchivosPage'
 import HistorialAgentePage from './modulos/agente/HistorialAgentePage'
 import CalendarioPage from './modulos/calendario/CalendarioPage'
 import DashboardPage from './modulos/dashboard/DashboardPage'
@@ -38,6 +39,7 @@ const PAGINAS = {
   'usuarios-equipos': UsuariosEquiposPage,
   reportes: ReportesPage,
   minutas: MinutasPage,
+  archivos: ArchivosPage,
   incidentes: IncidentesPage,
   presupuesto: PresupuestoPage,
   agente: AgentePage,

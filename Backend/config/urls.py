@@ -5,7 +5,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from actividades.views import ActividadViewSet
+from actividades.views import ActividadViewSet, EntregableViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
                           DispositivoPuenteTomarView, MiAgenteView, OficinaProyectoView, OficinaView, PeticionViewSet, ProbarAgenteView)
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
@@ -34,6 +34,7 @@ router.register('equipos', EquipoViewSet, basename='equipo')
 router.register('gastos', GastoViewSet, basename='gasto')
 router.register('archivos-proyecto', ArchivoProyectoViewSet, basename='archivo-proyecto')
 router.register('actividades', ActividadViewSet, basename='actividad')
+router.register('entregables', EntregableViewSet, basename='entregable')
 router.register('plantillas', PlantillaViewSet, basename='plantilla')
 router.register('reportes', ReporteViewSet, basename='reporte')
 router.register('minutas', MinutaViewSet, basename='minuta')

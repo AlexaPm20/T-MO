@@ -12,6 +12,23 @@ class EntregableSerializer(serializers.ModelSerializer):
         read_only_fields = ['fecha_registro', 'actividad', 'usuario']
 
 
+class EntregableListaSerializer(serializers.ModelSerializer):
+    """Entregable con la actividad y la persona que lo subió, para el módulo Archivos."""
+    actividad = serializers.SerializerMethodField()
+    usuario = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Entregable
+        fields = ['id', 'nombre', 'url', 'tipo', 'fecha_registro', 'actividad', 'usuario']
+
+    def get_actividad(self, entregable):
+        return {'id': entregable.actividad_id, 'titulo': entregable.actividad.titulo}
+
+    def get_usuario(self, entregable):
+        return {'id': entregable.usuario_id, 'nombre': entregable.usuario.nombre_completo,
+                'foto': entregable.usuario.foto}
+
+
 class EntregaSerializer(serializers.Serializer):
     """Archivos y enlaces que se entregan al marcar la actividad como terminada."""
     entregables = EntregableSerializer(many=True, required=False, default=list)

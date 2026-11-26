@@ -1,5 +1,5 @@
 import { Bell, Bot, Calendar, ChartColumn, CircleUser, FileText, Folder, LayoutDashboard, ListChecks, NotebookPen,
-  TriangleAlert, Users, Wallet } from 'lucide-react'
+  Paperclip, TriangleAlert, Users, Wallet } from 'lucide-react'
 
 // Íconos de Lucide (https://lucide.dev/icons/) por nombre del menú
 const ICONOS = {
@@ -10,6 +10,7 @@ const ICONOS = {
   me: CircleUser,
   doc: FileText,
   note: NotebookPen,
+  clip: Paperclip,
   money: Wallet,
   folder: Folder,
   alert: TriangleAlert,

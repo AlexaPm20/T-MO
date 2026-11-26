@@ -24,6 +24,7 @@ import './estilos/modulos/agente.css'
 import './estilos/modulos/filtros-sistema.css'
 import './estilos/modulos/animaciones.css'
 import './estilos/modulos/movimiento-modulos.css'
+import './estilos/modulos/archivos.css'
 import { etiquetarTablas } from './utilidades/tablasMovil'
 
 const queryClient = new QueryClient({
