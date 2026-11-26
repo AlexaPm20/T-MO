@@ -645,6 +645,21 @@ def llamada(nombre, **argumentos):
     return {'role': 'assistant', 'content': '', 'tool_calls': [{'function': {'name': nombre, 'arguments': argumentos}}]}, 300, 20
 
 
+class OficinaVirtual(ToolsTestCase):
+    """La oficina virtual solo la ve Alexa y no expone correos."""
+
+    def test_solo_alexa_puede_ver_los_usuarios(self):
+        self.entrar(MAURICIO)
+        self.assertEqual(self.client.get('/api/agente/oficina/').status_code, 403)
+        self.entrar(ALEXA)
+        r = self.client.get('/api/agente/oficina/')
+        self.assertEqual(r.status_code, 200)
+        usuarios = r.json()['usuarios']
+        self.assertGreaterEqual(len(usuarios), 4)
+        self.assertEqual(set(usuarios[0]), {'id', 'nombre', 'nombre_completo', 'foto'})
+        self.assertNotIn('correo', usuarios[0])
+
+
 class Chat(ToolsTestCase):
     def chat(self, mensaje='', contexto=None):
         r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')

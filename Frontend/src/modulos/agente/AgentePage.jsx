@@ -28,6 +28,8 @@ import Esqueleto from '../../componentes/Esqueleto'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { Interruptor } from '../../componentes/BarraFiltros'
+import OficinaAgente from '../oficina/OficinaAgente'
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
@@ -38,6 +40,8 @@ export default function AgentePage() {
 
 function VistaAgente({ usuario }) {
   const esLider = useEsLider()
+  const esAlexa = ['alexa@ut-tijuana.edu.mx', 'alexa@ut-tijuan.edu.mx'].includes((usuario.correo || '').toLowerCase())
+  const [vista, setVista] = useState('chat')
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
   const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
@@ -124,12 +128,19 @@ function VistaAgente({ usuario }) {
 
   return (
     <div className="agente-pagina">
-      <Encabezado titulo={esLider ? 'Agente inteligente' : 'Mi agente'}>
+      <Encabezado titulo={vista === 'oficina' ? 'Oficina' : esLider ? 'Agente inteligente' : 'Mi agente'}
+        sub={vista === 'oficina' ? 'El equipo de T’MO en un solo lugar' : undefined}>
         {usuario.admin_agente && <Link className="btn ghost" to="/consola" title="Dashboard, banco de respuestas y registro de preguntas"><Gauge size={16} /> Consola</Link>}
-        <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>
+        {vista === 'chat' && <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>}
       </Encabezado>
 
-      {/* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */}
+      {esAlexa && (
+        <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
+          opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
+      )}
+
+      {vista === 'oficina' && esAlexa ? <OficinaAgente /> : (
+      /* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */
       <div className="agente-bento">
         {chat ? (
           <Conversacion key={chat.vista} nombre={usuario.nombre_pila ?? usuario.nombre}
@@ -156,6 +167,7 @@ function VistaAgente({ usuario }) {
           {panel === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} cargando={cargandoPendientes} />}
         </div>
       </div>
+      )}
       {editando && <EditarConversacion conversacion={editando} guardando={tituloChat.isPending}
         onGuardar={(titulo) => tituloChat.mutate({ id: editando.id, titulo })}
         onCerrar={() => { if (!tituloChat.isPending) setEditando(null) }} />}

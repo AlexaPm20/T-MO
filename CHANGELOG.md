@@ -4,6 +4,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+### Agregado
+- Oficina virtual 2D dentro del módulo Agente, visible solo para la cuenta de Alexa: agentes personales de todos los usuarios, especialistas por departamento, NPC, mascotas y áreas recreativas. Es visual y no consume tokens.
+
 ## [0.16.1] - 2026-11-25
 
 ### Cambios

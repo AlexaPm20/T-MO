@@ -16,6 +16,7 @@ from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
                           ResolverSerializer, RespuestaAgenteSerializer)
+from usuarios.models import Usuario
 
 
 def _respuesta(resultado):
@@ -220,6 +221,29 @@ class CancelarAccionView(APIView):
                                                                   404: RespuestaToolSerializer})
     def post(self, request, pk):
         return _respuesta_tool('cancelar_accion', request, {'accion_id': str(pk)})
+
+
+class OficinaView(APIView):
+    """Personas que aparecen como agentes personales en la oficina virtual de Alexa.
+
+    Es una lectura sin IA: solo devuelve los datos mínimos para dibujar la oficina.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(responses=inline_serializer('OficinaUsuarios', {
+        'usuarios': serializers.ListField(child=serializers.DictField()),
+    }))
+    def get(self, request):
+        # Se acepta la forma real de la cuenta demo y la variante sin la «a» final de Tijuana.
+        if request.user.correo.lower() not in {'alexa@ut-tijuana.edu.mx', 'alexa@ut-tijuan.edu.mx'}:
+            raise PermissionDenied('La oficina virtual está disponible solo para Alexa.')
+        usuarios = Usuario.objects.filter(estado=Usuario.Estado.ACTIVO).order_by('nombre_pila', 'pri_ape')
+        return Response({'usuarios': [
+            {'id': usuario.pk, 'nombre': usuario.nombre_pila, 'nombre_completo': usuario.nombre_completo,
+             'foto': usuario.foto}
+            for usuario in usuarios
+        ]})
 
 
 class ChatView(APIView):

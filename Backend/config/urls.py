@@ -7,8 +7,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
-                          DispositivoPuenteTomarView, MiAgenteView,
-                          PeticionViewSet, ProbarAgenteView)
+                          DispositivoPuenteTomarView, MiAgenteView, OficinaView, PeticionViewSet, ProbarAgenteView)
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
@@ -84,6 +83,7 @@ urlpatterns = [
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
+    path('api/agente/oficina/', OficinaView.as_view(), name='agente-oficina'),
     path('api/analitica/analizar/', AnalizarView.as_view(), name='analitica-analizar'),
     path('api/analitica/datos/', DatosOrigenView.as_view(), name='analitica-datos'),
     path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),

@@ -84,6 +84,13 @@ export const AGENTE_ACTUALIZAR = 'agente/actualizar/'
  */
 export const AGENTE_PROBAR = 'agente/probar/'
 export const AGENTE_CONVERSACIONES = 'agente/conversaciones/'
+
+/**
+ * GET · Usuarios mínimos para los agentes personales de la oficina virtual.
+ * Solo disponible para la cuenta de Alexa; no usa IA ni consume tokens.
+ * Módulo: Agente · Parte: pestaña Oficina.
+ */
+export const AGENTE_OFICINA = 'agente/oficina/'
 export const AGENTE_CONVERSACION = (id) => `${AGENTE_CONVERSACIONES}${id}/`
 
 /**
