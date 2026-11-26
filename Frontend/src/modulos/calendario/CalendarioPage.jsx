@@ -18,6 +18,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import BarraFiltros from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import Selector from '../../componentes/Selector'
 import { useAparece } from '../../componentes/cargaSuave'
 import { useCruce } from '../presenciaLista'
@@ -126,7 +127,8 @@ export default function CalendarioPage() {
   }, [visibles])
 
   if (!proyecto) {
-    return <><Encabezado titulo="Calendario" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+    return <><Encabezado titulo="Calendario" /><EstadoContenido titulo="Aún no participas en ningún proyecto."
+      descripcion="Cuando te inviten a uno, sus fechas y reuniones aparecerán aquí." /></>
   }
 
   const hoy = hoyIso()
@@ -136,7 +138,7 @@ export default function CalendarioPage() {
 
   return (
     <>
-      <Encabezado titulo="Calendario" sub="Fechas límite y reuniones · haz clic en un día para ver el detalle">
+      <Encabezado titulo="Calendario" sub="Fechas límite y reuniones. Haz clic en un día para ver el detalle.">
         <button className="btn" onClick={() => setNueva(hoy)}><Plus size={16} /> {textoBoton}</button>
         <Propuestas esLider={esLider} reuniones={reuniones} usuarioId={usuario.id} nombre={miembros.nombre} proyectoId={proyecto.id} />
       </Encabezado>
@@ -177,7 +179,8 @@ export default function CalendarioPage() {
         <button className="chip" onClick={() => cambiarMes(0)}>Hoy</button>
       </BarraFiltros>
 
-      {error && <p className="error" role="alert">{error.message}</p>}
+      {error && <EstadoContenido error compacto titulo="No se pudo cargar el calendario"
+        descripcion="Revisa tu conexión y vuelve a intentarlo." />}
 
       <div className={`cal llena ${direccion} ${cruceMes}`} aria-label="Calendario del mes" aria-busy={cargandoEventos || undefined}>
         {DIAS.map((d) => <div key={d} className="h" aria-hidden="true">{d}</div>)}
@@ -226,7 +229,7 @@ export default function CalendarioPage() {
 function BocetoDia({ dia }) {
   return <>
     {dia % 4 === 1 && <i className="esq-barra esq-ev" aria-hidden="true" />}
-    {dia % 9 === 3 && <i className="esq-barra esq-ev" style={{ width: '75%' }} aria-hidden="true" />}
+    {dia % 9 === 3 && <i className="esq-barra esq-ev esq-ev-corto" aria-hidden="true" />}
   </>
 }
 

@@ -300,18 +300,6 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
 td.centro, th.centro { text-align: center }
 .tabla-grupos th:nth-child(3) { width: 200px }
 
-/* Calendario */
-.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); min-height: 420px; gap: 1px; background: var(--ln); border: 1px solid var(--ln);
-  border-radius: var(--r); overflow: hidden; box-shadow: var(--sombra) }
-.cal > div { background: var(--card); padding: 6px 8px; font-size: 12px }
-.cal .h { min-height: 0; background: var(--grad); font-weight: 600; color: #fff; text-align: center; padding: 8px }
-.cal button.dia { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; background: var(--card); min-height: 0; overflow: hidden; padding: 6px 8px; font-size: 12px; cursor: pointer }
-.cal button.dia:hover { background: var(--p-soft) }
-.cal button.dia:focus-visible { outline: 3px solid var(--p); outline-offset: -3px }
-.cal .off { background: var(--gris-claro); color: var(--tenue) }
-.cal .today b { background: var(--p-fondo); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-grid; place-items: center }
-.ev { display: block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
-.mes { min-width: 160px; text-align: center; font-size: 16px }
 
 /* Modal, panel lateral y aviso */
 .modal { position: fixed; inset: 0; background: var(--velo-fuerte); backdrop-filter: blur(3px); display: grid; place-items: center; z-index: 30 }
@@ -446,11 +434,8 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .tablero > .card { overflow: visible }
   .tablero .desplaza { flex: none }
   .tabla.desplaza { max-height: 70vh }
-  .cal { min-height: 0; grid-auto-rows: auto }
   .top { flex-wrap: wrap; align-items: flex-start }
   .frm.c3 { grid-template-columns: repeat(2, 1fr) }
-  .cal > div, .cal button.dia { min-height: 84px; padding: 4px }
-  .ev { font-size: 11px; padding: 1px 4px }
 }
 
 @media (max-width: 560px) {
@@ -467,7 +452,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .chips .flex1 { display: none }
   .chips .filtro.buscar { flex-basis: 100% }
   .filtro.buscar input { width: auto; flex: 1; min-width: 0 }
-  .mes { min-width: 0; flex: 1; text-align: center; white-space: nowrap }
   /* Indicadores en dos columnas; si queda uno solo al final, ocupa el renglón */
   .grid:has(> .kpi) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .grid:has(> .kpi) > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1 }
@@ -485,10 +469,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .tabla td[data-label]:not([data-label=""]):not(:first-child)::before { content: attr(data-label); display: block;
     font-size: 11px; font-weight: 600; color: var(--mu); text-transform: uppercase; letter-spacing: .03em }
   .tabla.desplaza { max-height: none }
-  .cal > div, .cal button.dia { min-height: 56px }
-  .cal .h { font-size: 11px; padding: 4px 0 }
-  .ev { height: 6px; padding: 0; font-size: 0; border-left-width: 0 !important }
-  .cal .sub { font-size: 10px }
   .vence { width: auto; margin-left: auto }
   .envuelve > .flex1 { flex-basis: calc(100% - 44px) }
   .etq, .etq.ancha { width: 110px }

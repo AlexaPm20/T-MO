@@ -93,14 +93,14 @@ export default function FormReunion({ fechaInicial, proyectoId, miembros, esLide
               onChange={cambiar('enlace')} placeholder="https://meet.google.com/… (si lo dejas vacío se genera solo)"
               {...invalido(errores, 'enlace')} />
               <ErrorCampo campo="enlace" errores={errores} />
-              <span className="sub" style={{ fontWeight: 400 }}>
+              <span className="sub label-nota">
                 Al guardar se crea el link de Meet con la cuenta del calendario; si falla, pega uno aquí.
               </span>
             </label>
           )}
         </div>
         <div className="frm op-form">
-          <fieldset className="w" style={{ border: 0, padding: 0 }}>
+          <fieldset className="w fieldset-limpio">
             <legend className="lbl">Participantes *</legend>
             <div className="chk">
               <label className="chk-todos">

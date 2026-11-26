@@ -3,8 +3,6 @@
 /* Calendario: la barra vive dentro de la tarjeta del mes, así que va sin fondo, borde ni sombra propios */
 .barra-filtros.barra-filtros-interna { margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none }
 .barra-filtros-interna .chip.chip-icono { display: inline-flex; align-items: center; justify-content: center; padding: 6px 10px }
-.barra-filtros-interna .selector.cal-mes { min-width: 150px }
-.barra-filtros-interna .selector.cal-anio { min-width: 100px }
 
 /* Historial del agente: fechas en línea con el resto de la barra */
 .barra-filtros .barra-fecha { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; font-weight: 600; color: var(--mu) }

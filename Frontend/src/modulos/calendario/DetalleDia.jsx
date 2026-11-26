@@ -44,8 +44,8 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
           const propuesta = e.tipo === 'reunion' && e.estado === 'propuesta'
           const cabecera = (
             <div className="row">
-              <span className="dot" style={{ background: e.color }} />
-              <b className="flex1" style={{ fontWeight: 600 }}>{e.hora && `${hora(e.hora)} `}{e.titulo}</b>
+              <span className="dot punto-color" style={{ '--color': e.color }} />
+              <b className="flex1 op-evento-titulo">{e.hora && `${hora(e.hora)} `}{e.titulo}</b>
               {propuesta ? <span className="tag warn">Propuesta</span> : <span className="tag">{e.etiqueta}</span>}
             </div>
           )
@@ -54,7 +54,7 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
               <button key={`a${e.id}`} className="op-evento op-evento-btn"
                 onClick={() => setActividad(e.id)} aria-label={`Ver actividad ${e.titulo}`}>
                 {cabecera}
-                <p className="sub op-evento-sub">Fecha límite · {ESTADOS_ACTIVIDAD[e.estado]}</p>
+                <p className="sub op-evento-sub">Fecha límite: {ESTADOS_ACTIVIDAD[e.estado]}</p>
               </button>
             )
           }
@@ -64,8 +64,8 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
               {reunion && (
                 <>
                   <p className="sub op-evento-sub">
-                    {MODALIDADES[reunion.modalidad]} · {ESTADOS_REUNION[reunion.estado]} · {reunion.participantes.map(nombre).join(', ')}
-                    {reunion.notas && ` · ${reunion.notas}`}
+                    {MODALIDADES[reunion.modalidad]}, {ESTADOS_REUNION[reunion.estado]}, {reunion.participantes.map(nombre).join(', ')}
+                    {reunion.notas && `, ${reunion.notas}`}
                   </p>
                   <div className="op-evento-acciones">
                     {reunion.enlace && (
@@ -95,7 +95,8 @@ function DetalleActividad({ id, nombre }) {
   const { data: a, isLoading, error } = useQuery({ queryKey: ['actividad', id], queryFn: () => api(ACTIVIDAD(id)) })
   const entrada = 'aparece' // se monta al llegar los datos (o desde la caché): entra con un desvanecido
   if (isLoading) return <Esqueleto forma="detalle" filas={7} etiqueta="Cargando actividad" />
-  if (error) return <p className="error">{error.message}</p>
+  if (error) return <EstadoContenido error compacto titulo="No se pudo cargar la actividad"
+    descripcion="Revisa tu conexión y vuelve a intentarlo." />
   const fila = (etiqueta, valor) => (
     <div className="row"><span className="sub etq">{etiqueta}</span><span className="flex1">{valor}</span></div>
   )
@@ -105,12 +106,12 @@ function DetalleActividad({ id, nombre }) {
       {a.descripcion && <p className={`sub op-dia-texto ${entrada}`}>{a.descripcion}</p>}
       <div className={`list op-filas ${entrada}`}>
         {fila('Estado', <span className="tag p">{ESTADOS_ACTIVIDAD[a.estado]}</span>)}
-        {fila('Prioridad', <><span className="dot" style={{ background: PRIORIDADES[a.prioridad].color }} />{PRIORIDADES[a.prioridad].etiqueta}</>)}
+        {fila('Prioridad', <><span className="dot punto-color" style={{ '--color': PRIORIDADES[a.prioridad].color }} />{PRIORIDADES[a.prioridad].etiqueta}</>)}
         {fila('Responsable', nombre(a.responsable))}
         {fila('Inicio', fechaLarga(a.fecha_inicio))}
         {fila('Fecha límite', fechaLarga(a.fecha_limite))}
         {fila('Entregables', a.entregables.length ? a.entregables.map((e) => (
-          <a key={e.id} href={e.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}>{e.nombre}</a>
+          <a key={e.id} className="op-dia-enlace" href={e.url} target="_blank" rel="noreferrer">{e.nombre}</a>
         )) : 'Sin entregables')}
         {fila('Comentarios', a.comentarios)}
       </div>

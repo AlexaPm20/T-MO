@@ -73,7 +73,7 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
             <Avatar nombre={nombre(r.creado_por)} />
             <div className="cal-propuesta-texto">
               <b>{r.titulo}</b>
-              <span className="sub">{nombre(r.creado_por)} · {fechaLarga(r.fecha)} · {hora(r.hora)} · {r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'}</span>
+              <span className="sub">{nombre(r.creado_por)}, {fechaLarga(r.fecha)}, {hora(r.hora)}, {r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'}</span>
               <span className="cal-propuesta-acciones">
                 <button className="btn chico" disabled={decidir.isPending} aria-busy={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: true })}>Aprobar</button>
                 <button className="btn ghost chico" disabled={decidir.isPending} aria-busy={decidir.isPending} onClick={() => decidir.mutate({ id: r.id, aprobar: false })}>Rechazar</button>
@@ -82,7 +82,8 @@ function PorAprobar({ reuniones, nombre, proyectoId }) {
           </div>
         ))}
       </div>
-      {decidir.error && <p className="error cal-propuestas-error" role="alert">{decidir.error.message}</p>}
+      {decidir.error && <EstadoContenido error compacto className="cal-propuestas-error" titulo="No se pudo responder la propuesta"
+        descripcion="Revisa tu conexión y vuelve a intentarlo." />}
     </>
   )
 }
@@ -96,7 +97,7 @@ function MisPropuestas({ reuniones }) {
         <div className="cal-propuesta" key={r.id}>
           <div className="cal-propuesta-texto">
             <b>{r.titulo}</b>
-            <span className="sub">{fechaLarga(r.fecha)} · {hora(r.hora)}</span>
+            <span className="sub">{fechaLarga(r.fecha)}, {hora(r.hora)}</span>
           </div>
           <span className={`tag ${r.estado === 'propuesta' ? 'warn' : 'bad'}`}>
             {r.estado === 'propuesta' ? 'Esperando aprobación' : 'Rechazada'}

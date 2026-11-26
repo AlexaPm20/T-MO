@@ -2,7 +2,6 @@
 
 /* Composición de la página: mosaicos con la misma separación que llenan el alto disponible */
 .op-pagina { display: flex; flex-direction: column; gap: var(--bento); flex: 1 1 0; min-width: 0; min-height: 600px }
-.op-pagina-cal { flex: 1 0 auto; min-height: 0 }
 .op-pagina > * { min-width: 0 }
 .op-pagina > .kpis-compactas + .con-detalle { margin-top: 0 }
 .op-tit { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--p) }
@@ -16,44 +15,6 @@
 /* Estados vacíos y de carga */
 .vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
   color: var(--mu); text-align: center; overflow-wrap: anywhere }
-
-/* Calendario */
-.card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
-.op-cal .cal { flex: 1 1 0; min-height: 420px; gap: 4px; background: transparent; border-radius: 0 }
-.op-cal .cal > .h { padding: 4px 0 6px; background: transparent; color: var(--mu); font-size: 12px }
-.op-cal .cal button.dia { background: var(--hoja); border-radius: 8px; cursor: pointer }
-.op-cal .cal button.dia:hover { background: var(--p-soft) }
-.op-cal .cal button.dia.off { background: transparent; color: var(--mu) }
-.op-cal .cal button.dia.off:hover { background: var(--a-soft) }
-.op-cal .cal button.dia.today { background: var(--p-soft) }
-.op-cal .cal button.dia > b { color: var(--p) }
-.op-cal .cal button.dia.off > b { color: var(--mu); font-weight: 500 }
-.op-cal .cal button.dia.today > b { color: #fff }
-.op-cal-nota { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px }
-.op-cal-nota svg { flex: none }
-/* Escritorio: la rejilla del mes (con la fila LUN–DOM, que vive dentro) deja un margen lateral moderado para que los días no luzcan tan rectangulares; el alto no cambia */
-@media (min-width: 901px) { .op-cal .cal { margin-inline: clamp(0px, 6%, 88px) } }
-
-/* Detalle del día */
-.op-dia-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
-.op-evento { display: block; width: 100%; min-width: 0; padding: 14px 16px; background: var(--card); border: 0; border-radius: var(--r-s);
-  color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere }
-.op-evento .row { align-items: flex-start }
-.op-evento .dot { margin-top: 7px }
-.op-evento-btn { cursor: pointer }
-.op-evento-btn:hover { background: var(--p-soft) }
-.op-evento-sub { margin: 4px 0 0 20px; font-size: 13px }
-.op-evento-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 20px }
-.op-evento-acciones:empty { display: none }
-.op-evento-acciones .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none }
-.op-dia-accion { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; text-decoration: none }
-.op-volver { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 12px }
-.op-dia-titulo { margin: 16px 0 8px; font-size: 18px; overflow-wrap: anywhere }
-.op-dia-texto { margin-bottom: 8px; overflow-wrap: anywhere }
-.op-filas { padding: 4px 16px; background: var(--card); border-radius: var(--r-s) }
-.op-filas > * { align-items: flex-start; min-width: 0; overflow-wrap: anywhere }
-.op-filas > *:last-child { padding-bottom: 12px }
-.op-filas .flex1 { min-width: 0 }
 
 /* Formularios: bloques en mosaico con campos blancos */
 .frm.op-form { margin-top: var(--bento); padding: 16px; background: var(--card); border-radius: var(--r) }
@@ -69,43 +30,16 @@
 /* Sin alto fijo la página crece con su contenido */
 @media (max-width: 1100px) {
   .op-pagina { flex: none; min-height: 0 }
-  .card.op-cal { flex: none }
-  .op-cal .cal { flex: none; min-height: 560px }
-}
-@media (max-width: 900px) {
-  .op-cal .cal { min-height: 0 }
 }
 @media (max-width: 760px) {
   .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
   .op-kpis-dinero > .kpi { grid-column: 1 / -1 }
   .op-kpis .kpi .kpi-tit { gap: 8px }
   .op-kpis .kpi .kpi-ico { width: 32px; height: 32px }
-  .card.op-cal { padding: 10px }
-  .op-cal .cal { gap: 2px }
-  .op-cal .cal button.dia { border-radius: 6px }
 }
 @media (max-width: 560px) {
   .frm.op-form { padding: 12px }
-  /* El mes ocupa su renglón para que las flechas no lo tapen */
-  .op-cal > .chips .mes { order: -1; flex: 1 1 100%; text-align: left }
-  .op-evento-sub, .op-evento-acciones { margin-left: 0 }
-  .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
 }
 
 
 /* Barra de avance con su porcentaje (lista, responsables) */
-/* Calendario: filtros y propuestas */
-.op-cal .cal-filtro { min-width: 170px }
-.panel-notif .cal-propuesta { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px }
-.panel-notif .cal-propuesta:hover { background: var(--bg) }
-.cal-propuesta-texto { flex: 1; min-width: 0; display: flex; flex-direction: column }
-.cal-propuesta-texto .sub { margin-top: 2px; font-size: 12px }
-.cal-propuesta-acciones { display: flex; gap: 6px; margin-top: 8px }
-.panel-notif .cal-propuesta .tag { flex: none; white-space: nowrap }
-.cal-propuestas-vacio { padding: 22px 16px; margin: 0 }
-.cal-propuestas-error { margin: 0; padding: 0 16px 12px }
-@media (max-width: 560px) { .op-cal .cal-filtro { min-width: 0 } }
-/* Mes y año del calendario */
-.op-cal .cal-mes { min-width: 150px }
-.op-cal .cal-anio { min-width: 100px }
-.op-cal .cal-mes .selector-campo, .op-cal .cal-anio .selector-campo { font-weight: 700; color: var(--p) }

@@ -1,0 +1,104 @@
+/* Calendario: rejilla del mes, eventos, detalle del día y propuestas de reunión. */
+
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); min-height: 420px;
+  gap: 1px; background: var(--ln); border: 1px solid var(--ln); border-radius: var(--r); overflow: hidden; box-shadow: var(--sombra) }
+.cal > div { background: var(--card); padding: 6px 8px; font-size: var(--t-xs) }
+.cal .h { min-height: 0; background: var(--grad); font-weight: 600; color: #fff; text-align: center; padding: 8px }
+.cal button.dia { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-start; min-height: 0; overflow: hidden;
+  padding: 6px 8px; font-size: var(--t-xs); cursor: pointer; background: var(--card) }
+.cal button.dia:hover { background: var(--p-soft) }
+.cal button.dia:focus-visible { outline: 3px solid var(--p); outline-offset: -3px }
+.cal .off { background: var(--gris-claro); color: var(--tenue) }
+.cal .today b { background: var(--p-fondo); color: #fff; border-radius: 50%; width: 22px; height: 22px; display: inline-grid; place-items: center }
+.ev { display: block; margin-top: 4px; padding: 2px 6px; border-radius: 4px; color: var(--tx); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+
+/* Página y tarjeta del mes */
+.op-pagina-cal { flex: 1 0 auto; min-height: 0 }
+.card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
+.op-cal .cal { flex: 1 1 0; min-height: 420px; gap: 4px; background: transparent; border-radius: 0 }
+.op-cal .cal > .h { margin-inline: -2px; padding: 6px 0 8px; background: var(--card); color: var(--p); font-size: var(--t-xs); font-weight: 700;
+  letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--p) }
+.op-cal .cal button.dia { background: var(--card); border: 1px solid var(--ln-fuerte); border-radius: 8px; cursor: pointer }
+.op-cal .cal button.dia:hover { background: var(--card); border-color: var(--p) }
+.op-cal .cal button.dia.off { background: var(--gris-claro); border-color: var(--ln); color: var(--mu) }
+.op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
+.op-cal .cal button.dia.today { background: var(--p-soft); border: 2px solid var(--p) }
+.op-cal .cal button.dia > b { color: var(--p) }
+.op-cal .cal button.dia.off > b { color: var(--mu); font-weight: 500 }
+.op-cal .cal button.dia.today > b { color: #fff }
+.op-cal-nota { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--t-sm) }
+.op-cal-nota svg { flex: none }
+.op-cal .cal-filtro { min-width: 170px }
+.op-cal .cal-mes { min-width: 150px }
+.op-cal .cal-anio { min-width: 100px }
+.op-cal .cal-mes .selector-campo, .op-cal .cal-anio .selector-campo { font-weight: 700; color: var(--p) }
+
+/* Detalle del día */
+.op-dia-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 16px }
+.op-evento { display: block; width: 100%; min-width: 0; padding: 14px 16px; background: var(--card); border: 0; border-radius: var(--r-s);
+  color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere }
+.op-evento .row { align-items: flex-start }
+.op-evento .dot { margin-top: 7px }
+.op-evento-titulo { font-weight: 600 }
+.op-evento-btn { cursor: pointer }
+.op-evento-btn:hover { background: var(--p-soft) }
+.op-evento-sub { margin: 4px 0 0 20px; font-size: var(--t-sm) }
+.op-evento-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0 20px }
+.op-evento-acciones:empty { display: none }
+.op-evento-acciones .btn { display: inline-flex; align-items: center; gap: 6px; text-decoration: none }
+.op-dia-accion { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 16px; text-decoration: none }
+.op-volver { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 12px }
+.op-dia-titulo { margin: 16px 0 8px; font-size: var(--t-lg); overflow-wrap: anywhere }
+.op-dia-texto { margin-bottom: 8px; overflow-wrap: anywhere }
+.op-filas { padding: 4px 16px; background: var(--card); border-radius: var(--r-s) }
+.op-filas > * { align-items: flex-start; min-width: 0; overflow-wrap: anywhere }
+.op-filas > *:last-child { padding-bottom: 12px }
+.op-filas .flex1 { min-width: 0 }
+.op-dia-enlace { display: block }
+
+/* Propuestas de reunión */
+.panel-notif .cal-propuesta { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px }
+.panel-notif .cal-propuesta:hover { background: var(--bg) }
+.cal-propuesta-texto { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.cal-propuesta-texto .sub { margin-top: 2px; font-size: var(--t-xs) }
+.cal-propuesta-acciones { display: flex; gap: 6px; margin-top: 8px }
+.panel-notif .cal-propuesta .tag { flex: none; white-space: nowrap }
+.cal-propuestas-vacio { padding: 22px 16px; margin: 0 }
+.cal-propuestas-error { margin: 0; padding: 0 16px 12px }
+
+/* Escritorio: la rejilla del mes deja un margen lateral moderado */
+@media (min-width: 901px) {
+  .op-cal .cal { margin-inline: clamp(0px, 6%, 88px) }
+}
+
+@media (max-width: 1100px) {
+  .card.op-cal { flex: none }
+  .op-cal .cal { flex: none; min-height: 560px }
+}
+
+@media (max-width: 900px) {
+  .cal { min-height: 0; grid-auto-rows: auto }
+  .cal > div, .cal button.dia { min-height: 84px; padding: 4px }
+  .op-cal .cal { min-height: 0 }
+}
+
+@media (max-width: 760px) {
+  .card.op-cal { padding: 10px }
+  .op-cal .cal { gap: 2px }
+  .op-cal .cal button.dia { border-radius: 6px }
+}
+
+@media (max-width: 560px) {
+  .cal > div, .cal button.dia { min-height: 56px }
+  .cal .h { font-size: var(--t-2xs); padding: 4px 0 }
+  .cal .sub { font-size: var(--t-2xs) }
+  .ev { height: 6px; padding: 0; font-size: 0; border-left-width: 0 !important }
+  .op-cal .cal-filtro { min-width: 0 }
+  .op-evento-sub, .op-evento-acciones { margin-left: 0 }
+  .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
+}
+
+.punto-color { background: var(--color) }
+.esq-ev-corto { width: 75% }
+.label-nota { font-weight: 400 }
+.fieldset-limpio { border: 0; padding: 0 }

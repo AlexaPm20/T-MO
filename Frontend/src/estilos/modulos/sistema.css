@@ -210,13 +210,6 @@ tr.clic:hover { background: var(--gris-claro) }
 .btn.sec { background: var(--a-soft); color: var(--a) }
 .btn.sec:hover { background: var(--a-soft-fuerte); color: var(--a-oscuro) }
 
-/* Calendario: cada día con borde definido, encabezado como las tablas y hoy resaltado en azul */
-.op-cal .cal > .h { margin-inline: -2px; padding: 6px 0 8px; background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--p) }
-.op-cal .cal button.dia { background: var(--card); border: 1px solid var(--ln-fuerte) }
-.op-cal .cal button.dia:hover { background: var(--card); border-color: var(--p) }
-.op-cal .cal button.dia.off { background: var(--gris-claro); border-color: var(--ln) }
-.op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
-.op-cal .cal button.dia.today { background: var(--p-soft); border: 2px solid var(--p) }
 
 /* Acceso: conserva el diseño original (panel de marca curvo, campos redondos); su paleta es la misma del :root */
 .login { background: var(--bg); color: var(--tx) }
