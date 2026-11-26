@@ -4,6 +4,14 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.18.0] - 2026-11-26
+
+### Cambios
+- Todos los módulos comparten la misma anatomía de página: cabecera con título y acciones, barra de herramientas, contenido y estados de carga, vacío y error. Se aplicó en dashboard, actividades, proyectos, incidentes, documentos, minutas, reportes, calendario, presupuesto, usuarios y equipos, perfil y agente.
+- La escala tipográfica, los tokens de color, los indicadores KPI y las gráficas compartidas se usan en todo el frontend; cada módulo conserva su carácter sin repetir estilos.
+- El CSS quedó ordenado por módulo en hojas propias. `global.css` conserva solo tokens, reinicio, base, estructura y utilidades; se eliminaron `base-plana.css` y `sistema.css`, y los selectores repetidos bajaron a 16, todos de movimiento o de ajustes responsivos justificados.
+- Sin cambios de comportamiento en las pantallas: la regresión visual se revisó en escritorio y teléfono, y la oficina 3D del agente quedó intacta.
+
 ## [0.17.1] - 2026-11-25
 
 ### Cambios
