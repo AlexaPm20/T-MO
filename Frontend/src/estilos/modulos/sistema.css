@@ -6,9 +6,6 @@
 .sis-bento > * { min-width: 0 }
 .s-3 { grid-column: span 3 } .s-4 { grid-column: span 4 } .s-8 { grid-column: span 8 } .s-12 { grid-column: 1 / -1 }
 .sis-bento-llena { grid-template-rows: auto minmax(280px, 1fr); margin-bottom: 0 }
-.sis-tabla-mosaico { min-height: 280px; min-width: 0 }
-.sis-tabla-mosaico .tabla thead th { background: var(--card) }
-.sis-tabla-mosaico tr.clic:hover { background: var(--hoja) }
 .historial-tarjeta { min-height: 320px }
 @media (max-width: 1100px) {
   .s-3 { grid-column: span 6 } .s-4, .s-8 { grid-column: 1 / -1 }
@@ -109,18 +106,7 @@
 }
 
 /* Consola de Tmo-T AI */
-.consola-dash { min-height: 480px }
-.consola-pista i { border-radius: 4px 4px 0 0 }
-.consola-barras i { border-radius: 0 4px 4px 0 }
-.consola-lista { border-color: var(--ln) }
-.consola-lista > li { padding-inline: 8px }
-.consola-buscar { background: var(--hoja) }
-.consola-sin-acceso { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 480px; width: 100%; margin: 48px auto; padding: 32px 24px }
-.consola-sin-acceso h2 { margin: 6px 0 0 }
-.registro-meta small { overflow-wrap: anywhere }
-.registro-fila > .tag { justify-self: start; align-self: start; width: fit-content }
-.registro-acciones { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0 }
-.registro-acciones .btn, .registro-acciones .tag { display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+
 .ensenar-frase { padding: 10px 12px; border-radius: var(--r-s); background: var(--hoja); overflow-wrap: anywhere }
 .ensenar-frase p { margin: 2px 0 }
 .ensenar-paso { margin: 16px 0 8px; font-weight: 600 }
@@ -138,13 +124,6 @@
 .ensenar-tool > b { font-size: 14px }
 .ensenar-argumentos { margin-top: 0 }
 .ensenar-argumentos label small { display: block; margin-top: 4px; font-weight: 400; font-size: 11.5px }
-@media (max-width: 760px) {
-  .consola-lista > li { flex-wrap: wrap }
-  .consola-lista > li > .flex1 { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere }
-  .consola-buscar { max-width: none; width: 100% }
-  .registro-fila { display: flex; flex-direction: column; align-items: stretch }
-  .registro-acciones { flex-direction: row; flex-wrap: wrap }
-}
 @media (max-width: 560px) { .ensenar-argumentos { grid-template-columns: minmax(0, 1fr) } }
 
 .cargando { background: var(--hoja); color: var(--p); font-weight: 600 }

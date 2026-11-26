@@ -47,6 +47,26 @@ export function Dona({ valor, etiqueta, partes }) {
   )
 }
 
+// Columnas verticales sencillas; una parte en rojo cuando se indica
+export function Columnas({ filas }) {
+  const mayor = Math.max(1, ...filas.map((f) => f.valor))
+  return (
+    <div className="columnas-filas" role="img" aria-label={filas.map((f) => `${f.etiqueta || f.clave}: ${f.valor}`).join(', ')}>
+      {filas.map((f) => (
+        <div key={f.clave} className="columna-fila" title={`${f.etiqueta || f.clave}: ${f.valor}${f.rojo ? ` (${f.rojo} no entendidas)` : ''}`}>
+          <div className="pista-columna">
+            <i style={{ '--alto': `${(f.valor / mayor) * 100}%` }}>
+              {f.rojo > 0 && <em style={{ '--alto': `${(f.rojo / f.valor) * 100}%` }} />}
+            </i>
+          </div>
+          {f.valor > 0 && <b>{f.valor}</b>}
+          <small>{f.etiqueta}</small>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 // Barras horizontales con eje de 0 a 100 %
 export function BarrasH({ datos }) {
   return (

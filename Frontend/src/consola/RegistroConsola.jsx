@@ -22,6 +22,7 @@ import FormRespuesta from './FormRespuesta'
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
 const VACIOS = { via: '', canal: '', usuario: '', q: '', desde: '', hasta: '' }
@@ -71,10 +72,11 @@ export default function RegistroConsola() {
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
-        <p className="sub" style={{ margin: '0 0 10px' }}>
+        <p className="sub consola-cuenta">
           {isLoading ? <Esqueleto forma="linea" /> : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : filas.length ? (
+        {error ? <EstadoContenido error compacto titulo="No se pudo cargar el registro de preguntas"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : filas.length ? (
           <ul className="historial-agente desplaza escalonada">
             {filas.map(({ item: p, clave, ...presencia }) => (
               <li key={clave} className={`peticion-fila registro-fila${clasePresencia(presencia)}`}>
@@ -85,8 +87,8 @@ export default function RegistroConsola() {
                 <div className="registro-meta">
                   <span className="tag" style={{ '--color': VIAS[p.via]?.color }}><i className="punto-via" />{VIAS[p.via]?.etiqueta ?? p.via_etiqueta}</span>
                   {p.tool && <small className="sub">{p.tool}</small>}
-                  <small className="sub">{p.usuario_nombre} · {fechaHora(p.fecha_registro)}</small>
-                  <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? ` · ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ' · consola' : ''}{p.canal === 'voz' ? ` · voz ${((p.ms_transcripcion ?? 0) / 1000).toFixed(1)} s audio + ${((p.ms_habla ?? 0) / 1000).toFixed(1)} s` : ''}</small>
+                  <small className="sub">{p.usuario_nombre}, {fechaHora(p.fecha_registro)}</small>
+                  <small className="sub">{(p.milisegundos / 1000).toFixed(1)} s{p.tokens_salida ? `, ${p.tokens_entrada + p.tokens_salida} tokens` : ''}{p.canal === 'consola' ? ', consola' : ''}{p.canal === 'voz' ? `, voz ${((p.ms_transcripcion ?? 0) / 1000).toFixed(1)} s audio + ${((p.ms_habla ?? 0) / 1000).toFixed(1)} s` : ''}</small>
                   <Calificar key={`${p.id}-${p.calificacion ?? ''}`} pregunta={p.id} valor={p.calificacion ?? null} />
                 </div>
                 <div className="registro-acciones">
@@ -104,7 +106,9 @@ export default function RegistroConsola() {
               </li>
             ))}
           </ul>
-        ) : !isLoading && <p className="vacio" style={{ padding: '32px 0' }}>{hayFiltros ? 'Ninguna pregunta coincide con los filtros.' : 'Aún no hay preguntas registradas.'}</p>}
+        ) : !isLoading && <EstadoContenido compacto
+          titulo={hayFiltros ? 'Ninguna pregunta coincide con los filtros.' : 'Aún no hay preguntas registradas.'}
+          descripcion={hayFiltros ? 'Prueba con otros filtros.' : 'Aparecerán aquí cuando uses el chat o la voz.'} />}
       </section>
       {ensenando && <FormEnsenar pregunta={ensenando} onCerrar={() => setEnsenando(null)} />}
       {fijando && <FormRespuesta inicial={fijando} onCerrar={() => setFijando(null)} />}

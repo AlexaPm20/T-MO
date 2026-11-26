@@ -16,6 +16,9 @@ import { RanuraCabecera } from '../layout/ranuraCabecera'
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
 import Esqueleto from '../componentes/Esqueleto'
 
+// Estilos propios de la consola
+import './consola.css'
+
 // Utilidades
 import { CONSULTA_MOVIL } from '../layout/menuColapsado'
 import { CLASES_PAGINA, claseEntradaPagina } from '../layout/transicionPagina'
@@ -127,7 +130,7 @@ export default function ConsolaLayout() {
                   <i className="kpi-ico"><LockKeyhole size={20} aria-hidden="true" /></i>
                   <h2>Sin acceso a la consola</h2>
                   <p className="sub">La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T&apos;MO.</p>
-                  <Link className="btn" to="/" style={{ marginTop: 12 }}>Volver a T&apos;MO</Link>
+                  <Link className="btn" to="/">Volver a T&apos;MO</Link>
                 </div>
               )}
             </main>

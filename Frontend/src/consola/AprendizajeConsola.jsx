@@ -12,7 +12,7 @@ import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE } from '../modulos/api'
 // Componentes
 import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
-import { Alternar } from '../componentes/BarraFiltros'
+import BarraFiltros, { Alternar, Busqueda } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
 import '../modulos/agente/calificacion.css'
@@ -20,6 +20,7 @@ import '../modulos/agente/calificacion.css'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
 const ORIGENES = {
@@ -76,24 +77,26 @@ export default function AprendizajeConsola() {
     <>
       <Encabezado titulo="Aprendizaje" sub="Frases que Tmo-T AI aprendió de las respuestas bien calificadas y de las aclaraciones" />
 
-      <section className="card columna llena sis-tabla-mosaico">
-        <div className="aprendizaje-filtros">
-          <input className="campo consola-buscar" type="search" value={filtros.q} placeholder="Buscar frase o herramienta…"
-            aria-label="Buscar" onChange={cambiar('q')} />
-          <Selector className="campo" value={filtros.origen} aria-label="Origen" onChange={cambiar('origen')}>
-            <option value="">Todos los orígenes</option>
-            {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
-          </Selector>
-          <Alternar activo={!!filtros.por_revisar} icono={ListChecks} etiqueta="Por revisar"
-            titulo="Variantes que propuso la IA y nadie ha aprobado"
-            onCambio={(activo) => setFiltros((f) => ({ ...f, por_revisar: activo ? '1' : '' }))} />
-          {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
-          <small className="sub" style={{ marginLeft: 'auto' }}>
-            {isLoading ? <Esqueleto forma="linea" /> : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
-          </small>
-        </div>
+      <BarraFiltros etiqueta="Filtros del aprendizaje" derecha={
+        hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>
+      }>
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar frase o herramienta…" />
+        <Selector className="chico" value={filtros.origen} aria-label="Origen" onChange={cambiar('origen')}>
+          <option value="">Todos los orígenes</option>
+          {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
+        </Selector>
+        <Alternar activo={!!filtros.por_revisar} icono={ListChecks} etiqueta="Por revisar"
+          titulo="Variantes que propuso la IA y nadie ha aprobado"
+          onCambio={(activo) => setFiltros((f) => ({ ...f, por_revisar: activo ? '1' : '' }))} />
+      </BarraFiltros>
 
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : filas.length ? (
+      <section className="card columna llena sis-tabla-mosaico">
+        <p className="sub consola-cuenta">
+          {isLoading ? <Esqueleto forma="linea" /> : lista.length === 1 ? '1 frase' : `${lista.length} frases`}
+        </p>
+
+        {error ? <EstadoContenido error compacto titulo="No se pudo cargar el aprendizaje"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : filas.length ? (
           <ul className="consola-lista aprendizaje desplaza escalonada">
             {filas.map(({ item: a, clave, ...presencia }) => {
               const origen = ORIGENES[a.origen]
@@ -115,8 +118,8 @@ export default function AprendizajeConsola() {
                       {a.tool && <code title="Herramienta">{a.tool}</code>}
                       <small className="sub">
                         {a.usos} {a.usos === 1 ? 'uso' : 'usos'}
-                        {n > 0 && ` · ${n === 1 ? '1 variante' : `${n} variantes`}`}
-                        {' · '}{a.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(a.fecha_registro)}
+                        {n > 0 && `, ${n === 1 ? '1 variante' : `${n} variantes`}`}
+                        {`, ${a.creada_por_nombre ?? 'Sin autor'}, ${fechaCorta(a.fecha_registro)}`}
                       </small>
                     </div>
                   </div>
@@ -134,10 +137,12 @@ export default function AprendizajeConsola() {
             })}
           </ul>
         ) : (
-          <p className="vacio sub" style={{ padding: '40px 0' }}>
-            {filtros.por_revisar && !filtros.q && !filtros.origen ? 'No hay variantes por revisar.'
-              : hayFiltros ? 'Ninguna frase coincide con los filtros.' : 'Tmo-T AI aún no aprende frases. Califica sus respuestas en el chat o en el registro de preguntas.'}
-          </p>
+          <EstadoContenido compacto
+            titulo={filtros.por_revisar && !filtros.q && !filtros.origen ? 'No hay variantes por revisar.'
+              : hayFiltros ? 'Ninguna frase coincide con los filtros.' : 'Tmo-T AI aún no aprende frases.'}
+            descripcion={filtros.por_revisar && !filtros.q && !filtros.origen
+              ? 'Cuando la IA proponga variantes, aparecerán aquí para aprobarlas.'
+              : hayFiltros ? 'Prueba con otros filtros.' : 'Califica sus respuestas en el chat o en el registro de preguntas.'} />
         )}
       </section>
     </>

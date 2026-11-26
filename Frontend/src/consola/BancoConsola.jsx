@@ -18,7 +18,7 @@ import FormRespuesta from './FormRespuesta'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
-import { Interruptor } from '../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda, Interruptor } from '../componentes/BarraFiltros'
 import EstadoContenido from '../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
@@ -59,17 +59,24 @@ export default function BancoConsola() {
       </Encabezado>
 
 
+      <BarraFiltros etiqueta="Filtros del banco" derecha={
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar en preguntas y respuestas…" />
+      }>
+        <Interruptor pestanas etiqueta="Respuestas del banco" valor={pestana} onCambio={setPestana} opciones={[
+          { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: isLoading ? null : banco.length },
+          { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: cargandoIncluidas ? null : incluidas.length }]} />
+      </BarraFiltros>
+
       <section className="card columna llena sis-tabla-mosaico">
-        <div className="row entre envuelve" style={{ gap: 10 }}>
-          <Interruptor pestanas etiqueta="Respuestas del banco" valor={pestana} onCambio={setPestana} opciones={[
-            { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: isLoading ? null : banco.length },
-            { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: cargandoIncluidas ? null : incluidas.length }]} />
-          <input className="campo consola-buscar" type="search" value={busqueda} placeholder="Buscar en preguntas y respuestas…"
-            aria-label="Buscar" onChange={(e) => setBusqueda(e.target.value)} />
-        </div>
+        <p className="sub consola-cuenta">
+          {isLoading || cargandoIncluidas ? 'Cargando respuestas…' : pestana === 'personalizadas'
+            ? `${personalizadas.length} ${personalizadas.length === 1 ? 'respuesta' : 'respuestas'}`
+            : `${delCodigo.length} ${delCodigo.length === 1 ? 'respuesta incluida' : 'respuestas incluidas'}`}
+        </p>
 
         {pestana === 'personalizadas' ? (
-          error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
+          error ? <EstadoContenido error compacto titulo="No se pudo cargar el banco de respuestas"
+            descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
             <ul className="consola-lista desplaza escalonada">
               {filas.map(({ item: r, clave, ...p }) => (
                 <li key={clave} className={`${r.activa ? '' : 'apagada'}${clasePresencia(p)}`.trim() || undefined}>
@@ -94,8 +101,9 @@ export default function BancoConsola() {
               ))}
             </ul>
           ) : (
-            <EstadoContenido compacto icono={BookOpen} className="aparece" titulo={q ? 'Ninguna respuesta coincide con la búsqueda.'
-              : 'Aún no hay respuestas personalizadas. Agrega una o enséñala desde el registro de preguntas.'} />
+            <EstadoContenido compacto icono={BookOpen} className="aparece"
+              titulo={q ? 'Ninguna respuesta coincide con la búsqueda.' : 'Aún no hay respuestas personalizadas.'}
+              descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una o enséñala desde el registro de preguntas.'} />
           )
         ) : cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando respuestas incluidas" /> : (
           <ul className="consola-lista desplaza escalonada">

@@ -10,10 +10,12 @@ import { CONSOLA_RESUMEN } from '../modulos/api'
 
 // Componentes
 import Encabezado from '../componentes/Encabezado'
+import EstadoContenido from '../componentes/EstadoContenido'
 import Indicador from '../layout/Indicador'
 import { VIAS } from '../modulos/agente/vias'
 import Esqueleto from '../componentes/Esqueleto'
 import { useAparece } from '../componentes/cargaSuave'
+import { Columnas } from '../componentes/graficas'
 
 const dia = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }).replace('.', '')
 const porcentaje = (n, total) => (total ? Math.round((n / total) * 100) : 0)
@@ -29,7 +31,10 @@ export default function InicioConsola() {
   )
   const entrada = useAparece(isLoading)
   if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" etiqueta="Cargando el uso de Tmo-T AI" /></>
-  if (error) return <>{encabezado}<div className="card error">{error.message}</div></>
+  if (error) return (
+    <>{encabezado}<EstadoContenido error titulo="No se pudo cargar el uso de Tmo-T AI"
+      descripcion="Revisa tu conexión y vuelve a intentarlo." /></>
+  )
 
   const resueltas = d.preguntas - d.no_entendidas
   const vias = d.por_via.filter((v) => v.total > 0).sort((a, b) => b.total - a.total)
@@ -42,7 +47,7 @@ export default function InicioConsola() {
           nota={`${porcentaje(d.no_entendidas, d.preguntas)} % del total`} />
         <Indicador icono={BookOpenText} titulo="Respuestas en el banco" valor={numero(d.banco)} />
         <Indicador icono={Timer} titulo="Respuesta promedio" valor={`${d.segundos_promedio.toLocaleString('es-MX')} s`}
-          nota={`${numero(d.tokens)} tokens · ${numero(d.usuarios)} personas`} />
+          nota={`${numero(d.tokens)} tokens en total`} />
       </div>
 
       <div className={`consola-dash llena ${entrada}`}>
@@ -77,27 +82,6 @@ export default function InicioConsola() {
   )
 }
 
-// Gráfica de columnas sencilla (CSS); una parte en rojo cuando se indica
-function Columnas({ filas }) {
-  const mayor = Math.max(1, ...filas.map((f) => f.valor))
-  return (
-    <div className="consola-columnas" role="img" aria-label={filas.map((f) => `${f.etiqueta || f.clave}: ${f.valor}`).join(', ')}>
-      {filas.map((f) => (
-        <div key={f.clave} className="consola-columna" title={`${f.etiqueta || f.clave}: ${f.valor}${f.rojo ? ` (${f.rojo} no entendidas)` : ''}`}>
-          <div className="consola-pista">
-            <i style={{ height: `${(f.valor / mayor) * 100}%` }}>
-              {f.rojo > 0 && <em style={{ height: `${(f.rojo / f.valor) * 100}%` }} />}
-            </i>
-          </div>
-          {f.valor > 0 && <b>{f.valor}</b>}
-          <small>{f.etiqueta}</small>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-
 // Etapas de un turno hablado, en el orden en que pasan
 const ETAPAS_VOZ = [
   { clave: 'transcripcion', etiqueta: 'Audio a texto', color: '#8a93b8' },
@@ -130,11 +114,11 @@ function TarjetaVoz({ voz }) {
       </div>
       <ul className="leyenda voz-leyenda">
         {ETAPAS_VOZ.map((etapa) => (
-          <li key={etapa.clave}><span className="dot cuadro" style={{ background: etapa.color }} />{etapa.etiqueta} ·{' '}
+          <li key={etapa.clave}><span className="dot cuadro" style={{ background: etapa.color }} />{etapa.etiqueta}:{' '}
             <b>{voz[etapa.clave] > 0 ? `${voz[etapa.clave]} s` : 'sin dato'}</b></li>
         ))}
       </ul>
-      <p className="sub consola-pie">Respuesta hablada de {voz.audio} s · se genera a {voz.tiempo_real}× tiempo real</p>
+      <p className="sub consola-pie">Respuesta hablada de {voz.audio} s; se genera a {voz.tiempo_real}× tiempo real.</p>
     </section>
   )
 }

@@ -1,0 +1,79 @@
+/* Consola de Tmo-T AI: menú propio, Inicio, Banco, Registro, Aprendizaje y Conocimiento. */
+
+/* Enlace para volver a la app, dentro del menú oscuro */
+.consola-volver { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--r-s); color: #fff;
+  text-decoration: none; background: rgba(255, 255, 255, .07); transition: background var(--anim-rapida) var(--curva) }
+.consola-volver:hover { background: rgba(255, 255, 255, .12) }
+.consola-volver > svg { flex: none; opacity: .7 }
+.consola-volver-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px }
+.consola-volver small { font-size: var(--t-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .6 }
+
+/* Sin acceso */
+.consola-sin-acceso { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 480px; width: 100%; margin: 48px auto; padding: 32px 24px }
+.consola-sin-acceso h2 { margin: 6px 0 0 }
+.consola-sin-acceso .btn { margin-top: 12px }
+
+/* Mosaico de tabla que llena el alto disponible */
+.sis-tabla-mosaico { min-height: 280px; min-width: 0 }
+.sis-tabla-mosaico .tabla thead th { background: var(--card) }
+.sis-tabla-mosaico tr.clic:hover { background: var(--hoja) }
+
+/* Inicio: rejilla de cuatro mosaicos y sus gráficas */
+.consola-dash { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s2); margin-top: 14px; min-height: 480px }
+.consola-dash > .card { min-height: 0; overflow: hidden }
+.consola-dash h2 { margin-bottom: 2px }
+.consola-dash .sub { margin: 0 0 12px; font-size: var(--t-sm) }
+.consola-barras { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px }
+.consola-barras li { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: var(--t-sm) }
+.consola-barras li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.consola-barras i { display: block; height: 12px; width: var(--ancho); min-width: 4px; border-radius: 0 4px 4px 0; background: var(--color, var(--p)) }
+
+/* Voz del Stick */
+.voz-total { margin: 4px 0 12px }
+.voz-total b { font-size: var(--t-xl) }
+.voz-turno { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--ln) }
+.voz-turno > i { display: block; width: var(--ancho); background: var(--color) }
+.voz-leyenda { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: var(--t-sm) }
+.consola-pie { margin-top: auto; padding-top: 10px; font-weight: 600; font-size: var(--t-sm) }
+
+/* Banco de respuestas y Aprendizaje */
+.consola-cuenta { margin: 0 0 10px; text-align: right }
+.consola-lista { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column;
+  border-top: 1px solid var(--ln); border-color: var(--ln); align-content: start }
+.consola-lista > li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 8px; border-bottom: 1px solid var(--ln) }
+.consola-lista > li p { margin: 4px 0 6px; white-space: pre-wrap; color: var(--tx) }
+.consola-lista > li.apagada { opacity: .55 }
+.consola-lista .acciones-fila { display: flex; gap: 4px }
+
+.aprendizaje-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px }
+.aprendizaje-meta small { margin: 0 }
+.aprendizaje-meta code { font-size: var(--t-xs); overflow-wrap: anywhere }
+.aprendizaje-frase { overflow-wrap: anywhere }
+
+/* Registro de preguntas */
+.registro-fila { align-items: flex-start }
+.registro-fila > .tag { justify-self: start; align-self: flex-start; width: fit-content }
+.registro-respuesta { margin: 4px 0 0; font-size: var(--t-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.registro-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: none; min-width: 170px; text-align: right }
+.registro-meta small { margin: 0; font-size: var(--t-2xs); overflow-wrap: anywhere }
+.registro-meta .tag { display: inline-flex; align-items: center; gap: 6px }
+.registro-meta .agente-calificar { align-self: flex-end }
+.registro-acciones { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0 }
+.registro-acciones .btn, .registro-acciones .tag { display: inline-flex; align-items: center; justify-content: center; gap: 6px }
+.punto-via { width: 8px; height: 8px; border-radius: 50%; background: var(--color, var(--p)) }
+
+@media (max-width: 900px) {
+  .consola-dash { grid-template-columns: 1fr; grid-template-rows: none; min-height: 0 }
+  .consola-dash > .card { min-height: 260px }
+  .registro-fila { flex-wrap: wrap }
+  .registro-meta { align-items: flex-start; text-align: left; min-width: 0 }
+  .registro-meta .agente-calificar { align-self: flex-start }
+}
+
+@media (max-width: 760px) {
+  .consola-lista > li { flex-wrap: wrap }
+  .consola-lista > li > .flex1 { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere }
+  .registro-fila { display: flex; flex-direction: column; align-items: stretch }
+  .registro-acciones { flex-direction: row; flex-wrap: wrap }
+}
