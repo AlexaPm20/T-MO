@@ -16,7 +16,7 @@ import Esqueleto from '../componentes/Esqueleto'
 import Indicador from '../layout/Indicador'
 import Selector from '../componentes/Selector'
 import { aviso } from '../componentes/aviso'
-import { CONFIANZA, confianza, fechaDe, inicioDe, periodoDe, PERIODOS, preguntasDe, temasDe } from './conocimiento/comun'
+import { confianza, fechaDe, inicioDe, periodoDe, PERIODOS, preguntasDe, temasDe } from './conocimiento/comun'
 
 // Utilidades
 import { hoyIso, porcentaje } from '../utilidades/formato'
@@ -52,7 +52,7 @@ export default function ConocimientoConsola() {
   const extraccion = resumen?.ultima_extraccion
   const supervisado = resumen?.supervisado
   const noSupervisado = resumen?.no_supervisado
-  const [clase, , corta] = confianza(resumen?.confiabilidad)
+  const [clase, larga, corta] = confianza(resumen?.confiabilidad)
   const anteriores = extracciones.filter((e) => e.id !== extraccion?.id)
 
   const encabezado = (
@@ -86,12 +86,12 @@ export default function ConocimientoConsola() {
                 <h2>Último análisis</h2>
                 <p className="sub">{extraccion ? `${fechaDe(extraccion.fecha_extraccion)} · ${periodoDe(extraccion)}` : 'Sin fecha'}</p>
               </div>
-              <span className={`tag ${clase}`}>{CONFIANZA[resumen?.confiabilidad]?.[1] ?? 'Confiabilidad regular'}</span>
+              <span className={`tag ${clase}`}>{larga}</span>
             </div>
 
             <div className="grid g4 kpis-compactas conocimiento-kpis">
               <Indicador icono={MessagesSquare} titulo="Preguntas analizadas" valor={preguntasDe(extraccion).toLocaleString('es-MX')} />
-              <Indicador icono={ShieldCheck} titulo="Confiabilidad" valor={corta} claseValor={`pill-${clase}`} />
+              <Indicador icono={ShieldCheck} titulo="Confiabilidad" valor={corta} claseValor={clase ? `pill-${clase}` : ''} />
               <Indicador icono={Layers} titulo="Temas encontrados" valor={temasDe(noSupervisado)} />
               <Indicador icono={Sparkles} titulo="Preguntas que terminan en la IA"
                 valor={porcentaje(supervisado?.metricas?.indicadores?.porcentaje_con_ia)} />

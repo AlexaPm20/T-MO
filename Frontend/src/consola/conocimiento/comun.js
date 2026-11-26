@@ -7,9 +7,10 @@ export const CONFIANZA = {
   buena: ['ok', 'Confiabilidad buena', 'Buena'],
   regular: ['warn', 'Confiabilidad regular', 'Regular'],
   baja: ['bad', 'Confiabilidad baja', 'Baja'],
+  sin: ['', 'Sin calificar', 'Sin dato'],
 }
 
-export const confianza = (valor) => CONFIANZA[valor] ?? CONFIANZA.regular
+export const confianza = (valor) => CONFIANZA[valor] ?? CONFIANZA.sin
 
 // Primer día del periodo elegido en el selector
 export const inicioDe = (clave) => {
