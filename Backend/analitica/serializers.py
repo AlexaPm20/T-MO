@@ -36,13 +36,9 @@ class NuevaExtraccionSerializer(serializers.Serializer):
 
 
 class AnalizarSerializer(serializers.Serializer):
-    """Datos para analizar en un paso."""
+    """Datos para analizar en un paso: solo el periodo en días."""
 
-    periodo_inicio = serializers.DateField()
-    periodo_fin = serializers.DateField()
-    porcentaje_prueba = serializers.IntegerField(min_value=10, max_value=50, default=30)
-    max_depth = serializers.IntegerField(min_value=2, max_value=8, default=4)
-    n_clusters = serializers.IntegerField(min_value=2, max_value=8, default=4)
+    dias = serializers.ChoiceField(choices=[7, 15, 30])
 
 
 class ModeloAnalisisSerializer(serializers.ModelSerializer):
@@ -74,6 +70,7 @@ class ResumenSerializer(serializers.Serializer):
     no_supervisado = ModeloAnalisisSerializer(allow_null=True)
     conclusiones = serializers.ListField(child=serializers.CharField(), required=False)
     confiabilidad = serializers.CharField(allow_null=True, required=False)
+    reporte = serializers.JSONField(allow_null=True, required=False)
 
 
 class AlgoritmoSerializer(serializers.Serializer):

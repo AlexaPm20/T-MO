@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { aIso, deIso, fechaCorta, hoyIso, porcentaje, vence } from '../utilidades/formato'
 
@@ -82,6 +82,146 @@ export function BarrasH({ datos }) {
         </div>
       ))}
       <div className="barra-h eje" aria-hidden="true"><span /><div className="eje-marcas"><span>0%</span><span>50%</span><span>100%</span></div></div>
+    </div>
+  )
+}
+
+// Preguntas por día: línea/área con la referencia del promedio del periodo anterior y el día pico marcado.
+export function LineaDias({ filas = [], promedio = 0, compacto = false }) {
+  if (!filas.length) return <p className="sub linea-dias-vacia">Sin preguntas en este periodo.</p>
+  const ancho = 760
+  const alto = compacto ? 190 : 260
+  const margen = { izq: 32, der: 18, arr: 22, aba: 30 }
+  const maximo = Math.max(1, ...filas.map((f) => f.preguntas))
+  const utilAncho = ancho - margen.izq - margen.der
+  const utilAlto = alto - margen.arr - margen.aba
+  const x = (indice) => margen.izq + (filas.length === 1 ? utilAncho / 2 : (indice / (filas.length - 1)) * utilAncho)
+  const y = (valor) => margen.arr + utilAlto - (valor / maximo) * utilAlto
+  const puntos = filas.map((fila, indice) => ({ ...fila, x: x(indice), y: y(fila.preguntas) }))
+  const linea = puntos.map((punto, indice) => `${indice ? 'L' : 'M'}${punto.x},${punto.y}`).join('')
+  const area = `${linea}L${puntos.at(-1).x},${margen.arr + utilAlto}L${puntos[0].x},${margen.arr + utilAlto}Z`
+  const pico = puntos.reduce((mayor, punto) => (punto.preguntas > mayor.preguntas ? punto : mayor), puntos[0])
+  const paso = Math.max(1, Math.ceil((filas.length - 1) / 5))
+  const marcas = puntos.filter((_, indice) => indice === 0 || indice === puntos.length - 1 || indice % paso === 0)
+  const lineasY = [0, 0.5, 1].map((parte) => Math.round(maximo * parte))
+  return (
+    <div className={`linea-dias${compacto ? ' compacta' : ''}`}>
+      <svg viewBox={`0 0 ${ancho} ${alto}`} role="img"
+        aria-label={`Preguntas por día: ${filas.map((f) => `${fechaCorta(f.fecha)} ${f.preguntas}`).join(', ')}.`}>
+        {lineasY.map((valor) => (
+          <g key={valor}>
+            <line className="linea-dias-guia" x1={margen.izq} x2={ancho - margen.der} y1={y(valor)} y2={y(valor)} />
+            <text x={margen.izq - 8} y={y(valor) + 4} textAnchor="end">{valor}</text>
+          </g>
+        ))}
+        {promedio > 0 && (
+          <line className="linea-dias-promedio" x1={margen.izq} x2={ancho - margen.der}
+            y1={y(Math.min(promedio, maximo))} y2={y(Math.min(promedio, maximo))} />
+        )}
+        <path className="linea-dias-area" d={area} />
+        <path className="linea-dias-serie" d={linea} />
+        {puntos.map((punto) => (
+          punto.preguntas > 0 && (
+            <circle key={punto.fecha} className="linea-dias-punto" cx={punto.x} cy={punto.y} r={3.2}>
+              <title>{`${fechaCorta(punto.fecha)}: ${punto.preguntas} preguntas`}</title>
+            </circle>
+          )
+        ))}
+        {pico.preguntas > 0 && (
+          <text className="linea-dias-pico" x={pico.x} y={Math.max(12, pico.y - 10)} textAnchor="middle">{pico.preguntas}</text>
+        )}
+        {marcas.map((marca) => (
+          <text key={marca.fecha} x={marca.x} y={alto - 8} textAnchor="middle">{fechaCorta(marca.fecha)}</text>
+        ))}
+      </svg>
+      {promedio > 0 && <p className="sub linea-dias-nota">Promedio del periodo anterior: {promedio} preguntas por día.</p>}
+    </div>
+  )
+}
+
+// Barra horizontal 100 % apilada: cada tramo lleva su porcentaje y la leyenda queda debajo.
+export function BarraApilada({ datos = [] }) {
+  const total = datos.reduce((suma, dato) => suma + (dato.preguntas || 0), 0)
+  if (!total) return <p className="sub">Sin preguntas en este periodo.</p>
+  return (
+    <div className="barra-apilada">
+      <div className="barra-apilada-pista" role="img"
+        aria-label={datos.map((dato) => `${dato.etiqueta}: ${dato.pct} %`).join(', ')}>
+        {datos.filter((dato) => dato.preguntas).map((dato) => (
+          <i key={dato.grupo} style={{ width: `${dato.pct}%`, background: dato.color }} title={`${dato.etiqueta}: ${dato.pct} %`}>
+            {dato.pct >= 8 && <span>{Math.round(dato.pct)} %</span>}
+          </i>
+        ))}
+      </div>
+      <ul className="barra-apilada-leyenda">
+        {datos.map((dato) => (
+          <li key={dato.grupo}><i style={{ background: dato.color }} />{dato.etiqueta} <b>{dato.pct} %</b></li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// Mapa de calor de 7 días por 16 horas (7:00 a 22:00), con una sola escala de color.
+export function MapaCalor({ filas = [] }) {
+  const horas = Array.from({ length: 16 }, (_, i) => i + 7)
+  const dias = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+  const porCelda = new Map(filas.map((fila) => [`${fila.dia_semana}-${fila.hora}`, fila.preguntas]))
+  const maximo = Math.max(1, ...filas.map((fila) => fila.preguntas))
+  return (
+    <div className="mapa-calor">
+      <div className="mapa-calor-cuadricula" role="img"
+        aria-label={`Preguntas por día y hora; el máximo es ${maximo}.`}>
+        <span />
+        {horas.map((hora) => <small key={hora} className="mapa-calor-hora">{hora % 3 === 1 ? `${hora} h` : ''}</small>)}
+        {dias.map((dia, indice) => (
+          <Fragment key={dia}>
+            <small className="mapa-calor-dia">{dia}</small>
+            {horas.map((hora) => {
+              const valor = porCelda.get(`${indice}-${hora}`) ?? 0
+              return (
+                <i key={hora} className={`mapa-calor-celda${valor ? '' : ' vacia'}`}
+                  style={{ '--intensidad': `${Math.round((valor / maximo) * 100)}%` }}
+                  title={`${dia} ${hora}:00: ${valor} preguntas`} aria-label={`${dia} ${hora}:00: ${valor} preguntas`} />
+              )
+            })}
+          </Fragment>
+        ))}
+      </div>
+      <div className="mapa-calor-escala"><span>Menos</span><i /><i /><i /><i /><i /><span>Más</span></div>
+    </div>
+  )
+}
+
+// Silueta de los k probados: punto elegido en grande y etiqueta.
+export function LineaSilueta({ valores = [], elegido = null }) {
+  if (!valores.length) return null
+  const ancho = 420
+  const alto = 150
+  const margen = { izq: 30, der: 12, arr: 16, aba: 26 }
+  const xs = valores.map((valor) => valor.k)
+  const minimo = Math.min(0, ...valores.map((valor) => valor.silueta))
+  const maximo = Math.max(0.01, ...valores.map((valor) => valor.silueta))
+  const x = (k) => margen.izq + ((k - xs[0]) / Math.max(1, xs.at(-1) - xs[0])) * (ancho - margen.izq - margen.der)
+  const y = (valor) => margen.arr + (1 - (valor - minimo) / (maximo - minimo)) * (alto - margen.arr - margen.aba)
+  const linea = valores.map((valor, indice) => `${indice ? 'L' : 'M'}${x(valor.k)},${y(valor.silueta)}`).join('')
+  return (
+    <div className="linea-silueta">
+      <svg viewBox={`0 0 ${ancho} ${alto}`} role="img"
+        aria-label={`Silueta por número de temas: ${valores.map((valor) => `${valor.k}: ${valor.silueta}`).join(', ')}.`}>
+        <line className="linea-dias-guia" x1={margen.izq} x2={ancho - margen.der} y1={y(0)} y2={y(0)} />
+        <path className="linea-dias-serie" d={linea} />
+        {valores.map((valor) => (
+          <g key={valor.k}>
+            <circle className={`linea-dias-punto${valor.k === elegido ? ' elegido' : ''}`} cx={x(valor.k)} cy={y(valor.silueta)}
+              r={valor.k === elegido ? 5 : 3}>
+              <title>{`${valor.k} temas: ${valor.silueta}`}</title>
+            </circle>
+            <text x={x(valor.k)} y={alto - 8} textAnchor="middle">{valor.k}</text>
+          </g>
+        ))}
+      </svg>
+      <p className="sub">Silueta de cada número de temas; el elegido está marcado.</p>
     </div>
   )
 }

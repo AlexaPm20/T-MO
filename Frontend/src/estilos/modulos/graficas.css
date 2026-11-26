@@ -69,7 +69,49 @@
 .eje-marcas { display: flex; justify-content: space-between; grid-column: 2 }
 .barra-h.eje > span:first-child { grid-column: 1 }
 
-/* Pantallas bajas: gráficas compactas; si aun así no cabe, la página baja con la rueda */
+/* Preguntas por día: línea/área con promedio anterior */
+.linea-dias svg { display: block; width: 100%; height: auto; overflow: visible }
+.linea-dias text, .linea-silueta text { fill: var(--mu); font-size: 11px; font-variant-numeric: tabular-nums }
+.linea-dias-guia { stroke: var(--ln); stroke-width: 1 }
+.linea-dias-promedio { stroke: var(--mu); stroke-width: 1.5; stroke-dasharray: 5 4; opacity: .8 }
+.linea-dias-serie { fill: none; stroke: var(--p); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round }
+.linea-dias-area { fill: color-mix(in srgb, var(--p) 12%, transparent); stroke: none }
+.linea-dias-punto { fill: var(--p); stroke: var(--card); stroke-width: 2 }
+.linea-dias-punto.elegido { fill: var(--a); stroke: var(--a) }
+.linea-dias-pico { fill: var(--p); font-weight: 700; font-size: 12px }
+.linea-dias-nota { margin: 4px 0 0; font-size: var(--t-xs) }
+.linea-dias-vacia { margin: 8px 0 }
+.linea-silueta svg { display: block; width: 100%; max-width: 420px; height: auto }
+
+/* Barra 100 % apilada */
+.barra-apilada { display: flex; flex-direction: column; gap: 10px }
+.barra-apilada-pista { display: flex; height: 28px; overflow: hidden; border-radius: var(--r-s); background: var(--ln) }
+.barra-apilada-pista > i { display: flex; align-items: center; justify-content: center; min-width: 2px; color: #fff;
+  font-size: var(--t-2xs); font-weight: 700; font-style: normal; overflow: hidden }
+.barra-apilada-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px;
+  font-size: var(--t-xs); color: var(--mu) }
+.barra-apilada-leyenda li { display: inline-flex; align-items: center; gap: 6px }
+.barra-apilada-leyenda i { width: 9px; height: 9px; border-radius: 2px; flex: none }
+.barra-apilada-leyenda b { color: var(--tx); font-variant-numeric: tabular-nums }
+
+/* Mapa de calor de días y horas */
+.mapa-calor { overflow-x: auto; padding-bottom: 4px }
+.mapa-calor-cuadricula { display: grid; grid-template-columns: 30px repeat(16, minmax(0, 1fr)); gap: 2px;
+  align-items: center; min-width: 440px }
+.mapa-calor-hora, .mapa-calor-dia { color: var(--mu); font-size: 10px; white-space: nowrap; min-width: 0 }
+.mapa-calor-hora { text-align: center }
+.mapa-calor-dia { font-weight: 600 }
+.mapa-calor-celda { display: block; aspect-ratio: 1; min-height: 10px; border-radius: 2px;
+  background: color-mix(in srgb, var(--p) var(--intensidad), var(--p-soft)) }
+.mapa-calor-celda.vacia { background: var(--ln-suave) }
+.mapa-calor-escala { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 6px;
+  font-size: var(--t-2xs); color: var(--mu) }
+.mapa-calor-escala i { width: 15px; height: 8px; border-radius: 2px; background: var(--p-soft) }
+.mapa-calor-escala i:nth-of-type(2) { background: color-mix(in srgb, var(--p) 25%, var(--p-soft)) }
+.mapa-calor-escala i:nth-of-type(3) { background: color-mix(in srgb, var(--p) 50%, var(--p-soft)) }
+.mapa-calor-escala i:nth-of-type(4) { background: color-mix(in srgb, var(--p) 75%, var(--p-soft)) }
+.mapa-calor-escala i:nth-of-type(5) { background: var(--p) }
+
 @media (min-width: 901px) and (max-height: 820px) {
   .dona-grande { width: 108px }
   .dona-centro b { font-size: var(--t-lg) }

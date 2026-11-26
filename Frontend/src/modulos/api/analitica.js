@@ -1,8 +1,8 @@
 // Rutas de la sección Conocimiento de la consola de Tmo-T AI (solo quien administra el agente)
 
 /**
- * POST · Extrae y entrena en un paso.
- * Módulo: Consola · Parte: botón «Analizar» de Conocimiento.
+ * POST · Genera el reporte de los últimos días ({ dias: 7 | 15 | 30 }) y entrena si hay datos.
+ * Módulo: Conocimiento · Parte: botón «Generar reporte» de ConocimientoConsola.jsx y DetalleConocimiento.jsx.
  */
 export const ANALITICA_ANALIZAR = 'analitica/analizar/'
 

@@ -22,9 +22,9 @@
 | 1 | Mi agente → pestañas «Chat / Oficina» | La barra mide solo lo que ocupan los dos botones | Hecho |
 | 2 | Oficina virtual | Disponible para todos, con los proyectos a los que pertenece cada quien | Hecho |
 | 3 | Oficina virtual | Acciones de los agentes en vivo (Stick y navegador), sin retraso | Pendiente |
-| 4 | Oficina virtual | Modo noche según el tema de la web (claro u oscuro) | Pendiente |
+| 4 | Oficina virtual | Modo noche según el tema de la web (claro u oscuro) | Hecho |
 | 5 | Menú → nuevo módulo «Archivos» | Todos los entregables (archivos y enlaces) de las actividades del proyecto | Hecho |
-| 6 | Consola → Conocimiento | Reportes simples de 7, 15 y 30 días con gráficas; modelos ocultos y anexo técnico | Pendiente |
+| 6 | Consola → Conocimiento | Reportes simples de 7, 15 y 30 días con gráficas; modelos ocultos y anexo técnico | Hecho |
 | 7 | Actividades → detalle de una actividad | Nombre dentro de la tarjeta de datos; columna izquierda a la altura de comentarios, dividida en dos mitades iguales | Hecho |
 
 ---

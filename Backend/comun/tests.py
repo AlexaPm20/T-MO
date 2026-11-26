@@ -895,10 +895,24 @@ class Analitica(ApiTestCase):
         self.assertGreaterEqual(datos['estructura']['registros_utiles'], 20)
         self.assertEqual(datos['estructura']['descartados'], 2)
 
+    def sembrar_preguntas(self, cantidad=30):
+        """Agrega preguntas recientes para que el periodo de 30 días tenga datos suficientes para entrenar."""
+        from agente.models import PreguntaAgente
+        ahora = timezone.now()
+        for i in range(cantidad):
+            PreguntaAgente.objects.create(
+                usuario_id=1, mensaje=f'¿Cómo va la actividad número {i} del proyecto?', respuesta='',
+                via='ia' if i % 2 else 'banco', canal='web' if i % 3 else 'voz',
+                fecha_registro=ahora - timedelta(days=i % 10))
+
     def test_periodo_sin_datos_suficientes(self):
         r = self.extraer(periodo_inicio='2020-01-01', periodo_fin='2020-12-31')
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('Amplía el periodo', self.detalle(r))
+        self.assertEqual(r.status_code, 201, r.content)
+        datos = r.json()
+        self.assertEqual(datos['conjuntos'], [])
+        self.assertTrue(datos['estructura']['sin_modelos'])
+        self.assertEqual(datos['estructura']['reporte']['cifras']['preguntas'], 0)
+        self.assertEqual(len(datos['estructura']['reporte']['por_dia']), 366)
 
     def test_entrenar_ajustar_y_resumen(self):
         extraccion = self.extraer().json()['id']
@@ -937,37 +951,52 @@ class Analitica(ApiTestCase):
         self.assertFalse(any(x['fuente'] != 'PREGUNTA_AGENTE' for x in r.json()))
 
     def test_analizar_en_un_paso(self):
-        r = self.client.post('/api/analitica/analizar/', {
-            'periodo_inicio': '2026-01-01', 'periodo_fin': '2026-12-31',
-            'porcentaje_prueba': 30, 'max_depth': 4, 'n_clusters': 4}, format='json')
+        self.sembrar_preguntas(30)
+        r = self.client.post('/api/analitica/analizar/', {'dias': 30}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         datos = r.json()
         self.assertIsNotNone(datos['supervisado'])
         self.assertIsNotNone(datos['no_supervisado'])
         self.assertTrue(datos['conclusiones'])
         self.assertIn(datos['confiabilidad'], ('buena', 'regular', 'baja'))
+        reporte = datos['reporte']
+        self.assertEqual(reporte['dias'], 30)
+        self.assertEqual(len(reporte['por_dia']), 30)
+        self.assertGreaterEqual(reporte['cifras']['preguntas'], 30)
+        self.assertGreater(reporte['cifras']['anteriores']['preguntas'], 0)
+        self.assertGreaterEqual(reporte['promedio_anterior'], 0)
+        self.assertAlmostEqual(sum(item['pct'] for item in reporte['resolucion']), 100, delta=1)
+        self.assertEqual(len(reporte['horas']), 7 * 16)
+        self.assertTrue(2 <= datos['supervisado']['parametros']['max_depth'] <= 6)
+        self.assertTrue(2 <= datos['no_supervisado']['parametros']['n_clusters'] <= 8)
 
     def test_analizar_solo_quien_administra_el_agente(self):
         self.entrar(2)
-        r = self.client.post('/api/analitica/analizar/', {
-            'periodo_inicio': '2026-01-01', 'periodo_fin': '2026-12-31'}, format='json')
+        r = self.client.post('/api/analitica/analizar/', {'dias': 30}, format='json')
         self.assertEqual(r.status_code, 403)
 
-    def test_analizar_sin_datos(self):
-        r = self.client.post('/api/analitica/analizar/', {
-            'periodo_inicio': '2020-01-01', 'periodo_fin': '2020-12-31'}, format='json')
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('Amplía el periodo', self.detalle(r))
+    def test_analizar_con_pocos_datos(self):
+        self.sembrar_preguntas(2)
+        r = self.client.post('/api/analitica/analizar/', {'dias': 7}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        datos = r.json()
+        self.assertIsNone(datos['supervisado'])
+        self.assertIsNone(datos['no_supervisado'])
+        self.assertEqual(datos['reporte']['dias'], 7)
+        self.assertEqual(len(datos['reporte']['por_dia']), 7)
+        self.assertIn(0, [dia['preguntas'] for dia in datos['reporte']['por_dia']])
+        self.assertIn('pocas preguntas', ' '.join(datos['reporte']['conclusiones']).lower())
+        self.assertEqual(self.client.post('/api/analitica/analizar/', {'dias': 14}, format='json').status_code, 400)
 
     def test_temas_no_agrupan_saludos(self):
         from agente.models import PreguntaAgente
+        self.sembrar_preguntas(30)
         ahora = timezone.now()
         PreguntaAgente.objects.create(usuario_id=1, mensaje='gracias', respuesta='', via='herramienta',
                                       canal='web', fecha_registro=ahora)
         PreguntaAgente.objects.create(usuario_id=1, mensaje='ok', respuesta='', via='herramienta',
                                       canal='web', fecha_registro=ahora)
-        r = self.client.post('/api/analitica/analizar/', {
-            'periodo_inicio': '2026-01-01', 'periodo_fin': '2026-12-31', 'n_clusters': 3}, format='json')
+        r = self.client.post('/api/analitica/analizar/', {'dias': 30}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         grupos = r.json()['no_supervisado']['metricas']['grupos']
         ejemplos = [e.lower() for g in grupos for e in g['ejemplos']]

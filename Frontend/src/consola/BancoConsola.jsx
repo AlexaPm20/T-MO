@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 // Conexión con el backend (API)
 import { api } from '../conexion/cliente'
@@ -25,9 +26,14 @@ import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 // Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
 export default function BancoConsola() {
   const cliente = useQueryClient()
+  const [parametros] = useSearchParams()
   const [pestana, setPestana] = useState('personalizadas')
   const [busqueda, setBusqueda] = useState('')
-  const [editando, setEditando] = useState(null) // {} nueva o la respuesta
+  // Desde «Enseñar» del reporte de conocimiento llega ?pregunta=: abre la respuesta nueva con el texto puesto.
+  const [editando, setEditando] = useState(() => {
+    const pregunta = parametros.get('pregunta')
+    return pregunta ? { inicial: { pregunta } } : null
+  })
   const { data: banco = [], isLoading, error } = useQuery({ queryKey: ['consola', 'banco'], queryFn: () => api(CONSOLA_BANCO) })
   const { data: incluidas = [], isLoading: cargandoIncluidas } = useQuery({ queryKey: ['consola', 'incluidas'], queryFn: () => api(CONSOLA_INCLUIDAS), staleTime: Infinity })
 

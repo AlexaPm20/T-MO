@@ -1,6 +1,7 @@
 // Datos compartidos por la pantalla principal y el detalle de Conocimiento.
 
-export const PERIODOS = { 30: 'Últimos 30 días', 90: 'Últimos 90 días', anio: 'Este año' }
+export const DIAS = [7, 15, 30]
+export const etiquetaDias = (dias) => `${dias} días`
 
 // Clase de la etiqueta, texto largo y texto corto para la cifra
 export const CONFIANZA = {
@@ -12,12 +13,12 @@ export const CONFIANZA = {
 
 export const confianza = (valor) => CONFIANZA[valor] ?? CONFIANZA.sin
 
-// Primer día del periodo elegido en el selector
-export const inicioDe = (clave) => {
-  const fecha = new Date()
-  if (clave === 'anio') return `${fecha.getFullYear()}-01-01`
-  fecha.setDate(fecha.getDate() - Number(clave))
-  return fecha.toISOString().slice(0, 10)
+// Días que abarca una extracción (los reportes viejos pueden tener otros periodos)
+export const diasDe = (extraccion) => {
+  if (!extraccion?.periodo_inicio || !extraccion?.periodo_fin) return null
+  const inicio = new Date(`${extraccion.periodo_inicio}T12:00:00`)
+  const fin = new Date(`${extraccion.periodo_fin}T12:00:00`)
+  return Math.round((fin - inicio) / 86400000) + 1
 }
 
 // Preguntas útiles con las que se hizo el análisis

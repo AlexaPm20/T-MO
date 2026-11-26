@@ -1,131 +1,174 @@
-// Documento del análisis de conocimiento: se ve como una o varias hojas de PDF, sin tarjetas dentro.
-// La página 1 presenta el análisis y sus resultados; la página 2, los datos usados y la calificación de los modelos.
-import { Dona, MatrizConfusion } from '../../componentes/graficas'
-import { porcentaje } from '../../utilidades/formato'
-import { confianza, fechaDe, periodoDe, preguntasDe, temasDe } from './comun'
-import TarjetaIA from './TarjetaIA'
-import TarjetaTemas from './TarjetaTemas'
+// Reporte de conocimiento en hojas tipo PDF: cifras, conclusiones, gráficas, respuestas pendientes y anexo técnico.
+import { CircleCheck, CircleHelp, Sparkles, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
-const TIPOS = {
-  objetivo: ['Objetivo', 'La respuesta correcta de cada pregunta: si fue a la IA o no.'],
-  entrenamiento: ['Entrenamiento', 'Las preguntas con las que el modelo aprende.'],
-  prueba: ['Prueba', 'Preguntas que el modelo no vio; sirven para calificarlo.'],
+import { BarraApilada, BarrasH, LineaDias, LineaSilueta, MapaCalor, MatrizConfusion } from '../../componentes/graficas'
+import Indicador from '../../layout/Indicador'
+import { porcentaje } from '../../utilidades/formato'
+import { fechaDe, periodoDe } from './comun'
+
+const COLORES_RESOLUCION = {
+  sin_ia_guardada: 'var(--ok)',
+  sin_ia_consulta: 'var(--p)',
+  con_ia: 'var(--a)',
+  no_entendida: 'var(--warn)',
+  ia_no_disponible: 'var(--mu)',
+}
+
+const numero = (valor) => Number(valor ?? 0).toLocaleString('es-MX')
+
+function cambio(actual, anterior, puntos = false, dias = null) {
+  if (anterior == null) return ''
+  const referencia = dias ? `los ${dias} días anteriores` : 'el periodo anterior'
+  if (anterior === 0) return actual === 0 ? `Sin cambios vs. ${referencia}` : 'Sin periodo anterior comparable'
+  const delta = puntos ? actual - anterior : ((actual - anterior) / anterior) * 100
+  const flecha = delta > 0 ? '▲' : delta < 0 ? '▼' : '■'
+  return `${flecha} ${Math.abs(delta).toFixed(0)} ${puntos ? 'pp' : '%'} vs. ${referencia}`
 }
 
 export default function DocumentoConocimiento({ resumen, extraccion }) {
+  const reporte = resumen?.reporte
   const supervisado = resumen?.supervisado
   const noSupervisado = resumen?.no_supervisado
-  const [clase, larga] = confianza(resumen?.confiabilidad)
-  const preguntas = preguntasDe(extraccion)
-  const paginas = 5
+  const cifras = reporte?.cifras ?? {}
+  const previas = cifras.anteriores ?? {}
+  const paginas = 4
+
+  if (!reporte) return <div className="documento"><p className="sub">Sin reporte para este análisis.</p></div>
 
   return (
     <div className="documento">
       <Hoja numero={1} total={paginas}>
-        <h1>Análisis de conocimiento</h1>
-        <dl className="documento-datos">
-          <div><dt>Fecha</dt><dd>{fechaDe(extraccion?.fecha_extraccion)}</dd></div>
-          <div><dt>Periodo</dt><dd>{periodoDe(extraccion)}</dd></div>
-          <div><dt>Preguntas</dt><dd>{preguntas.toLocaleString('es-MX')}</dd></div>
-          <div><dt>Confiabilidad</dt><dd><span className={`tag ${clase}`}>{larga}</span></dd></div>
-        </dl>
+        <h1>Reporte de conocimiento · Últimos {reporte.dias} días</h1>
+        <p className="documento-fechas">{periodoDe(extraccion)} · generado el {fechaDe(reporte.generado)}</p>
+
+        <div className="grid g4 conocimiento-kpis documento-kpis">
+          <Indicador className="documento-kpi" icono={Sparkles} titulo="Preguntas recibidas" valor={numero(cifras.preguntas)}
+            nota={cambio(cifras.preguntas, previas.preguntas, false, reporte.dias)} />
+          <Indicador className="documento-kpi" icono={CircleCheck} titulo="Resueltas sin IA" valor={`${cifras.sin_ia_pct ?? 0} %`}
+            nota={cambio(cifras.sin_ia_pct, previas.sin_ia_pct, true, reporte.dias)} />
+          <Indicador className="documento-kpi" icono={CircleHelp} titulo="Sin respuesta" valor={`${cifras.sin_respuesta_pct ?? 0} %`}
+            nota={cambio(cifras.sin_respuesta_pct, previas.sin_respuesta_pct, true, reporte.dias)} />
+          <Indicador className="documento-kpi" icono={Users} titulo="Personas que usaron el agente" valor={numero(cifras.usuarios)}
+            nota={cambio(cifras.usuarios, previas.usuarios, false, reporte.dias)} />
+        </div>
 
         <h2>Conclusiones</h2>
-        {resumen?.conclusiones?.length ? (
-          <ul className="conclusiones documento-conclusiones">
-            {resumen.conclusiones.map((frase) => <li key={frase}><span>{frase}</span></li>)}
-          </ul>
-        ) : <p className="sub">Sin conclusiones para este análisis.</p>}
+        <ul className="conclusiones documento-conclusiones">
+          {(reporte.conclusiones ?? []).map((frase) => <li key={frase}><span>{frase}</span></li>)}
+        </ul>
+
+        <h2>Preguntas por día</h2>
+        <LineaDias filas={reporte.por_dia} promedio={reporte.promedio_anterior} />
       </Hoja>
 
       <Hoja numero={2} total={paginas}>
-        <h2 className="documento-primero">¿Qué preguntas terminan en la IA?</h2>
-        {supervisado ? <TarjetaIA modelo={supervisado} /> : <p className="sub">Sin modelo supervisado.</p>}
+        <h2 className="documento-primero">Cómo se resolvieron</h2>
+        <BarraApilada datos={(reporte.resolucion ?? []).map((item) => ({
+          ...item, color: COLORES_RESOLUCION[item.grupo] ?? 'var(--p)',
+        }))} />
+
+        <h2>Canales</h2>
+        <BarrasH datos={[...(reporte.canales ?? [])].sort((a, b) => b.preguntas - a.preguntas).map((canal) => ({
+          clave: canal.canal, etiqueta: canal.etiqueta, valor: canal.pct / 100, color: 'var(--p)',
+          ayuda: `${canal.preguntas} preguntas`,
+          extra: <span className="documento-canal-cuenta">{numero(canal.preguntas)}</span>,
+        }))} />
+
+        <h2>Horas pico</h2>
+        <MapaCalor filas={reporte.horas} />
       </Hoja>
 
       <Hoja numero={3} total={paginas}>
-        <h2 className="documento-primero">¿De qué pregunta la gente?</h2>
-        {noSupervisado ? <TarjetaTemas modelo={noSupervisado} /> : <p className="sub">Sin modelo de temas.</p>}
-        <p className="documento-nota">{temasDe(noSupervisado)} temas encontrados en las preguntas analizadas.</p>
+        <h2 className="documento-primero">Temas más preguntados</h2>
+        {(reporte.temas ?? []).length ? (
+          <ul className="documento-temas">
+            {reporte.temas.map((tema) => (
+              <li key={`${tema.nombre}-${tema.preguntas}`}>
+                <div className="documento-tema-cab"><b>{tema.nombre}</b><span>{numero(tema.preguntas)} preguntas</span></div>
+                <div className="documento-tema-pista"><i style={{ width: `${(tema.preguntas / Math.max(1, reporte.temas[0].preguntas)) * 100}%` }} /></div>
+                {tema.ejemplo && <small>{tema.ejemplo}</small>}
+              </li>
+            ))}
+          </ul>
+        ) : <p className="sub">Sin temas para este periodo.</p>}
+
+        <h2>Preguntas sin respuesta</h2>
+        {(reporte.sin_respuesta ?? []).length ? (
+          <div className="tabla documento-tabla">
+            <table>
+              <thead><tr><th>Pregunta</th><th className="num">Veces</th><th>Última vez</th><th className="solo-pantalla" /></tr></thead>
+              <tbody>
+                {reporte.sin_respuesta.map((fila) => (
+                  <tr key={`${fila.mensaje}-${fila.ultima}`}>
+                    <td>{fila.mensaje}</td>
+                    <td className="num">{fila.veces}</td>
+                    <td>{fechaDe(fila.ultima)}</td>
+                    <td className="solo-pantalla">
+                      <Link className="btn ghost chico" to={`/consola/banco?pregunta=${encodeURIComponent(fila.mensaje)}`}>
+                        Enseñar
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="sub">No hubo preguntas sin respuesta en este periodo.</p>}
       </Hoja>
 
       <Hoja numero={4} total={paginas}>
-        <h2 className="documento-primero">Datos usados</h2>
-        <DatosUsados extraccion={extraccion} />
-      </Hoja>
+        <h2 className="documento-primero">Anexo técnico: modelos usados</h2>
+        {!supervisado && !noSupervisado ? (
+          <p className="sub">{extraccion?.estructura?.motivo ?? 'No se entrenaron modelos para este reporte.'}</p>
+        ) : (
+          <>
+            <h3>Árbol de decisión · ¿qué preguntas terminan en la IA?</h3>
+            {supervisado ? (
+              <>
+                <p className="sub">Parámetros: profundidad máxima {supervisado.parametros?.max_depth ?? '—'}, elegida por validación cruzada; prueba del {extraccion?.estructura?.porcentaje_prueba ?? 30} %.</p>
+                <p className="sub">Exactitud {porcentaje(supervisado.metricas.exactitud)} · precisión {porcentaje(supervisado.metricas.precision)} · sensibilidad {porcentaje(supervisado.metricas.recall)} · F1 {porcentaje(supervisado.metricas.f1)}.</p>
+                <MatrizConfusion matriz={supervisado.metricas.matriz_confusion} />
+                <h3>Variables que más influyen</h3>
+                <BarrasH datos={(supervisado.metricas.importancia ?? []).filter((v) => v.peso > 0).slice(0, 5).map((v) => ({
+                  clave: v.variable, etiqueta: v.etiqueta, valor: v.peso, color: 'var(--p)',
+                  ayuda: `${v.etiqueta}: ${porcentaje(v.peso, 1)} del peso`,
+                }))} />
+              </>
+            ) : <p className="sub">No se entrenó el modelo supervisado.</p>}
 
-      <Hoja numero={5} total={paginas}>
-        <h2 className="documento-primero">Calificación</h2>
-        <Calificacion supervisado={supervisado} noSupervisado={noSupervisado} />
+            <h3>K-means · temas</h3>
+            {noSupervisado ? (
+              <>
+                <p className="sub">Temas elegidos: {noSupervisado.parametros?.n_clusters ?? '—'} · silueta {noSupervisado.metricas.silueta ?? '—'}.</p>
+                {noSupervisado.metricas.siluetas && <LineaSilueta valores={noSupervisado.metricas.siluetas} elegido={noSupervisado.parametros?.n_clusters} />}
+                <ul className="documento-grupos">
+                  {(noSupervisado.metricas.grupos ?? []).map((grupo) => (
+                    <li key={grupo.grupo}><b>{grupo.tamano}</b> preguntas · {(grupo.palabras_clave ?? []).slice(0, 3).join(', ')}</li>
+                  ))}
+                </ul>
+              </>
+            ) : <p className="sub">No se entrenó el modelo de temas.</p>}
+
+            <h3>Datos</h3>
+            <p className="sub">{numero(extraccion?.estructura?.registros_utiles)} preguntas útiles; {numero(extraccion?.estructura?.descartados)} descartadas.</p>
+            <ol className="pasos">{(extraccion?.estructura?.preparacion ?? []).map((paso) => <li key={paso}>{paso}</li>)}</ol>
+          </>
+        )}
+        <p className="documento-nota">Los detalles técnicos completos están en el anexo para quien necesite revisar el modelo; el resto del reporte se lee sin conocimientos técnicos.</p>
       </Hoja>
     </div>
   )
 }
 
-// Hoja blanca con su encabezado y el número de página
 function Hoja({ numero, total, children }) {
   return (
     <article className="documento-hoja">
       <header className="documento-cab">
-        <span>T-MO · Análisis de conocimiento</span>
+        <span>T-MO · Reporte de conocimiento</span>
         <span>Página {numero} de {total}</span>
       </header>
       {children}
     </article>
-  )
-}
-
-// Qué archivos se usaron y cómo se prepararon (sin la tabla larga de preguntas, que va en el CSV)
-function DatosUsados({ extraccion }) {
-  const conjuntos = extraccion?.conjuntos ?? []
-  const preparacion = extraccion?.estructura?.preparacion ?? []
-  const porcentajePrueba = extraccion?.estructura?.porcentaje_prueba ?? 30
-  return (
-    <>
-      {conjuntos.length ? (
-        <ul className="documento-archivos">
-          {conjuntos.map((conjunto) => (
-            <li key={conjunto.id}>
-              <b>{TIPOS[conjunto.tipo]?.[0] ?? conjunto.tipo}</b>
-              <span>{TIPOS[conjunto.tipo]?.[1] ?? ''}</span>
-              <small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="sub">Todavía no hay archivos de este análisis.</p>}
-
-      {preparacion.length > 0 && (
-        <>
-          <h3>Cómo se prepararon</h3>
-          <ol className="pasos">{preparacion.map((paso) => <li key={paso}>{paso}</li>)}</ol>
-        </>
-      )}
-      <p className="sub">División usada: {100 - porcentajePrueba} % entrenamiento y {porcentajePrueba} % prueba.</p>
-    </>
-  )
-}
-
-// Métricas técnicas de los dos modelos
-function Calificacion({ supervisado, noSupervisado }) {
-  if (!supervisado) return <p className="sub">Sin modelo supervisado.</p>
-  const m = supervisado.metricas
-  const matriz = m.matriz_confusion
-  return (
-    <>
-      <div className="metricas-tecnicas">
-        <div><b>Exactitud</b><span className="sub">De cada 100 preguntas de prueba, cuántas acertó.</span>
-          <Dona valor={m.exactitud} etiqueta="exactitud" partes={[
-            { etiqueta: 'Aciertos', valor: matriz.verdaderos_negativos + matriz.verdaderos_positivos, color: 'var(--ok)' },
-            { etiqueta: 'Errores', valor: matriz.falsos_positivos + matriz.falsos_negativos, color: 'var(--bad)' },
-          ]} /></div>
-        <div><b>Precisión</b><span className="sub">Cuando dijo “irá a la IA”, cuántas veces tuvo razón.</span><strong>{porcentaje(m.precision)}</strong></div>
-        <div><b>Sensibilidad</b><span className="sub">De las que sí fueron a la IA, cuántas detectó.</span><strong>{porcentaje(m.recall)}</strong></div>
-        <div><b>F1</b><span className="sub">Balance entre precisión y sensibilidad.</span><strong>{porcentaje(m.f1)}</strong></div>
-        <div><b>Sobreajuste</b><span className="sub">Si es alto, memorizó en vez de aprender.</span>
-          <span className={`tag ${m.indicadores?.sobreajuste > 0.2 ? 'warn' : 'ok'}`}>{porcentaje(m.indicadores?.sobreajuste)}</span></div>
-      </div>
-      <MatrizConfusion matriz={matriz} />
-      {noSupervisado && <p className="sub">Silueta de temas: <b>{noSupervisado.metricas.silueta ?? '—'}</b>. Va de −1 a 1; más alto, mejor.</p>}
-    </>
   )
 }

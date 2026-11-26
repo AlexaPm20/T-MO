@@ -55,8 +55,12 @@
 .conocimiento-recientes a.activo small { color: var(--p) }
 
 .frm.conocimiento-form { grid-template-columns: 1fr; gap: 10px; margin-top: 0 }
+.conocimiento-form { display: flex; flex-direction: column; gap: 10px; margin-top: 0 }
+.conocimiento-form .lbl { font-size: var(--t-sm); font-weight: 600; color: var(--tx) }
 .conocimiento-form .sub { display: block; font-size: var(--t-xs); font-weight: 400 }
 .conocimiento-analizar { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px }
+.conocimiento-mini { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--ln) }
+.conocimiento-mini .conocimiento-sub { margin: 0 0 6px }
 
 /* ===== Visor del documento: fondo gris y hojas blancas ===== */
 .conocimiento-visor { min-height: 0; overflow: auto; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r);
@@ -104,6 +108,28 @@
 .documento .metricas-tecnicas > div { padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--ln-suave); border-radius: 0 }
 .documento .metricas-tecnicas strong { color: var(--p); font-size: var(--t-lg) }
 .documento-nota { margin-top: 12px; color: var(--mu); font-size: var(--t-xs) }
+.documento-fechas { margin: -8px 0 18px; color: var(--mu); font-size: var(--t-sm) }
+.documento-kpis { margin: 4px 0 8px }
+.documento-kpis .documento-kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 3px }
+.documento-kpis .documento-kpi .kpi-ico { width: 30px; height: 30px; border-radius: 8px }
+.documento-kpis .documento-kpi .kpi-tit { font-size: var(--t-2xs); gap: 6px }
+.documento-kpis .documento-kpi .kpi-cifra { font-size: var(--t-xl); line-height: 1.1 }
+.documento-kpis .documento-kpi .kpi-nota { font-size: var(--t-2xs); line-height: 1.3 }
+.documento-temas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px }
+.documento-temas li { display: flex; flex-direction: column; gap: 4px }
+.documento-tema-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px }
+.documento-tema-cab b { color: var(--tx); font-size: var(--t-sm) }
+.documento-tema-cab span { color: var(--mu); font-size: var(--t-xs); white-space: nowrap }
+.documento-tema-pista { height: 7px; border-radius: 99px; background: var(--ln-suave); overflow: hidden }
+.documento-tema-pista i { display: block; height: 100%; border-radius: inherit; background: var(--p) }
+.documento-temas li > small { color: var(--mu); font-size: var(--t-xs); line-height: 1.4 }
+.documento-tabla { margin-top: 4px }
+.documento-tabla td, .documento-tabla th { padding: 8px 6px; font-size: var(--t-sm) }
+.documento-tabla .btn { padding: 3px 9px; font-size: var(--t-xs) }
+.documento-grupos { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px;
+  color: var(--mu); font-size: var(--t-sm) }
+.documento-grupos b { color: var(--tx) }
+.documento-canal-cuenta { color: var(--mu); font-size: var(--t-xs); font-variant-numeric: tabular-nums }
 
 .temas-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 8px }
 .tema-fila { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 0; background: transparent;
@@ -154,7 +180,8 @@
   @page { size: letter; margin: 0 }
   body { background: #fff }
   .app.consola aside, .app.consola .cabecera, .app.consola .velo,
-  .conocimiento-volver, .conocimiento-lateral { display: none !important }
+  .conocimiento-volver, .conocimiento-lateral,
+  .toast, .modal, .selector-panel, .sel-fecha-panel { display: none !important }
   .app.consola, .app.consola .contenido { display: block; height: auto; overflow: visible }
   .app.consola main { display: block; height: auto; overflow: visible; padding: 0 }
   .conocimiento-detalle, .conocimiento-columnas { display: block; height: auto; min-height: 0; overflow: visible }
@@ -163,5 +190,6 @@
   .documento-hoja { width: 8.5in; max-width: none; min-height: 11in; margin: 0; padding: .6in; border-radius: 0;
     background: #fff; color: #191338; box-shadow: none; break-after: page; break-inside: avoid }
   .documento-hoja:last-child { break-after: auto }
+  .documento .solo-pantalla { display: none !important }
   .documento-hoja, .documento-hoja * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
 }

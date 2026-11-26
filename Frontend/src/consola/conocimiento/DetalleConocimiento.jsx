@@ -12,25 +12,21 @@ import { ANALITICA_ANALIZAR, ANALITICA_EXTRACCION_CSV, ANALITICA_EXTRACCIONES, A
 
 // Componentes
 import Esqueleto from '../../componentes/Esqueleto'
-import Selector from '../../componentes/Selector'
+import { Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
 import DocumentoConocimiento from './DocumentoConocimiento'
-import { confianza, fechaDe, inicioDe, periodoDe, PERIODOS, preguntasDe } from './comun'
-
-// Utilidades
-import { hoyIso } from '../../utilidades/formato'
+import { DIAS, confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 
 // Estilos propios de esta página
 import '../conocimiento.css'
 
-// Detalle de un análisis de conocimiento: a la izquierda, datos, descargas, recientes y ajustes; a la derecha, el
-// documento con el análisis como hojas de PDF.
+// Detalle de un reporte de conocimiento: a la izquierda, datos, descargas, recientes y periodo; a la derecha, el
+// documento con el reporte como hojas de PDF.
 export default function DetalleConocimiento() {
   const { id } = useParams()
   const navegar = useNavigate()
   const cliente = useQueryClient()
-  const [periodo, setPeriodo] = useState('90')
-  const [ajustes, setAjustes] = useState({ porcentaje_prueba: 30, max_depth: 4, n_clusters: 4 })
+  const [dias, setDias] = useState(7)
   const { data: resumen, isLoading, error } = useQuery({
     queryKey: ['analitica', 'resumen', id], queryFn: () => api(ANALITICA_RESUMEN_EXTRACCION(id)),
   })
@@ -38,14 +34,10 @@ export default function DetalleConocimiento() {
     queryKey: ['analitica', 'extracciones'], queryFn: () => api(ANALITICA_EXTRACCIONES),
   })
   const analizar = useMutation({
-    mutationFn: () => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: {
-      periodo_inicio: inicioDe(periodo), periodo_fin: hoyIso(),
-      porcentaje_prueba: Number(ajustes.porcentaje_prueba),
-      max_depth: Number(ajustes.max_depth), n_clusters: Number(ajustes.n_clusters),
-    } }),
+    mutationFn: () => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: { dias } }),
     onSuccess: (nuevo) => {
       cliente.invalidateQueries({ queryKey: ['analitica'], refetchType: 'all' })
-      aviso('Análisis listo')
+      aviso('Reporte listo')
       const nuevoId = nuevo?.ultima_extraccion?.id
       if (nuevoId) navegar(`/consola/conocimiento/${nuevoId}`)
     },
@@ -57,8 +49,8 @@ export default function DetalleConocimiento() {
   })
 
   const extraccion = resumen?.ultima_extraccion
+  const reporte = resumen?.reporte
   const [clase, larga] = confianza(resumen?.confiabilidad)
-  const cambiarAjuste = (campo) => (e) => setAjustes({ ...ajustes, [campo]: e.target.value })
 
   // El nombre del archivo PDF sale del título de la página mientras dura la impresión
   const imprimir = () => {
@@ -104,8 +96,8 @@ export default function DetalleConocimiento() {
             <h2>Análisis seleccionado</h2>
             <dl className="conocimiento-datos">
               <div><dt>Fecha</dt><dd>{fechaDe(extraccion?.fecha_extraccion)}</dd></div>
-              <div><dt>Periodo</dt><dd>{periodoDe(extraccion)}</dd></div>
-              <div><dt>Preguntas</dt><dd>{preguntasDe(extraccion).toLocaleString('es-MX')}</dd></div>
+              <div><dt>Periodo</dt><dd>{reporte?.dias ? `${reporte.dias} días · ` : ''}{periodoDe(extraccion)}</dd></div>
+              <div><dt>Preguntas</dt><dd>{(reporte?.cifras?.preguntas ?? preguntasDe(extraccion)).toLocaleString('es-MX')}</dd></div>
             </dl>
             <span className={`tag ${clase}`}>{larga}</span>
           </section>
@@ -140,10 +132,12 @@ export default function DetalleConocimiento() {
               {extracciones.map((e) => {
                 const [c, , texto] = confianza(e.confiabilidad)
                 const activo = String(e.id) === String(id)
+                const nDias = e.estructura?.reporte?.dias
+                const nPreguntas = e.estructura?.reporte?.cifras?.preguntas ?? preguntasDe(e)
                 return (
                   <li key={e.id}>
                     <Link to={`/consola/conocimiento/${e.id}`} className={activo ? 'activo' : undefined} aria-current={activo ? 'page' : undefined}>
-                      <span><b>{fechaDe(e.fecha_extraccion)}</b><small>{preguntasDe(e).toLocaleString('es-MX')} preguntas</small></span>
+                      <span><b>{fechaDe(e.fecha_extraccion)}</b><small>{nDias ? `${nDias} días · ` : ''}{nPreguntas.toLocaleString('es-MX')} preguntas</small></span>
                       <span className={`tag ${c}`}>{texto}</span>
                     </Link>
                   </li>
@@ -153,34 +147,15 @@ export default function DetalleConocimiento() {
           </section>
 
           <section className="card columna conocimiento-lateral-bloque">
-            <h2>Nuevo análisis</h2>
-            <div className="frm conocimiento-form">
-              <label>Periodo
-                <Selector value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
-                  {Object.entries(PERIODOS).map(([valor, etiqueta]) => <option key={valor} value={valor}>{etiqueta}</option>)}
-                </Selector>
-              </label>
-              <label>Detalle del árbol
-                <Selector value={ajustes.max_depth} onChange={cambiarAjuste('max_depth')}>
-                  {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-                </Selector>
-                <span className="sub">Más alto aprende más detalle.</span>
-              </label>
-              <label>Número de temas
-                <Selector value={ajustes.n_clusters} onChange={cambiarAjuste('n_clusters')}>
-                  {[2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
-                </Selector>
-                <span className="sub">Cuántos grupos de preguntas formar.</span>
-              </label>
-              <label>% para prueba
-                <Selector value={ajustes.porcentaje_prueba} onChange={cambiarAjuste('porcentaje_prueba')}>
-                  {[10, 20, 30, 40, 50].map((n) => <option key={n} value={n}>{n} %</option>)}
-                </Selector>
-                <span className="sub">Parte que se reserva para calificar.</span>
-              </label>
+            <h2>Nuevo reporte</h2>
+            <div className="conocimiento-form">
+              <span className="lbl">Periodo</span>
+              <Interruptor etiqueta="Periodo del reporte" valor={dias} onCambio={(valor) => setDias(Number(valor))}
+                opciones={DIAS.map((d) => ({ valor: d, etiqueta: `${d} días` }))} />
+              <span className="sub">El periodo termina hoy y empieza {dias - 1} días atrás.</span>
             </div>
             <button type="button" className="btn conocimiento-analizar" disabled={analizar.isPending} aria-busy={analizar.isPending} onClick={() => analizar.mutate()}>
-              <Sparkles size={16} aria-hidden="true" /> {analizar.isPending ? 'Analizando…' : 'Analizar'}
+              <Sparkles size={16} aria-hidden="true" /> {analizar.isPending ? 'Generando…' : 'Generar reporte'}
             </button>
           </section>
         </div>
