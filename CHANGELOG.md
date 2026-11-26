@@ -4,6 +4,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.17.0] - 2026-11-25
+
 ### Agregado
 - Oficina virtual en vista isométrica 3D dentro del módulo Agente, visible solo para la cuenta de Alexa: una oficina por proyecto (con selector de todos los proyectos del sistema) con un agente por integrante, su rol, si está en línea, sus actividades en curso y vencidas, sus incidentes abiertos y las reuniones de hoy; se actualiza cada 10 segundos. El plano se arrastra, se acerca con la rueda o pellizcando y se recentra con un botón. Quedan las mascotas Luna y Toby. Three.js se descarga solo al abrir la oficina y no consume tokens.
 - Muebles en la oficina virtual con modelos de Kenney (CC0): un escritorio con computadora y silla por integrante, cafetería con barra y bancos, biblioteca, sala de juntas con mesa para 12, patio con árboles, flores, bancas y fuente, recepción con letrero T’MO y sala de juegos con futbolito.
@@ -12,6 +14,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Registro de la última actividad web de cada cuenta (como máximo una escritura por minuto) para saber quién está en línea.
 
 ### Cambios
+- Conocimiento quedó ordenado en cuatro pestañas: Datos, Calificación, Ajustes e Historial. Ya no hay detalles dentro de detalles, la nota del último análisis es discreta y las preguntas que fueron a la IA usan su color propio, distinto del de un error. Las gráficas de la matriz, la dona y las barras ahora viven en un solo lugar y se comparten con el resto de la app.
 - Oficina más ligera sin cambiar su aspecto: los 34 modelos se unieron en un solo archivo (de 360 KB a 31 KB en Brotli), los muebles repetidos se dibujan como instancias, se quitó la biblioteca drei, los agentes se mueven sin redibujar React 20 veces por segundo y el lienzo se pausa fuera de la vista. La consulta de cada 10 segundos responde 304 cuando nada cambió.
 - El build deja copias precomprimidas en Brotli y gzip, y Caddy las sirve directamente; lo de /assets (con hash en el nombre) se guarda en caché un año.
 - Caminata de los agentes más natural: la rodilla se dobla al avanzar la pierna y el paso va al ritmo del desplazamiento.
@@ -444,6 +447,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
 - Se quitan logos sin uso.
 
+[0.17.0]: https://github.com/AlexaPm20/T-MO/compare/v0.16.2...v0.17.0
 [0.16.2]: https://github.com/AlexaPm20/T-MO/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/AlexaPm20/T-MO/compare/v0.16.0...v0.16.1
 [0.16.0]: https://github.com/AlexaPm20/T-MO/compare/v0.15.1...v0.16.0
