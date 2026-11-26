@@ -5,7 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
-- Oficina virtual 2D dentro del módulo Agente, visible solo para la cuenta de Alexa: agentes personales de todos los usuarios, especialistas por departamento, NPC, mascotas y áreas recreativas. Es visual y no consume tokens.
+- Oficina virtual en vista isométrica 3D dentro del módulo Agente, visible solo para la cuenta de Alexa: cafetería, sala de juntas de vidrio, departamentos, patio, recepción, sala de juegos y sala de agentes personales; especialistas con nombres en «IA» (NarIA, LucIA, AdrIAna…), NPC y mascotas con su nombre en píldora y un punto de estado. Three.js se descarga solo al abrir la oficina. Es visual y no consume tokens.
 
 ## [0.16.1] - 2026-11-25
 

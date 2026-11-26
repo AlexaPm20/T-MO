@@ -6,7 +6,8 @@ import { AGENTE_OFICINA } from '../api'
 import Esqueleto from '../../componentes/Esqueleto'
 import FichaAgente from './FichaAgente'
 import PixelSprite from './PixelSprite'
-import { crearActores, EQUIPO_POR_DEPARTAMENTO, ZONAS } from './datos'
+import Escena3D from './Escena3D'
+import { crearActores, EQUIPO_POR_DEPARTAMENTO } from './datos'
 import { useMovimiento } from './motor'
 import './oficina.css'
 
@@ -33,33 +34,7 @@ export default function OficinaAgente() {
 
       <div className="oficina-layout">
         <section className="oficina-plano" aria-label="Plano de la oficina virtual">
-          {ZONAS.map((zona) => (
-            <div key={zona.id} className={`oficina-zona oficina-zona-${zona.id}`}
-              style={{ left: `${zona.x}%`, top: `${zona.y}%`, width: `${zona.w}%`, height: `${zona.h}%`, '--zona-color': zona.color }}>
-              <span className="oficina-zona-nombre">{zona.nombre}</span>
-            </div>
-          ))}
-
-          {actores.map((actor) => {
-            const posicion = posiciones[actor.id] ?? actor
-            const esPersonal = actor.tipo === 'personal'
-            const esLider = actor.lider
-            return (
-              <button key={actor.id} type="button"
-                className={`oficina-actor oficina-actor-${actor.tipo}${esLider ? ' es-lider' : ''}`}
-                style={{ left: `${posicion.x}%`, top: `${posicion.y}%` }}
-                onClick={() => elegir(actor)} aria-label={`${actor.nombre}: ${estado(actor)}`}
-                title={`${actor.nombre} · ${estado(actor)}`}>
-                <span className="oficina-actor-sprite"><PixelSprite actor={actor} tamano={esPersonal ? 22 : 26} /></span>
-                <span className="oficina-actor-nombre">{actor.nombre}</span>
-                {esLider && <span className="oficina-actor-lider" aria-label="Líder de departamento">★</span>}
-              </button>
-            )
-          })}
-          <div className="oficina-mueble oficina-futbolito" aria-hidden="true"><i /><b>Futbolito</b></div>
-          <div className="oficina-mueble oficina-sofa" aria-hidden="true"><i /><b>Sillones</b></div>
-          <div className="oficina-mueble oficina-lectura" aria-hidden="true"><i /><b>Lectura</b></div>
-          <div className="oficina-mueble oficina-cafe" aria-hidden="true"><i /><b>Café</b></div>
+          <Escena3D actores={actores} posiciones={posiciones} estado={estado} onElegir={elegir} />
         </section>
 
         <aside className="oficina-lateral">

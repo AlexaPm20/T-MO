@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 
@@ -29,7 +29,9 @@ import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
 import EstadoContenido from '../../componentes/EstadoContenido'
 import { Interruptor } from '../../componentes/BarraFiltros'
-import OficinaAgente from '../oficina/OficinaAgente'
+
+// La oficina usa Three.js: se descarga solo al abrirla.
+const OficinaAgente = lazy(() => import('../oficina/OficinaAgente'))
 
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
@@ -139,7 +141,9 @@ function VistaAgente({ usuario }) {
           opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
       )}
 
-      {vista === 'oficina' && esAlexa ? <OficinaAgente /> : (
+      {vista === 'oficina' && esAlexa ? (
+        <Suspense fallback={<Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />}><OficinaAgente /></Suspense>
+      ) : (
       /* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */
       <div className="agente-bento">
         {chat ? (
