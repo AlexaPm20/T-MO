@@ -42,7 +42,8 @@
 
 /* Formulario */
 .dlg.proyecto-modal { display: flex; flex-direction: column; padding: 0; overflow: hidden; max-height: 92svh }
-.proyecto-modal > .dlg-cab { flex: none; padding: 22px 24px 4px; margin-bottom: 16px; border-bottom: 0; background: var(--p-fondo) }
+.proyecto-modal > .dlg-cab { flex: none; padding: 22px 24px 4px; margin-bottom: 16px; border-bottom: 0; background: var(--card) }
+.proyecto-modal > .dlg-cab .titulo { font-size: var(--t-lg) }
 .proyecto-modal > .dlg-cuerpo { display: flex; flex-direction: column; padding: 0; overflow: hidden }
 .proyecto-modal > .dlg-cuerpo > form { flex: 1 }
 .proyecto-form-sub { padding: 0 28px 18px; font-size: var(--t-sm); color: var(--mu); flex: none }

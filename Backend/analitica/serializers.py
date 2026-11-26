@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .models import ConjuntoDatos, Extraccion, ModeloAnalisis
-from .servicio import ALGORITMOS, OBJETIVO, VARIABLES
+from .servicio import ALGORITMOS, OBJETIVO, VARIABLES, confiabilidad_de
 
 
 class ConjuntoDatosSerializer(serializers.ModelSerializer):
@@ -13,14 +13,18 @@ class ConjuntoDatosSerializer(serializers.ModelSerializer):
 
 
 class ExtraccionSerializer(serializers.ModelSerializer):
-    """Serializa una extracción con sus conjuntos."""
+    """Serializa una extracción con sus conjuntos y la confiabilidad de su análisis."""
 
     conjuntos = ConjuntoDatosSerializer(many=True, read_only=True)
+    confiabilidad = serializers.SerializerMethodField()
 
     class Meta:
         model = Extraccion
         fields = ['id', 'fuente', 'fecha_extraccion', 'tipos_datos', 'estructura', 'periodo_inicio', 'periodo_fin',
-                  'cantidad_registros', 'fecha_registro', 'usuario', 'conjuntos']
+                  'cantidad_registros', 'fecha_registro', 'usuario', 'conjuntos', 'confiabilidad']
+
+    def get_confiabilidad(self, extraccion) -> str | None:
+        return confiabilidad_de(extraccion)
 
 
 class NuevaExtraccionSerializer(serializers.Serializer):

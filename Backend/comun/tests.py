@@ -1,3 +1,4 @@
+import csv
 import io
 import re
 import shutil
@@ -842,6 +843,7 @@ class Analitica(ApiTestCase):
         self.entrar(2)
         self.assertEqual(self.client.get('/api/analitica/resumen/').status_code, 403)
         self.assertEqual(self.extraer().status_code, 403)
+        self.assertEqual(self.client.get('/api/analitica/extracciones/1/csv/').status_code, 403)
         self.entrar(3)
         self.assertEqual(self.client.get('/api/analitica/resumen/').status_code, 403)
 
@@ -945,6 +947,42 @@ class Analitica(ApiTestCase):
         self.assertNotIn('inactivo', {f['via'] for f in filas})
         self.assertIn('requirio_ia', filas[0])
         self.assertIn('mensaje', filas[0])
+
+    def test_resumen_de_una_extraccion(self):
+        primera = self.extraer().json()['id']
+        entrenar = self.client.post('/api/analitica/modelos/', {
+            'extraccion': primera, 'algoritmo': 'arbol_decision', 'parametros': {'max_depth': 3}}, format='json')
+        self.assertEqual(entrenar.status_code, 201, entrenar.content)
+        segunda = self.extraer().json()['id']
+
+        r = self.client.get(f'/api/analitica/resumen/?extraccion={primera}')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['ultima_extraccion']['id'], primera)
+        self.assertEqual(r.json()['supervisado']['extraccion'], primera)
+        self.assertIn(r.json()['confiabilidad'], ('buena', 'regular', 'baja'))
+        self.assertTrue(r.json()['conclusiones'])
+
+        # La segunda extracción aún no tiene modelos: su resumen no toma los de la primera
+        r = self.client.get(f'/api/analitica/resumen/?extraccion={segunda}')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['ultima_extraccion']['id'], segunda)
+        self.assertIsNone(r.json()['supervisado'])
+        self.assertIsNone(r.json()['confiabilidad'])
+
+        self.assertEqual(self.client.get('/api/analitica/resumen/?extraccion=999999').status_code, 404)
+        self.assertEqual(self.client.get('/api/analitica/resumen/?extraccion=abc').status_code, 404)
+
+    def test_csv_de_una_extraccion(self):
+        extraccion = self.extraer().json()
+        r = self.client.get(f"/api/analitica/extracciones/{extraccion['id']}/csv/")
+        self.assertEqual(r.status_code, 200)
+        self.assertIn('text/csv', r['Content-Type'])
+        self.assertIn('attachment', r['Content-Disposition'])
+        filas = list(csv.DictReader(io.StringIO(r.content.decode('utf-8'))))
+        self.assertEqual(len(filas), extraccion['estructura']['registros_utiles'])
+        self.assertTrue({'preguntaId', 'mensaje', 'via', 'requirio_ia'} <= set(filas[0]))
+        self.assertNotIn('', {fila['via'] for fila in filas})
+        self.assertEqual(self.client.get('/api/analitica/extracciones/999999/csv/').status_code, 404)
 
     @staticmethod
     def _preguntas_utiles():

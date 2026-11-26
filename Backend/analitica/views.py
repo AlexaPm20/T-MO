@@ -1,5 +1,9 @@
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import mixins, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -22,7 +26,7 @@ class ExtraccionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins
     queryset = Extraccion.objects.none()
 
     def get_queryset(self):
-        return (Extraccion.objects.filter(fuente=servicio.FUENTE).prefetch_related('conjuntos')
+        return (Extraccion.objects.filter(fuente=servicio.FUENTE).prefetch_related('conjuntos__modelos')
                 .order_by('-fecha_extraccion', '-id'))
 
     @extend_schema(request=NuevaExtraccionSerializer, responses={201: ExtraccionSerializer})
@@ -31,6 +35,15 @@ class ExtraccionViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins
         datos.is_valid(raise_exception=True)
         extraccion = servicio.extraer(request.user, **datos.validated_data)
         return Response(ExtraccionSerializer(extraccion).data, status=201)
+
+    @extend_schema(responses={(200, 'text/csv'): OpenApiTypes.BINARY})
+    @action(detail=True, methods=['get'], url_path='csv')
+    def csv(self, request, pk=None):
+        """Preguntas preparadas de la extracción, como archivo CSV."""
+        extraccion = self.get_object()
+        respuesta = HttpResponse(servicio.csv_extraccion(extraccion), content_type='text/csv')
+        respuesta['Content-Disposition'] = f'attachment; filename="conocimiento{extraccion.pk}.csv"'
+        return respuesta
 
 
 class ConjuntoDatosViewSet(viewsets.ReadOnlyModelViewSet):
@@ -86,13 +99,20 @@ class AlgoritmosView(APIView):
 
 
 class ResumenView(APIView):
-    """Resumen del conocimiento: extracción y modelos más recientes."""
+    """Resumen del conocimiento: extracción y modelos más recientes o los de una extracción."""
 
     permission_classes = [IsAuthenticated, EsAdminAgente]
 
-    @extend_schema(responses=ResumenSerializer)
+    @extend_schema(parameters=[OpenApiParameter('extraccion', int)], responses=ResumenSerializer)
     def get(self, request):
-        return Response(ResumenSerializer(servicio.resumen()).data)
+        extraccion = None
+        if valor := request.query_params.get('extraccion'):
+            try:
+                extraccion_id = int(valor)
+            except (TypeError, ValueError):
+                raise Http404
+            extraccion = get_object_or_404(Extraccion, pk=extraccion_id, fuente=servicio.FUENTE)
+        return Response(ResumenSerializer(servicio.resumen(extraccion)).data)
 
 
 class AnalizarView(APIView):

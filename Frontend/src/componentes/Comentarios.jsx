@@ -60,23 +60,26 @@ export default function Comentarios({ tipo, id, nombre, alCambiar }) {
 
   return (
     <div className="comentarios" aria-busy={isLoading || undefined}>
-      {isLoading ? <Esqueleto forma="lista" filas={2} etiqueta="Cargando comentarios" />
-        : comentarios.length === 0 ? <EstadoContenido compacto icono={MessageSquare} titulo="Aún no hay comentarios." />
-          : comentarios.map((c) => (
-            <div className={`cm ${entrada}`} key={c.id}>
-              <div className="cm-cab">
-                <Avatar nombre={nombre(c.usuario)} />
-                <span className="cm-quien"><b>{nombre(c.usuario)}</b><span className="sub">{fechaHora(c.fecha_registro)}</span></span>
-                {(c.usuario === usuario.id || rol === 'lider') && (
-                  <button className="btn-icono" aria-label="Eliminar comentario" disabled={borrar.isPending} aria-busy={borrar.isPending}
-                    title={c.usuario === usuario.id ? 'Eliminar' : 'Eliminar (líder)'} onClick={async () => (await confirmar({ titulo: 'Eliminar comentario', mensaje: '¿Eliminar este comentario? Esta acción no se puede deshacer.', aceptar: 'Eliminar', peligro: true })) && borrar.mutate(c.id)}>
-                    <Trash2 size={16} />
-                  </button>
-                )}
+      {/* La lista es la que crece y hace scroll dentro del panel; el cuadro de escribir queda fijo abajo */}
+      <div className="comentarios-lista">
+        {isLoading ? <Esqueleto forma="lista" filas={2} etiqueta="Cargando comentarios" />
+          : comentarios.length === 0 ? <EstadoContenido compacto icono={MessageSquare} titulo="Aún no hay comentarios." />
+            : comentarios.map((c) => (
+              <div className={`cm ${entrada}`} key={c.id}>
+                <div className="cm-cab">
+                  <Avatar nombre={nombre(c.usuario)} />
+                  <span className="cm-quien"><b>{nombre(c.usuario)}</b><span className="sub">{fechaHora(c.fecha_registro)}</span></span>
+                  {(c.usuario === usuario.id || rol === 'lider') && (
+                    <button className="btn-icono" aria-label="Eliminar comentario" disabled={borrar.isPending} aria-busy={borrar.isPending}
+                      title={c.usuario === usuario.id ? 'Eliminar' : 'Eliminar (líder)'} onClick={async () => (await confirmar({ titulo: 'Eliminar comentario', mensaje: '¿Eliminar este comentario? Esta acción no se puede deshacer.', aceptar: 'Eliminar', peligro: true })) && borrar.mutate(c.id)}>
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
+                <p>{c.contenido}</p>
               </div>
-              <p>{c.contenido}</p>
-            </div>
-          ))}
+            ))}
+      </div>
       <div className="comentar">
         <textarea className="campo" rows={2} placeholder="Escribe un comentario" aria-label="Nuevo comentario"
           value={texto} onChange={(e) => setTexto(e.target.value)} />

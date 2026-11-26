@@ -93,10 +93,13 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
         <div className="actividad-principal">
           {/* Resumen: etiquetas, descripción, datos y estado/acciones en un mismo bloque */}
           <section className="actividad-bloque actividad-resumen" aria-label="Datos de la actividad">
-            <div className="row envuelve detalle-actividad-tags">
-              <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
-              <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''} ${cambioEstado}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
-              {vencida(a) && <span className="tag bad aparece">Vencida</span>}
+            {/* Etiquetas a la izquierda y el área en la esquina superior derecha, sin confundirse con ellas */}
+            <div className="row entre detalle-actividad-cab">
+              <div className="row envuelve detalle-actividad-tags">
+                <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
+                <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''} ${cambioEstado}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
+                {vencida(a) && <span className="tag bad aparece">Vencida</span>}
+              </div>
               {suArea && <span className="area-etiqueta"><i style={{ '--color': suArea.color }} />{suArea.nombre}</span>}
             </div>
             {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}

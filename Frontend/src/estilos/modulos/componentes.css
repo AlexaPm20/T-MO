@@ -656,7 +656,7 @@ aside { background: var(--side-grad) }
   background: var(--p-fondo); color: #fff; font-style: normal }
 
 /* ===== KPI: una sola forma para dashboard, presupuesto y consola ===== */
-.kpi { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 120px; padding: 16px 18px }
+.kpi { display: flex; flex-direction: column; justify-content: flex-start; gap: 8px; min-height: 120px; padding: 16px 18px }
 .kpi-tit { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--t-sm); font-weight: 500; color: var(--mu) }
 .kpi-cifra { display: block; font-size: var(--t-kpi); font-weight: 800; line-height: 1.05; letter-spacing: -.02em;
   color: var(--p); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
@@ -742,6 +742,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 
 /* ===== Comentarios ===== */
 .comentarios { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.comentarios-lista { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
 .comentarios .cm, .dlg .cm { margin: 0; background: var(--bg); border-radius: 14px; padding: 12px 14px }
 .cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
 .cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
@@ -768,7 +769,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 }
 
 /* Notificaciones: panel flotante que se despega del fondo con borde marcado y sombra suave; cabecera en lavanda y
-   las no leídas con una franja azul a la izquierda y fondo tenue */
+   las no leídas con fondo tenue (sin franja izquierda), texto en negrita y el punto azul de la derecha */
 .panel-notif { box-shadow: var(--sombra-flotante); overflow: hidden }
 .panel-notif::before { display: none }
 .panel-notif-cab { background: var(--gris-claro); border-bottom: 1px solid var(--ln) }
@@ -776,7 +777,6 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .panel-notif .notif:last-child { border-bottom: 0 }
 .panel-notif .notif:hover { background: var(--gris-claro) }
 .panel-notif .notif.nueva, .panel-notif .notif.nueva:hover { background: color-mix(in srgb, var(--p-soft) 55%, var(--card)) }
-.panel-notif .notif.nueva::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--p) }
 .panel-notif .notif-icono, .panel-notif .notif.nueva .notif-icono { background: var(--card); border: 1px solid var(--ln) }
 .panel-notif-pie { background: var(--gris-claro); border-top: 1px solid var(--ln); border-radius: 0 }
 .panel-notif-pie:hover { background: var(--p-soft) }

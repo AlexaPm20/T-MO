@@ -66,8 +66,11 @@
 .vista-lista .lista-fecha { white-space: nowrap; font-variant-numeric: tabular-nums }
 .vista-lista .lista-fecha.pill-bad { font-weight: 600 }
 
-/* Por responsable */
-.vista-responsables { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--bento); align-content: start }
+/* Por responsable: máximo 4 tarjetas por fila; bajan a 3, 2 y 1 sin que ninguna mida menos de 280px */
+.vista-responsables { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--bento); align-content: start }
+@media (max-width: 1400px) { .vista-responsables { grid-template-columns: repeat(3, minmax(280px, 1fr)) } }
+@media (max-width: 1100px) { .vista-responsables { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 760px) { .vista-responsables { grid-template-columns: minmax(0, 1fr) } }
 .responsable-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 18px }
 .responsable-cab { gap: 10px; align-items: center }
 .responsable-cab strong { display: block; color: var(--tx) }
@@ -123,7 +126,7 @@ button.crono-nombre:hover strong { color: var(--p) }
   border-radius: var(--r-s); background: none; color: var(--mu); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer }
 .panel-actividad-cab .volver:hover { background: var(--p-soft); color: var(--p) }
 .panel-actividad-cab .volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.panel-actividad-cab .titulo { margin: 0; min-width: 0; font-size: var(--t-xl); font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
+.panel-actividad-cab .titulo { margin: 0; min-width: 0; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
 .panel-actividad > p { margin: 0; padding: 20px 0 }
 
 .actividad-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px; max-width: 1400px; width: 100% }
@@ -132,11 +135,19 @@ button.crono-nombre:hover strong { color: var(--p) }
 .actividad-principal, .actividad-comentarios { min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 6px }
 .panel-actividad .actividad-principal { display: flex; flex-direction: column; gap: var(--bento); min-height: 0; padding: 0 }
 .actividad-comentarios { border-left: 1px solid var(--ln); padding-left: 28px }
-.panel-actividad .actividad-comentarios { align-self: start; max-height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: auto }
+.panel-actividad .actividad-comentarios { align-self: stretch; max-height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
 .actividad-comentarios > .detalle-actividad-sub { margin-top: 4px }
 .panel-actividad .actividad-comentarios > .detalle-actividad-sub { flex: none; margin: 0 0 12px; padding-bottom: 12px; font-size: var(--t-base); border-bottom: 1px solid var(--ln) }
-.actividad-principal .detalle-actividad-tags { margin-top: 4px; gap: 8px; align-items: center }
-.detalle-actividad-tags { gap: 6px; margin-top: 12px }
+/* La tarjeta de comentarios ocupa el alto de la columna: título fijo, lista con su scroll y el cuadro de escribir abajo */
+.panel-actividad .actividad-comentarios .comentarios { flex: 1 1 0; min-height: 0; overflow: hidden }
+.panel-actividad .comentarios-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin;
+  scrollbar-color: var(--ln-fuerte) transparent; padding-right: 4px }
+.panel-actividad .comentarios-lista > .estado-contenido { margin: auto 0 }
+.actividad-principal .detalle-actividad-cab { margin-top: 4px; align-items: center }
+.detalle-actividad-cab { gap: 8px; align-items: flex-start; margin-top: 12px }
+.actividad-principal .detalle-actividad-tags { margin-top: 0; gap: 8px; align-items: center }
+.detalle-actividad-tags { gap: 6px; margin-top: 0 }
+.detalle-actividad-cab .area-etiqueta { flex: none; font-size: var(--t-sm); color: var(--mu) }
 .detalle-actividad-texto { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mu) }
 .actividad-principal .detalle-actividad-texto { margin: 12px 0 0; line-height: 1.5 }
 .detalle-actividad-sub { font-size: var(--t-base); margin: 22px 0 10px }
@@ -188,6 +199,8 @@ button.crono-nombre:hover strong { color: var(--p) }
   .panel-actividad .actividad-cuerpo { display: flex; flex-direction: column; gap: var(--bento); overflow-y: auto; scrollbar-width: thin }
   .panel-actividad .actividad-principal, .panel-actividad .actividad-comentarios { flex: none; overflow: visible; max-height: none }
   .panel-actividad .actividad-comentarios { align-self: stretch; margin: 0 }
+  .panel-actividad .actividad-comentarios .comentarios, .panel-actividad .comentarios-lista { flex: none; overflow: visible }
+  .panel-actividad .comentarios-lista { padding-right: 0 }
   .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
 }
 
@@ -204,7 +217,7 @@ button.crono-nombre:hover strong { color: var(--p) }
 }
 
 @media (max-width: 560px) {
-  .panel-actividad-cab .titulo { font-size: var(--t-xl) }
+  .panel-actividad-cab .titulo { font-size: var(--t-lg) }
   .panel-actividad .actividad-bloque, .panel-actividad .entrega { padding: 14px }
   .panel-actividad .archivos-entrega li { gap: 8px; padding: 10px }
   .panel-actividad .btn.ghost.entrega-boton { width: 100%; justify-content: center }

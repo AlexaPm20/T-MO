@@ -7,10 +7,16 @@
 export const ANALITICA_ANALIZAR = 'analitica/analizar/'
 
 /**
- * GET · Indicadores del resumen de conocimiento.
- * Módulo: Conocimiento · Parte: tarjetas de resultados de ConocimientoConsola.jsx.
+ * GET · Indicadores del resumen de conocimiento. Con ?extraccion=<id>, los de esa extracción.
+ * Módulo: Conocimiento · Parte: tarjeta del último análisis y detalle de ConocimientoConsola.jsx.
  */
 export const ANALITICA_RESUMEN = 'analitica/resumen/'
+
+/**
+ * GET · Resumen de una extracción concreta (sus modelos, conclusiones y confiabilidad).
+ * Módulo: Conocimiento · Parte: DetalleConocimiento.jsx.
+ */
+export const ANALITICA_RESUMEN_EXTRACCION = (id) => `analitica/resumen/?extraccion=${id}`
 
 /**
  * GET · Preguntas al agente ya preparadas, origen de las extracciones.
@@ -35,6 +41,12 @@ export const ANALITICA_EXTRACCIONES = 'analitica/extracciones/'
  * Módulo: Conocimiento · Parte: descarga de conjuntos de ConocimientoConsola.jsx.
  */
 export const ANALITICA_EXTRACCION = (id) => `analitica/extracciones/${id}/`
+
+/**
+ * GET · Preguntas preparadas de una extracción como archivo CSV.
+ * Módulo: Conocimiento · Parte: «Descargar CSV» de DetalleConocimiento.jsx.
+ */
+export const ANALITICA_EXTRACCION_CSV = (id) => `analitica/extracciones/${id}/csv/`
 
 /**
  * GET · Conjuntos de datos generados por las extracciones.

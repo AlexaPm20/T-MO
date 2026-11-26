@@ -8,6 +8,7 @@ import BancoConsola from './consola/BancoConsola'
 import ChatConsola from './consola/ChatConsola'
 import ConocimientoConsola from './consola/ConocimientoConsola'
 import ConsolaLayout from './consola/ConsolaLayout'
+import DetalleConocimiento from './consola/conocimiento/DetalleConocimiento'
 import InicioConsola from './consola/InicioConsola'
 import RegistroConsola from './consola/RegistroConsola'
 import Layout from './layout/Layout'
@@ -83,6 +84,7 @@ export default function App() {
         <Route path="registro" element={<RegistroConsola />} />
         <Route path="aprendizaje" element={<AprendizajeConsola />} />
         <Route path="conocimiento" element={<ConocimientoConsola />} />
+        <Route path="conocimiento/:id" element={<DetalleConocimiento />} />
       </Route>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />

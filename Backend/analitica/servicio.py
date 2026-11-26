@@ -372,15 +372,29 @@ def entrenar(extraccion, algoritmo, parametros=None):
         version=str(version), conjunto_datos=conjuntos['entrenamiento'])
 
 
-def resumen():
+def confiabilidad_de(extraccion):
+    """Confiabilidad del último modelo supervisado de una extracción (None si aún no tiene)."""
+    modelos = [modelo for conjunto in extraccion.conjuntos.all() for modelo in conjunto.modelos.all()
+               if modelo.tipo == 'supervisado']
+    ultimo = max(modelos, key=lambda modelo: (modelo.fecha_entrenamiento, modelo.id), default=None)
+    return _confiabilidad(ultimo)
+
+
+def resumen(extraccion=None):
+    """Resumen del conocimiento; con una extracción, solo sus modelos y sus conclusiones."""
     extracciones = Extraccion.objects.filter(fuente=FUENTE)
-    modelos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__fuente=FUENTE)
+    todos = ModeloAnalisis.objects.filter(conjunto_datos__extraccion__fuente=FUENTE)
+    if extraccion is None:
+        extraccion = extracciones.order_by('-fecha_extraccion', '-id').first()
+        modelos = todos
+    else:
+        modelos = todos.filter(conjunto_datos__extraccion=extraccion)
     ultimo = lambda tipo: modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
     supervisado, no_supervisado = ultimo('supervisado'), ultimo('no_supervisado')
     return {
         'extracciones': extracciones.count(),
-        'modelos': modelos.count(),
-        'ultima_extraccion': extracciones.order_by('-fecha_extraccion', '-id').first(),
+        'modelos': todos.count(),
+        'ultima_extraccion': extraccion,
         'supervisado': supervisado,
         'no_supervisado': no_supervisado,
         'conclusiones': _conclusiones(supervisado, no_supervisado),
@@ -402,3 +416,22 @@ def datos_origen(limite=200):
     preguntas = (PreguntaAgente.objects.exclude(via__in=VIAS_DESCARTADAS)
                  .order_by('-fecha_registro')[:limite])
     return [{**_fila(pregunta), 'via': pregunta.via} for pregunta in preguntas]
+
+
+def csv_extraccion(extraccion):
+    """Preguntas preparadas en que se basó una extracción, con las columnas de DatoOrigenSerializer."""
+    conjuntos = {conjunto.tipo: conjunto for conjunto in extraccion.conjuntos.all()}
+    filas = []
+    try:
+        for tipo in ('entrenamiento', 'prueba'):
+            if conjunto := conjuntos.get(tipo):
+                filas.extend(leer_csv(conjunto.url))
+    except (OSError, ValueError):
+        raise ValidationError({'detail': 'No se pudieron leer los conjuntos de esa extracción. '
+                                         'Haz una extracción nueva.'})
+    filas.sort(key=lambda fila: int(fila['preguntaId']))
+    vias = dict(PreguntaAgente.objects.filter(id__in=[int(fila['preguntaId']) for fila in filas])
+                .values_list('id', 'via'))
+    for fila in filas:
+        fila['via'] = vias.get(int(fila['preguntaId']), '')
+    return _csv(filas, ['preguntaId', 'mensaje', 'via', *VARIABLES, OBJETIVO])

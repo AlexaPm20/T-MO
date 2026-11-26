@@ -1,9 +1,109 @@
-/* Conocimiento: conclusiones, tarjetas de resultados y pestañas de detalles técnicos. */
+/* Conocimiento: resumen del último análisis, lista de anteriores y detalle con el documento en hojas. */
 
-.conocimiento-resultados { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start }
-.conclusiones { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px }
+/* ===== Pantalla principal ===== */
+.conocimiento-ultimo { gap: 14px }
+.conocimiento-ultimo-cab { gap: 8px; align-items: flex-start }
+.conocimiento-ultimo-cab h2 { margin: 0 }
+.conocimiento-ultimo-cab .sub { margin: 2px 0 0; font-size: var(--t-sm) }
+.conocimiento-kpis { margin-top: 2px }
+.conocimiento-kpis .kpi { min-height: 104px; padding: 14px 16px; background: var(--gris-claro) }
+.conocimiento-sub { margin: 4px 0 0; font-size: var(--t-md); color: var(--p) }
+.conocimiento-pie { gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--ln); align-items: center }
+.conocimiento-pie .sub { margin: 0 }
+.conocimiento-anteriores { gap: 4px }
+.conocimiento-anteriores h2 { margin: 0 }
+.conocimiento-anteriores .vacio { margin: 8px 0 0 }
+
+.conclusiones { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
 .conclusiones li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35 }
 .conclusiones li svg { color: var(--a); flex: none; margin-top: 2px }
+
+/* ===== Detalle: dos columnas que llenan el alto, cada una con su scroll ===== */
+.conocimiento-detalle { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
+.conocimiento-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px;
+  margin-left: -4px; border-radius: var(--r-s); color: var(--mu); font-size: var(--t-sm); font-weight: 600; text-decoration: none }
+.conocimiento-volver:hover { background: var(--p-soft); color: var(--p) }
+.conocimiento-volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+.conocimiento-columnas { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
+
+.conocimiento-lateral { min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column;
+  gap: var(--bento); padding-right: 4px }
+.conocimiento-lateral-bloque { padding: 16px 18px; gap: 10px }
+.conocimiento-lateral-bloque h2 { margin: 0 0 2px; font-size: var(--t-base) }
+.conocimiento-datos { display: flex; flex-direction: column; gap: 8px; margin: 0 }
+.conocimiento-datos > div { display: flex; justify-content: space-between; gap: 12px; font-size: var(--t-sm) }
+.conocimiento-datos dt { color: var(--mu) }
+.conocimiento-datos dd { margin: 0; text-align: right; font-weight: 600; color: var(--tx); overflow-wrap: anywhere }
+
+.conocimiento-descargas { display: flex; flex-direction: column; gap: 8px }
+.conocimiento-descargas .btn { width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px }
+.conocimiento-archivos { list-style: none; margin: 2px 0 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 8px;
+  border-top: 1px solid var(--ln) }
+.conocimiento-archivos li { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); min-width: 0 }
+.conocimiento-archivos li > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
+.conocimiento-archivos small { color: var(--mu); font-size: var(--t-xs) }
+
+.conocimiento-recientes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px }
+.conocimiento-recientes a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
+  border-radius: var(--r-s); color: inherit; text-decoration: none }
+.conocimiento-recientes a:hover { background: var(--gris-claro) }
+.conocimiento-recientes a.activo, .conocimiento-recientes a.activo:hover { background: var(--p-soft); color: var(--p) }
+.conocimiento-recientes a > span:first-child { display: flex; flex-direction: column; min-width: 0 }
+.conocimiento-recientes b { font-size: var(--t-sm); font-weight: 600 }
+.conocimiento-recientes small { font-size: var(--t-xs); color: var(--mu) }
+.conocimiento-recientes a.activo small { color: var(--p) }
+
+.frm.conocimiento-form { grid-template-columns: 1fr; gap: 10px; margin-top: 0 }
+.conocimiento-form .sub { display: block; font-size: var(--t-xs); font-weight: 400 }
+.conocimiento-analizar { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px }
+
+/* ===== Visor del documento: fondo gris y hojas blancas ===== */
+.conocimiento-visor { min-height: 0; overflow: auto; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r);
+  padding: 24px; scrollbar-width: thin }
+.documento { display: flex; flex-direction: column; align-items: center; gap: 24px }
+.documento-hoja { width: 100%; max-width: 816px; min-height: 1056px; padding: 56px 60px; background: var(--card); color: var(--tx);
+  border-radius: 4px; box-shadow: var(--sombra-media); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
+.documento-cab { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; margin-bottom: 34px;
+  border-bottom: 1px solid var(--ln); color: var(--mu); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase }
+.documento-hoja h1 { margin: 0 0 18px; color: var(--p); font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2 }
+.documento-hoja h2 { margin: 30px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--ln-suave); color: var(--p);
+  font-size: var(--t-lg); line-height: 1.3 }
+.documento-hoja h2.documento-primero { margin-top: 0 }
+.documento-hoja h3 { margin: 16px 0 8px; color: var(--tx); font-size: var(--t-md) }
+.documento .sub { color: var(--mu); font-size: var(--t-sm); line-height: 1.55 }
+
+.documento-datos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; margin: 0;
+  padding: 16px 18px; border-radius: var(--r-s); background: var(--gris-claro) }
+.documento-datos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.documento-datos dt { color: var(--mu); font-size: var(--t-2xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase }
+.documento-datos dd { margin: 0; color: var(--tx); font-weight: 600 }
+.documento-conclusiones { gap: 10px }
+.documento .conclusiones li { line-height: 1.55 }
+
+/* Resultados de los modelos dentro del documento: texto corrido, sin tarjetas */
+.documento .voz-total { margin: 0 0 14px }
+.documento .voz-total b { color: var(--p); font-size: var(--t-xl) }
+.documento .tema-fila { padding: 6px 0 2px; color: var(--tx) }
+.documento .tema-fila:hover b { color: inherit }
+.documento .tema-barra { height: 6px; margin-bottom: 8px }
+.documento .tema-ejemplos { color: var(--mu) }
+.documento .preguntas-ia { gap: 6px }
+.documento .preguntas-ia li { font-size: var(--t-sm) }
+.documento .preguntas-ia li > span:first-child { overflow: visible; text-overflow: clip; white-space: normal }
+.documento .preguntas-ia .tag { flex: none }
+.documento .nota.destacada { margin-top: 14px; padding: 4px 0 4px 12px; border: 0; border-left: 3px solid var(--ia);
+  border-radius: 0; background: none }
+.documento .nota.destacada .btn { display: none }
+.documento-archivos { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.documento-archivos li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 10px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--ln-suave); font-size: var(--t-sm) }
+.documento-archivos small { color: var(--mu); white-space: nowrap }
+.documento .pasos { color: var(--mu); font-size: var(--t-sm); line-height: 1.55 }
+.documento .metricas-tecnicas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.documento .metricas-tecnicas > div { padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--ln-suave); border-radius: 0 }
+.documento .metricas-tecnicas strong { color: var(--p); font-size: var(--t-lg) }
+.documento-nota { margin-top: 12px; color: var(--mu); font-size: var(--t-xs) }
 
 .temas-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 8px }
 .tema-fila { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 0; background: transparent;
@@ -20,8 +120,6 @@
 .preguntas-ia li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: var(--t-sm) }
 .preguntas-ia li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
 
-.detalles-tecnicos .interruptor { margin: 2px 0 14px }
-.detalles-tecnicos h3 { margin-top: 18px }
 .metricas-tecnicas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
 .metricas-tecnicas > div { padding: 10px 12px; border: 1px solid var(--ln); border-radius: var(--r-s); display: flex; flex-direction: column; gap: 4px }
 .metricas-tecnicas strong { font-size: var(--t-xl) }
@@ -31,6 +129,39 @@
 .nota.destacada.ia { background: color-mix(in srgb, var(--ia) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--ia) 35%, var(--ln)); color: var(--tx) }
 .nota.destacada .btn { margin-left: auto }
 
-@media (max-width: 900px) {
-  .conocimiento-resultados { grid-template-columns: 1fr }
+/* ===== Pantallas angostas: la columna izquierda pasa arriba y la hoja abajo ===== */
+@media (max-width: 1100px) {
+  .conocimiento-detalle { flex: none; min-height: 0 }
+  .conocimiento-columnas { display: flex; flex-direction: column; flex: none; min-height: 0 }
+  .conocimiento-lateral { overflow: visible; padding-right: 0 }
+  .conocimiento-visor { overflow: visible; padding: 12px }
+  .documento-hoja { min-height: 0; padding: 32px 24px }
+  .documento-datos { grid-template-columns: 1fr }
+  .documento-archivos li { grid-template-columns: 1fr auto; row-gap: 2px }
+  .documento-archivos li > span { grid-column: 1 / -1; grid-row: 2 }
+}
+
+@media (max-width: 760px) {
+  .conocimiento-ultimo, .conocimiento-anteriores { padding: 16px }
+  .conocimiento-pie { align-items: flex-start; flex-direction: column }
+  .documento-hoja { padding: 24px 18px; font-size: 13px }
+  .documento-cab { flex-direction: column; gap: 2px; margin-bottom: 24px }
+  .documento .metricas-tecnicas { grid-template-columns: 1fr }
+}
+
+/* ===== Impresión: solo las hojas, una por página, en tamaño carta ===== */
+@media print {
+  @page { size: letter; margin: 0 }
+  body { background: #fff }
+  .app.consola aside, .app.consola .cabecera, .app.consola .velo,
+  .conocimiento-volver, .conocimiento-lateral { display: none !important }
+  .app.consola, .app.consola .contenido { display: block; height: auto; overflow: visible }
+  .app.consola main { display: block; height: auto; overflow: visible; padding: 0 }
+  .conocimiento-detalle, .conocimiento-columnas { display: block; height: auto; min-height: 0; overflow: visible }
+  .conocimiento-visor { height: auto; overflow: visible; padding: 0; border: 0; border-radius: 0; background: #fff }
+  .documento { display: block }
+  .documento-hoja { width: 8.5in; max-width: none; min-height: 11in; margin: 0; padding: .6in; border-radius: 0;
+    background: #fff; color: #191338; box-shadow: none; break-after: page; break-inside: avoid }
+  .documento-hoja:last-child { break-after: auto }
+  .documento-hoja, .documento-hoja * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
 }
