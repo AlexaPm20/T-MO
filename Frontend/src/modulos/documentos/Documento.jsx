@@ -8,7 +8,7 @@ export default function Documento({ plantilla, nombre, meta, contenido = {}, vac
       <p className="sub">{meta}</p>
       <hr />
       {(plantilla?.campos ?? []).map((c) => (
-        <div key={c.clave} style={{ marginBottom: 12 }}>
+        <div key={c.clave} className="doc-campo">
           <p><b>{c.etiqueta}</b></p>
           {vacio ? <span className="vacio-campo">Aquí se escribirá {c.etiqueta.toLowerCase()}…</span>
             : contenido[c.clave] ? <div dangerouslySetInnerHTML={{ __html: limpiarHtml(contenido[c.clave]) }} />

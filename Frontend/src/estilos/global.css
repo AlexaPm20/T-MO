@@ -328,19 +328,6 @@ td.centro, th.centro { text-align: center }
   .dlg-sin-scroll .dlg-cuerpo { overflow: auto }
   .dlg-sin-scroll .dlg-cuerpo > .tabla-llena { flex: none; overflow: visible }
 }
-.dlg-documento .dlg-cuerpo { display: flex; flex-direction: column; overflow: hidden }
-.dlg-documento .dlg-cuerpo > *, .dlg-documento form > * { flex: none }
-.dlg-documento .dlg-cuerpo > .word, .dlg-documento .dlg-cuerpo > form, .dlg-documento form > .word { flex: 1; min-height: 0 }
-.dlg-documento form { display: flex; flex-direction: column }
-.dlg-documento .word { display: flex; flex-direction: column }
-.dlg-documento .word-barra { flex: none }
-.dlg-documento .word-hoja { flex: 1; min-height: 0; max-height: none }
-.dlg-documento .dlg-cuerpo > .ver-word { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px }
-.ver-word > .columna { min-height: 0 }
-.ver-papel { padding: 12px 4px 4px }
-.ver-papel .paper { min-height: 0 }
-.ver-word .word { flex: 1; min-height: 0; margin-top: 0 }
-.ver-lateral { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ln-fuerte) transparent; padding-right: 4px }
 .dlg h2.titulo, .panel h2.titulo { margin: 0; font-size: 22px; color: var(--p) }
 .dlg-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "titulo extra cerrar"; gap: 8px; align-items: center }
 .dlg-cab .titulo { grid-area: titulo }
@@ -370,51 +357,6 @@ textarea { font: inherit; resize: vertical }
 select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14px; background: var(--card) }
 .acciones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px }
 
-/* Reportes: plantillas, editor y documento */
-.tpl { display: block; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--ln); border-radius: var(--r); padding: 14px;
-  cursor: pointer; margin-bottom: 10px; transition: border-color .15s, box-shadow .15s }
-.tpl:hover { border-color: var(--p); box-shadow: var(--sombra) }
-.tpl[aria-pressed=true] { border-color: var(--p); background: var(--p-soft) }
-.paper { background: #fff; color: #191338; border: 1px solid var(--ln); border-radius: var(--r); box-shadow: var(--sombra); padding: 32px 40px; min-height: 380px; line-height: 1.7 }
-.paper h3 { font-size: 18px; margin-bottom: 4px; color: var(--p) }
-.paper hr { border: 0; border-top: 2px solid var(--p); margin: 12px 0 16px }
-.paper ul, .paper ol, .rte .ed ul, .rte .ed ol { padding-left: 20px }
-.paper .vacio-campo { color: #aaa }
-/* Editor de Word (SuperDoc): la barra y la hoja se desplazan dentro del recuadro, nunca la página */
-.word { border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--card); overflow: hidden; min-width: 0; margin-top: 8px; position: relative }
-.word-cargando { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  background: var(--barra-flotante); color: var(--p) }
-.word-cargando b { margin-top: 6px; color: var(--tx) }
-.gira { animation: gira 1s linear infinite }
-@keyframes gira { to { transform: rotate(360deg) } }
-.word-barra { border-bottom: 1px solid var(--ln); overflow-x: auto }
-.word-hoja { background: #fff; color: #191338; overflow: auto; max-height: 75vh; min-height: 320px; padding: 16px }
-.word-aviso { padding: 12px 16px }
-/* SuperDoc alinea la hoja a la izquierda de su contenedor: se centra como en Word */
-.word-hoja .superdoc { justify-content: center }
-.word-hoja .superdoc__layers { margin-inline: auto }
-/* Cada página del Word es una hoja blanca sobre el marco gris claro */
-.word-hoja .superdoc-page { background-color: #fff !important; box-shadow: 0 0 0 1px var(--ln) }
-/* PDF de un Word (utilidades/word.js): se pagina fuera de la pantalla y solo se imprimen las hojas */
-.word-render { position: fixed; left: 0; top: 0; width: 1100px; height: 100vh; overflow: auto; opacity: 0; pointer-events: none; z-index: -1 }
-.impresion-word { display: none }
-@media print {
-  body.imprimiendo-word { background: #fff }
-  body.imprimiendo-word > :not(.impresion-word) { display: none !important }
-  .impresion-word { display: block; print-color-adjust: exact; -webkit-print-color-adjust: exact }
-  .impresion-word .superdoc, .impresion-word .presentation-editor { display: block; width: auto; height: auto; padding: 0; margin: 0; background: #fff }
-  .impresion-word .superdoc-page { background-color: #fff; margin: 0 !important; box-shadow: none !important; border: 0 !important; break-after: page; break-inside: avoid }
-  .impresion-word .superdoc-page:last-child { break-after: auto }
-}
-.rte { border: 1px solid var(--ln); border-radius: var(--r-s); margin-top: 6px; background: var(--card) }
-.rte .tb { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--ln); background: var(--superficie-3); border-radius: 8px 8px 0 0 }
-.rte .tb button { border: 0; background: none; padding: 3px 10px; border-radius: 5px; cursor: pointer }
-.rte .tb button:hover { background: var(--p-soft) }
-.rte .ed { min-height: 72px; padding: 10px 12px; outline: none }
-.rte .ed:focus { box-shadow: inset 0 0 0 2px var(--p-soft) }
-.cm { background: var(--superficie-3); border-radius: var(--r-s); padding: 10px 12px; margin-top: 8px }
-.cm p { margin-top: 6px; white-space: pre-wrap }
-
 /* Tooltips de las gráficas y tablas */
 [data-tip] { position: relative; outline: none; cursor: help }
 [data-tip]:hover::after, [data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px);
@@ -425,15 +367,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .tablero > .card { min-height: 0; overflow: hidden }
 .pasos { padding-left: 20px; color: var(--mu) } .pasos li { margin: 4px 0 }
 
-/* Clases de apoyo para que el diseño se adapte */
-.editor { grid-template-columns: 340px minmax(0, 1fr); align-items: start }
-.editor.llena { align-items: stretch; min-height: 420px }
-.editor.llena > * { min-height: 0; overflow: auto; scrollbar-width: thin }
-.editor.llena > .word { display: flex; flex-direction: column; margin-top: 0; overflow: hidden }
-.editor.llena > .card.columna { overflow: hidden }
-.editor-form .frm { gap: 10px }
-.editor-form .error:empty { display: none }
-.pie-form { margin-top: auto; padding-top: 12px }
 /* Lista desplegable (componentes/Selector.jsx): reemplaza al <select> nativo con el mismo estilo que los campos */
 .selector { position: relative; margin-top: 6px; font-weight: 400; min-width: 0 }
 .selector-campo { width: 100%; display: flex; align-items: center; gap: 8px; border: 2px solid transparent; border-radius: var(--r-s);
@@ -485,8 +418,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .sel-fecha-pie span { display: inline-flex; align-items: center; gap: 6px }
 .sel-fecha-pie i { width: 12px; height: 12px; border-radius: 4px }
 .sel-fecha-pie i.sin-minuta { background: var(--neutro-soft-2) } .sel-fecha-pie i.con-minuta { background: var(--ok-soft) }
-.editor.llena .word-barra { flex: none }
-.editor.llena .word-hoja { flex: 1; max-height: none; min-height: 0 }
 .frm.c1 { grid-template-columns: 1fr } .frm.c3 { grid-template-columns: repeat(3, 1fr) } .frm.c4 { grid-template-columns: repeat(4, 1fr) }
 .tabla { overflow-x: auto; -webkit-overflow-scrolling: touch }
 .tabla table { min-width: 560px }
@@ -495,7 +426,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .etq { width: 120px; flex: none } .etq.ancha { width: 190px }
 .velo { display: none }
 .grid > *, .card { min-width: 0 }
-.paper { overflow-wrap: anywhere }
 
 /* ===== Responsivo =====
    ≥1600: contenido amplio · ≤1200: laptops · ≤900: tabletas (menú desplegable) · ≤560: teléfonos */
@@ -505,14 +435,9 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .g3 { grid-template-columns: repeat(2, 1fr) }
   .g2, .g2i { grid-template-columns: 1fr }
   .frm.c4 { grid-template-columns: repeat(2, 1fr) }
-  .editor { grid-template-columns: 340px minmax(0, 1fr) }
 }
 
 @media (max-width: 900px) {
-  .dlg-documento .dlg-cuerpo { overflow: auto }
-  .dlg-documento .dlg-cuerpo > .ver-word { grid-template-columns: minmax(0, 1fr); flex: none }
-  .dlg-documento .word-hoja { max-height: 60vh; min-height: 320px }
-  .ver-lateral { overflow: visible }
   /* Sin alto fijo, la base 0 de flex dejaría tablas y listas con 0 px: toman el alto de su contenido */
   .llena, .desplaza, .recorta { flex: none; min-height: 0 }
   .desplaza:not(.tabla), .recorta { overflow: visible }
@@ -522,18 +447,13 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .tablero .desplaza { flex: none }
   .tabla.desplaza { max-height: 70vh }
   .cal { min-height: 0; grid-auto-rows: auto }
-  .editor.llena > * { overflow: visible }
-  .editor.llena .word-hoja { max-height: 75vh; min-height: 320px }
   .top { flex-wrap: wrap; align-items: flex-start }
-  .editor { grid-template-columns: 1fr }
   .frm.c3 { grid-template-columns: repeat(2, 1fr) }
   .cal > div, .cal button.dia { min-height: 84px; padding: 4px }
   .ev { font-size: 11px; padding: 1px 4px }
-  .paper { padding: 24px }
 }
 
 @media (max-width: 560px) {
-  .word-hoja { padding: 6px }
   .dlg-cab { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "titulo cerrar" "extra extra" }
   .g4, .g3 { grid-template-columns: 1fr }
   .frm, .frm.c3, .frm.c4 { grid-template-columns: 1fr }
@@ -573,7 +493,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .envuelve > .flex1 { flex-basis: calc(100% - 44px) }
   .etq, .etq.ancha { width: 110px }
   .metrica { grid-template-columns: 110px 1fr 48px }
-  .paper { padding: 16px; min-height: 0 }
   .dona { width: 110px; height: 110px }
   .dona b { width: 66px; height: 66px }
   .acciones { flex-wrap: wrap }
@@ -594,13 +513,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .tiny-error { color: var(--bad) }
 .control-check, .frm label.control-check { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer }
 .control-check input[type=checkbox], .frm .control-check input[type=checkbox] { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--p); flex: none }
-.estado-contenido { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; min-height: 300px; padding: 40px 20px; flex: 1 0 300px }
-.estado-contenido h2 { font-size: 21px; margin: 0; color: var(--p-dark) }
-.estado-contenido .sub { max-width: 430px; margin: 0 }
-.estado-contenido .row { justify-content: center; margin-top: 8px }
-.estado-contenido-icono { width: 80px; height: 80px; border-radius: 24px; background: var(--p-soft); color: var(--p); display: grid; place-items: center }
-.estado-contenido-icono.fallo { background: var(--bad-soft); color: var(--bad) }
-.estado-contenido-icono.girando { background: transparent }
 .girando svg { animation: giro-carga 1s linear infinite }
 .ayuda-campo { display: block; font-size: 12px; color: var(--mu); font-weight: 400; margin-top: 6px }
 @keyframes giro-carga { to { transform: rotate(360deg) } }
@@ -740,11 +652,7 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .btn-icono:hover:not(:disabled) { background: var(--bad-soft); color: var(--bad) }
 /* Vista previa de archivos */
 .vista-previa-imagen { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 12px; object-fit: contain }
-.dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
 .vista-previa-sin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 0 }
-@media (max-width: 900px) {
-  .dlg-documento .dlg-cuerpo > .vista-previa-pdf { min-height: 70vh }
-}
 
 /* Agente: área central limpia, panel izquierdo de historial */
 .agente-area { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px }
@@ -885,9 +793,6 @@ p.invitar-linea { display: block }
 .agente-enlace small { font-weight: 400; color: var(--mu); margin-left: 2px }
 .agente-enlace small::before { content: "· " }
 /* Sección del formulario separada por una línea (la reunión de la minuta) */
-.seccion-form { border: 0; border-top: 1px solid var(--ln); margin: 6px 0 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column }
-.seccion-form > legend { padding: 0 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
-.seccion-form > label { display: flex; flex-direction: column; font-weight: 600 }
 .agendar-proxima { margin-top: 8px; display: inline-flex; align-items: center; gap: 6px }
 .empezar-blanco { align-self: flex-start; margin-top: 8px; color: var(--p); font-size: 13px }
 /* Historial del agente: la tarjeta llena el contenido y la lista se desplaza por dentro, sin mover el encabezado */

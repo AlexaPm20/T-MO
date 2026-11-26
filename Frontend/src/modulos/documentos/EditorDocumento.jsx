@@ -90,7 +90,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
   const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const equipo = equipos.find((e) => e.id === v.equipo)
   const meta = [proyecto.nombre, equipo?.nombre, fechaLarga(documento?.fecha_registro ?? hoyIso()), autor,
-    v.fechaInicio && `Reunión: ${fechaHora(deLocal(v.fechaInicio))}`].filter(Boolean).join(' · ')
+    v.fechaInicio && `Reunión: ${fechaHora(deLocal(v.fechaInicio))}`].filter(Boolean).join(', ')
 
   const cambiar = (campo, valor) => {
     setV((previo) => ({ ...previo, [campo]: valor }))
@@ -142,11 +142,11 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
 
       <div className="grid editor llena aparece">
         <div className="card columna editor-form" {...formulario}>
-          <div className="frm c1" style={{ marginTop: 0 }}>
+          <div className="frm c1 doc-sin-margen">
             <label>Plantilla
               <Selector value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>
                 {plantillas.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre} · {p.archivo ? 'Documento Word' : `${p.campos.length} campos`}</option>
+                  <option key={p.id} value={p.id}>{p.nombre}, {p.archivo ? 'Documento Word' : `${p.campos.length} campos`}</option>
                 ))}
               </Selector>
             </label>
@@ -172,7 +172,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
           </div>
 
           <div className="pie-form">
-            <button className="btn" style={{ width: '100%' }} disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={publicar}>
+            <button className="btn doc-ancho" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={publicar}>
               {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
             </button>
             <p className="error" role="alert"><TextoAviso texto={errores.general ?? errores.contenido} /></p>
@@ -187,8 +187,8 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
             </div>
             <div className={`desplaza ${cruce}`}>
               {pestana === 'redactar' ? plantilla?.campos.map((c) => (
-                <div key={`${v.plantilla}-${c.clave}`} style={{ marginBottom: 16 }}>
-                  <p style={{ fontWeight: 600 }}>{c.etiqueta}</p>
+                <div key={`${v.plantilla}-${c.clave}`} className="doc-bloque">
+                  <p className="doc-etiqueta">{c.etiqueta}</p>
                   <EditorConFormato etiqueta={c.etiqueta} valor={v.contenido[c.clave] ?? ''}
                     onChange={(html) => cambiar('contenido', { ...v.contenido, [c.clave]: html })} />
                   {tipo === 'minuta' && PROXIMA.test(c.etiqueta) && (
@@ -258,17 +258,17 @@ function ReunionDeMinuta({ proyecto, minutaId, valor, onElegir }) {
       <SelectorFecha valor={diaVisible} estados={estados} onCambio={setDia} etiqueta="Elegir fecha de la reunión"
         leyenda={[['sin-minuta', 'Sin minuta'], ['con-minuta', 'Con minuta']]}
         titulos={{ 'con-minuta': 'Sus reuniones ya tienen minuta', 'sin-minuta': 'Hay reuniones sin minuta', ninguno: 'Sin reuniones aprobadas' }} />
-      <label style={{ marginTop: 12 }}>Reunión *
+      <label className="doc-mt-12">Reunión *
         <Selector value={valor?.startsWith(diaVisible) ? valor : ''} disabled={!delDia.length} onChange={(e) => onElegir(e.target.value)}>
           <option value="" disabled>{delDia.length ? 'Elige la reunión…' : 'Sin reuniones aprobadas ese día'}</option>
           {delDia.map((r) => {
             const tiene = ocupadas.has(claveReunion(r))
-            return <option key={r.id} value={claveReunion(r)} disabled={tiene} data-detalle={tiene ? 'Ya tiene minuta' : 'Sin minuta'}>{hora(r.hora)} · {r.titulo}</option>
+            return <option key={r.id} value={claveReunion(r)} disabled={tiene} data-detalle={tiene ? 'Ya tiene minuta' : 'Sin minuta'}>{hora(r.hora)}, {r.titulo}</option>
           })}
         </Selector>
       </label>
       {!delDia.length && cercanos.length > 0 && (
-        <div className="row envuelve" style={{ gap: 6, marginTop: 8 }}>
+        <div className="row envuelve doc-gap-6 doc-mt-8">
           <span className="sub">Días con reuniones sin minuta:</span>
           {cercanos.map((d) => <button key={d} type="button" className="chip chico" onClick={() => setDia(d)}>{fechaCorta(d)}</button>)}
         </div>

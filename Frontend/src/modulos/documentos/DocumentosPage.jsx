@@ -80,13 +80,14 @@ export default function DocumentosPage({ tipo }) {
   })
 
   if (!proyecto) {
-    return <><Encabezado titulo={t.titulo} /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+    return <><Encabezado titulo={t.titulo} /><EstadoContenido titulo="Aún no participas en ningún proyecto."
+      descripcion="Cuando te inviten a uno, sus documentos aparecerán aquí." /></>
   }
 
   const plantillaDe = (id) => plantillas.find((p) => p.id === id)
   const equipoDe = (id) => equipos.find((e) => e.id === id)?.nombre ?? ''
   const meta = (d) => [proyecto.nombre, equipoDe(d.equipo), fechaLarga(d.fecha_registro), miembros.nombre(d.creado_por),
-    d.fecha_inicio && `Reunión: ${fechaHora(d.fecha_inicio)}`].filter(Boolean).join(' · ')
+    d.fecha_inicio && `Reunión: ${fechaHora(d.fecha_inicio)}`].filter(Boolean).join(', ')
   const refrescar = () => cliente.invalidateQueries({ queryKey: ['documentos', tipo, proyecto.id] })
   const guardado = () => {
     refrescar()
@@ -133,7 +134,7 @@ export default function DocumentosPage({ tipo }) {
 
   return (
     <>
-      <Encabezado titulo={t.titulo} sub={`Documentos compartidos con el equipo · ${proyecto.nombre}`}>
+      <Encabezado titulo={t.titulo} sub={`Documentos compartidos con el equipo de ${proyecto.nombre}.`}>
         {rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}><LayoutTemplate size={16} /> Plantillas</button>}
         <button className="btn" onClick={nuevo}><Plus size={16} /> {t.nuevo}</button>
       </Encabezado>
@@ -147,7 +148,8 @@ export default function DocumentosPage({ tipo }) {
           opciones={[{ valor: false, etiqueta: 'Todo el equipo' }, { valor: true, etiqueta: t.mios }]} />
       </BarraFiltros>
 
-      {error ? <EstadoContenido error titulo={error.message} />
+      {error ? <EstadoContenido error titulo="No se pudieron cargar los documentos"
+        descripcion="Revisa tu conexión y vuelve a intentarlo." />
         : isLoading ? (vista === 'lista' ? <Esqueleto forma="tabla" columnas={tipo === 'minuta' ? 7 : 6} avatar className="card llena" /> : <Esqueleto forma="tarjetas" />)
           : presentes.length ? vista === 'lista' ? (
             <div className="card llena columna">
@@ -167,13 +169,13 @@ export default function DocumentosPage({ tipo }) {
                           <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
                           {d.archivo && <> <span className="tag">Word</span></>}
                         </td>
-                        <td><div className="row" style={{ gap: 8 }}><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div></td>
+                        <td><div className="fila-doc"><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div></td>
                         {tipo === 'minuta' && <td>{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
                         <td>{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</td>
                         <td className="num">{d.vistos_por.length}</td>
                         <td className="num">{d.comentarios}</td>
                         <td className="num">
-                          <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
+                          <div className="fila-doc acciones-doc">
                             <button className="btn sec chico" onClick={() => setViendo(d.id)}>Ver y comentar</button>
                             <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
                             {puedeEliminar(d) && (
@@ -205,8 +207,9 @@ export default function DocumentosPage({ tipo }) {
                   <div className="row doc-mosaico-autor">
                     <Avatar nombre={miembros.nombre(d.creado_por)} />
                     <span className="sub">
-                      {miembros.nombre(d.creado_por)} ·{' '}
-                      <span title="Visto por"><Eye size={14} /> {d.vistos_por.length}</span> · <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios}</span>
+                      {miembros.nombre(d.creado_por)}.{' '}
+                      <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>,{' '}
+                      <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
                     </span>
                   </div>
                   <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
@@ -221,7 +224,8 @@ export default function DocumentosPage({ tipo }) {
                 </article>
               ))}
             </div>
-          ) : <EstadoContenido className="aparece" titulo={mios ? t.vacioMios : t.vacio} />}
+          ) : <EstadoContenido className="aparece" titulo={mios ? t.vacioMios : t.vacio}
+            descripcion={`Crea ${t.uno === 'minuta' ? 'una' : 'uno'} con el botón ${t.nuevo}.`} />}
 
       {viendo && (
         <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf}

@@ -129,10 +129,10 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   if (viendo) {
     const contenido = Object.fromEntries(viendo.campos.filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
     return (
-      <Modal titulo={`Plantilla · ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
-        <p className={`sub ${cruce}`}>{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'} · {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}</p>
+      <Modal titulo={`Plantilla: ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
+        <p className={`sub ${cruce}`}>{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'}. {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}.</p>
         {viendo.archivo ? <EditorWord documento={viendo.archivo} soloLectura /> : (
-          <div className={`paper ${cruce}`} style={{ marginTop: 16 }}>
+          <div className={`paper ${cruce} doc-mt-16`}>
             <Documento plantilla={viendo} nombre={viendo.nombre} contenido={contenido} />
           </div>
         )}
@@ -158,7 +158,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   if (vista !== 'lista' && vista !== 'nueva') {
     return (
-      <Modal titulo={`Editar copia · ${vista.nombre}`} ancho={1040} documento onCerrar={onCerrar}>
+      <Modal titulo={`Editar copia: ${vista.nombre}`} ancho={1040} documento onCerrar={onCerrar}>
         <p className={`sub ${cruce}`}>Los cambios se guardan como una plantilla nueva; <b className="resalte">{vista.nombre}</b> se conserva tal como la subiste.</p>
         <div className={`frm c1 ${cruce}`}>
           <label>Nombre de la nueva plantilla *
@@ -180,7 +180,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   }
 
   return (
-    <Modal titulo={v.copiaDe && vista === 'nueva' ? `Editar copia · ${v.copiaDe}` : `${vista === 'nueva' ? 'Nueva plantilla' : 'Plantillas'} de ${t.uno}`}
+    <Modal titulo={v.copiaDe && vista === 'nueva' ? `Editar copia: ${v.copiaDe}` : `${vista === 'nueva' ? 'Nueva plantilla' : 'Plantillas'} de ${t.uno}`}
       ancho={vista === 'nueva' && v.tipo === 'word' && v.word ? 1040 : undefined}
       documento={vista === 'nueva' && v.tipo === 'word' && !!v.word} onCerrar={onCerrar}>
       {vista === 'nueva' ? (
@@ -198,7 +198,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
             </label>
             <div className="w">
               <span className="lbl">Tipo de plantilla</span>
-              <div className="chips" style={{ margin: '6px 0 0' }}>
+              <div className="chips doc-chips">
                 <Interruptor className="interruptor-blanco chico" etiqueta="Tipo de plantilla" valor={v.tipo} onCambio={(tipo) => setV({ ...v, tipo })}
                   opciones={[{ valor: 'campos', etiqueta: 'Campos' }, { valor: 'word', etiqueta: 'Documento Word' }]} />
               </div>
@@ -212,7 +212,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     <span className="icono-archivo"><FileText size={18} /></span>
                     <span className="flex1 archivo-texto">
                       <span className="archivo-nombre">{v.word.size ? v.word.name : 'Documento en blanco'}</span>
-                      <small>{v.word.size ? 'Listo · se abrirá para editarlo al crear la plantilla' : 'Se abrirá una hoja vacía para redactarla'}</small>
+                      <small>{v.word.size ? 'Listo, se abrirá para editarlo al crear la plantilla' : 'Se abrirá una hoja vacía para redactarla'}</small>
                     </span>
                     <button type="button" className="btn-icono" aria-label="Quitar el documento" onClick={() => setV({ ...v, word: null })}><X size={16} /></button>
                   </div>
@@ -222,7 +222,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                       onDragOver={(e) => { e.preventDefault(); setArrastrando(true) }} onDragLeave={() => setArrastrando(false)}
                       onDrop={(e) => { e.preventDefault(); setArrastrando(false); elegirWord(e.dataTransfer.files?.[0]) }}
                       aria-invalid={errores.word ? true : undefined}>
-                      <Upload size={18} /><span><b>Sube el documento Word</b><small>Solo .docx · o arrástralo aquí</small></span>
+                      <Upload size={18} /><span><b>Sube el documento Word</b><small>Solo .docx, o arrástralo aquí</small></span>
                     </button>
                     <button type="button" className="enlace-boton empezar-blanco" onClick={() => { setV({ ...v, word: new File([], 'en-blanco.docx') }); limpiar('word') }}>
                       o empieza con un documento en blanco
@@ -231,7 +231,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                 )}
                 <input ref={selectorWord} type="file" hidden accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={elegirWord} />
                 <ErrorCampo campo="word" errores={errores} />
-                <p className="sub" style={{ fontSize: 12, marginTop: 4 }}>
+                <p className="sub doc-nota">
                   El documento se edita aquí mismo con su formato (fuentes, tablas, encabezados, márgenes).
                   Cada {t.uno} será una copia que el equipo edita igual que en Word. No se aceptan PDF.
                 </p>
@@ -244,8 +244,8 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     const i = v.campos.indexOf(c)
                     return (
                     <div key={clave} className={`cm${clasePresencia(p)}`}>
-                      <div className="row envuelve" style={{ gap: 6 }}>
-                        <input className="campo flex1" style={{ marginTop: 0 }} value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
+                      <div className="row envuelve doc-gap-6">
+                        <input className="campo flex1 doc-sin-margen" value={c.etiqueta} aria-label={`Nombre del campo ${i + 1}`}
                           aria-invalid={(errores.campos && !c.etiqueta.trim()) || undefined}
                           onChange={(e) => { cambiarCampo(i, { etiqueta: e.target.value }); limpiar('campos') }} />
                         <button type="button" className="btn ghost chico" aria-label="Subir" disabled={i === 0} onClick={() => mover(i, -1)}><ArrowUp size={16} /></button>
@@ -263,7 +263,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                     </div>
                     )
                   })}
-                  <button type="button" className="btn ghost chico" style={{ marginTop: 8 }}
+                  <button type="button" className="btn ghost chico doc-mt-8"
                     onClick={() => { setV({ ...v, campos: [...v.campos, nuevoCampo()] }); limpiar('campos') }}><Plus size={16} /> Agregar campo</button>
                   <ErrorCampo campo="campos" errores={errores} />
                 </div>
@@ -281,14 +281,14 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
       ) : (
         <>
           <p className="sub">Plantillas de campos (el equipo llena cada campo) o documentos Word que se editan en la página.</p>
-          <div className={cruce || undefined} style={{ marginTop: 16 }}>
+          <div className={`${cruce || ''} doc-mt-16`}>
             {filasPlantilla.length ? filasPlantilla.map(({ item: p, clave, ...presencia }) => (
-              <div className={`tpl row tpl-fila${clasePresencia(presencia)}`} key={clave} style={{ cursor: 'default', alignItems: 'flex-start' }}>
+              <div key={clave} className={`tpl row tpl-fila tpl-fijo${clasePresencia(presencia)}`}>
                 <i className="kpi-ico"><FileText size={20} /></i>
                 <div className="flex1">
                   <b>{p.nombre}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>
                   {p.archivo && <> <span className="tag p">Word</span></>}<br />
-                  <span className="sub">{p.archivo ? 'Documento Word editable' : p.campos.map((c) => c.etiqueta).join(' · ')}</span>
+                  <span className="sub">{p.archivo ? 'Documento Word editable' : p.campos.map((c) => c.etiqueta).join(', ')}</span>
                 </div>
                 <button className="btn ghost chico" title="Ver" aria-label={`Ver plantilla ${p.nombre}`} onClick={() => setViendo(p)}><Eye size={16} /></button>
                 <button className="btn ghost chico" title="Editar copia" aria-label={`Editar copia de ${p.nombre}`} onClick={() => editarCopia(p)}><Pencil size={16} /></button>
