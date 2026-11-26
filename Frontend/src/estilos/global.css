@@ -203,28 +203,10 @@ main::before { content: ''; position: fixed; top: -140px; right: -140px; width: 
 .login-form .error { color: var(--bad); min-height: 20px; margin: 0 0 8px }
 .login-form .btn { border-radius: 99px; padding: 14px 56px; font-size: 16px }
 .login-logo-movil { display: none; width: 200px; margin-bottom: 16px }
-/* Usuarios y equipos */
-.invitacion-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px;
-  border-radius: var(--r-s); background: var(--bg) }
-.invitacion-fila > div { display: flex; flex-direction: column; min-width: 0 }
-.invitacion-fila b { overflow: hidden; text-overflow: ellipsis }
-.invitacion-fila .sub { font-size: 12px; margin: 0 }
 select.campo.chico { padding: 6px 10px; width: auto; margin: 0 }
 /* Áreas y cabeceras compartidas */
 .area-etiqueta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600 }
 .area-etiqueta i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--color) }
-.lista-gestion { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
-.lista-gestion > li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--ln); border-radius: 12px }
-.lista-gestion > li > .sub { margin: 0; font-size: 13px }
-.lista-gestion .acciones-fila { margin-left: auto; display: flex; gap: 4px }
-.card-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px }
-.card-cab h2 { margin: 0 }
-.card-cab .btn { padding: 6px 8px }
-.card-cab-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
-.card-cab-acciones .campo { margin: 0 }
-.fila-edicion { display: flex; align-items: center; gap: 8px; width: 100% }
-.fila-edicion .campo { margin: 0; flex: 1; min-width: 0 }
-.fila-edicion input[type=color] { width: 34px; height: 34px; padding: 0; border: none; background: none; cursor: pointer; flex: none }
 .avance { height: 6px; border-radius: 99px; background: var(--p-soft); overflow: hidden; margin-top: 12px }
 .avance span { display: block; height: 100%; background: var(--grad); border-radius: inherit }
 .login-form.compacto h1 { font-size: 40px }
@@ -702,32 +684,7 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .peticion-fila-quien { flex-direction: row; justify-content: space-between }
 }
 
-/* Usuarios y equipos: personas a todo el alto a la izquierda; áreas y equipos apilados a la derecha.
-   Las invitaciones pendientes van en un panel flotante bajo su ícono de la barra superior */
-.usuarios-rejilla { grid-template-columns: 1.6fr 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
-.usuarios-rejilla > :first-child { grid-row: 1 / -1 }
-.usuarios-rejilla > .card { min-height: 0 }
-.usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; overflow: auto; align-content: start }
 .top .ancla-notif .panel-notif { width: 420px; text-align: left }
-.panel-notif .invitacion-fila { background: none; border-radius: 12px }
-.panel-notif .invitacion-fila:hover { background: var(--bg) }
-.boton-invitar { padding: 6px 14px !important; display: inline-flex; align-items: center; gap: 6px }
-.invitar-linea { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: start;
-  padding: 14px; margin-bottom: 12px; border: 1px dashed var(--ln); border-radius: var(--r-s); background: var(--superficie-2);
-  animation: panel-entra .14s ease-out }
-.invitar-linea label { font-weight: 600; font-size: 13px; display: flex; flex-direction: column }
-.invitar-linea input, .invitar-linea select { margin-top: 6px }
-.invitar-linea > .btn { margin-top: 25px; white-space: nowrap }
-.invitar-linea .ayuda, .invitar-linea .error { grid-column: 1 / -1; margin: 0; font-size: 12px }
-p.invitar-linea { display: block }
-.enlace-manual { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px }
-.enlace-manual code { word-break: break-all; background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 6px 8px; font-size: 12px }
-@media (max-width: 900px) {
-  .usuarios-rejilla { grid-template-columns: 1fr; grid-template-rows: none; min-height: 0 }
-  .usuarios-rejilla > :first-child { grid-row: auto }
-  .invitar-linea { grid-template-columns: 1fr }
-  .invitar-linea > .btn { margin-top: 0 }
-}
 .selector.campo { padding: 0; border: 0; background: none }
 .selector.campo.chico { width: auto }
 .sub-campo { font-weight: 400; color: var(--mu); font-size: 12px }

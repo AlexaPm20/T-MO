@@ -37,42 +37,6 @@
 .doc-mosaico-fecha { margin: 0; font-size: var(--t-sm) }
 .doc-mosaico-acciones { gap: 8px; margin-top: auto; padding-top: 10px; flex-wrap: wrap }
 
-/* Usuarios y equipos */
-/* Dos columnas: personas a todo el alto a la izquierda; áreas arriba y equipos abajo a la derecha.
-   Cada lista se desplaza por dentro */
-.usuarios-rejilla { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
-.usuarios-rejilla > .card { min-width: 0; min-height: 0 }
-.usuarios-rejilla > :first-child { grid-column: 1; grid-row: 1 / -1 }
-.usuarios-rejilla .tabla.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto }
-.usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; align-content: start }
-@media (max-width: 1100px) {
-  .usuarios-rejilla { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0 }
-  .usuarios-rejilla > :first-child { grid-row: auto }
-  .usuarios-rejilla .tabla.desplaza { flex: none }
-  .usuarios-rejilla .lista-gestion.desplaza { flex: none; max-height: 280px }
-}
-.lista-gestion > li { background: var(--hoja); border: 0; border-radius: var(--r-s); min-width: 0 }
-.lista-gestion > li > * { min-width: 0; overflow-wrap: anywhere }
-.invitar-linea { background: var(--hoja); border: 1px solid var(--ln) }
-.enlace-manual code { background: var(--hoja) }
-.card-cab { flex-wrap: wrap }
-.fila-edicion { flex-wrap: wrap }
-.fila-edicion .campo { flex: 1 1 120px }
-.invitacion-fila > div { flex: 1 1 auto }
-
-/* Tablas de usuarios y de documentos: caben sin desplazarse cuando el menú reduce el espacio */
-@media (min-width: 761px) and (max-width: 1280px) {
-  .usuarios-rejilla .tabla table, .mod-lista-docs table { min-width: 0 }
-  .usuarios-rejilla .tabla th, .usuarios-rejilla .tabla td, .mod-lista-docs th, .mod-lista-docs td { padding-inline: 6px; overflow-wrap: anywhere }
-  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100%; max-width: 120px; min-width: 0 }
-  .usuarios-rejilla .tabla td .btn { overflow-wrap: normal; white-space: nowrap; padding-inline: 10px }
-}
-
-@media (max-width: 760px) {
-  .usuarios-rejilla .tabla td { grid-column: 1 / -1 }
-  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100% }
-}
-
 /* Mi perfil */
 .perfil-bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--bento); flex-direction: initial; align-items: stretch }
 .perfil-bento > * { min-width: 0 }

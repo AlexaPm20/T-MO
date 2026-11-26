@@ -1,0 +1,74 @@
+/* Usuarios y equipos: personas, áreas de trabajo, equipos e invitaciones. */
+
+/* Personas a todo el alto a la izquierda; áreas y equipos a la derecha */
+.usuarios-rejilla { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
+.usuarios-rejilla > .card { min-width: 0; min-height: 0 }
+.usuarios-rejilla > :first-child { grid-column: 1; grid-row: 1 / -1 }
+.usuarios-rejilla .tabla.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto }
+.usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; align-content: start }
+
+.lista-gestion { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
+.lista-gestion > li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 0; border-radius: var(--r-s);
+  background: var(--hoja); min-width: 0 }
+.lista-gestion > li > * { min-width: 0; overflow-wrap: anywhere }
+.lista-gestion > li > .sub { margin: 0; font-size: var(--t-sm) }
+.lista-gestion .acciones-fila { margin-left: auto; display: flex; gap: 4px }
+
+.card-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap }
+.card-cab h2 { margin: 0 }
+.card-cab .btn { padding: 6px 8px }
+.card-cab-acciones { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end }
+.card-cab-acciones .campo { margin: 0 }
+.fila-edicion { display: flex; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap }
+.fila-edicion .campo { margin: 0; flex: 1 1 120px; min-width: 0 }
+.fila-edicion input[type=color] { width: 34px; height: 34px; padding: 0; border: none; background: none; cursor: pointer; flex: none }
+.fila-persona { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap }
+.acciones-persona { display: flex; align-items: center; gap: 6px; justify-content: flex-end; flex-wrap: nowrap }
+.tag-equipo { margin: 2px }
+.users-cuenta { font-size: var(--t-md) }
+.areas-nota { margin-top: -6px }
+.form-area { margin-top: 12px }
+.form-equipo { margin-top: auto; padding-top: 12px }
+
+/* Invitaciones */
+.invitacion-fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: var(--r-s); background: var(--bg) }
+.invitacion-fila > div { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto }
+.invitacion-fila b { overflow: hidden; text-overflow: ellipsis }
+.invitacion-fila .sub { font-size: var(--t-xs); margin: 0 }
+.panel-notif .invitacion-fila { background: none; border-radius: 12px }
+.panel-notif .invitacion-fila:hover { background: var(--bg) }
+.acciones-invitacion { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap }
+.invitaciones-vacio { padding: 22px 16px; margin: 0 }
+.boton-invitar { padding: 6px 14px !important; display: inline-flex; align-items: center; gap: 6px }
+.invitar-linea { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px 12px; align-items: start;
+  padding: 14px; margin-bottom: 12px; border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--hoja);
+  animation: panel-entra .14s ease-out }
+.invitar-linea label { font-weight: 600; font-size: var(--t-sm); display: flex; flex-direction: column }
+.invitar-linea input, .invitar-linea select { margin-top: 6px }
+.invitar-linea > .btn { margin-top: 25px; white-space: nowrap }
+.invitar-linea .ayuda, .invitar-linea .error { grid-column: 1 / -1; margin: 0; font-size: var(--t-xs) }
+p.invitar-linea { display: block }
+
+@media (max-width: 1100px) {
+  .usuarios-rejilla { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0 }
+  .usuarios-rejilla > :first-child { grid-row: auto }
+  .usuarios-rejilla .tabla.desplaza { flex: none }
+  .usuarios-rejilla .lista-gestion.desplaza { flex: none; max-height: 280px }
+  .invitar-linea { grid-template-columns: 1fr }
+  .invitar-linea > .btn { margin-top: 0 }
+}
+
+@media (min-width: 761px) and (max-width: 1280px) {
+  .usuarios-rejilla .tabla table { min-width: 0 }
+  .usuarios-rejilla .tabla th, .usuarios-rejilla .tabla td { padding-inline: 6px; overflow-wrap: anywhere }
+  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100%; max-width: 120px; min-width: 0 }
+  .usuarios-rejilla .tabla td .btn { overflow-wrap: normal; white-space: nowrap; padding-inline: 10px }
+}
+
+@media (max-width: 760px) {
+  .usuarios-rejilla .tabla td { grid-column: 1 / -1 }
+  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100% }
+}
+
+.enlace-manual-invitacion { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px }
+.enlace-manual-invitacion code { word-break: break-all; background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 6px 8px; font-size: var(--t-xs) }

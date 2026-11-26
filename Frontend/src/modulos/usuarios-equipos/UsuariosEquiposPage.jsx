@@ -24,6 +24,7 @@ import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import Flotante from '../../componentes/Flotante'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
@@ -128,7 +129,8 @@ export default function UsuariosEquiposPage() {
   if (enlaceManual && enlaceManual !== ultimoEnlace) setUltimoEnlace(enlaceManual)
   const enlaceVisible = enlaceManual ?? ultimoEnlace
 
-  if (!proyecto) return <div className="card vacio">Elige o crea un proyecto para administrar a su equipo.</div>
+  if (!proyecto) return <EstadoContenido titulo="Elige o crea un proyecto para administrar a su equipo."
+    descripcion="Las personas, áreas y equipos del proyecto aparecerán aquí." />
   const confirmarQuitar = async (persona) => {
     if (await confirmar({ titulo: 'Quitar del proyecto', mensaje: `¿Quitar a ${persona.nombre} de «${proyecto.nombre}»? También saldrá de sus equipos.`,
       aceptar: 'Quitar', peligro: true })) quitar.mutate(persona)
@@ -137,7 +139,7 @@ export default function UsuariosEquiposPage() {
   const tablaPersonas = (
     <div className="card columna">
       <div className="card-cab">
-        <h2>Personas del proyecto <span className="sub" style={{ fontSize: 14 }}>· {isLoading ? <Esqueleto forma="linea" /> : <><span className={`cifra-mov ${cambioCuenta}`}>{visibles.length}</span>{visibles.length !== personas.length && ` de ${personas.length}`}</>}</span></h2>
+        <h2>Personas del proyecto <span className="sub users-cuenta">({isLoading ? <Esqueleto forma="linea" /> : <><span className={`cifra-mov ${cambioCuenta}`}>{visibles.length}</span>{visibles.length !== personas.length && ` de ${personas.length}`}</>})</span></h2>
         <div className="card-cab-acciones">
           <Selector className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
             <option value="">Todos los equipos</option>
@@ -158,17 +160,18 @@ export default function UsuariosEquiposPage() {
       <Desplegable abierto={esLider && invitando}><Invitar proyectoId={id} areas={areas} onInvitado={alInvitar} /></Desplegable>
       <Desplegable abierto={esLider && !!enlaceManual}>
         {enlaceVisible && (
-          <div className="nota enlace-manual" role="status">
+          <div className="nota enlace-manual-invitacion" role="status">
             <span>No se pudo enviar el correo a <b>{enlaceVisible.correo}</b>. Compártele este enlace para que se una:</span>
             <code>{enlaceVisible.enlace}</code>
-            <span className="row" style={{ gap: 6 }}>
+            <span className="acciones-invitacion">
               <button className="btn ghost chico" onClick={() => copiar(enlaceVisible.enlace)}>Copiar enlace</button>
               <button className="btn ghost chico" aria-label="Cerrar aviso" onClick={() => setEnlaceManual(null)}><X size={16} /></button>
             </span>
           </div>
         )}
       </Desplegable>
-      {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" avatar filas={5} etiqueta="Cargando personas" /> : (
+      {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las personas"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="tabla" avatar filas={5} etiqueta="Cargando personas" /> : (
         <div className="tabla desplaza">
           <table className="tabla-media">
             <thead><tr><th>Persona</th><th>Área de trabajo</th><th>Equipo</th><th>Rol</th>{esLider && <th aria-label="Acciones" />}</tr></thead>
@@ -177,7 +180,7 @@ export default function UsuariosEquiposPage() {
               {filas.map(({ item: p, clave, ...presencia }) => (
                 <tr key={clave} className={clasePresencia(presencia).trim() || undefined}>
                   <td>
-                    <div className="row" style={{ gap: 10, flexWrap: 'nowrap' }}>
+                    <div className="fila-persona">
                       <Avatar nombre={p.nombre} foto={p.foto} />
                       <div><b>{p.nombre}{p.usuario === usuario.id && ' (tú)'}</b><br /><span className="sub">{p.correo}</span>
                         {p.salida_solicitada && <><br /><span className="tag warn">Pidió salir del proyecto</span></>}</div>
@@ -199,13 +202,13 @@ export default function UsuariosEquiposPage() {
                         <option value="">Sin equipo</option>
                         {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
                       </Selector>
-                    ) : p.equipos.length ? p.equipos.map((e) => <span key={e} className="tag" style={{ margin: 2 }}>{e}</span>) : <span className="sub">Sin equipo</span>}
+                    ) : p.equipos.length ? p.equipos.map((e) => <span key={e} className="tag tag-equipo">{e}</span>) : <span className="sub">Sin equipo</span>}
                   </td>
                   <td><span className={`tag${p.rol === 'lider' ? ' p' : ''}`}>{ROLES_PROYECTO[p.rol]}</span></td>
                   {esLider && (
                     <td className="num">
                       {p.usuario !== usuario.id && (p.salida_solicitada ? (
-                        <div className="row" style={{ gap: 6, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                        <div className="acciones-persona">
                           <button className="btn ghost chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: false })}>Rechazar</button>
                           <button className="btn chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: true })}>Aprobar salida</button>
                         </div>
@@ -233,9 +236,9 @@ export default function UsuariosEquiposPage() {
             <div key={clave} className={`invitacion-fila${clasePresencia(presencia)}`}>
               <div>
                 <b>{i.correo}</b>
-                <span className="sub">{i.funcion_nombre ?? 'Sin área'} · {fechaCorta(i.fecha_registro)} · {i.tiene_cuenta ? 'Ya tiene cuenta' : 'Aún sin cuenta'}</span>
+                <span className="sub">{i.funcion_nombre ?? 'Sin área'}, {fechaCorta(i.fecha_registro)}, {i.tiene_cuenta ? 'ya tiene cuenta' : 'aún sin cuenta'}</span>
               </div>
-              <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+              <span className="acciones-invitacion">
                 <button className="btn ghost chico" title="Reenviar el correo" aria-label={`Reenviar a ${i.correo}`}
                   disabled={reenviar.isPending} aria-busy={reenviar.isPending} onClick={() => reenviar.mutate(i)}><Send size={16} /></button>
                 <button className="btn ghost chico" disabled={cancelar.isPending} aria-busy={cancelar.isPending} onClick={() => cancelar.mutate(i)}>Cancelar</button>
@@ -243,13 +246,14 @@ export default function UsuariosEquiposPage() {
             </div>
           ))}
         </div>
-      ) : <p className="sub vacio" style={{ padding: '22px 16px', margin: 0 }}>No hay invitaciones pendientes. Usa <b className="resalte">Invitar</b> en Personas del proyecto.</p>}
+      ) : <EstadoContenido compacto className="invitaciones-vacio" titulo="No hay invitaciones pendientes."
+            descripcion="Usa Invitar en Personas del proyecto para sumar a alguien." />}
     </>
   )
 
   return (
     <>
-      <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos`}>
+      <Encabezado titulo="Usuarios y equipos" sub={`Personas de ${proyecto.nombre}, sus áreas de trabajo y sus equipos.`}>
         {esLider && (
           <Flotante icono={<MailPlus size={19} />} abierto={verInvitaciones} onCambio={setVerInvitaciones} cuenta={pendientes.length}
             titulo={pendientes.length ? `Invitaciones pendientes, ${pendientes.length}` : 'Invitaciones pendientes'}>
@@ -281,7 +285,7 @@ async function copiar(texto) {
 // Punto de color con el nombre del área
 function EtiquetaArea({ area }) {
   if (!area) return <span className="sub">Sin área</span>
-  return <span className="area-etiqueta"><i style={{ background: area.color }} aria-hidden="true" />{area.nombre}</span>
+  return <span className="area-etiqueta"><i style={{ '--color': area.color }} aria-hidden="true" />{area.nombre}</span>
 }
 
 // Áreas de trabajo del proyecto: el líder las crea, renombra, cambia de color o borra (si nadie las usa)
@@ -318,7 +322,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
   return (
     <div className="card columna">
       <h2>Áreas de trabajo</h2>
-      <p className="sub" style={{ marginTop: -6 }}>Cada persona trabaja en un área; las actividades y los filtros del calendario se organizan por área.</p>
+      <p className="sub areas-nota">Cada persona trabaja en un área; las actividades y los filtros del calendario se organizan por área.</p>
       {filasArea.length ? (
         <ul className="lista-gestion desplaza">
           {filasArea.map(({ item: a, clave, ...presencia }) => editando?.id === a.id && !presencia.saliendo ? (
@@ -334,7 +338,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
           ) : (
             <li key={clave} className={clasePresencia(presencia).trim() || undefined}>
               <EtiquetaArea area={a} />
-              <span className="sub">{a.integrantes} {a.integrantes === 1 ? 'persona' : 'personas'} · {a.actividades} {a.actividades === 1 ? 'actividad' : 'actividades'}</span>
+              <span className="sub">{a.integrantes} {a.integrantes === 1 ? 'persona' : 'personas'}, {a.actividades} {a.actividades === 1 ? 'actividad' : 'actividades'}</span>
               {esLider && (
                 <span className="acciones-fila">
                   <button className="btn ghost chico" aria-label={`Editar ${a.nombre}`} title="Editar" onClick={() => setEditando({ id: a.id, nombre: a.nombre, color: a.color })}><Pencil size={16} /></button>
@@ -346,7 +350,7 @@ function Areas({ proyectoId, areas, esLider, onCambio }) {
         </ul>
       ) : <p className="sub aparece">{esLider ? 'Crea las áreas de tu proyecto (p. ej. Backend, Ventas, Cocina) para poder invitar personas.' : 'El proyecto aún no tiene áreas de trabajo.'}</p>}
       {esLider && (
-        <form className="fila-edicion" style={{ marginTop: 12 }} onSubmit={(e) => enviar(e, nueva)}>
+        <form className="fila-edicion form-area" onSubmit={(e) => enviar(e, nueva)}>
           <input type="color" aria-label="Color de la nueva área" value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
           <input className="campo chico" aria-label="Nombre de la nueva área" placeholder="Nueva área…" maxLength={60} value={nueva.nombre}
             onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
@@ -384,8 +388,8 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
 
   return (
     <div className="card columna">
-      <h2>Equipos {equipos.length > 0 && <span className="sub" style={{ fontSize: 14 }}>· <span className={`cifra-mov ${cambioCuenta}`}>{equipos.length}</span></span>}</h2>
-      <p className="sub" style={{ marginTop: 0 }}>Agrupan personas del proyecto; los reportes y minutas se comparten por equipo.</p>
+      <h2>Equipos {equipos.length > 0 && <span className="sub users-cuenta">(<span className={`cifra-mov ${cambioCuenta}`}>{equipos.length}</span>)</span>}</h2>
+      <p className="sub equipos-nota">Agrupan personas del proyecto; los reportes y minutas se comparten por equipo.</p>
       {filasEquipo.length ? (
         <ul className="lista-gestion desplaza">
           {filasEquipo.map(({ item: e, clave, ...presencia }) => (
@@ -402,7 +406,7 @@ function Equipos({ proyectoId, equipos, esLider, onCambio }) {
         </ul>
       ) : <p className="sub aparece">El proyecto aún no tiene equipos.</p>}
       {esLider && (
-        <form className="fila-edicion" style={{ marginTop: 'auto', paddingTop: 12 }} onSubmit={enviar}>
+        <form className="fila-edicion form-equipo" onSubmit={enviar}>
           <input className="campo chico" aria-label="Nombre del nuevo equipo" placeholder="Nuevo equipo…" maxLength={100} value={nombre}
             onChange={(e) => setNombre(e.target.value)} />
           <button className="btn chico" disabled={crear.isPending} aria-busy={crear.isPending}><Plus size={16} /> Crear</button>
