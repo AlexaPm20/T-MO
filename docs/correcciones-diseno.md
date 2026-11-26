@@ -19,7 +19,7 @@
 
 | # | Pantalla | Corrección | Estado |
 | --- | --- | --- | --- |
-| 1 | Mi agente → pestañas «Chat / Oficina» | La barra mide solo lo que ocupan los dos botones | Pendiente |
+| 1 | Mi agente → pestañas «Chat / Oficina» | La barra mide solo lo que ocupan los dos botones | Hecho |
 | 2 | Oficina virtual | Disponible para todos, con los proyectos a los que pertenece cada quien | Pendiente |
 | 3 | Oficina virtual | Acciones de los agentes en vivo (Stick y navegador), sin retraso | Pendiente |
 | 4 | Oficina virtual | Modo noche según el tema de la web (claro u oscuro) | Pendiente |

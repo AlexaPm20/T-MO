@@ -26,6 +26,8 @@
   min-height: 0;
 }
 .agente-pagina .agente-chat { min-width: 0 }
+/* Pestañas Chat/Oficina: el contorno mide solo lo que ocupan los botones, no todo el ancho de la página */
+.agente-pagina > .agente-pestanas { align-self: flex-start; width: fit-content; max-width: 100% }
 .agente-pagina .agente-hilo { scroll-behavior: auto; overscroll-behavior-y: contain }
 .agente-pagina .agente-cargando { align-self: center; justify-self: center }
 .agente-pagina .burbuja { overflow-wrap: anywhere }
