@@ -4,6 +4,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+### Agregado
+- Conocimiento: pantalla principal con el resumen del último análisis y la lista de anteriores, y detalle por extracción en `/consola/conocimiento/:id` con el análisis en hojas imprimibles (PDF carta) y descarga de las preguntas en CSV. La API acepta `GET analitica/resumen/?extraccion=<id>` y `GET analitica/extracciones/<id>/csv/`, y el listado de extracciones incluye su confiabilidad.
+
+### Cambios
+- Correcciones de diseño: el detalle de actividad ocupa todo el alto, su título es más pequeño y el área queda arriba a la derecha; las notificaciones no leídas pierden la franja azul; Por responsable muestra cuatro tarjetas por fila; las cifras de todos los KPI quedan alineadas; el modal de proyecto tiene el encabezado blanco; y los tickets de incidentes y presupuesto tienen esquinas redondeadas y más separación entre título y etiquetas.
+
 ## [0.18.0] - 2026-11-26
 
 ### Cambios
