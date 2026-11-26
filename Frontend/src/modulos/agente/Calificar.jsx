@@ -11,7 +11,6 @@ import { AGENTE_CALIFICAR } from '../api'
 
 // Componentes
 import { aviso } from '../../componentes/aviso'
-import './calificacion.css'
 
 const OPCIONES = [
   { valor: 'like', etiqueta: 'Buena respuesta', Icono: ThumbsUp },

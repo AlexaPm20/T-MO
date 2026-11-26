@@ -254,7 +254,7 @@ export default function InstalarStick({ onCerrar }) {
 
       {(paso === 'micropython' || paso === 'firmware') && (
         <div className="instalar-avance aparece" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(avance * 100)}>
-          <span style={{ width: `${Math.round(avance * 100)}%` }} />
+          <span style={{ '--ancho': `${Math.round(avance * 100)}%` }} />
         </div>
       )}
 

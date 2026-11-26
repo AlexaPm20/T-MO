@@ -21,7 +21,6 @@ import { VIAS } from './vias'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 import Microfono from './Microfono'
 import Calificar from './Calificar'
-import './voz.css'
 
 // Área central: la conversación con Tmo-T AI. Al abrirla, el agente da el resumen de pendientes y avisos. El
 // «contexto» que regresa cada respuesta (tool a medias, acción por confirmar) se manda con el siguiente mensaje.
@@ -219,7 +218,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>
             {mostrarVia && m.via && (
               <span className="via-chat" title={m.tool ? `Herramienta: ${m.tool}` : undefined}>
-                {VIAS[m.via]?.etiqueta ?? m.via}{m.tokens?.salida ? ` · ${m.tokens.entrada + m.tokens.salida} tokens` : ''}
+                {VIAS[m.via]?.etiqueta ?? m.via}{m.tokens?.salida ? `, ${m.tokens.entrada + m.tokens.salida} tokens` : ''}
               </span>
             )}
             {m.de === 'agente' && m.pregunta != null && <Calificar pregunta={m.pregunta} onCalificado={alCalificar(m.pregunta)} />}
@@ -233,7 +232,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
                 ))}
               </div>
             )}
-            {m.accion?.propuesta && <span className="tag warn">Propuesta · la aprueba un líder</span>}
+            {m.accion?.propuesta && <span className="tag warn">Propuesta; la aprueba un líder</span>}
             {m.accion && (
               <div className="row agente-botones">
                 <button className="btn ghost chico" disabled={enviar.isPending} aria-busy={enviar.isPending} onClick={() => pedir('no')}>Cancelar</button>

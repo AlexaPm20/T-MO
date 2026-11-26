@@ -300,7 +300,7 @@ function Muestras({ etiqueta, opciones, valor, onCambio }) {
       <div>
         {opciones.map((o) => (
           <button key={o.valor} type="button" role="radio" aria-checked={valor === o.valor} title={o.texto} aria-label={o.texto}
-            className="muestra" style={{ background: o.valor }} onClick={() => onCambio(o.valor)} />
+            className="muestra" style={{ '--color': o.valor }} onClick={() => onCambio(o.valor)} />
         ))}
       </div>
     </div>
@@ -469,7 +469,7 @@ function RedStick() {
   const detalle = (ssid) => [
     ssid === red.actual && enLinea && 'En uso', ssid === red.preferida && 'Elegida',
     pendiente(ssid) && (pendiente(ssid).accion === 'agregar' ? 'Por enviar' : 'Por quitar'),
-  ].filter(Boolean).join(' · ') || undefined
+  ].filter(Boolean).join(', ') || undefined
 
   const aplicar = () => cambiar.mutate(seleccion === AUTOMATICA ? { accion: 'automatica' } : { accion: 'conectar', ssid: seleccion })
 

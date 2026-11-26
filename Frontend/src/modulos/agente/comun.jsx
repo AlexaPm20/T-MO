@@ -58,7 +58,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, fila = fal
           {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
         </div>
         <div className="peticion-fila-quien">
-          {conUsuario ? <span className="row" style={{ gap: 6, flexWrap: 'nowrap' }}><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre}</span>
+          {conUsuario ? <span className="fila-peticion-usuario"><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre}</span>
             : <span className="sub">Tú</span>}
           <small>{fechaHora(p.fecha_registro)}</small>
         </div>
@@ -67,7 +67,7 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, fila = fal
   }
   return (
     <li className={`peticion${compacta ? ' compacta' : ''}${presencia}`}>
-      <div className="row envuelve" style={{ gap: 6 }}>
+      <div className="row envuelve fila-peticion-tags">
         <span className={`tag ${clase}`}>{etiqueta}</span>
         <span className="tag">{TIPOS[p.tipo] ?? p.tipo}</span>
         {p.riesgo === 'alto' && <span className="tag bad">Alto riesgo</span>}
@@ -75,8 +75,8 @@ export function Peticion({ peticion: p, conUsuario, compacta = false, fila = fal
       </div>
       <p className="comando"><Resaltado texto={p.comando} /></p>
       {p.respuesta && !compacta && <p className="respuesta"><Resaltado texto={p.respuesta} /></p>}
-      <p className="sub row envuelve" style={{ gap: 8 }}>
-        {conUsuario && <><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre} ·</>}
+      <p className="sub row envuelve fila-peticion-meta">
+        {conUsuario && <><Avatar nombre={p.usuario_nombre} />{p.usuario_nombre},</>}
         {fechaHora(p.fecha_registro)}
       </p>
       {children}

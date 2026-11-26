@@ -12,68 +12,6 @@
   .sis-bento-llena { grid-template-rows: none }
 }
 
-/* Agente: chat como mosaico principal y, a un lado, una fila de accesos compactos sobre el panel elegido (siempre abierto) */
-.agente-bento { flex: 1 1 0; min-height: 500px; display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 460px }
-.agente-lateral { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
-.agente-accesos { flex: none; display: grid; gap: var(--bento); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr) }
-.agente-acceso { min-width: 0; min-height: 96px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; padding: 19px 10px; border: 0; border-radius: var(--r);
-  background: var(--card); color: var(--p); font: inherit; text-align: left; cursor: pointer; transition: background .15s }
-.agente-acceso .kpi-ico { width: 32px; height: 32px; margin: 0 }
-.agente-acceso b { font-size: 12.5px; line-height: 1.25; overflow-wrap: anywhere }
-.agente-acceso:hover { background: var(--p-soft) }
-.agente-acceso[aria-pressed=true] { background: var(--p-fondo); color: #fff }
-.agente-acceso[aria-pressed=true] .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
-.agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--a-fondo); color: #fff }
-.agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: rgba(255, 255, 255, .14); color: #fff }
-.agente-acceso .contador-boton { display: inline-block; background: var(--card); color: var(--p) }
-.agente-lateral .cajon { flex: 1 1 0; min-height: 0; animation: none }
-.cajon-cab { padding: 16px 16px 12px; border-bottom: 1px solid var(--ln); gap: 10px; flex-wrap: nowrap; align-items: flex-start }
-.cajon-cab > div { min-width: 0 }
-.cajon-cab h2.titulo { margin: 0; font-size: 15px; color: var(--p) }
-.cajon-cuerpo { padding: 12px }
-.cajon-pie { background: none; color: var(--p) } .cajon-pie:hover { background: var(--p-soft) }
-.peticion { background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.peticion .respuesta { background: var(--card) }
-.peticion-fila:hover { background: var(--hoja) }
-.agente-chat { max-width: none; margin: 0; padding: 20px; gap: 14px; background: var(--card); border-radius: var(--r); min-width: 0 }
-.agente-bienvenida { display: flex; align-items: center; gap: 12px; text-align: left }
-.agente-bienvenida > div { min-width: 0 }
-.agente-bienvenida h2 { font-size: 18px; margin: 0 } .agente-bienvenida .sub { margin: 0; font-size: 13px }
-.agente-inactivo { background: var(--hoja); border: 0; border-left: 3px solid var(--warn); border-radius: var(--r-s); color: var(--warn) }
-.burbuja { border-radius: var(--r-s) }
-.burbuja.yo { border-bottom-right-radius: 3px }
-.burbuja.agente { background: var(--hoja); border: 0; border-bottom-left-radius: 3px }
-.burbuja.error { background: var(--hoja); border-left: 3px solid var(--bad); border-radius: var(--r-s) }
-.via-chat { background: var(--card); border-radius: 6px }
-.agente-entrada { background: var(--hoja); border-radius: var(--r-s); padding: 6px 6px 6px 14px; margin: 0 }
-.agente-entrada:focus-within { outline: 2px solid var(--p); outline-offset: -1px }
-.agente-entrada .btn { border-radius: 8px }
-.chip.sugerida { border-style: solid }
-.agente-autocompletar li { border-radius: 8px }
-.agente-area > .agente-chat { height: 100% }
-.dispositivo-tarjeta, .dispositivo-tarjeta.conectado { background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.dispositivo-icono { border-radius: var(--r-s); background: var(--hoja); color: var(--p) }
-.dispositivo-tarjeta .dispositivo-icono { background: var(--p-soft) }
-.dispositivo-datos > div { background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.dispositivo-acciones .btn { padding-inline: 8px; font-size: 13px }
-.clave-dispositivo { background: var(--card); border: 0; font-family: ui-monospace, monospace }
-@media (max-width: 1200px) { .agente-bento { grid-template-columns: minmax(0, 1fr) 390px } }
-@media (max-width: 1000px) {
-  .agente-bento { flex: none; min-height: 0; grid-template-columns: minmax(0, 1fr) }
-  .agente-lateral { order: -1 }
-  .agente-acceso { padding: 18px 12px; min-height: 0 }
-  .agente-acceso b { font-size: 13px }
-  .agente-lateral .cajon { flex: none; max-height: 55svh }
-  .agente-bento .agente-chat { height: 72svh; min-height: 440px }
-}
-@media (max-width: 900px) { .agente-area > .agente-chat { height: 72svh; min-height: 440px } }
-@media (max-width: 560px) {
-  .agente-accesos { gap: 8px }
-  .agente-acceso { padding: 8px; gap: 4px } .agente-acceso .kpi-ico { width: 28px; height: 28px } .agente-acceso b { font-size: 12px }
-  .agente-chat { padding: 14px } .burbuja { max-width: 94% }
-  .dispositivo-tarjeta { flex-wrap: wrap } .dispositivo-acciones { grid-template-columns: minmax(0, 1fr) }
-}
-
 /* Notificaciones: lista principal y mosaicos de cifras y filtros */
 .notif-bento { display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr); min-height: 420px }
 .notif-principal { min-width: 0; min-height: 0 }
@@ -104,27 +42,6 @@
   .dlg .list .row { flex-wrap: wrap; gap: 2px 10px } .dlg .list .etq.ancha { width: 100% }
   .metrica { grid-template-columns: minmax(0, 1fr) 72px 48px }
 }
-
-/* Consola de Tmo-T AI */
-
-.ensenar-frase { padding: 10px 12px; border-radius: var(--r-s); background: var(--hoja); overflow-wrap: anywhere }
-.ensenar-frase p { margin: 2px 0 }
-.ensenar-paso { margin: 16px 0 8px; font-weight: 600 }
-.ensenar-tools { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 260px; overflow-y: auto }
-.ensenar-tool { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; border: 1px solid var(--ln);
-  border-radius: var(--r-s); background: var(--card); color: var(--tx); font: inherit; text-align: left; cursor: pointer }
-.ensenar-tool:hover { border-color: var(--p) }
-.ensenar-tool[aria-checked=true] { border-color: var(--p); background: var(--p-soft) }
-.ensenar-tool code { font-weight: 600; color: var(--p) }
-.ensenar-tool .sub { font-size: 12.5px; overflow-wrap: anywhere }
-.ensenar-tool .tag { white-space: normal }
-.ensenar-lista { max-height: 320px; overflow: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 4px; margin-top: 10px }
-.ensenar-rama { margin: 10px 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; opacity: .7 }
-.ensenar-tecnico { font-size: 11px; opacity: .6 }
-.ensenar-tool > b { font-size: 14px }
-.ensenar-argumentos { margin-top: 0 }
-.ensenar-argumentos label small { display: block; margin-top: 4px; font-weight: 400; font-size: 11.5px }
-@media (max-width: 560px) { .ensenar-argumentos { grid-template-columns: minmax(0, 1fr) } }
 
 .cargando { background: var(--hoja); color: var(--p); font-weight: 600 }
 
@@ -179,8 +96,6 @@ table th, .desplaza thead th, .tabla-llena thead th { background: var(--gris-cla
 .kpi-ico { background: var(--gris-claro); color: var(--p) }
 
 /* El aviso de pendientes del agente queda en blanco: el acento no rellena mosaicos */
-.agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--card); border-color: var(--ln); color: var(--p) }
-.agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--p) }
 
 /* Rejilla de indicadores: cada pantalla conserva su ancho de columnas */
 @media (min-width: 1201px) {
@@ -195,7 +110,6 @@ body, .app, .contenido, main { background: var(--fondo) }
 .dlg .card, .panel .card { border-color: var(--ln) }
 
 /* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
-.kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p-fondo); color: #fff }
 .op-kpis .kpi.sobregiro .kpi-ico { background: var(--bad-fondo); color: #fff }
 /* Tablas: encabezado limpio con texto azul en mayúsculas y línea inferior, sin relleno */
 table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th {

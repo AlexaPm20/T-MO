@@ -79,7 +79,7 @@ export default function HistorialAgentePage() {
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
-        <p className="sub" style={{ margin: '0 0 10px' }}>{isLoading ? <Esqueleto forma="linea" /> : <span className={`cifra-mov ${cambioCuenta}`}>{peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</span>}</p>
+        <p className="sub historial-cuenta">{isLoading ? <Esqueleto forma="linea" /> : <span className={`cifra-mov ${cambioCuenta}`}>{peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</span>}</p>
         {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando peticiones" /> : filas.length ? (
           <ul className="historial-agente desplaza escalonada">
             {filas.map(({ item: p, clave, ...presencia }) => <Peticion key={clave} peticion={p} fila conUsuario={p.usuario !== usuario.id} clase={clasePresencia(presencia)} />)}

@@ -15,7 +15,6 @@ import { confirmar } from '../componentes/confirmar'
 import BarraFiltros, { Alternar, Busqueda } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
-import '../modulos/agente/calificacion.css'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
