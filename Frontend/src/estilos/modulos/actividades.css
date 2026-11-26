@@ -213,3 +213,5 @@ button.crono-nombre:hover strong { color: var(--p) }
 .estado-fila { gap: 8px }
 .acciones-estado { gap: 6px }
 .acciones-enlace { justify-content: flex-end; gap: 8px }
+
+.medidor-barra > i, .crono-barra > i { transform-origin: left center; animation: anim-llenar 600ms var(--curva) backwards }

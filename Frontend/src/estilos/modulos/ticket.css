@@ -114,3 +114,12 @@
 @media (max-width: 900px) {
   .ticket { position: fixed; inset: var(--separa-pantalla); z-index: 25; max-height: none; border: 1px solid var(--ln); border-radius: var(--r-panel) }
 }
+
+.ticket { animation: anim-ticket-entra var(--anim-media) var(--curva) backwards }
+.ticket.fantasma { animation: anim-ticket-sale var(--anim-rapida) var(--curva-salida) both !important }
+@media (max-width: 900px) {
+  .ticket { animation: anim-ticket-sube var(--anim-desliza) var(--curva) backwards; view-transition-name: match-element; view-transition-class: capa }
+  .ticket.fantasma { animation: anim-ticket-baja var(--anim-media) var(--curva-salida) both !important }
+}
+.ticket[data-relevo] { animation: anim-aparece var(--anim-media) var(--curva) backwards }
+.ticket.fantasma[data-relevo] { animation: anim-sale-desvanece var(--anim-rapida) var(--curva-salida) both !important }

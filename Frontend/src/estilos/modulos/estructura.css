@@ -162,6 +162,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 .acciones-cabecera { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none }
 .ranura-cab:not(:empty) + .acciones-cabecera { margin-left: 0; padding-left: 16px; border-left: 1px solid var(--ln) }
 .ancla-notif { position: relative }
+.velo { display: none }
 .ico-cab { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
   border-radius: var(--r-s); background: var(--card); color: var(--p); cursor: pointer; transition: background .15s, color .15s }
 .ico-cab svg { width: 20px; height: 20px }
@@ -259,6 +260,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
     transform: translateX(calc(-100% - 2 * var(--menu-separacion))); visibility: hidden }
   aside.abierto { transform: none; visibility: visible }
   .menu-cerrar { display: grid }
+  .ancla-notif { position: static }
   .encabezado { flex-wrap: wrap; align-items: flex-start; margin-bottom: var(--s2) }
   main .encabezado > .row { flex-wrap: wrap; max-width: 100% }
 }
@@ -271,3 +273,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   .acciones-cabecera { gap: 6px }
 }
 
+
+.menu-pastilla { transition: transform var(--anim-desliza) var(--curva-desliza), width var(--anim-desliza) var(--curva-desliza), height var(--anim-desliza) var(--curva-desliza) }
+.menu-pastilla.quieta { transition: none }
+.menu-globo { animation: anim-aparece var(--anim-rapida) var(--curva) backwards }

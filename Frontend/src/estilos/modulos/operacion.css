@@ -26,3 +26,5 @@
 @media (max-width: 560px) {
   .frm.op-form { padding: 12px }
 }
+
+.op-pagina > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }

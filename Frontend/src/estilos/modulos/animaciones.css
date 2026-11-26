@@ -21,24 +21,18 @@
 .escala-entrada { animation: anim-escala-entrada var(--anim-media) var(--curva) backwards }
 
 /* ===== 2B · Al pasar el mouse: lo que se abre se eleva 1–2 px y su sombra crece un poco ===== */
-.tarjeta-actividad, .proyecto-card, .doc-mosaico, .responsable-tarjeta {
-  transition: transform var(--anim-media) var(--curva), box-shadow var(--anim-media) var(--curva),
-    border-color var(--anim-rapida) var(--curva), background var(--anim-rapida) var(--curva);
-}
 @media (hover: hover) {
-  .tarjeta-actividad:hover, .doc-mosaico:hover, .responsable-tarjeta:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
-  .proyecto-card:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
   .btn:not(:where(.login *)):hover:not(:disabled) { transform: translateY(-1px) }
 }
 /* Las filas de tabla solo cambian de fondo */
 tbody tr { transition: background var(--anim-rapida) var(--curva) }
 
 /* ===== 2B · Al pulsar: botones y chips se hunden un poco ===== */
-.btn:not(:where(.login *)), .chip, .btn-icono, .agente-acceso {
+.btn:not(:where(.login *)), .chip, .btn-icono {
   transition: background var(--anim-rapida) var(--curva), border-color var(--anim-rapida) var(--curva),
     color var(--anim-rapida) var(--curva), transform var(--anim-rapida) var(--curva), box-shadow var(--anim-media) var(--curva);
 }
-.btn:not(:where(.login *)):active:not(:disabled), .chip:active, .btn-icono:active:not(:disabled), .agente-acceso:active {
+.btn:not(:where(.login *)):active:not(:disabled), .chip:active, .btn-icono:active:not(:disabled) {
   transform: scale(.97);
 }
 
@@ -150,21 +144,12 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 @keyframes anim-ticket-sale { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: translateX(16px) } }
 @keyframes anim-ticket-sube { from { opacity: 0; transform: translateY(40px) } }
 @keyframes anim-ticket-baja { from { opacity: var(--sale-o, 1); transform: var(--sale-t, none) } to { opacity: 0; transform: translateY(32px) } }
-.ticket { animation: anim-ticket-entra var(--anim-media) var(--curva) backwards }
-.ticket.fantasma { animation: anim-ticket-sale var(--anim-rapida) var(--curva-salida) both !important }
-@media (max-width: 900px) {
-  .ticket { animation: anim-ticket-sube var(--anim-desliza) var(--curva) backwards }
-  .ticket.fantasma { animation: anim-ticket-baja var(--anim-media) var(--curva-salida) both !important }
-}
-.ticket[data-relevo] { animation: anim-aparece var(--anim-media) var(--curva) backwards }
-.ticket.fantasma[data-relevo] { animation: anim-sale-desvanece var(--anim-rapida) var(--curva-salida) both !important }
 
 /* --- Durante el cambio de página (View Transition de layout/transicionPagina.js) las capas abiertas siguen encima y en
    vivo: cada una se captura aparte (match-element le da un nombre único; navegadores sin soporte las ignoran) y no
    recibe animación propia de la transición. Si la capa estaba en la página anterior y ya no está, su imagen se
    desvanece en vez de desaparecer de golpe. El ticket solo flota en teléfono; en escritorio va con la página. --- */
 .modal, .panel, .panel-notif, .toast, .selector-panel, .sel-fecha-panel { view-transition-name: match-element; view-transition-class: capa }
-@media (max-width: 900px) { .ticket { view-transition-name: match-element; view-transition-class: capa } }
 @keyframes anim-capa-vt-sale { to { opacity: 0 } }
 /* z-index: las capas siempre por encima de las imágenes de la página, sin depender del orden de captura */
 ::view-transition-group(.capa) { animation: none; z-index: 1 }
@@ -270,7 +255,7 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 
 /* ===== 2D · Barras de avance: se llenan desde 0 al aparecer (solo al montar, no al recargar datos) ===== */
 @keyframes anim-llenar { from { transform: scaleX(0) } }
-.medidor-barra > i, .crono-barra > i, .bar > i, .barra-h-pista > i {
+.bar > i, .barra-h-pista > i {
   transform-origin: left center; animation: anim-llenar 600ms var(--curva) backwards;
 }
 
@@ -295,7 +280,6 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 :is(.columna-lista > .tarjeta-actividad, .vista-responsables > .responsable-tarjeta, .crono-cuerpo > .crono-fila, .proyectos-cards > .proyecto-card, .doc-tarjetas > *, .vista-lista tbody > tr, .mod-lista-docs tbody > tr, .escalonada > *):nth-child(n + 13) { animation-delay: 385ms }
 
 /* ===== 2E · Detalle de actividad y cambio de vista: lo que aparece en su lugar entra con desvanecido ===== */
-.op-pagina > * { animation: anim-aparece var(--anim-media) var(--curva) backwards }
 
 /* ===== 2F · Requisitos de la contraseña: visibles desde el inicio y palomeados mientras se escribe ===== */
 .reglas-contrasena { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; font-size: 12px; color: var(--mu); grid-column: 1 / -1 }
@@ -337,13 +321,7 @@ main.pagina-entra { animation: anim-aparece var(--anim-media) var(--curva) backw
 
 /* ===== Paso 9 · Menú lateral: la píldora activa se desliza (solo al navegar con clic en el menú), el cajón del teléfono
    entra desde la izquierda y los globos del menú colapsado aparecen con un desvanecido ===== */
-.menu-pastilla {
-  transition: transform var(--anim-desliza) var(--curva-desliza), width var(--anim-desliza) var(--curva-desliza),
-    height var(--anim-desliza) var(--curva-desliza);
-}
-.menu-pastilla.quieta { transition: none }
 aside nav.con-pastilla a { transition: background var(--anim-rapida) var(--curva), color var(--anim-desliza) var(--curva-desliza) }
-.menu-globo { animation: anim-aparece var(--anim-rapida) var(--curva) backwards }
 @media (max-width: 900px) {
   /* Al cerrar, se oculta (visibility) cuando termina de salir; al abrir, se muestra de inmediato */
   aside { transition: transform var(--anim-media) var(--curva), visibility 0s linear var(--anim-media) }
@@ -357,6 +335,6 @@ aside nav.con-pastilla a { transition: background var(--anim-rapida) var(--curva
     animation-duration: .01ms !important; animation-iteration-count: 1 !important;
     transition-duration: .01ms !important; scroll-behavior: auto !important;
   }
-  .btn:active, .chip:active, .btn-icono:active, .agente-acceso:active { transform: none !important }
+  .btn:active, .chip:active, .btn-icono:active { transform: none !important }
   aside { transition-delay: 0s !important }
 }

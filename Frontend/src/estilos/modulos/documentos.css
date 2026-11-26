@@ -26,7 +26,8 @@
 @media (max-width: 760px) { .doc-tarjetas { grid-template-columns: minmax(0, 1fr) } }
 
 /* Tarjetas de reportes, minutas e invitaciones */
-.doc-mosaico { display: flex; flex-direction: column; gap: 8px; height: 100% }
+.doc-mosaico { display: flex; flex-direction: column; gap: 8px; height: 100%; transition: transform var(--anim-media) var(--curva), box-shadow var(--anim-media) var(--curva), border-color var(--anim-rapida) var(--curva), background var(--anim-rapida) var(--curva) }
+.doc-mosaico:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
 .doc-mosaico-cab { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px }
 .doc-mosaico-cab .tag { white-space: normal; overflow-wrap: anywhere }
 .doc-mosaico h2 { margin: 0; font-size: var(--t-lg); overflow-wrap: anywhere }

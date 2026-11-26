@@ -54,11 +54,9 @@ tr.sale-lista td { pointer-events: none }
 .mensaje-sale { animation: anim-mensaje-sale var(--anim-rapida) var(--curva-salida, ease-in) both }
 .mensaje-entra, .mensaje-sale { display: inline-block }
 /* Los avisos que se montan solos (p. ej. «No se pudo cargar…») entran igual */
-p.error[role="alert"], .red-aviso { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
+p.error[role="alert"] { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
 
 /* ===== Notificación leída: el punto se desvanece y se encoge (sigue montado) ===== */
-.notif-punto { transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva) }
-.notif-punto.leido { opacity: 0; transform: scale(.3) }
 
 /* ===== Chat del agente: cada burbuja nueva entra desde su lado; sus botones y sugerencias, en cascada corta ===== */
 @keyframes anim-burbuja-yo { from { opacity: 0; transform: translate(10px, 4px) scale(.98) } }
@@ -72,7 +70,6 @@ p.error[role="alert"], .red-aviso { animation: anim-mensaje-entra var(--anim-med
 .burbuja-entra .agente-botones > :nth-child(n + 4) { animation-delay: 210ms }
 /* Sugerencias mientras se escribe (crecen desde la caja, hacia arriba) y atajos de inicio */
 @keyframes anim-mod-crece-arriba { from { opacity: 0; transform: translateY(4px) scale(.96) } }
-.agente-autocompletar { transform-origin: bottom center; animation: anim-mod-crece-arriba var(--anim-media) var(--curva) backwards }
 .agente-autocompletar.cerrando, .agente-sugerencias.cerrando { animation: anim-sale-abajo var(--anim-rapida) var(--curva-salida, ease-in) both; pointer-events: none }
 .agente-sugerencias:not(.cerrando) > * { animation: anim-aparece-arriba var(--anim-media) var(--curva) backwards }
 .agente-sugerencias:not(.cerrando) > :nth-child(2) { animation-delay: 35ms }

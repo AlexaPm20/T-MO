@@ -272,7 +272,7 @@
 .contador-boton { margin-left: 6px; background: var(--card); color: var(--p); border-radius: 99px; padding: 0 7px; font-size: 12px }
 .acciones-peticion { justify-content: flex-end; gap: 8px }
 .peticion.compacta { padding: 10px 12px }
-.cajon { min-height: 0; background: var(--card); display: flex; flex-direction: column; overflow: hidden;
+.cajon { min-height: 0; background: var(--card); border: 1px solid transparent; display: flex; flex-direction: column; overflow: hidden;
   animation: cajon-entra .18s ease-out }
 @keyframes cajon-entra { from { opacity: 0; transform: translateX(-16px) } }
 @media (prefers-reduced-motion: reduce) { .cajon { animation: none } }
@@ -303,7 +303,6 @@
 .cajon-pie { background: none; color: var(--p) } .cajon-pie:hover { background: var(--p-soft) }
 .peticion { background: var(--hoja); border: 0; border-radius: var(--r-s) }
 .peticion .respuesta { background: var(--card) }
-.peticion-fila:hover { background: var(--hoja) }
 .agente-chat { max-width: none; margin: 0; padding: 20px; gap: 14px; background: var(--card); border-radius: var(--r); min-width: 0 }
 .agente-bienvenida { display: flex; align-items: center; gap: 12px; text-align: left }
 .agente-bienvenida > div { min-width: 0 }
@@ -366,7 +365,7 @@
 
 .agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--card); border-color: var(--ln); color: var(--p) }
 .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--p) }
-.kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p-fondo); color: #fff }
+.agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p-fondo); color: #fff }
 
 .fila-peticion-usuario { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap }
 .fila-peticion-tags { gap: 6px }
@@ -377,3 +376,6 @@
 
 .agente-enlace { display: inline-flex; align-items: center; gap: 6px; border-color: var(--p); color: var(--p); font-weight: 600 }
 .agente-enlace small { font-weight: 400; color: var(--mu); margin-left: 4px }
+
+.red-aviso { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
+.agente-autocompletar { transform-origin: bottom center; animation: anim-mod-crece-arriba var(--anim-media) var(--curva) backwards }
