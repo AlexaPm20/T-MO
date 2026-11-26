@@ -106,7 +106,7 @@ function TarjetaPerfil({ usuario }) {
       <div className="perfil-identidad">
         <h2>{usuario.nombre_completo}</h2>
         <p className="sub">{usuario.correo}</p>
-        <div className="row envuelve" style={{ gap: 6 }}>
+        <div className="row envuelve perfil-tags">
           {usuario.correo_verificado && <span className="tag ok"><BadgeCheck size={13} /> Correo verificado</span>}
           <span className="tag">Cuenta {usuario.estado}</span>
         </div>
@@ -250,7 +250,7 @@ function MisProyectos() {
     <section className="card perfil-mis-proyectos">
       <div className="row entre envuelve">
         <h3 className="perfil-titulo" id="perfil-mis-proyectos-titulo"><FolderKanban size={18} /> Mis proyectos</h3>
-        <span className="sub">{proyectos.length} proyecto(s) · líder en {lidero}</span>
+        <span className="sub">{proyectos.length} {proyectos.length === 1 ? 'proyecto' : 'proyectos'}, líder en {lidero}</span>
       </div>
       {proyectos.length ? (
         // Enfocable para desplazarla con el teclado cuando es más larga que su espacio
@@ -260,10 +260,10 @@ function MisProyectos() {
               <button type="button" className={p.id === proyecto?.id ? 'activo' : ''} onClick={() => abrir(p)}>
                 <span className="flex1 archivo-texto">
                   <b>{p.nombre}</b>
-                  <small>{ESTADOS_PROYECTO[p.estado] ?? p.estado}{p.archivado ? ' · archivado' : ''}{p.id === proyecto?.id ? ' · proyecto activo' : ''}</small>
+                  <small>{ESTADOS_PROYECTO[p.estado] ?? p.estado}{p.archivado ? ', archivado' : ''}{p.id === proyecto?.id ? ', proyecto activo' : ''}</small>
                 </span>
                 <span className="perfil-avance" title="Avance">
-                  <i style={{ width: avance(p) }} />
+                  <i style={{ '--ancho': avance(p) }} />
                 </span>
                 <span className="sub perfil-porcentaje">{avance(p)}</span>
                 <span className={`tag${p.mi_rol === 'lider' ? ' p' : ''}`}>{ROLES_PROYECTO[p.mi_rol]}</span>
