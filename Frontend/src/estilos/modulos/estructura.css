@@ -186,7 +186,6 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 /* ===== Encabezado de página (título, subtítulo y acciones) ===== */
 .encabezado { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: var(--s3) }
 .encabezado-titulos { min-width: 0 }
-.encabezado h1 { font-size: 24px; line-height: 1.25; letter-spacing: -.015em }
 .encabezado .sub { margin-top: 2px; font-size: 13.5px; line-height: 1.4 }
 .encabezado-acciones { gap: 8px }
 /* En escritorio el encabezado va dentro de la barra superior */
@@ -267,11 +266,9 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
   aside.abierto { transform: none; visibility: visible }
   .menu-cerrar { display: grid }
   .encabezado { flex-wrap: wrap; align-items: flex-start; margin-bottom: var(--s2) }
-  .encabezado h1 { font-size: 22px }
   main .encabezado > .row { flex-wrap: wrap; max-width: 100% }
 }
 @media (max-width: 560px) {
-  .encabezado h1 { font-size: 20px }
   .encabezado .sub { font-size: 13px }
 }
 @media (max-width: 400px) { .titulo-movil { display: none } }

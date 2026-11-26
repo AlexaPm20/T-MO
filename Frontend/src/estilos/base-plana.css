@@ -7,8 +7,6 @@
 }
 body { background: var(--hoja); color: var(--cuerpo) }
 main::before { display: none }
-h1 { font-size: 24px; font-weight: 700; letter-spacing: -.01em; color: var(--p) }
-h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 .sub { color: var(--mu) }
 
 /* Mosaicos */
@@ -23,11 +21,7 @@ h2 { font-size: 15px; font-weight: 700; color: var(--p) }
 @media (max-width: 1200px) { .bento { grid-template-columns: repeat(6, minmax(0, 1fr)) } .b-2, .b-3 { grid-column: span 3 } .b-4, .b-5, .b-6, .b-7, .b-8, .b-9 { grid-column: span 6 } .b-12 { grid-column: 1 / -1 } }
 @media (max-width: 760px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)) } .b-2, .b-3 { grid-column: span 1 } .b-4, .b-5, .b-6, .b-7, .b-8, .b-9, .b-12 { grid-column: 1 / -1 } }
 
-/* Indicadores: icono en cuadro plano, cifra y etiqueta */
-.kpis-compactas .kpi { background: var(--card); border: 0; min-height: 96px; padding: 18px 20px }
-.kpis-compactas .kpi::before { display: none }
-.kpis-compactas .kpi > span { font-size: 13px; font-weight: 500; color: var(--mu) }
-.kpis-compactas .kpi b { color: var(--p); font-weight: 700 }
+/* Indicadores: icono en cuadro plano; el resto del KPI vive en componentes.css */
 .kpi-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-s); background: var(--hoja); color: var(--p) }
 
 /* Botones, chips y etiquetas */
@@ -64,6 +58,4 @@ tr.clic:hover { background: var(--hoja) }
 .cal { border: 0; box-shadow: none; border-radius: var(--r); background: var(--ln) }
 .cal .h { background: var(--p-fondo) }
 
-/* Título del indicador con su icono */
-.kpi-tit { display: flex; align-items: center; gap: 10px; min-width: 0 }
 .kpi-ico { font-style: normal }

@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Guía de diseño de T'MO con la anatomía de una página, la escala tipográfica, los colores con significado, las reglas del KPI y de escritura, y dónde vive cada hoja de estilos.
 - Oficina virtual en vista isométrica 3D dentro del módulo Agente, visible solo para la cuenta de Alexa: una oficina por proyecto (con selector de todos los proyectos del sistema) con un agente por integrante, su rol, si está en línea, sus actividades en curso y vencidas, sus incidentes abiertos y las reuniones de hoy; se actualiza cada 10 segundos. El plano se arrastra, se acerca con la rueda o pellizcando y se recentra con un botón. Quedan las mascotas Luna y Toby. Three.js se descarga solo al abrir la oficina y no consume tokens.
 - Muebles en la oficina virtual con modelos de Kenney (CC0): un escritorio con computadora y silla por integrante, cafetería con barra y bancos, biblioteca, sala de juntas con mesa para 12, patio con árboles, flores, bancas y fuente, recepción con letrero T’MO y sala de juegos con futbolito.
 - Agentes de la oficina articulados y con apariencia propia por persona (piel, peinado, cabello, ropa y lentes): caminan moviendo piernas y brazos a paso constante, se sientan en su escritorio a teclear, toman café en la barra, leen en la biblioteca, juegan futbolito, platican en recepción y descansan en las bancas; cada asiento lo ocupa una sola persona. Las mascotas mueven patas y cola.
@@ -12,6 +13,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Registro de la última actividad web de cada cuenta (como máximo una escritura por minuto) para saber quién está en línea.
 
 ### Cambios
+- Texto más legible en toda la app: el cuerpo pasa a 15 px con una escala única de tamaños, los títulos se definen una sola vez y la fuente carga también el peso 800 que antes se simulaba.
+- Los indicadores del dashboard, el presupuesto y la consola comparten una sola forma: cifra más grande, dígitos de ancho fijo y la nota visible debajo. Los montos largos ya no se desbordan.
 - Oficina más ligera sin cambiar su aspecto: los 34 modelos se unieron en un solo archivo (de 360 KB a 31 KB en Brotli), los muebles repetidos se dibujan como instancias, se quitó la biblioteca drei, los agentes se mueven sin redibujar React 20 veces por segundo y el lienzo se pausa fuera de la vista. La consulta de cada 10 segundos responde 304 cuando nada cambió.
 - El build deja copias precomprimidas en Brotli y gzip, y Caddy las sirve directamente; lo de /assets (con hash en el nombre) se guarda en caché un año.
 - Caminata de los agentes más natural: la rodilla se dobla al avanzar la pierna y el paso va al ritmo del desplazamiento.

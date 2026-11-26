@@ -53,6 +53,17 @@
 .estado-completado { background: color-mix(in srgb, var(--ok) 11%, var(--card)); color: var(--ok) }
 .estado-cancelado { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
 
+/* ===== KPI: una sola forma para dashboard, presupuesto y consola ===== */
+.kpi { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; min-height: 120px; padding: 16px 18px }
+.kpi-tit { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: var(--t-sm); font-weight: 500; color: var(--mu) }
+.kpi-cifra { display: block; font-size: var(--t-kpi); font-weight: 800; line-height: 1.05; letter-spacing: -.02em;
+  color: var(--p); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.kpi-nota { font-size: var(--t-xs); color: var(--mu) }
+.kpi.sobregiro .kpi-cifra { color: var(--bad) } /* solo vencido o sobregiro */
+.kpi-cifra.pill-ok { color: var(--ok) }
+.kpi-cifra.pill-warn { color: var(--warn) }
+.kpi-cifra.pill-bad { color: var(--bad) }
+
 /* ===== Campos de formulario y selectores ===== */
 .frm label, .frm .lbl { font-size: 13.5px; font-weight: 600; color: var(--tx) }
 .frm input, .frm select, .frm textarea, .campo, .selector-campo, .sel-fecha-campo, .campo-moneda {

@@ -83,12 +83,12 @@ export default function PresupuestoPage() {
       <div className="op-pagina">
       {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
         <div className="bento op-kpis op-kpis-dinero kpis-compactas" aria-busy={cargandoResumen || undefined}>
-          <Indicador base="" className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? <span className={`cifra-mov ${cambioTotal}`}>{moneda(r.presupuesto)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
-          <Indicador base="" className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? <span className={`cifra-mov ${cambioUsado}`}>{moneda(r.utilizado)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
+          <Indicador className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? <span className={`cifra-mov ${cambioTotal}`}>{moneda(r.presupuesto)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
+          <Indicador className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? <span className={`cifra-mov ${cambioUsado}`}>{moneda(r.utilizado)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
             nota={r ? `${Number(r.porcentaje_utilizado).toFixed(1)}% en ${r.gastos} ${r.gastos === 1 ? 'gasto' : 'gastos'}` : undefined}>
             <div className="bar" aria-hidden="true"><i style={{ width: `${usado}%` }} /></div>
           </Indicador>
-          <Indicador base="" className={`b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`} icono={PiggyBank}
+          <Indicador className={`b-4${Number(r?.disponible) < 0 ? ' sobregiro' : ''}`} icono={PiggyBank}
             titulo={Number(r?.disponible) < 0 ? 'Sobregiro' : 'Disponible'} valor={r ? <span className={`cifra-mov ${cambioDisponible}`}>{moneda(r.disponible)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
         </div>
       )}

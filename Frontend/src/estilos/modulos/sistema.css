@@ -15,20 +15,6 @@
   .sis-bento-llena { grid-template-rows: none }
 }
 
-/* Indicadores: icono en cuadro plano, etiqueta y cifra */
-.kpis-compactas .kpi.sis-kpi { display: flex; flex-flow: column nowrap; place-content: space-between stretch; align-items: stretch; container-type: normal; gap: 10px; min-width: 0; min-height: 112px; padding: 16px 18px }
-.kpis-compactas .kpi.sis-kpi > .kpi-tit { font-size: 13px; line-height: 1.25; overflow-wrap: break-word }
-.kpis-compactas .kpi.sis-kpi b { font-size: 28px; text-align: left; overflow-wrap: anywhere; white-space: normal }
-.kpis-compactas .kpi.sis-kpi.sobregiro b { color: var(--bad) }
-.dlg .kpis-compactas .kpi:not(.sis-kpi) { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 0; padding: 14px 16px }
-.dlg .kpis-compactas .kpi:not(.sis-kpi) b { font-size: 24px; text-align: left; white-space: normal; overflow-wrap: anywhere }
-.dlg .kpis-compactas .kpi:not(.sis-kpi) > span { font-size: 12px }
-@media (max-width: 560px) {
-  .kpis-compactas .kpi.sis-kpi { min-height: 104px; padding: 14px }
-  .kpis-compactas .kpi.sis-kpi > .kpi-tit { align-items: flex-start; flex-direction: column; gap: 8px }
-  .kpis-compactas .kpi.sis-kpi b { font-size: 24px }
-}
-
 /* Agente: chat como mosaico principal y, a un lado, una fila de accesos compactos sobre el panel elegido (siempre abierto) */
 .agente-bento { flex: 1 1 0; min-height: 500px; display: grid; gap: var(--bento); grid-template-columns: minmax(0, 1fr) 460px }
 .agente-lateral { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
@@ -221,13 +207,7 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 .agente-acceso.con-pendientes:not([aria-pressed=true]) { background: var(--card); border-color: var(--ln); color: var(--p) }
 .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--gris-claro); color: var(--p) }
 
-/* Todos los indicadores: mismo alto, etiqueta arriba y cifra abajo */
-.kpis-compactas .kpi, .bento.op-kpis.kpis-compactas .kpi, .kpis-compactas .kpi.sis-kpi { display: flex; flex-flow: column nowrap; align-items: stretch; justify-content: space-between; gap: 10px; min-height: 116px; padding: 16px 18px }
-.kpis-compactas .kpi > span, .kpis-compactas .kpi .kpi-tit { flex: none; max-width: 100% }
-.kpis-compactas .kpi b, .bento.op-kpis.kpis-compactas .kpi b, .bento.op-kpis.op-kpis-dinero.kpis-compactas .kpi b,
-.kpis-compactas .kpi.sis-kpi b, .kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b, .grid.g4.kpis-compactas .kpi b {
-  flex: none; margin-left: 0; text-align: left; font-size: clamp(44px, 16cqi, 52px); line-height: 1.1 }
-.kpis-compactas .kpi .bar { flex: none; margin: 0 }
+/* Rejilla de indicadores: cada pantalla conserva su ancho de columnas */
 @media (min-width: 1201px) {
   .bento-dashboard { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:

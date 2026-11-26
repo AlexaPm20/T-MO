@@ -55,15 +55,15 @@ export default function DashboardPage() {
       <Encabezado titulo="Dashboard" sub={sub} />
 
       <div className="bento bento-dashboard kpis-compactas">
-        <Indicador base="" className="b-avance" icono={Gauge} titulo="Avance general" valor={<span className={`cifra-mov ${cambioAvance}`}>{avance}%</span>}>
+        <Indicador className="b-avance" icono={Gauge} titulo="Avance general" valor={<span className={`cifra-mov ${cambioAvance}`}>{avance}%</span>}>
           <div className="bar" role="progressbar" aria-valuenow={avance} aria-valuemin={0} aria-valuemax={100}>
             <i style={{ width: `${avance}%` }} />
           </div>
         </Indicador>
-        <Indicador base="" className="b-proceso" icono={ListTodo} titulo="En proceso" valor={<span className={`cifra-mov ${cambioProceso}`}>{r.en_proceso}</span>} />
-        <Indicador base="" className="b-vencer" icono={CalendarClock} titulo="Próximas a vencer" valor={<span className={`cifra-mov ${cambioVencer}`}>{r.por_vencer}</span>}
+        <Indicador className="b-proceso" icono={ListTodo} titulo="En proceso" valor={<span className={`cifra-mov ${cambioProceso}`}>{r.en_proceso}</span>} />
+        <Indicador className="b-vencer" icono={CalendarClock} titulo="Próximas a vencer" valor={<span className={`cifra-mov ${cambioVencer}`}>{r.por_vencer}</span>}
           claseValor="pill-warn" nota={`Aviso a ${r.dias_alerta} días`} />
-        <Indicador base="" className="b-presup" icono={Wallet} titulo="Presupuesto disponible" valor={<span className={`cifra-mov ${cambioDisponible}`}>{moneda(disponible)}</span>}
+        <Indicador className="b-presup" icono={Wallet} titulo="Presupuesto disponible" valor={<span className={`cifra-mov ${cambioDisponible}`}>{moneda(disponible)}</span>}
           claseValor={disponible < 0 ? 'pill-bad' : ''} />
 
         <CargaTrabajo carga={carga} />

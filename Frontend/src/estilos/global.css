@@ -45,6 +45,16 @@
   /* Paneles y ventanas que aparecen: radio y separación del borde de la pantalla (modulos/componentes.css) */
   --r-panel: 24px; --separa-pantalla: 12px;
   --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Escala tipográfica: usa siempre estos tokens; no escribas tamaños sueltos */
+  --t-2xs: 11px;   /* contadores e insignias */
+  --t-xs: 12px;    /* notas y ayudas */
+  --t-sm: 13px;    /* texto secundario */
+  --t-md: 14px;    /* tablas y listas largas */
+  --t-base: 15px;  /* cuerpo */
+  --t-lg: 18px;    /* títulos de tarjeta (h2) */
+  --t-xl: clamp(22px, 1.2vw + 14px, 28px); /* título de página (h1) */
+  --t-kpi: clamp(30px, 1.6vw + 18px, 40px); /* cifra de KPI */
+  --ia: var(--via-ia); /* lo que resolvió la IA, en gráficas y etiquetas */
 }
 
 /* Tema oscuro: mismas variables, valores para fondo oscuro. En las superficies manda el contraste, no la sombra.
@@ -92,16 +102,17 @@ html.sin-transiciones, html.sin-transiciones *, html.sin-transiciones *::before,
 }
 html { background: var(--bg) }
 * { box-sizing: border-box; margin: 0 }
-body { font: 14px/1.5 var(--font); color: var(--tx); background: var(--bg) }
+body { font: var(--t-base)/1.5 var(--font); color: var(--tx); background: var(--bg) }
 button, input, select { font: inherit; color: inherit }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1 }
 :focus-visible { outline: 3px solid var(--p); outline-offset: 2px }
 a { color: var(--p) }
 
 /* Botones, tarjetas y textos */
-h1 { font-size: 28px; line-height: 1.2; font-weight: 700; color: var(--p) }
-h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px }
-.sub { color: var(--mu); margin-top: 4px }
+h1 { font-size: var(--t-xl); line-height: 1.2; font-weight: 700; color: var(--p); letter-spacing: -.015em }
+h2 { font-size: var(--t-lg); font-weight: 700; color: var(--p); margin-bottom: 12px }
+h3 { font-size: var(--t-base); font-weight: 700 }
+.sub { color: var(--mu); margin-top: 4px; font-size: var(--t-sm) }
 .card { background: var(--card); border-radius: var(--r); padding: 22px; border: 1px solid color-mix(in srgb, var(--ln) 60%, transparent); box-shadow: var(--sombra) }
 /* Íconos de Lucide alineados con el texto */
 .lucide { vertical-align: -0.15em; flex: none }
@@ -251,10 +262,7 @@ a.btn { text-decoration: none; display: inline-flex; justify-content: center }
 .row { display: flex; align-items: center; gap: 12px }
 .entre { justify-content: space-between }
 .flex1 { flex: 1; min-width: 0 }
-.kpi b { display: block; font-size: 30px; line-height: 1.1; margin: 6px 0 2px; color: var(--p) }
-.kpi span { color: var(--mu); font-size: 13px }
 .kpi .bar { margin: 8px 0 4px }
-.kpi.sobregiro b { color: var(--bad) }
 .bar { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden }
 .bar i { display: block; height: 100%; background: var(--p); border-radius: 99px }
 .list > * { padding: 12px 0; border-bottom: 1px solid var(--ln) }
@@ -287,7 +295,8 @@ code { font-size: 12px; background: var(--bg); padding: 2px 6px; border-radius: 
 /* Tablas */
 table { width: 100%; border-collapse: collapse }
 th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--ln); vertical-align: top }
-th { color: var(--mu); font-weight: 600; font-size: 13px }
+th { color: var(--mu); font-weight: 600; font-size: var(--t-md) }
+.tabla td, .tabla th { font-size: var(--t-md) }
 tr.clic { cursor: pointer } tr.clic:hover { background: var(--p-soft) }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
 td.centro, th.centro { text-align: center }
@@ -628,7 +637,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .editor.llena > * { overflow: visible }
   .editor.llena .word-hoja { max-height: 75vh; min-height: 320px }
   .top { flex-wrap: wrap; align-items: flex-start }
-  h1 { font-size: 22px }
   .editor { grid-template-columns: 1fr }
   .frm.c3 { grid-template-columns: repeat(2, 1fr) }
   .cal > div, .cal button.dia { min-height: 84px; padding: 4px }
@@ -656,8 +664,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
   .grid:has(> .kpi) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .grid:has(> .kpi) > .kpi:last-child:nth-child(odd) { grid-column: 1 / -1 }
   .kpi { padding: 14px }
-  .kpi b { font-size: 22px; overflow-wrap: anywhere }
-  .kpi span { font-size: 12px }
   /* Tablas como tarjetas: un renglón por bloque y cada dato con el nombre de su columna (utilidades/tablasMovil.js) */
   .tabla table { min-width: 0 }
   .tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
@@ -1261,20 +1267,8 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .notif-mensaje { line-height: 1.45 }
 
 /* Lote 0.9: KPI compactas, encabezado del ticket más bajo y evidencia protagonista */
-/* KPI compactas (Dashboard, Actividades, Presupuesto): mismo alto, etiqueta a la izquierda, cifra grande a la derecha
-   y una franja de color que resalta su estado */
+/* KPI compactas: solo la separación del contenido que va debajo; el estilo de la tarjeta vive en componentes.css */
 .kpis-compactas { flex: none }
-.kpis-compactas .kpi { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
-  min-height: 116px; padding: 22px 24px 22px 28px; overflow: hidden }
-.kpis-compactas .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--p) }
-.kpis-compactas .kpi > span { font-size: 15px; font-weight: 600; color: var(--mu); line-height: 1.25 }
-.kpis-compactas .kpi b { margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -.01em; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
-.kpis-compactas .kpi b small { font-size: 18px; font-weight: 600; color: var(--mu) }
-.kpis-compactas .kpi .bar { grid-column: 1 / -1; margin: 6px 0 0; height: 8px }
-.kpis-compactas .kpi:has(.pill-ok)::before { background: var(--ok) } .kpis-compactas .kpi b.pill-ok { color: var(--ok) }
-.kpis-compactas .kpi:has(.pill-warn)::before { background: var(--warn) } .kpis-compactas .kpi b.pill-warn { color: var(--warn) }
-.kpis-compactas .kpi.sobregiro::before, .kpis-compactas .kpi:has(.pill-bad)::before { background: var(--bad) }
-.kpis-compactas .kpi b.pill-bad { color: var(--bad) }
 .kpis-compactas + .con-detalle, .kpis-compactas + .tablero { margin-top: 14px }
 .ticket-cab { padding-top: 12px; padding-bottom: 14px }
 .ticket-cab h2 { margin: 4px 0 6px; font-size: 19px }
@@ -1358,11 +1352,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .historial-tarjeta { min-height: 320px; overflow: hidden }
 .historial-tarjeta > p { flex: none }
 .historial-agente.desplaza { align-content: start; padding-right: 4px }
-@media (max-width: 900px) {
-  .kpis-compactas .kpi { min-height: 84px; padding: 14px 16px 14px 20px }
-  .kpis-compactas .kpi b { font-size: 26px }
-  .kpis-compactas .kpi > span { font-size: 13px }
-}
 
 /* Consola de Tmo-T AI (/consola) */
 .consola-dash { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
@@ -1446,14 +1435,7 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
   .bento-dashboard { grid-template-areas: "avance avance" "presup presup" "proceso vencer" "burn burn" "carga carga" "estado estado" "atencion atencion" }
 }
 
-/* ===== Correcciones de responsividad =====
-   Indicadores compactos: la etiqueta y la cifra comparten renglón solo si caben; si no, la cifra baja completa */
-.kpis-compactas .kpi { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between; container-type: inline-size }
-.kpis-compactas .kpi > span { flex: 1 1 0; min-width: min-content; max-width: 100% }
-.kpis-compactas .kpi b { flex: 0 1 auto; margin-left: auto; max-width: 100%; white-space: normal; overflow-wrap: anywhere }
-.kpis-compactas .kpi .bar { flex: 0 0 100% }
-/* Los montos se ajustan al ancho de su tarjeta para no partirse */
-.kpis-compactas .kpi.b-presup b, .grid.g3.kpis-compactas .kpi b { font-size: clamp(22px, 12cqi, 34px) }
+/* ===== Correcciones de responsividad ===== */
 @media (max-width: 480px) {
   .grid.g3.kpis-compactas { grid-template-columns: minmax(0, 1fr) }
 }
