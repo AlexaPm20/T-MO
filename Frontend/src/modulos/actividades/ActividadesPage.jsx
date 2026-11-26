@@ -99,7 +99,7 @@ export default function ActividadesPage() {
 
   return (
     <>
-      <Encabezado titulo="Actividades" sub={`Tablero de trabajo · ${proyecto.nombre}`}>
+      <Encabezado titulo="Actividades" sub={`Tablero de trabajo de ${proyecto.nombre}.`}>
         {/* Todas o solo las mías, junto a «Nueva actividad»; con una actividad abierta no aplica */}
         {!abierta && (
           <Interruptor className="interruptor-blanco" etiqueta="Alcance" valor={soloMias} onCambio={setSoloMias} opciones={[
@@ -127,14 +127,15 @@ export default function ActividadesPage() {
               return { valor: clave, etiqueta, cuenta: isLoading ? null : n, alerta: clave === 'vencidas' && n > 0 }
             })} />
           <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
-            <option value="">{isLoading ? 'Prioridad: todas' : `Prioridad: todas · ${porPrioridad('')}`}</option>
+            <option value="">{isLoading ? 'Prioridad: todas' : `Prioridad: todas (${porPrioridad('')})`}</option>
             {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
-              <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} · {porPrioridad(clave)}</option>
+              <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} ({porPrioridad(clave)})</option>
             ))}
           </Selector>
         </BarraFiltros>
 
-        {error && <p className="error" role="alert">{error.message}</p>}
+        {error && <EstadoContenido error compacto titulo="No se pudieron cargar las actividades"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." />}
         {isLoading ? (vista === 'kanban' ? <Esqueleto forma="tablero" etiqueta="Cargando actividades" />
           : vista === 'responsables' ? <Esqueleto forma="tarjetas" filas={3} etiqueta="Cargando actividades" />
             : <Esqueleto forma="tabla" columnas={vista === 'lista' ? 7 : 2} className="card" etiqueta="Cargando actividades" />)
@@ -178,7 +179,9 @@ function ColumnaActividades({ estado, etiqueta, actividades, hayActividades, are
           <TarjetaActividad key={t.clave} actividad={t.item} area={area(t.item.funcion)} responsable={nombre(t.item.responsable)}
             onAbrir={() => onAbrir(t.item.id)} clase={clasePresencia(t)} />
         ))}
-        {!tarjetas.length && <EstadoContenido compacto icono={Inbox} className="columna-vacia aparece" titulo={hayActividades ? 'Nada aquí con este filtro' : 'Sin actividades'} />}
+        {!tarjetas.length && <EstadoContenido compacto icono={Inbox} className="columna-vacia aparece"
+          titulo={hayActividades ? 'Nada aquí con este filtro.' : 'Sin actividades.'}
+          descripcion={hayActividades ? 'Prueba con otro estado o prioridad.' : 'Crea una actividad para empezar.'} />}
       </div>
     </section>
   )
@@ -191,7 +194,7 @@ function TarjetaActividad({ actividad: a, area, responsable, onAbrir, clase = ''
     <button className={`tarjeta-actividad${clase}`} onClick={onAbrir} tabIndex={clase.includes('sale') ? -1 : undefined} aria-label={`Abrir actividad ${a.titulo}`}>
       <div className="row entre">
         <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>{PRIORIDADES[a.prioridad].etiqueta}</span>
-        {area && <span className="area-etiqueta tarjeta-area"><i style={{ background: area.color }} />{area.nombre}</span>}
+        {area && <span className="area-etiqueta tarjeta-area"><i style={{ '--color': area.color }} />{area.nombre}</span>}
       </div>
       <strong>{a.titulo}</strong>
       {a.descripcion && <p className="sub recorta-2">{a.descripcion}</p>}

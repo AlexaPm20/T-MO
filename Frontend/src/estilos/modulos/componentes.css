@@ -52,6 +52,7 @@
 .leyenda b { color: var(--tx) }
 .enlace-fila { color: inherit; text-decoration: none }
 .enlace-fila:hover { color: var(--p); text-decoration: underline }
+
 .proyecto-etiqueta { border-radius: 99px; padding: 4px 10px; font-weight: 600 }
 .estado-pendiente { background: var(--neutro-soft); color: var(--mu) }
 .estado-en_proceso { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
@@ -144,11 +145,16 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .estado-contenido-pie { font-size: 12px }
 
 /* ===== Comentarios ===== */
-.comentarios { gap: 10px }
-.comentarios .cm, .dlg .cm, .ver-lateral .cm { background: var(--bg); border-radius: 14px; padding: 12px 14px }
-.cm-quien b { font-weight: 600 }
-.cm p { margin-top: 8px; line-height: 1.55 }
-.comentar { gap: 10px; margin-top: 6px }
+.comentarios { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
+.comentarios .cm, .dlg .cm, .ver-lateral .cm { margin: 0; background: var(--bg); border-radius: 14px; padding: 12px 14px }
+.cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
+.cm-quien b { font-weight: 600; color: var(--p) }
+.cm-quien .sub { font-size: var(--t-xs) }
+.cm p { margin-top: 8px; line-height: 1.55; overflow-wrap: anywhere }
+.comentar { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; margin-top: 6px }
+.comentar .campo { width: 100%; resize: vertical }
+.comentar .btn { display: inline-flex; align-items: center; gap: 6px }
 
 /* Nada se hunde al pulsar si el sistema pide reducir animaciones (el movimiento de las capas está en animaciones.css) */
 @media (prefers-reduced-motion: reduce) {
@@ -178,15 +184,6 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .panel-notif .notif-icono, .panel-notif .notif.nueva .notif-icono { background: var(--card); border: 1px solid var(--ln) }
 .panel-notif-pie { background: var(--gris-claro); border-top: 1px solid var(--ln); border-radius: 0 }
 .panel-notif-pie:hover { background: var(--p-soft) }
-
-/* Tablero de actividades: la cabecera de cada columna sigue el mismo estándar que el calendario y las tablas
-   (fondo blanco, texto azul en mayúsculas y línea azul); el contador va en azul suave */
-.columna-cab { margin: -16px -16px 8px; padding: 12px 16px 10px; background: var(--card); color: var(--p); border-radius: var(--r) var(--r) 0 0;
-  box-shadow: inset 0 -2px 0 var(--p) }
-.columna-cab h2 { color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase }
-.columna-cab svg { color: var(--p) }
-.columna-cab .tag, .columna-cab > span:last-child { background: var(--p-soft); color: var(--p) }
-
 
 /* Tarjetas de proyecto: al pasar el mouse se eleva solo la tarjeta (sin cambiar el grosor del borde, así el contenido no se recorre) */
 .proyecto-card { border: 1px solid transparent; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease }

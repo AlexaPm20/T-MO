@@ -97,7 +97,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
               <span className={`tag ${CLASE_PRIORIDAD[a.prioridad]}`}>Prioridad {PRIORIDADES[a.prioridad].etiqueta.toLowerCase()}</span>
               <span className={`tag${a.estado === 'terminada' ? ' ok' : a.estado === 'en_proceso' ? ' p' : ''} ${cambioEstado}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span>
               {vencida(a) && <span className="tag bad aparece">Vencida</span>}
-              {suArea && <span className="area-etiqueta"><i style={{ background: suArea.color }} />{suArea.nombre}</span>}
+              {suArea && <span className="area-etiqueta"><i style={{ '--color': suArea.color }} />{suArea.nombre}</span>}
             </div>
             {a.descripcion && <p className="detalle-actividad-texto">{a.descripcion}</p>}
 
@@ -113,7 +113,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
 
             <div className="row entre envuelve estado-actividad">
               {puedeAvanzar && a.estado !== 'terminada' ? (
-                <div className="row" style={{ gap: 8 }}>
+                <div className="row estado-fila">
                   <span className="etiqueta-estado">Estado</span>
                   <div className="chips" role="group" aria-label="Estado de la actividad">
                     {['pendiente', 'en_proceso'].map((clave) => (
@@ -124,7 +124,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
                 </div>
               ) : <span />}
               {esLider && (
-                <div className="row" style={{ gap: 6 }}>
+                <div className="row acciones-estado">
                   <button className="btn ghost chico" onClick={() => onEditar(a)}><Pencil size={16} /> Editar</button>
                   <button className="btn ghost chico peligro-suave" onClick={borrar} disabled={eliminar.isPending} aria-busy={eliminar.isPending}><Trash2 size={16} /> Eliminar</button>
                 </div>
@@ -271,9 +271,9 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
       onDragOver={(e) => { if (puedeEntregar) { e.preventDefault(); setArrastrando(true) } }}
       onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setArrastrando(false)} onDrop={soltar}>
       <div className="row entre entrega-cab">
-        <h3 className="op-tit"><Paperclip size={16} aria-hidden="true" />{puedeAvanzar ? 'Tu trabajo' : 'Entregables'} · <span className={`cifra-mov ${cambioTotal}`}>{total}</span></h3>
+        <h3 className="op-tit"><Paperclip size={16} aria-hidden="true" />{puedeAvanzar ? 'Tu trabajo' : 'Entregables'}: <span className={`cifra-mov ${cambioTotal}`}>{total}</span></h3>
         {terminada ? <span className="tag ok aparece"><CheckCircle2 size={13} /> Entregada</span>
-          : vencida(a) ? <span className="tag bad">Sin entregar · vencida</span> : <span className="tag">Asignada</span>}
+          : vencida(a) ? <span className="tag bad">Sin entregar, vencida</span> : <span className="tag">Asignada</span>}
       </div>
 
       {archivos.length ? (
@@ -286,7 +286,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 <IconoArchivo archivo={e} />
                 <span className="flex1 archivo-texto">
                   <BotonArchivo archivo={e} onVer={setViendo} />
-                  <small>{nombre(e.usuario)} · {fechaHora(e.fecha_registro)}</small>
+                  <small>{nombre(e.usuario)}, {fechaHora(e.fecha_registro)}</small>
                 </span>
                 {puedeEntregar && (esLider || e.usuario === usuario.id) && (
                   <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" disabled={quitar.isPending} aria-busy={quitar.isPending}
@@ -298,7 +298,7 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 {e.estado === 'subiendo' ? <span className="icono-archivo"><LoaderCircle className="gira" size={18} /></span> : <IconoArchivo archivo={e} />}
                 <span className="flex1 archivo-texto">
                   {e.estado === 'listo' ? <BotonArchivo archivo={e} onVer={setViendo} /> : <span className="archivo-nombre">{e.nombre}</span>}
-                  <small>{e.estado === 'subiendo' ? 'Subiendo…' : e.estado === 'error' ? e.error : 'Sin entregar · se guarda al marcarla como terminada'}</small>
+                  <small>{e.estado === 'subiendo' ? 'Subiendo…' : e.estado === 'error' ? e.error : 'Sin entregar; se guarda al marcarla como terminada'}</small>
                 </span>
                 <button className="btn-icono" aria-label={`Quitar ${e.nombre}`} title="Quitar" onClick={() => quitarBorrador(e.id)}><X size={16} /></button>
               </li>
@@ -325,14 +325,14 @@ function Entrega({ actividad: a, usuario, esLider, puedeAvanzar, nombre, onCambi
                 <label>Enlace *<input type="url" value={enlace.url} placeholder="https://…"
                   onChange={(e) => { setEnlace({ ...enlace, url: e.target.value }); limpiar('enlace_url') }} {...invalido(errores, 'enlace_url')} />
                   <ErrorCampo campo="enlace_url" errores={errores} /></label>
-                <div className="w row" style={{ justifyContent: 'flex-end', gap: 8 }}>
+                <div className="w row acciones-enlace">
                   <button type="button" className="btn ghost chico" onClick={() => setEnlace(null)}>Cancelar</button>
                   <button className="btn chico">Agregar enlace</button>
                 </div>
               </form>
             ) : (
               <button type="button" className={`evidencia-soltar${arrastrando ? ' arrastrando' : ''} ${cruceAgregar}`} onClick={() => selector.current?.click()}>
-                <Upload size={18} aria-hidden="true" /><span><b>Agrega tus archivos</b><small>Puedes elegir varios · máximo 10 MB cada uno · o arrástralos aquí</small></span>
+                <Upload size={18} aria-hidden="true" /><span><b>Agrega tus archivos</b><small>Puedes elegir varios, máximo 10 MB cada uno, o arrastrarlos aquí.</small></span>
               </button>
             )}
             <input ref={selector} type="file" multiple hidden onChange={(e) => { agregarArchivos([...e.target.files]); e.target.value = '' }} />

@@ -212,7 +212,7 @@ main::before { content: ''; position: fixed; top: -140px; right: -140px; width: 
 select.campo.chico { padding: 6px 10px; width: auto; margin: 0 }
 /* Proyectos */
 .area-etiqueta { display: inline-flex; align-items: center; gap: 8px; font-weight: 600 }
-.area-etiqueta i { width: 10px; height: 10px; border-radius: 50%; flex: none }
+.area-etiqueta i { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--color) }
 .lista-gestion { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
 .lista-gestion > li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border: 1px solid var(--ln); border-radius: 12px }
 .lista-gestion > li > .sub { margin: 0; font-size: 13px }
@@ -750,35 +750,7 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .proyecto-etiqueta.rol-miembro { background: var(--p-soft); color: var(--p-dark) }
 .proyecto-card.activo { outline: 2px solid var(--p); outline-offset: -2px }
 
-/* Actividades: tablero por estado, tarjetas y panel de detalle */
-.tablero-actividades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); align-items: start; margin-top: 4px }
-.columna-actividades { display: flex; flex-direction: column; gap: 10px; padding: 16px; min-height: 220px; background: var(--superficie-2) }
-.columna-cab h2 { margin: 0 }
-.columna-vacia { padding: 24px 8px; font-size: 13px }
-.tarjeta-actividad { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
-  background: var(--card); border: 1px solid var(--ln); border-radius: 14px; padding: 14px; transition: border-color .15s, box-shadow .15s }
-.tarjeta-actividad:hover { border-color: var(--p); box-shadow: var(--sombra) }
-.tarjeta-actividad strong { font-size: 14.5px; line-height: 1.35; overflow-wrap: anywhere; margin-top: 4px }
-.tarjeta-actividad .sub { margin: 0; font-size: 13px }
 .recorta-2 { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
-.tarjeta-area { font-size: 12px; font-weight: 500; color: var(--mu); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.tarjeta-pie { margin-top: 6px; gap: 8px }
-.tarjeta-responsable { gap: 6px; min-width: 0; font-size: 13px }
-.tarjeta-responsable .av { width: 24px; height: 24px; font-size: 10px }
-.tarjeta-meta { gap: 10px; font-size: 12px; color: var(--mu); flex: none }
-.tarjeta-meta .row, .tarjeta-meta { align-items: center }
-.tarjeta-meta .row { gap: 4px }
-.tarjeta-meta.pill-bad { color: var(--bad); font-weight: 600 }
-.detalle-actividad-tags { gap: 6px; margin-top: 12px }
-.detalle-actividad-texto { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mu) }
-.detalle-actividad-sub { font-size: 15px; margin: 22px 0 10px }
-@media (max-width: 1100px) {
-  .tablero-actividades { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) }
-}
-@media (max-width: 560px) {
-  .tablero-actividades { grid-template-columns: 1fr }
-  .columna-actividades { min-height: 0 }
-}
 
 
 /* Agente: peticiones por voz y dispositivo */
@@ -891,38 +863,6 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .btn.ghost.peligro-suave { color: var(--bad) }
 .btn.ghost.peligro-suave:hover { background: var(--bad-soft); border-color: var(--bad-soft-borde) }
 
-/* Detalle de actividad (en línea, en el lugar del tablero): dos columnas, actividad | comentarios. Ajustes en modulos/detalle-actividad.css */
-.actividad-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px;
-  max-width: 1400px; width: 100% }
-.actividad-principal, .actividad-comentarios { min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 6px }
-.actividad-comentarios { border-left: 1px solid var(--ln); padding-left: 28px }
-.actividad-comentarios > .detalle-actividad-sub { margin-top: 4px }
-.actividad-principal .detalle-actividad-tags { margin-top: 4px; gap: 8px; align-items: center }
-.detalle-actividad-texto { margin: 12px 0 0; line-height: 1.5 }
-/* Datos: cada uno en su tarjeta, la etiqueta en mayúsculas con ícono y el valor resaltado */
-.datos-actividad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0 0 }
-.datos-actividad > div { padding: 10px 12px; border-radius: 12px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--ln) 70%, transparent) }
-.datos-actividad dt { display: flex; align-items: center; gap: 6px; color: var(--p); font-size: 11px; font-weight: 700;
-  letter-spacing: .05em; text-transform: uppercase }
-.datos-actividad dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; color: var(--tx) }
-.datos-actividad dd.pill-bad { color: var(--bad) }
-.estado-actividad { gap: 8px; margin-top: 16px }
-.estado-actividad .chips { margin: 0 }
-.etiqueta-estado { color: var(--mu); font-size: 13px; font-weight: 600 }
-.nota-estado { margin: 8px 0 0; font-size: 13px }
-.panel-actividad .detalle-actividad-sub { margin: 18px 0 8px }
-/* «Tu trabajo»: entrega como en un aula virtual */
-.entrega { margin-top: 18px; padding: 16px; border: 1px solid var(--ln); border-radius: var(--r); background: var(--card);
-  box-shadow: var(--sombra); transition: border-color .15s, background .15s }
-.entrega.arrastrando { border: 2px dashed var(--p); background: var(--p-soft) }
-.entrega-cab h3 { margin: 0; font-size: 16px }
-.entrega-cab .tag { display: inline-flex; align-items: center; gap: 4px }
-.entrega-vacia { margin: 10px 0 0 }
-.archivos-entrega { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
-.archivos-entrega li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--ln); border-radius: 12px; background: var(--card) }
-.archivos-entrega li.borrador { border-style: dashed; background: var(--superficie-2) }
-.archivos-entrega li.error { border-color: var(--bad-soft-borde); background: var(--bad-soft-fuerte) }
-.archivos-entrega li.error small { color: var(--bad) }
 .archivo-texto { min-width: 0; display: flex; flex-direction: column }
 .archivo-texto small { color: var(--mu); font-size: 12px }
 .archivo-nombre { font-weight: 600; color: var(--p); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left }
@@ -937,22 +877,11 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .btn-icono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none;
   color: var(--mu); cursor: pointer }
 .btn-icono:hover:not(:disabled) { background: var(--bad-soft); color: var(--bad) }
-.entrega-agregar { margin-top: 12px }
-.entrega-agregar .entrega-enlace { margin-top: 0 }
-.entrega-enlace { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--superficie-2); border: 1px dashed var(--ln) }
-.entrega-boton { width: 100%; margin-top: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding-block: 12px }
-.entrega-nota { margin: 8px 0 0; font-size: 12.5px; text-align: center }
 /* Vista previa de archivos */
 .vista-previa-imagen { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 12px; object-fit: contain }
 .dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
 .vista-previa-sin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 0 }
-@media (max-width: 1200px) {
-  .datos-actividad { grid-template-columns: repeat(2, minmax(0, 1fr)) }
-}
 @media (max-width: 900px) {
-  .actividad-cuerpo { display: block }
-  .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
-  .actividad-comentarios { border-left: 0; margin-top: 8px }
   .dlg-documento .dlg-cuerpo > .vista-previa-pdf { min-height: 70vh }
 }
 
@@ -1169,14 +1098,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 .evidencia-miniatura.rota { cursor: default; min-height: 120px }
 .evidencia-miniatura.rota img { opacity: 0 }
 .evidencia-miniatura.rota::after { content: "No se pudo cargar la imagen"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--mu); font-size: 13px }
-/* Tablero de actividades a todo el alto; cada estado se desplaza por dentro */
-.tablero-actividades { flex: 1 1 0; min-height: 320px; align-items: stretch }
-.columna-actividades { min-height: 0; overflow: hidden; padding-bottom: 8px }
-.columna-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
-  margin: 0 -10px; padding: 2px 10px 8px; scrollbar-width: thin; scrollbar-color: var(--ln-fuerte) transparent }
-.columna-lista > .tarjeta-actividad { flex: none }
-@media (max-width: 1100px) { .tablero-actividades { flex: none } .columna-lista { flex: none; max-height: 70vh } }
-
 /* Agente: botones para ir a la actividad (con su proyecto) */
 .agente-enlace { display: inline-flex; align-items: center; gap: 6px; border-color: var(--p); color: var(--p); font-weight: 600 }
 .agente-enlace small { font-weight: 400; color: var(--mu); margin-left: 2px }
@@ -1295,10 +1216,4 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 /* D. Panel de invitaciones: respeta los márgenes del viewport en teléfonos */
 @media (max-width: 600px) {
   .top .ancla-notif .panel-notif { width: auto }
-}
-/* G. Detalle de actividad: una sola columna con desplazamiento en laptops angostas */
-@media (min-width: 901px) and (max-width: 1100px) {
-  .actividad-cuerpo { display: block }
-  .actividad-principal, .actividad-comentarios { overflow: visible; padding: 0 }
-  .actividad-comentarios { border-left: 0; margin-top: 8px }
 }

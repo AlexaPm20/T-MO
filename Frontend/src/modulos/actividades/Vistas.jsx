@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, CalendarDays } from 'lucide-react'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import { clasePresencia, useCruce, useListaPresente } from '../presenciaLista'
 import { avance, CLASE_PRIORIDAD, dia, vencida } from './comun'
 
@@ -19,7 +20,7 @@ export function BarraAvance({ actividad, valor = avance(actividad) }) {
   const atrasada = actividad && vencida(actividad)
   return (
     <span className={`medidor-avance${atrasada ? ' atrasada' : ''}`} title={atrasada ? 'Vencida' : 'Avance estimado'}>
-      <span className="medidor-barra"><i style={{ width: `${valor}%` }} /></span><b>{valor}%</b>
+      <span className="medidor-barra"><i style={{ '--ancho': `${valor}%` }} /></span><b>{valor}%</b>
     </span>
   )
 }
@@ -45,7 +46,8 @@ export function VistaLista({ actividades, nombre, area, onAbrir }) {
   const presentes = useListaPresente(filas)
   const cruce = useCruce(`${orden.campo}-${orden.asc}`) // al reordenar, las filas aparecen en su nuevo orden
 
-  if (!presentes.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
+  if (!presentes.length) return <EstadoContenido compacto className="aparece" titulo="No hay actividades para mostrar."
+    descripcion="Cambia los filtros o crea una nueva actividad." />
   return (
     <div className="card vista-actividades vista-lista">
       <table>
@@ -69,7 +71,7 @@ export function VistaLista({ actividades, nombre, area, onAbrir }) {
               <tr key={p.clave} className={`clic${clasePresencia(p)}`} onClick={() => onAbrir(a.id)}>
                 <td>
                   <button className="lista-titulo" onClick={(e) => { e.stopPropagation(); onAbrir(a.id) }}>{a.titulo}</button>
-                  {funcion && <span className="area-etiqueta"><i style={{ background: funcion.color }} />{funcion.nombre}</span>}
+                  {funcion && <span className="area-etiqueta"><i style={{ '--color': funcion.color }} />{funcion.nombre}</span>}
                 </td>
                 <td><span className="row lista-persona"><Avatar nombre={nombre(a.responsable)} />{nombre(a.responsable)}</span></td>
                 <td><span className={`tag ${CLASE_ESTADO[a.estado]}`}>{ESTADOS_ACTIVIDAD[a.estado]}</span></td>
@@ -101,7 +103,8 @@ export function VistaResponsables({ actividades, miembros, onAbrir }) {
   }, [actividades, miembros])
   const presentes = useListaPresente(grupos)
 
-  if (!presentes.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
+  if (!presentes.length) return <EstadoContenido compacto className="aparece" titulo="No hay actividades para mostrar."
+    descripcion="Cambia los filtros o crea una nueva actividad." />
   return (
     <div className="vista-actividades vista-responsables">
       {presentes.map(({ item: g, clave, ...p }) => {
@@ -115,13 +118,13 @@ export function VistaResponsables({ actividades, miembros, onAbrir }) {
               <div className="flex1">
                 <strong>{g.nombre}</strong>
                 <span className="sub">{g.lista.length} {g.lista.length === 1 ? 'actividad' : 'actividades'}
-                  {atrasadas > 0 && <span className="pill-bad"> · {atrasadas} vencida{atrasadas > 1 ? 's' : ''}</span>}</span>
+                  {atrasadas > 0 && <span className="pill-bad">, {atrasadas} vencida{atrasadas > 1 ? 's' : ''}</span>}</span>
               </div>
             </div>
             <BarraAvance valor={promedio} />
             <div className="row responsable-estados">
               {Object.entries(ESTADOS_ACTIVIDAD).map(([estado, etiqueta]) => (
-                <span key={estado} className={`tag ${CLASE_ESTADO[estado]}`}>{etiqueta} · {cuenta(estado)}</span>
+                <span key={estado} className={`tag ${CLASE_ESTADO[estado]}`}>{etiqueta}: {cuenta(estado)}</span>
               ))}
             </div>
             <ListaResponsable lista={g.lista} onAbrir={onAbrir} />
@@ -156,7 +159,8 @@ export function VistaCronograma({ actividades, nombre, area, onAbrir }) {
   const filas = useMemo(() => [...actividades].sort((x, y) => x.fecha_inicio.localeCompare(y.fecha_inicio)
     || x.fecha_limite.localeCompare(y.fecha_limite)), [actividades])
   const presentes = useListaPresente(filas)
-  if (!filas.length) return <div className="card vacio aparece">Nada aquí con este filtro</div>
+  if (!filas.length) return <EstadoContenido compacto className="aparece" titulo="No hay actividades para mostrar."
+    descripcion="Cambia los filtros o crea una nueva actividad." />
 
   // Rango: de la primera fecha de inicio a la última fecha límite, con hoy incluido y un día de margen
   const desde = Math.min(hoy, ...filas.map((a) => dia(a.fecha_inicio))) - 1
@@ -181,11 +185,11 @@ export function VistaCronograma({ actividades, nombre, area, onAbrir }) {
         <div className="crono-fila crono-cab">
           <span className="crono-nombre">Actividad</span>
           <div className="crono-pista">
-            {marcas.map((m) => <span key={m.d} className="crono-marca" style={{ left: pos(m.d) }}>{m.texto}</span>)}
+            {marcas.map((m) => <span key={m.d} className="crono-marca" style={{ '--x': pos(m.d) }}>{m.texto}</span>)}
           </div>
         </div>
         <div className="crono-cuerpo">
-          <i className="crono-hoy" style={{ left: `calc(var(--crono-nombre) + (100% - var(--crono-nombre)) * ${(hoy - desde + 0.5) / total})` }}
+          <i className="crono-hoy" style={{ '--x': `calc(var(--crono-nombre) + (100% - var(--crono-nombre)) * ${(hoy - desde + 0.5) / total})` }}
             title="Hoy" />
           {presentes.map(({ item: a, clave, ...p }) => {
             const inicio = dia(a.fecha_inicio)
@@ -199,13 +203,13 @@ export function VistaCronograma({ actividades, nombre, area, onAbrir }) {
                   <span className="sub">{nombre(a.responsable)}</span>
                 </button>
                 <div className="crono-pista">
-                  {marcas.map((m) => <i key={m.d} className="crono-linea" style={{ left: pos(m.d) }} />)}
+                  {marcas.map((m) => <i key={m.d} className="crono-linea" style={{ '--x': pos(m.d) }} />)}
                   <button className={`crono-barra ${a.estado}${vencida(a) ? ' atrasada' : ''}`}
-                    style={{ left: pos(inicio), width: `${((fin - inicio) / total) * 100}%`, '--area': funcion?.color ?? 'var(--p)' }}
+                    style={{ '--x': pos(inicio), '--ancho': `${((fin - inicio) / total) * 100}%`, '--area': funcion?.color ?? 'var(--p)' }}
                     onClick={() => onAbrir(a.id)}
-                    title={`${a.titulo} · ${fechaCorta(a.fecha_inicio)} – ${fechaCorta(a.fecha_limite)} · ${valor}%`}
+                    title={`${a.titulo}, ${fechaCorta(a.fecha_inicio)} a ${fechaCorta(a.fecha_limite)}, ${valor}%`}
                     aria-label={`${a.titulo}, del ${fechaCorta(a.fecha_inicio)} al ${fechaCorta(a.fecha_limite)}, avance ${valor}%`}>
-                    <i style={{ width: `${valor}%` }} /><b>{valor}%</b>
+                    <i style={{ '--ancho': `${valor}%` }} /><b>{valor}%</b>
                   </button>
                 </div>
               </div>

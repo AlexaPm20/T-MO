@@ -16,29 +16,6 @@
 /* Estados vacíos y de carga */
 .vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
   color: var(--mu); text-align: center; overflow-wrap: anywhere }
-.columna-actividades .vacio { color: var(--mu) }
-
-/* Tablero de actividades */
-.tablero-actividades { margin-top: 0 }
-.columna-actividades { padding: 16px }
-.tarjeta-actividad { background: var(--hoja); border: 1px solid transparent; border-radius: var(--r-s); box-shadow: none }
-.tarjeta-actividad:hover { background: var(--hoja); border-color: var(--p); box-shadow: none }
-.tarjeta-actividad:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.tarjeta-responsable { overflow-wrap: anywhere }
-
-/* Detalle de actividad: en modulos/detalle-actividad.css */
-
-/* Comentarios */
-.comentarios { display: flex; flex-direction: column; gap: 8px; min-width: 0 }
-.comentarios .cm { margin: 0; padding: 12px; background: var(--card); border-radius: var(--r-s) }
-.cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
-.cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
-.cm-quien b { font-weight: 600; color: var(--p) }
-.cm-quien .sub { font-size: 12px }
-.cm p { overflow-wrap: anywhere }
-.comentar { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; margin-top: 4px }
-.comentar .campo { width: 100%; resize: vertical }
-.comentar .btn { display: inline-flex; align-items: center; gap: 6px }
 
 /* Calendario */
 .card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
@@ -121,7 +98,6 @@
 @media (max-width: 1100px) {
   .op-pagina { flex: none; min-height: 0 }
   .op-pagina .con-detalle { flex: none }
-  .op-pagina .tablero-actividades { min-height: 0 }
   .card.op-cal { flex: none }
   .op-cal .cal { flex: none; min-height: 560px }
 }
@@ -149,81 +125,6 @@
 
 
 /* Barra de avance con su porcentaje (lista, responsables) */
-.medidor-avance { display: inline-flex; align-items: center; gap: 10px; min-width: 140px; width: 100%; max-width: 220px }
-.medidor-barra { flex: 1; height: 8px; border-radius: 99px; background: var(--neutro-soft); overflow: hidden }
-.medidor-barra > i { display: block; height: 100%; border-radius: inherit; background: var(--p) }
-.medidor-avance > b { flex: none; min-width: 44px; text-align: right; font-size: 14px; font-weight: 700; line-height: 1.2;
-  font-variant-numeric: tabular-nums; color: var(--tx) }
-.medidor-avance.atrasada .medidor-barra > i { background: var(--bad) }
-.medidor-avance.atrasada > b { color: var(--bad) }
-
-/* Vistas que llenan el alto de la página y se desplazan por dentro */
-.vista-actividades { flex: 1 1 0; min-height: 0; overflow: auto; scrollbar-width: thin }
-
-/* Lista */
-.vista-lista { padding: 4px 16px 8px }
-.vista-lista table { min-width: 760px }
-.vista-lista thead th { position: sticky; top: 0; z-index: 1; background: var(--card) }
-.vista-lista .orden { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer }
-.vista-lista .orden:hover { color: var(--p) }
-.vista-lista td { vertical-align: middle }
-.vista-lista .lista-titulo { display: block; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--tx); text-align: left; cursor: pointer }
-.vista-lista .lista-titulo:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
-.vista-lista .area-etiqueta { margin-top: 4px }
-.vista-lista .lista-persona { gap: 8px; white-space: nowrap }
-.vista-lista .lista-fecha { white-space: nowrap; font-variant-numeric: tabular-nums }
-.vista-lista .lista-fecha.pill-bad { font-weight: 600 }
-
-/* Por responsable */
-.vista-responsables { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--bento); align-content: start }
-.responsable-tarjeta { display: flex; flex-direction: column; gap: 12px; padding: 18px }
-.responsable-cab { gap: 10px; align-items: center }
-.responsable-cab strong { display: block; color: var(--tx) }
-.responsable-cab .sub { font-size: 13px }
-.responsable-tarjeta .medidor-avance { max-width: none }
-.responsable-estados { gap: 6px; flex-wrap: wrap }
-.responsable-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--ln); padding-top: 10px }
-.responsable-lista button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--r-s);
-  background: var(--gris-claro); font: inherit; font-size: 13.5px; color: var(--cuerpo); text-align: left; cursor: pointer }
-.responsable-lista button:hover { background: var(--p-soft) }
-.responsable-lista button:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.responsable-lista .flex1 { min-width: 0; overflow-wrap: anywhere }
-.punto-estado { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ln-fuerte) }
-.punto-estado.en_proceso { background: var(--p) }
-.punto-estado.terminada { background: var(--ok) }
-
-/* Cronograma: nombres a la izquierda y una pista de tiempo a la derecha; en pantallas angostas se desplaza de lado por dentro */
-.vista-cronograma { --crono-nombre: 220px; display: flex; flex-direction: column; padding: 8px 16px 12px }
-.crono { position: relative; min-width: 720px }
-.crono-fila { display: grid; grid-template-columns: var(--crono-nombre) minmax(0, 1fr); align-items: center; min-height: 48px; border-bottom: 1px solid var(--ln) }
-.crono-cab { position: sticky; top: 0; z-index: 2; min-height: 36px; background: var(--card); color: var(--mu); font-size: 12px; font-weight: 600 }
-.crono-cuerpo { position: relative }
-.crono-nombre { display: flex; flex-direction: column; min-width: 0; padding: 6px 12px 6px 0; border: 0; background: none; font: inherit; text-align: left }
-button.crono-nombre { cursor: pointer }
-button.crono-nombre:hover strong { color: var(--p) }
-.crono-nombre strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; color: var(--tx) }
-.crono-nombre .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px }
-.crono-pista { position: relative; height: 100%; min-height: inherit }
-.crono-marca { position: absolute; top: 50%; transform: translateY(-50%); padding-left: 4px; white-space: nowrap; border-left: 1px solid var(--ln) }
-.crono-linea { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--ln) }
-.crono-hoy { position: absolute; top: 0; bottom: 0; z-index: 1; width: 2px; margin-left: -1px; background: var(--bad); pointer-events: none }
-.crono-barra { position: absolute; top: 50%; transform: translateY(-50%); height: 26px; min-width: 34px; padding: 0; overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--area) 45%, var(--card)); border-radius: 8px; background: color-mix(in srgb, var(--area) 14%, var(--card)); cursor: pointer }
-.crono-barra > i { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--area) 55%, var(--card)) }
-.crono-barra > b { position: relative; display: block; padding: 0 8px; font-size: 13px; font-weight: 700; line-height: 24px; color: var(--tx);
-  text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums }
-.crono-barra.terminada > i { background: color-mix(in srgb, var(--ok) 45%, var(--card)) }
-.crono-barra.atrasada { border-color: var(--bad) }
-.crono-barra.atrasada > b { color: var(--bad) }
-.crono-barra:hover, .crono-barra:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.crono-nota { margin: 10px 0 0; font-size: 12.5px }
-
-@media (max-width: 900px) {
-  .vista-actividades { flex: none; max-height: none }
-  .vista-cronograma { --crono-nombre: 150px; overflow-x: auto }
-}
-
-
 /* Calendario: filtros y propuestas */
 .op-cal .cal-filtro { min-width: 170px }
 .panel-notif .cal-propuesta { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px }
