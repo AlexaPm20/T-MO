@@ -6,6 +6,7 @@ import time as reloj
 
 from django.test import RequestFactory, TestCase, TransactionTestCase
 from django.utils import timezone
+from rest_framework.test import APIClient
 
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
@@ -187,3 +188,41 @@ class Notify(Base, TransactionTestCase):
         self.assertEqual(esperar(self.escucha, 0.3), [])
         reunion.recordatorios.all().delete()  # editar la reunión borra marcas: despierta
         self.assertIn('marcas', esperar(self.escucha, 10))
+
+
+class AvisosSoloParticipantes(ConReunion):
+    """Las reuniones avisan solo a sus participantes, nunca al resto del proyecto."""
+
+    def _avisados(self, desde_id):
+        return set(Notificacion.objects.filter(tipo='reunion', id__gt=desde_id).values_list('usuario_id', flat=True))
+
+    def _ultimo_id(self):
+        return Notificacion.objects.order_by('-id').values_list('id', flat=True).first() or 0
+
+    def test_crear_desde_calendario_avisa_solo_a_participantes(self):
+        cliente = APIClient()
+        cliente.force_authenticate(Usuario.objects.get(pk=1))
+        antes = self._ultimo_id()
+        manana = timezone.localdate() + timedelta(days=1)
+        r = cliente.post('/api/reuniones/', {'titulo': 'Solo con 3', 'fecha': manana.isoformat(), 'hora': '10:00',
+                                             'modalidad': 'presencial', 'proyecto': 1, 'participantes': [3]},
+                         format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        self.assertEqual(self._avisados(antes), {3})
+
+    def test_recordatorios_solo_a_participantes(self):
+        reunion = self._reunion(timedelta(minutes=10), participantes=(3,))
+        antes = self._ultimo_id()
+        enviar_vencidos()
+        self.assertEqual(self._avisados(antes), {1, 3})
+        self.assertTrue(Reunion.objects.filter(pk=reunion.pk).exists())
+
+    def test_reprogramar_avisa_solo_a_participantes(self):
+        reunion = self._reunion(timedelta(days=2), virtual=False, participantes=(3,))
+        antes = self._ultimo_id()
+        peticion = RequestFactory().put('/')
+        peticion.user = Usuario.objects.get(pk=1)
+        s = ReunionSerializer(reunion, data={'hora': '18:30'}, partial=True, context={'request': peticion})
+        s.is_valid(raise_exception=True)
+        s.save()
+        self.assertEqual(self._avisados(antes), {3})
