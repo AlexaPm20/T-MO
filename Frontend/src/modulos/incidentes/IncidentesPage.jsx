@@ -73,7 +73,7 @@ export default function IncidentesPage() {
 
   return (
     <>
-      <Encabezado titulo="Incidentes" sub={`Problemas reportados durante el proyecto · ${proyecto.nombre}`}>
+      <Encabezado titulo="Incidentes" sub={`Problemas reportados en ${proyecto.nombre}.`}>
         <button className="btn" onClick={() => setReportando(true)}><Plus size={16} /> Reportar incidente</button>
       </Encabezado>
 
@@ -91,7 +91,8 @@ export default function IncidentesPage() {
 
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
       <div className="card columna" aria-busy={isLoading || undefined}>
-        {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando incidentes" /> : filas.length ? (
+        {error ? <EstadoContenido error compacto titulo="No se pudieron cargar los incidentes"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="tabla" columnas={6} etiqueta="Cargando incidentes" /> : filas.length ? (
           <div className="tabla desplaza">
             <table className="tabla-media">
               <thead><tr><th>Incidente</th><th>Actividad</th><th>Reportó</th><th>Fecha</th><th>Prioridad</th><th>Estado</th></tr></thead>
@@ -100,7 +101,7 @@ export default function IncidentesPage() {
                   <tr key={clave} className={`clic${i.id === viendo ? ' elegido' : ''}${clasePresencia(p)}`} tabIndex={0} onClick={() => setViendo(i.id)} onKeyDown={(e) => e.key === 'Enter' && setViendo(i.id)}>
                     <td><b>{i.nombre}</b></td>
                     <td>{tituloActividad(i.actividad)}</td>
-                    <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={reporto(i)} />{reporto(i)}</div></td>
+                    <td><div className="fila-reporto"><Avatar nombre={reporto(i)} />{reporto(i)}</div></td>
                     <td className="fecha-num">{fechaNumerica(i.fecha_registro)}</td>
                     <td><EtiquetaPrioridad prioridad={i.prioridad} corta /></td>
                     <td><span className={`tag ${CLASE_ESTADO[i.estado]}`}>{ESTADOS[i.estado]}</span></td>
@@ -110,8 +111,10 @@ export default function IncidentesPage() {
             </table>
           </div>
         ) : (
-          <EstadoContenido compacto icono={ShieldCheck} className="aparece" titulo={archivados ? 'No hay incidentes archivados.' : filtro
-            ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'} />
+          <EstadoContenido compacto icono={ShieldCheck} className="aparece"
+            titulo={archivados ? 'No hay incidentes archivados.' : filtro
+              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}
+            descripcion="Reporta uno con el botón Reportar incidente." />
         )}
       </div>
 
@@ -132,7 +135,7 @@ export default function IncidentesPage() {
 // Prioridad con su color
 function EtiquetaPrioridad({ prioridad, corta = false }) {
   const p = PRIORIDADES[prioridad]
-  return <span className="tag" style={{ color: p?.color }}>{corta ? p?.etiqueta : `Prioridad ${p?.etiqueta.toLowerCase()}`}</span>
+  return <span className="tag prioridad-color" style={{ '--color': p?.color }}>{corta ? p?.etiqueta : `Prioridad ${p?.etiqueta.toLowerCase()}`}</span>
 }
 
 // Detalle de un incidente: lo que resalta es la evidencia (lo demás ya está en la tabla); el líder cambia su
@@ -177,10 +180,10 @@ function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
           ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
           {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={alternarArchivo} />}
         </div>
-        {!esLider && <p className="sub" style={{ margin: '10px 0 0', fontSize: 13 }}>El líder del proyecto actualiza el estado.</p>}
+        {!esLider && <p className="sub nota-lider">El líder del proyecto actualiza el estado.</p>}
       </>}>
       <TicketParte titulo="Evidencia">
-        {incidente.evidencia ? <Evidencia url={incidente.evidencia} grande /> : <p className="sub" style={{ margin: 0 }}>No se adjuntó evidencia.</p>}
+        {incidente.evidencia ? <Evidencia url={incidente.evidencia} grande /> : <p className="sub ticket-vacio">No se adjuntó evidencia.</p>}
       </TicketParte>
       <TicketParte titulo="Descripción">
         <p className="ticket-texto">{incidente.descripcion}</p>

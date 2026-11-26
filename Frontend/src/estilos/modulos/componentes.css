@@ -97,7 +97,7 @@ select { border-radius: 12px }
 .sel-fecha-dia.con-minuta, .sel-fecha-pie i.con-minuta { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok) }
 
 /* ===== Tablas: encabezado igual al de los días del calendario (texto azul en mayúsculas y línea azul), filas aireadas ===== */
-table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th {
+table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th {
   background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
   border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
 .tabla th, .tabla td { padding: 12px 10px }
@@ -260,6 +260,4 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .panel { inset: var(--separa-pantalla) var(--separa-pantalla) var(--separa-pantalla) auto; width: min(420px, calc(100vw - 2 * var(--separa-pantalla))) }
 @media (max-width: 900px) {
   .dlg-documento { height: auto }
-  /* Ticket en teléfono: tarjeta flotante sobre la página; la cabecera queda fija y el cuerpo se desplaza por dentro */
-  .ticket { position: fixed; inset: var(--separa-pantalla); z-index: 25; max-height: none; border: 1px solid var(--ln); border-radius: var(--r-panel) }
 }

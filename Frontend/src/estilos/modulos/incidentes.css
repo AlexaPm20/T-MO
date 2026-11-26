@@ -1,0 +1,15 @@
+/* Incidentes: tabla, formulario y detalle en ticket. */
+
+.frm.frm-incidente { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px }
+.frm.frm-incidente > label:not(.w):not(.w2) { grid-column: span 2 }
+.frm.frm-incidente > .w2 { grid-column: span 3 }
+.frm.frm-incidente input:disabled { opacity: 1; color: var(--tx); cursor: not-allowed }
+.fila-reporto { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap }
+.tag.prioridad-color { color: var(--color) }
+
+@media (max-width: 700px) {
+  .frm.frm-incidente > label:not(.w), .frm.frm-incidente > .w2 { grid-column: 1 / -1 }
+}
+@media (max-width: 560px) {
+  .frm.frm-incidente.op-form > * { grid-column: 1 / -1 }
+}

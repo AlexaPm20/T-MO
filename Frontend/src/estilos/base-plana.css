@@ -42,7 +42,7 @@ select, .filtro select:not(.campo) { border-radius: var(--r-s) }
 
 /* Tablas */
 th { font-size: 12px; font-weight: 600; color: var(--mu); background: transparent }
-.desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--card) }
+.desplaza thead th, .tabla-llena thead th { background: var(--card) }
 tr.clic:hover { background: var(--hoja) }
 
 /* Acciones: modales, paneles, avisos y listas flotantes sobre hoja blanca */

@@ -62,48 +62,18 @@
 .dlg form > .acciones { margin-top: 16px }
 .op-form .chk label { min-width: 0; overflow-wrap: anywhere }
 
-/* Evidencia */
-.evidencia-soltar { background: var(--hoja); border: 1px dashed var(--ln); border-radius: var(--r-s); color: var(--p); text-align: left }
-.evidencia-soltar:hover, .evidencia-soltar.arrastrando { background: var(--p-soft) }
-.evidencia-soltar span { min-width: 0 }
-.evidencia-archivo { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.evidencia-archivo .archivo-texto { min-width: 0; overflow-wrap: anywhere }
-.evidencia-tarjeta { min-width: 0; background: var(--hoja); border: 0; border-radius: var(--r-s) }
-.evidencia-miniatura, .evidencia-documento { border: 0; border-radius: var(--r-s); box-shadow: none }
-.evidencia-miniatura span, .evidencia-documento-capa span { background: var(--p-fondo); color: #fff; border-radius: var(--r-s); box-shadow: none; backdrop-filter: none }
-
-/* Tablas con detalle y ticket */
-.con-detalle { gap: var(--bento) }
-.con-detalle > .card.columna { padding: 16px 20px }
-.con-detalle tr.clic:hover { background: var(--p-soft) }
-.con-detalle tr.clic.elegido { background: var(--p-soft); box-shadow: none }
-.con-detalle .desplaza thead th, .con-detalle > .card > .tabla thead th { background: var(--card) }
-.ticket { box-shadow: none; animation: none }
-.ticket-cab h2, .ticket-cab .ticket-destacado { color: #fff }
-.ticket-cuerpo > .ticket-parte + .ticket-parte::before { border-top: 1px solid var(--ln) }
-.ticket-marca { opacity: 1 }
-.ticket-cerrar { border-radius: var(--r-s) }
-.ticket-pie { background: transparent }
-.btn-icono-ticket { background: var(--hoja); border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: none }
-.ticket-estado { color: var(--p) }
-
 @media (max-width: 1200px) {
   .op-kpis-dinero > .kpi { grid-column: span 6 }
   .op-kpis-dinero > .kpi:last-child { grid-column: 1 / -1 }
-  /* Con el ticket abierto la tabla no cabe al lado: el ticket toma el ancho del contenido */
-  .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
-  .con-detalle.abierto > .card.columna { display: none }
 }
 /* Sin alto fijo la página crece con su contenido */
 @media (max-width: 1100px) {
   .op-pagina { flex: none; min-height: 0 }
-  .op-pagina .con-detalle { flex: none }
   .card.op-cal { flex: none }
   .op-cal .cal { flex: none; min-height: 560px }
 }
 @media (max-width: 900px) {
   .op-cal .cal { min-height: 0 }
-  .con-detalle.abierto > .card.columna { display: flex }
 }
 @media (max-width: 760px) {
   .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
@@ -118,7 +88,6 @@
   .frm.op-form { padding: 12px }
   /* El mes ocupa su renglón para que las flechas no lo tapen */
   .op-cal > .chips .mes { order: -1; flex: 1 1 100%; text-align: left }
-  .frm.frm-incidente.op-form > * { grid-column: 1 / -1 }
   .op-evento-sub, .op-evento-acciones { margin-left: 0 }
   .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
 }

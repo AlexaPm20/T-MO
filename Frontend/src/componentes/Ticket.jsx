@@ -33,7 +33,7 @@ export default function Ticket({ marca, icono: Icono, titulo, etiquetas, destaca
         {!conMarca && <button className="ticket-cerrar" onClick={cerrar} aria-label="Cerrar"><X size={18} /></button>}
         <h2>{titulo}</h2>
         {destacado && <b className="ticket-destacado">{destacado}</b>}
-        {etiquetas && <div className="row envuelve" style={{ gap: 6 }}>{etiquetas}</div>}
+        {etiquetas && <div className="ticket-etiquetas">{etiquetas}</div>}
       </header>
       <div className="ticket-cuerpo">
         {children}
@@ -130,7 +130,7 @@ export function Evidencia({ url, grande = false }) {
       {esArchivo || subido ? <IconoArchivo archivo={{ url }} size={20} /> : <span className="icono-archivo enlace"><Link2 size={20} /></span>}
       <span className="flex1 archivo-texto">
         <b className="archivo-nombre">{esArchivo ? archivo.nombre : subido ? nombre : dominio || 'Enlace'}</b>
-        <small title={url}>{esArchivo || subido ? `Archivo adjunto${dominio ? ` · ${dominio}` : ''}` : url}</small>
+        <small title={url}>{esArchivo || subido ? `Archivo adjunto${dominio ? `, ${dominio}` : ''}` : url}</small>
       </span>
       {esArchivo && <button className="btn sec chico" onClick={() => setViendo(true)}><Eye size={16} /> Ver</button>}
       <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer">

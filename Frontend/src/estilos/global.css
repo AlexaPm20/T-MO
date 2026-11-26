@@ -298,7 +298,6 @@ th { color: var(--mu); font-weight: 600; font-size: var(--t-md) }
 tr.clic { cursor: pointer } tr.clic:hover { background: var(--p-soft) }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums }
 td.centro, th.centro { text-align: center }
-.tabla-media td { vertical-align: middle }
 .tabla-grupos th:nth-child(3) { width: 200px }
 
 /* Calendario */
@@ -844,16 +843,6 @@ p.invitar-linea { display: block }
 .selector.campo { padding: 0; border: 0; background: none }
 .selector.campo.chico { width: auto }
 .sub-campo { font-weight: 400; color: var(--mu); font-size: 12px }
-/* Evidencia: archivo o enlace */
-.evidencia { display: flex; flex-direction: column; gap: 8px; font-weight: 400 }
-.evidencia-soltar { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1.5px dashed var(--ln); border-radius: 12px;
-  background: var(--superficie-2); color: var(--p); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s }
-.evidencia-soltar:hover, .evidencia-soltar.arrastrando { border-color: var(--p); background: var(--p-soft) }
-.evidencia-soltar[aria-invalid="true"] { border-color: var(--bad) }
-.evidencia-soltar:disabled { opacity: .6; cursor: default; pointer-events: none }
-.evidencia-soltar span { display: flex; flex-direction: column } .evidencia-soltar small { color: var(--mu); font-size: 12px }
-.evidencia-archivo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--ln); border-radius: 12px }
-.evidencia-archivo.error { border-color: var(--bad-soft-borde); background: var(--bad-soft-fuerte) } .evidencia-archivo.error small { color: var(--bad) }
 /* Mi perfil */
 .perfil-pagina { display: flex; flex-direction: column; gap: 18px; width: 100% }
 .perfil-tarjeta { display: flex; align-items: center; gap: 22px; padding: 24px; background: var(--card) }
@@ -880,69 +869,8 @@ p.invitar-linea { display: block }
   .perfil-identidad .row { justify-content: center }
   .perfil-avance, .perfil-porcentaje { display: none }
 }
-/* Tabla con detalle en ticket a la derecha: al abrir uno, la tabla se hace a un lado */
-.con-detalle { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: stretch; flex: 1 1 0; min-height: 360px }
-.con-detalle.abierto { grid-template-columns: minmax(0, 1fr) minmax(340px, 420px) }
-.con-detalle > .card { min-height: 0; overflow: hidden }
-/* La tabla se desplaza por dentro (con su encabezado fijo); el ticket mide lo mismo que la tabla */
-.con-detalle > .card > .tabla { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
-.con-detalle > .card > .tabla thead th { position: sticky; top: 0; z-index: 1; background: var(--card) }
-tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) }
-.ticket { min-height: 0; display: flex; flex-direction: column; overflow: hidden;
-  background: var(--card) } /* entrada y salida: animaciones.css */
-.ticket-cuerpo { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin }
-.ticket-parte { position: relative; padding: 18px 22px }
-/* Línea punteada entre partes */
-.ticket-cuerpo > .ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; border-top: 2px dashed var(--ln-fuerte) }
-.ticket-cab { flex: none; background: var(--grad); color: #fff; padding-top: 16px }
-.ticket-cab h2 { margin: 8px 0 10px; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere }
-.ticket-cab .tag { background: var(--tag-ticket-fondo) }
-.ticket-marca { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .85 }
-.ticket-cerrar { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .14);
-  color: #fff; cursor: pointer } .ticket-cerrar:hover { background: rgba(255, 255, 255, .26) }
-/* Sin categoría visible: el título ocupa el encabezado y la X queda arriba a la derecha */
-.ticket-cab.sin-marca { position: relative; padding-right: 64px }
-.ticket-cab.sin-marca .ticket-cerrar { position: absolute; top: 12px; right: 16px }
-.ticket-destacado { display: block; margin: -2px 0 10px; font-size: 28px; font-weight: 800; letter-spacing: -.01em }
-.ticket-sub { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
-.ticket-texto { margin: 0 0 14px; white-space: pre-wrap; line-height: 1.5; overflow-wrap: anywhere }
-/* Renglones: etiqueta ····· valor */
-.ticket-renglones { margin: 4px 0 0; display: flex; flex-direction: column; gap: 9px }
-.ticket-renglones > div { display: flex; align-items: baseline; gap: 8px }
-.ticket-renglones dt { flex: none; color: var(--mu); font-size: 13px }
-.ticket-renglones i { flex: 1; min-width: 16px; border-bottom: 2px dotted var(--ln-fuerte); transform: translateY(-3px) }
-.ticket-renglones dd { margin: 0; max-width: 62%; font-weight: 600; text-align: right; overflow-wrap: anywhere }
-.ticket-texto + .ticket-renglones, .ticket-renglones + .ticket-sub { margin-top: 14px }
-.ticket-pie { background: var(--superficie-2) }
-.ticket-estado { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-weight: 600 }
-@media (max-width: 900px) {
-  .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
-}
-/* Evidencia dentro del ticket */
-.evidencia-miniatura { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden;
-  background: var(--bg); cursor: zoom-in }
-.evidencia-miniatura img { display: block; width: 100%; max-height: 240px; object-fit: cover }
-.evidencia-miniatura span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-  border-radius: 99px; background: var(--velo-etiqueta); color: #fff; font-size: 12.5px; font-weight: 600 }
-.evidencia-tarjeta { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--ln); border-radius: 14px; background: var(--superficie-2) }
-.evidencia-tarjeta small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.evidencia-tarjeta .btn { flex: none; display: inline-flex; align-items: center; gap: 6px }
-@media (max-width: 560px) {
-  .ticket-parte { padding: 16px 16px }
-  .evidencia-tarjeta { flex-wrap: wrap }
-  .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
-  .ticket-renglones dd { max-width: 58% }
-}
-.fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
 .filtro-categoria { min-width: 210px }
 @media (max-width: 560px) { .filtro-categoria { min-width: 0; flex: 1 1 140px } }
-@media (max-width: 900px) { .con-detalle { flex: none } }
-.ticket .evidencia-tarjeta { flex-wrap: wrap }
-.ticket .evidencia-tarjeta .archivo-texto { flex-basis: calc(100% - 60px) }
-.ticket .evidencia-tarjeta .btn:first-of-type { margin-left: 50px }
-.btn-icono-ticket { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ln);
-  border-radius: 50%; background: var(--card); color: var(--mu); cursor: pointer; transition: color .15s, border-color .15s, background .15s }
-.btn-icono-ticket:hover:not(:disabled) { color: var(--p); border-color: var(--p); background: var(--p-soft) }
 /* Nombres resaltados en los mensajes (en lugar de «comillas»): negritas en el color de la marca */
 .resalte { font-weight: 700; color: var(--p) }
 .toast .resalte, .ticket-cab .resalte, .burbuja.yo .resalte { color: inherit }
@@ -952,53 +880,10 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 /* KPI compactas: solo la separación del contenido que va debajo; el estilo de la tarjeta vive en componentes.css */
 .kpis-compactas { flex: none }
 .kpis-compactas + .con-detalle, .kpis-compactas + .tablero { margin-top: 14px }
-.ticket-cab { padding-top: 12px; padding-bottom: 14px }
-.ticket-cab h2 { margin: 4px 0 6px; font-size: 19px }
-.ticket-destacado { margin: 0 0 6px; font-size: 24px }
-/* Previsualización de alto fijo (la imagen completa se ve con «Ver completa») */
-.evidencia-miniatura.grande img { height: 220px; max-height: none; object-fit: cover; object-position: top center; background: var(--superficie-3) }
-.evidencia-miniatura.rota { cursor: default; min-height: 120px }
-.evidencia-miniatura.rota img { opacity: 0 }
-.evidencia-miniatura.rota::after { content: "No se pudo cargar la imagen"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--mu); font-size: 13px }
 /* Agente: botones para ir a la actividad (con su proyecto) */
 .agente-enlace { display: inline-flex; align-items: center; gap: 6px; border-color: var(--p); color: var(--p); font-weight: 600 }
 .agente-enlace small { font-weight: 400; color: var(--mu); margin-left: 2px }
 .agente-enlace small::before { content: "· " }
-/* Formulario de incidente sin desplazamiento: tres campos por renglón */
-.frm.frm-incidente { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 14px }
-.frm.frm-incidente > label:not(.w):not(.w2) { grid-column: span 2 }
-.frm.frm-incidente > .w2 { grid-column: span 3 }
-.frm.frm-incidente input:disabled { opacity: 1; color: var(--tx); cursor: not-allowed }
-@media (max-width: 700px) { .frm.frm-incidente > label:not(.w), .frm.frm-incidente > .w2 { grid-column: 1 / -1 } }
-/* Evidencia PDF o Word: vista previa dentro del ticket */
-.evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: 14px; overflow: hidden; background: #fff }
-.evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
-.evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
-
-.evidencia-hoja .word { zoom: .55; min-height: 0 }
-.evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: transparent; cursor: zoom-in; padding: 0 }
-.evidencia-documento-capa span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
-  border-radius: 99px; background: var(--velo-etiqueta); color: #fff; font-size: 12.5px; font-weight: 600 }
-.evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }
-.evidencia-documento-pie b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px }
-
-/* Lote 0.9.5: ticket en azul sólido y sin desplazamiento. La evidencia toma el alto que sobra y se recorta como vista
-   previa; solo una descripción muy larga se desplaza dentro de su parte */
-.ticket-cab { background: var(--p-fondo) }
-.ticket-cuerpo { display: flex; flex-direction: column; overflow: hidden }
-.ticket-cuerpo > .ticket-parte { flex: none }
-.ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column }
-.ticket-medio .evidencia-miniatura.grande { flex: 1 1 0; min-height: 0 }
-.ticket-medio .evidencia-miniatura.grande img { height: 100% }
-.ticket-medio .evidencia-documento { flex: 1 1 0; min-height: 0; height: auto }
-.ticket-medio .evidencia-documento-pie { flex: none }
-.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande, .evidencia-documento)) { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin }
-.ticket-cuerpo > .ticket-pie { padding-block: 12px }
-@media (max-width: 900px) {
-  .ticket-cuerpo { overflow: auto }
-  .ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: none }
-  .ticket-medio .evidencia-miniatura.grande, .ticket-medio .evidencia-documento { flex: none; height: 240px }
-}
 /* Sección del formulario separada por una línea (la reunión de la minuta) */
 .seccion-form { border: 0; border-top: 1px solid var(--ln); margin: 6px 0 0; padding: 14px 0 0; min-width: 0; display: flex; flex-direction: column }
 .seccion-form > legend { padding: 0 8px 0 0; font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--p) }
@@ -1039,11 +924,6 @@ tr.clic.elegido { background: var(--p-soft); box-shadow: inset 3px 0 0 var(--p) 
 /* A. Ticket a pantalla completa: queda sobre la cabecera fija para que se pueda cerrar */
 @media (max-width: 900px) {
   main:has(.ticket) { z-index: 16 }
-}
-/* B. Laptops angostas: el ticket pasa arriba de la tabla para no dejarla sin ancho */
-@media (min-width: 901px) and (max-width: 1200px) {
-  .con-detalle.abierto { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 420px }
-  .con-detalle.abierto > .ticket { order: -1 }
 }
 /* C. Historial del agente: estado y autor se apilan a la derecha para dar ancho al texto */
 @media (min-width: 901px) and (max-width: 1200px) {

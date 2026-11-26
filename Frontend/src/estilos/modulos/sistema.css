@@ -173,8 +173,8 @@
 .sel-fecha-dia.elegido, .sel-fecha-dia.elegido:not(:disabled):hover { border-color: var(--p-fondo); background: var(--p-fondo); color: #fff }
 
 /* ===== Legibilidad: mosaicos blancos con borde definido, gris claro para apoyos e indicadores del mismo tamaño ===== */
-.card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
-table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--p) }
+.card, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
+table th, .desplaza thead th, .tabla-llena thead th { background: var(--gris-claro); color: var(--p) }
 .lista-gestion > li { background: var(--gris-claro); border: 0 }
 .kpi-ico { background: var(--gris-claro); color: var(--p) }
 
@@ -191,14 +191,14 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 
 /* ===== Color sólido: lienzo gris lavanda, mosaicos blancos, índigo en el menú, azul en la estructura y morado como acento ===== */
 body, .app, .contenido, main { background: var(--fondo) }
-.card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
+.card, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
 .dlg .card, .panel .card { border-color: var(--ln) }
 
 /* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
 .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p-fondo); color: #fff }
 .op-kpis .kpi.sobregiro .kpi-ico { background: var(--bad-fondo); color: #fff }
 /* Tablas: encabezado limpio con texto azul en mayúsculas y línea inferior, sin relleno */
-table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th, .con-detalle > .card > .tabla thead th {
+table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(.paper *, .word *), .tabla-llena thead th {
   background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
 tr.clic:hover { background: var(--gris-claro) }
 .dlg { padding-top: 0 }
