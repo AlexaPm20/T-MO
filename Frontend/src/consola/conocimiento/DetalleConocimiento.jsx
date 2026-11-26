@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileDown, Sparkles } from 'lucide-react'
+import { ArrowLeft, Download, FileDown } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -11,22 +11,27 @@ import { api, descargar } from '../../conexion/cliente'
 import { ANALITICA_ANALIZAR, ANALITICA_EXTRACCION_CSV, ANALITICA_EXTRACCIONES, ANALITICA_RESUMEN_EXTRACCION } from '../../modulos/api'
 
 // Componentes
+import Encabezado from '../../componentes/Encabezado'
 import Esqueleto from '../../componentes/Esqueleto'
-import { Interruptor } from '../../componentes/BarraFiltros'
+import Flotante from '../../componentes/Flotante'
 import { aviso } from '../../componentes/aviso'
 import DocumentoConocimiento from './DocumentoConocimiento'
-import { DIAS, confianza, fechaDe, periodoDe, preguntasDe } from './comun'
+import GenerarReporte from './GenerarReporte'
+import { confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 
 // Estilos propios de esta página
 import '../conocimiento.css'
 
-// Detalle de un reporte de conocimiento: a la izquierda, datos, descargas, recientes y periodo; a la derecha, el
-// documento con el reporte como hojas de PDF.
+const POR_PAGINA = 10
+
+// Detalle de un reporte de conocimiento: a la izquierda, datos y recientes; a la derecha, el documento con el reporte
+// como hojas de PDF. El encabezado concentra el periodo, las descargas y el regreso a la lista.
 export default function DetalleConocimiento() {
   const { id } = useParams()
   const navegar = useNavigate()
   const cliente = useQueryClient()
-  const [dias, setDias] = useState(7)
+  const [verDescargas, setVerDescargas] = useState(false)
+  const [cuantos, setCuantos] = useState(POR_PAGINA)
   const { data: resumen, isLoading, error } = useQuery({
     queryKey: ['analitica', 'resumen', id], queryFn: () => api(ANALITICA_RESUMEN_EXTRACCION(id)),
   })
@@ -34,7 +39,7 @@ export default function DetalleConocimiento() {
     queryKey: ['analitica', 'extracciones'], queryFn: () => api(ANALITICA_EXTRACCIONES),
   })
   const analizar = useMutation({
-    mutationFn: () => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: { dias } }),
+    mutationFn: (dias) => api(ANALITICA_ANALIZAR, { metodo: 'POST', datos: { dias } }),
     onSuccess: (nuevo) => {
       cliente.invalidateQueries({ queryKey: ['analitica'], refetchType: 'all' })
       aviso('Reporte listo')
@@ -51,6 +56,9 @@ export default function DetalleConocimiento() {
   const extraccion = resumen?.ultima_extraccion
   const reporte = resumen?.reporte
   const [clase, larga] = confianza(resumen?.confiabilidad)
+  // Si el reporte abierto está más abajo, se muestran las páginas necesarias para verlo
+  const posicion = extracciones.findIndex((e) => String(e.id) === String(id))
+  const visibles = Math.max(cuantos, Math.ceil((posicion + 1) / POR_PAGINA) * POR_PAGINA)
 
   // El nombre del archivo PDF sale del título de la página mientras dura la impresión
   const imprimir = () => {
@@ -63,6 +71,45 @@ export default function DetalleConocimiento() {
     setTimeout(restaurar, 2000)
   }
 
+  const encabezado = (
+    <Encabezado titulo="Conocimiento" sub="Lo que Tmo-T AI aprende de las preguntas que recibe">
+      <GenerarReporte generando={analizar.isPending} onGenerar={(d) => analizar.mutate(d)} />
+      {extraccion && (
+        <Flotante icono={<Download size={19} />} titulo="Descargas" panelEtiqueta="Descargas del reporte"
+          clasePanel="panel-descargas" abierto={verDescargas} onCambio={setVerDescargas}>
+          {(cerrar) => (
+            <>
+              <div className="panel-notif-cab">
+                <div><b>Descargas</b><span className="sub">Reporte del {fechaDe(extraccion.fecha_extraccion)}</span></div>
+              </div>
+              <div className="descargas-opciones">
+                <button type="button" className="periodo-opcion" onClick={() => { cerrar(); imprimir() }}>
+                  <b><FileDown size={15} aria-hidden="true" /> Reporte en PDF</b><small>Las hojas tal como se ven</small>
+                </button>
+                <button type="button" className="periodo-opcion" disabled={csv.isPending} onClick={() => csv.mutate()}>
+                  <b><Download size={15} aria-hidden="true" /> {csv.isPending ? 'Descargando…' : 'Datos en CSV'}</b>
+                  <small>Las preguntas del análisis</small>
+                </button>
+              </div>
+              {extraccion.conjuntos?.length > 0 && (
+                <ul className="conocimiento-archivos descargas-archivos">
+                  {extraccion.conjuntos.map((conjunto) => (
+                    <li key={conjunto.id}>
+                      <span className="flex1">{conjunto.nombre}<small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small></span>
+                      <a className="btn ghost chico" href={conjunto.url} target="_blank" rel="noreferrer" download={conjunto.nombre}>
+                        <Download size={15} aria-hidden="true" /> Descargar
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </Flotante>
+      )}
+    </Encabezado>
+  )
+
   const volver = (
     <Link className="conocimiento-volver" to="/consola/conocimiento">
       <ArrowLeft size={16} aria-hidden="true" /> Volver a conocimiento
@@ -72,6 +119,7 @@ export default function DetalleConocimiento() {
   if (isLoading) {
     return (
       <div className="conocimiento-detalle">
+        {encabezado}
         {volver}
         <Esqueleto forma="detalle" etiqueta="Cargando el análisis" />
       </div>
@@ -80,6 +128,7 @@ export default function DetalleConocimiento() {
   if (error) {
     return (
       <div className="conocimiento-detalle">
+        {encabezado}
         {volver}
         <div className="card error">{error.status === 404 ? 'Ese análisis ya no existe.' : error.message}</div>
       </div>
@@ -88,6 +137,7 @@ export default function DetalleConocimiento() {
 
   return (
     <div className="conocimiento-detalle">
+      {encabezado}
       {volver}
 
       <div className="conocimiento-columnas">
@@ -103,33 +153,9 @@ export default function DetalleConocimiento() {
           </section>
 
           <section className="card columna conocimiento-lateral-bloque">
-            <h2>Descargas</h2>
-            <div className="conocimiento-descargas">
-              <button type="button" className="btn ghost" disabled={!extraccion} onClick={imprimir}>
-                <FileDown size={16} aria-hidden="true" /> Descargar PDF
-              </button>
-              <button type="button" className="btn ghost" disabled={!extraccion || csv.isPending} aria-busy={csv.isPending} onClick={() => csv.mutate()}>
-                <Download size={16} aria-hidden="true" /> {csv.isPending ? 'Descargando…' : 'Descargar CSV'}
-              </button>
-            </div>
-            {extraccion?.conjuntos?.length > 0 && (
-              <ul className="conocimiento-archivos">
-                {extraccion.conjuntos.map((conjunto) => (
-                  <li key={conjunto.id}>
-                    <span className="flex1">{conjunto.nombre}<small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small></span>
-                    <a className="btn ghost chico" href={conjunto.url} target="_blank" rel="noreferrer" download={conjunto.nombre}>
-                      <Download size={15} aria-hidden="true" /> Descargar
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-
-          <section className="card columna conocimiento-lateral-bloque">
             <h2>Recientes</h2>
             <ul className="conocimiento-recientes">
-              {extracciones.map((e) => {
+              {extracciones.slice(0, visibles).map((e) => {
                 const [c, , texto] = confianza(e.confiabilidad)
                 const activo = String(e.id) === String(id)
                 const nDias = e.estructura?.reporte?.dias
@@ -144,20 +170,14 @@ export default function DetalleConocimiento() {
                 )
               })}
             </ul>
+            {extracciones.length > visibles && (
+              <div className="conocimiento-mas">
+                <span className="sub">{visibles} de {extracciones.length}</span>
+                <button type="button" className="btn ghost chico" onClick={() => setCuantos(visibles + POR_PAGINA)}>Ver 10 más</button>
+              </div>
+            )}
           </section>
 
-          <section className="card columna conocimiento-lateral-bloque">
-            <h2>Nuevo reporte</h2>
-            <div className="conocimiento-form">
-              <span className="lbl">Periodo</span>
-              <Interruptor etiqueta="Periodo del reporte" valor={dias} onCambio={(valor) => setDias(Number(valor))}
-                opciones={DIAS.map((d) => ({ valor: d, etiqueta: `${d} días` }))} />
-              <span className="sub">El periodo termina hoy y empieza {dias - 1} días atrás.</span>
-            </div>
-            <button type="button" className="btn conocimiento-analizar" disabled={analizar.isPending} aria-busy={analizar.isPending} onClick={() => analizar.mutate()}>
-              <Sparkles size={16} aria-hidden="true" /> {analizar.isPending ? 'Generando…' : 'Generar reporte'}
-            </button>
-          </section>
         </div>
 
         <div className="conocimiento-visor">

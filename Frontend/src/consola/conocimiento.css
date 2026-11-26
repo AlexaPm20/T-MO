@@ -16,6 +16,17 @@
 
 /* Menú de periodo del botón «Generar reporte» (y panel de descargas del detalle) */
 .panel-notif.panel-periodo { width: 260px }
+.panel-notif.panel-descargas { width: 320px }
+/* En la barra superior el panel de la campana mide 420px; estos menús conservan su ancho */
+.top .ancla-notif .panel-notif.panel-periodo { width: 260px }
+.top .ancla-notif .panel-notif.panel-descargas { width: 320px }
+@media (max-width: 600px) {
+  .top .ancla-notif .panel-notif.panel-periodo,
+  .top .ancla-notif .panel-notif.panel-descargas { width: auto }
+}
+.descargas-opciones { display: flex; flex-direction: column; padding: 6px }
+.descargas-opciones .periodo-opcion b { display: inline-flex; align-items: center; gap: 8px }
+.descargas-archivos { margin: 0; padding: 10px 16px 14px }
 .periodo-opciones { display: flex; flex-direction: column; padding: 6px }
 .periodo-opcion { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: 10px 12px;
   border: 0; border-radius: var(--r-s); background: none; color: var(--tx); font: inherit; text-align: left; cursor: pointer }
@@ -34,7 +45,7 @@
   margin-left: -4px; border-radius: var(--r-s); color: var(--mu); font-size: var(--t-sm); font-weight: 600; text-decoration: none }
 .conocimiento-volver:hover { background: var(--p-soft); color: var(--p) }
 .conocimiento-volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.conocimiento-columnas { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 320px minmax(0, 1fr);
+.conocimiento-columnas { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
 
 .conocimiento-lateral { min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column;
@@ -63,6 +74,9 @@
 .conocimiento-recientes b { font-size: var(--t-sm); font-weight: 600 }
 .conocimiento-recientes small { font-size: var(--t-xs); color: var(--mu) }
 .conocimiento-recientes a.activo small { color: var(--p) }
+.conocimiento-mas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px;
+  border-top: 1px solid var(--ln-suave) }
+.conocimiento-mas .sub { margin: 0; font-size: var(--t-xs) }
 
 .frm.conocimiento-form { grid-template-columns: 1fr; gap: 10px; margin-top: 0 }
 .conocimiento-form { display: flex; flex-direction: column; gap: 10px; margin-top: 0 }
@@ -76,12 +90,12 @@
 .conocimiento-visor { min-height: 0; overflow: auto; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r);
   padding: 24px; scrollbar-width: thin }
 .documento { display: flex; flex-direction: column; align-items: center; gap: 24px }
-.documento-hoja { width: 100%; max-width: 816px; min-height: 1056px; padding: 56px 60px; background: var(--card); color: var(--tx);
+.documento-hoja { width: 100%; max-width: 816px; min-height: 1056px; padding: 56px 64px; background: var(--card); color: var(--tx);
   border-radius: 4px; box-shadow: var(--sombra-media); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
-.documento-cab { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; margin-bottom: 34px;
+.documento-cab { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; margin-bottom: 28px;
   border-bottom: 1px solid var(--ln); color: var(--mu); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase }
-.documento-hoja h1 { margin: 0 0 18px; color: var(--p); font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2 }
-.documento-hoja h2 { margin: 30px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--ln-suave); color: var(--p);
+.documento-hoja h1 { margin: 0 0 6px; color: var(--p); font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2 }
+.documento-hoja h2 { margin: 32px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--ln-suave); color: var(--p);
   font-size: var(--t-lg); line-height: 1.3 }
 .documento-hoja h2.documento-primero { margin-top: 0 }
 .documento-hoja h3 { margin: 16px 0 8px; color: var(--tx); font-size: var(--t-md) }
@@ -92,7 +106,7 @@
 .documento-datos > div { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
 .documento-datos dt { color: var(--mu); font-size: var(--t-2xs); font-weight: 700; letter-spacing: .05em; text-transform: uppercase }
 .documento-datos dd { margin: 0; color: var(--tx); font-weight: 600 }
-.documento-conclusiones { gap: 10px }
+.documento-conclusiones { gap: 8px }
 .documento .conclusiones li { line-height: 1.55 }
 
 /* Resultados de los modelos dentro del documento: texto corrido, sin tarjetas */
@@ -118,8 +132,15 @@
 .documento .metricas-tecnicas > div { padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--ln-suave); border-radius: 0 }
 .documento .metricas-tecnicas strong { color: var(--p); font-size: var(--t-lg) }
 .documento-nota { margin-top: 12px; color: var(--mu); font-size: var(--t-xs) }
-.documento-fechas { margin: -8px 0 18px; color: var(--mu); font-size: var(--t-sm) }
-.documento-kpis { margin: 4px 0 8px }
+.documento-fechas { margin: 0 0 24px; color: var(--mu); font-size: var(--t-sm) }
+.documento-kpis { margin: 0 0 8px; gap: 20px }
+/* Las cifras de las cuatro tarjetas quedan a la misma altura aunque un título ocupe dos renglones */
+.conocimiento-kpis .kpi, .documento-kpis .documento-kpi { display: grid; grid-template-rows: auto auto 1fr; align-content: start }
+.conocimiento-kpis .kpi-tit, .documento-kpis .kpi-tit { min-height: 2.8em; align-items: center }
+.documento .conclusiones li { position: relative; padding-left: 16px }
+.documento .conclusiones li::before { content: ''; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px;
+  border-radius: 50%; background: var(--a) }
+.documento-hoja > h2 + .grafica, .documento-hoja > h2 + div { margin-top: 0 }
 .documento-kpis .documento-kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 3px }
 .documento-kpis .documento-kpi .kpi-ico { width: 30px; height: 30px; border-radius: 8px }
 .documento-kpis .documento-kpi .kpi-tit { font-size: var(--t-2xs); gap: 6px }
@@ -190,7 +211,7 @@
   @page { size: letter; margin: 0 }
   body { background: #fff }
   .app.consola aside, .app.consola .cabecera, .app.consola .velo,
-  .conocimiento-volver, .conocimiento-lateral,
+  .conocimiento-volver, .conocimiento-lateral, .encabezado, .panel-notif,
   .toast, .modal, .selector-panel, .sel-fecha-panel { display: none !important }
   .app.consola, .app.consola .contenido { display: block; height: auto; overflow: visible }
   .app.consola main { display: block; height: auto; overflow: visible; padding: 0 }
