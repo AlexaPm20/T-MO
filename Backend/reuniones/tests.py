@@ -227,3 +227,16 @@ class AvisosSoloParticipantes(ConReunion):
         s.is_valid(raise_exception=True)
         s.save()
         self.assertEqual(self._avisados(antes), {3})
+
+    def test_reprogramar_y_quitar_participante_no_avisa_al_que_sale(self):
+        reunion = self._reunion(timedelta(days=2), virtual=False, participantes=(2, 3))
+        # La vista entrega la reunión con los participantes precargados; así se reproduce el caché viejo
+        reunion = Reunion.objects.prefetch_related('participantes').get(pk=reunion.pk)
+        antes = self._ultimo_id()
+        peticion = RequestFactory().put('/')
+        peticion.user = Usuario.objects.get(pk=1)
+        s = ReunionSerializer(reunion, data={'hora': '18:30', 'participantes': [1, 2]}, partial=True,
+                              context={'request': peticion})
+        s.is_valid(raise_exception=True)
+        s.save()
+        self.assertEqual(self._avisados(antes), {2})

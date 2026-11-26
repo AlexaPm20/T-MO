@@ -77,8 +77,10 @@ class ReunionSerializer(serializers.ModelSerializer):
     def _avisar(self, reunion, mensaje):
         """Notificación in-app a los participantes (menos a quien hizo el cambio) con enlace a la reunión."""
         editor = self.context['request'].user if 'request' in self.context else None
-        for participante in reunion.participantes.all():
-            if participante.usuario_id == editor.pk:
+        # Se consulta de nuevo: la vista trae los participantes precargados y, si la misma edición quitó a alguien,
+        # el caché todavía los incluiría y les llegaría un aviso que ya no les corresponde.
+        for participante in UsuarioReunion.objects.filter(reunion=reunion).select_related('usuario'):
+            if editor and participante.usuario_id == editor.pk:
                 continue
             Notificacion.objects.create(usuario=participante.usuario, tipo='reunion', mensaje=mensaje,
                                         canal='app', enlace=f'/calendario?reunion={reunion.id}',

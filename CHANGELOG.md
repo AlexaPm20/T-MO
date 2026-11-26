@@ -11,6 +11,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Al reprogramar una reunión y quitar participantes en la misma edición, el aviso de reprogramación ya no les llega a quienes salieron.
 - Detalle de Conocimiento: el encabezado muestra el título del módulo, «Generar reporte» con su menú de periodo y un panel de descargas (PDF, CSV y archivos); «Recientes» carga de 10 en 10 en una columna más ancha y el reporte tiene espacios y cifras alineados.
 - Conocimiento: el periodo se elige en el menú de «Generar reporte» y lo que antes decía «sin IA» ahora dice «automatizado»; lo mismo en las gráficas, los selectores de la consola y los mensajes del agente, donde la vía «Atajo sin IA» pasó a «Atajo automatizado».
 - La oficina ocupa la pantalla sin scroll: la lista de integrantes llena el alto, las reuniones de hoy y las mascotas pasan a tableros dentro del mapa y se quitó la etiqueta «Sin consumo de IA».
