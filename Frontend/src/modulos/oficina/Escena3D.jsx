@@ -1,8 +1,9 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Vector3 } from 'three'
+import { Color, Vector3 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
+import { useTema } from '../../tema/contexto'
 import { ALTO_PATIO, MUROS, ZONAS } from './datos'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
@@ -22,6 +23,30 @@ const PISOS = {
   pasto: '#7DB862',
 }
 
+const PISOS_NOCHE = {
+  madera: '#6B5238',
+  alfombra: '#39445F',
+  baldosa: '#5A5F73',
+  pasto: '#2F5A33',
+}
+
+// Iluminación de la escena: de día se conservan los valores originales; de noche baja la luz general y se encienden
+// las lámparas y las pantallas con luces puntuales cálidas y frías.
+const ILUMINACION = {
+  claro: {
+    fondo: '#F4F5FA', ambiente: 1.05, cielo: '#FFFFFF', suelo: '#B8BCCB', hemisferio: 0.6,
+    direccional: 2.1, colorDireccional: '#FFFFFF', lamparas: 0, pantallas: 0,
+  },
+  oscuro: {
+    fondo: '#0E1224', ambiente: 0.18, cielo: '#5B6B9A', suelo: '#1B2238', hemisferio: 0.15,
+    direccional: 0.35, colorDireccional: '#9CB0E0', lamparas: 7, pantallas: 2.2,
+  },
+}
+
+const LUCES_TECHO = [
+  [15, 10], [40, 8], [65, 8], [85, 10], [50, 30], [48, 55], [50, 82], [85, 90], [20, 90], [80, 50],
+]
+
 const COLOR_ESTADO = {
   Trabajando: 'var(--p)', 'En su escritorio': 'var(--tenue)', Caminando: 'var(--tenue)', Platicando: 'var(--a)',
   'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)', 'Atendiendo una petición': 'var(--p)',
@@ -39,6 +64,8 @@ const PUNTOS_ZONA = Object.fromEntries(ZONAS.map((zona) => {
 }))
 
 export default function Escena3D({ actores, posiciones, resumen, onElegir, recentrar = 0 }) {
+  const { tema } = useTema()
+  const noche = tema === 'oscuro'
   const caja = useRef()
   // Registro de anclas (id del actor → objeto 3D sobre su cabeza) y etiquetas (id de actor o zona → elemento HTML).
   const registro = useMemo(() => crearRegistro(), [])
@@ -61,17 +88,13 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, recen
       <Canvas orthographic shadows dpr={[1, 2]} frameloop={visible ? 'always' : 'never'}
         camera={{ position: POSICION_CAMARA, zoom: 20, near: -100, far: 300 }}
         onCreated={({ camera }) => camera.lookAt(0, 0, 0)}>
-        <color attach="background" args={['#F4F5FA']} />
+        <Fondo objetivo={ILUMINACION[tema]?.fondo ?? ILUMINACION.claro.fondo} />
         <Camara recentrar={recentrar} />
-        <ambientLight intensity={1.05} />
-        <hemisphereLight args={['#FFFFFF', '#B8BCCB', 0.6]} />
-        <directionalLight position={[18, 30, 12]} intensity={2.1} castShadow
-          shadow-mapSize={[2048, 2048]} shadow-camera-left={-24} shadow-camera-right={24}
-          shadow-camera-top={24} shadow-camera-bottom={-24} shadow-bias={-0.0005} />
+        <Luces tema={tema} puestos={puestos} />
 
-        <Suelo />
-        {ZONAS.map((zona) => <Zona key={zona.id} zona={zona} />)}
-        {MUROS.map((muro, i) => <Muro key={i} muro={muro} />)}
+        <Suelo noche={noche} />
+        {ZONAS.map((zona) => <Zona key={zona.id} zona={zona} noche={noche} />)}
+        {MUROS.map((muro, i) => <Muro key={i} muro={muro} noche={noche} />)}
         <Suspense fallback={null}>
           <Muebles puestos={puestos} />
         </Suspense>
@@ -209,61 +232,128 @@ function Camara({ recentrar }) {
   return null
 }
 
-function Suelo() {
+function Suelo({ noche }) {
   return (
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
       <planeGeometry args={[LADO + 1, LADO + 1]} />
-      <meshStandardMaterial color="#D5D8E2" />
+      <meshStandardMaterial color={noche ? '#20263A' : '#D5D8E2'} />
     </mesh>
   )
 }
 
-function Zona({ zona }) {
+// Fondo de la escena con transición suave al cambiar de tema (sin recargar el lienzo).
+function Fondo({ objetivo }) {
+  const fondo = useRef(null)
+  const destino = useMemo(() => new Color(objetivo), [objetivo])
+  const [inicial] = useState(objetivo)
+  const sinMovimiento = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
+
+  useFrame((_, delta) => {
+    const color = fondo.current
+    if (!color) return
+    if (sinMovimiento.matches) color.copy(destino)
+    else color.lerp(destino, 1 - Math.exp(-delta * 5))
+  })
+  return <color ref={fondo} attach="background" args={[inicial]} />
+}
+
+// Luces de la escena: las generales bajan de noche y se encienden lámparas de techo y pantallas de escritorio.
+function Luces({ tema, puestos }) {
+  const config = ILUMINACION[tema] ?? ILUMINACION.claro
+  const [inicial] = useState(config)
+  const ambiente = useRef(null)
+  const hemisferio = useRef(null)
+  const direccional = useRef(null)
+  const lamparas = useRef([])
+  const pantallas = useRef([])
+  const sinMovimiento = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
+  const puntosPantalla = useMemo(() => puestos.map(({ x, y }) => {
+    const [px, pz] = aMundo(x, y - 3.3)
+    return [px, 1.05, pz]
+  }), [puestos])
+  const puntosTecho = useMemo(() => LUCES_TECHO.map(([x, y]) => {
+    const [px, pz] = aMundo(x, y)
+    return [px, 2.15, pz]
+  }), [])
+
+  useFrame((_, delta) => {
+    const paso = sinMovimiento.matches ? 1 : 1 - Math.exp(-delta * 5)
+    const acercar = (nodo, objetivo) => { if (nodo) nodo.intensity += (objetivo - nodo.intensity) * paso }
+    acercar(ambiente.current, config.ambiente)
+    acercar(hemisferio.current, config.hemisferio)
+    acercar(direccional.current, config.direccional)
+    lamparas.current.forEach((luz) => acercar(luz, config.lamparas))
+    pantallas.current.forEach((luz) => acercar(luz, config.pantallas))
+  })
+
+  return (
+    <>
+      <ambientLight ref={ambiente} intensity={inicial.ambiente} />
+      <hemisphereLight ref={hemisferio} color={config.cielo} groundColor={config.suelo} intensity={inicial.hemisferio} />
+      <directionalLight ref={direccional} position={[18, 30, 12]} color={config.colorDireccional}
+        intensity={inicial.direccional} castShadow
+        shadow-mapSize={[2048, 2048]} shadow-camera-left={-24} shadow-camera-right={24}
+        shadow-camera-top={24} shadow-camera-bottom={-24} shadow-bias={-0.0005} />
+      {puntosTecho.map(([x, y, z], i) => (
+        <pointLight key={`techo-${i}`} ref={(nodo) => { lamparas.current[i] = nodo }}
+          position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={18} decay={2} />
+      ))}
+      {puntosPantalla.map(([x, y, z], i) => (
+        <pointLight key={`pantalla-${i}`} ref={(nodo) => { pantallas.current[i] = nodo }}
+          position={[x, y, z]} color="#9CCBEE" intensity={inicial.pantallas} distance={4} decay={2} />
+      ))}
+    </>
+  )
+}
+
+function Zona({ zona, noche }) {
   const [cx, cz] = aMundo(zona.x + zona.w / 2, zona.y + zona.h / 2)
   const alto = alturaPiso(zona)
+  const paleta = noche ? PISOS_NOCHE : PISOS
   return (
     <group>
       <mesh position={[cx, alto / 2, cz]} receiveShadow>
         <boxGeometry args={[zona.w * ESCALA, alto, zona.h * ESCALA]} />
-        <meshStandardMaterial color={PISOS[zona.piso] ?? PISOS.baldosa} />
+        <meshStandardMaterial color={paleta[zona.piso] ?? paleta.baldosa} />
       </mesh>
       {zona.piso === 'pasto' && (
         <mesh position={[cx, 0.06, cz]}>
           <boxGeometry args={[zona.w * ESCALA + 0.3, 0.12, zona.h * ESCALA + 0.3]} />
-          <meshStandardMaterial color="#B9BCC9" />
+          <meshStandardMaterial color={noche ? '#3A4058' : '#B9BCC9'} />
         </mesh>
       )}
     </group>
   )
 }
 
-function Muro({ muro }) {
+function Muro({ muro, noche }) {
   const [x1, z1] = aMundo(muro.x1, muro.y1)
   const [x2, z2] = aMundo(muro.x2, muro.y2)
   const largo = Math.hypot(x2 - x1, z2 - z1)
   const angulo = -Math.atan2(z2 - z1, x2 - x1)
   const vidrio = muro.tipo === 'vidrio'
+  const marco = noche ? '#242B42' : '#5C6275'
   return (
     <group position={[(x1 + x2) / 2, 0, (z1 + z2) / 2]} rotation-y={angulo}>
       {vidrio ? (
         <>
           <mesh position={[0, ALTO_MURO / 2, 0]}>
             <boxGeometry args={[largo, ALTO_MURO, 0.05]} />
-            <meshStandardMaterial color="#BFD6EA" transparent opacity={0.28} depthWrite={false} />
+            <meshStandardMaterial color={noche ? '#1A2740' : '#BFD6EA'} transparent opacity={noche ? 0.4 : 0.28} depthWrite={false} />
           </mesh>
           <mesh position={[0, ALTO_MURO, 0]}>
             <boxGeometry args={[largo, 0.06, 0.1]} />
-            <meshStandardMaterial color="#5C6275" />
+            <meshStandardMaterial color={marco} />
           </mesh>
           <mesh position={[0, 0.03, 0]}>
             <boxGeometry args={[largo, 0.06, 0.1]} />
-            <meshStandardMaterial color="#5C6275" />
+            <meshStandardMaterial color={marco} />
           </mesh>
         </>
       ) : (
         <mesh position={[0, ALTO_MURO / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[largo + GROSOR_MURO, ALTO_MURO, GROSOR_MURO]} />
-          <meshStandardMaterial color="#F7F7FA" />
+          <meshStandardMaterial color={noche ? '#3A4058' : '#F7F7FA'} />
         </mesh>
       )}
     </group>
