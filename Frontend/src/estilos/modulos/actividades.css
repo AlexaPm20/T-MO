@@ -126,14 +126,20 @@ button.crono-nombre:hover strong { color: var(--p) }
   border-radius: var(--r-s); background: none; color: var(--mu); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer }
 .panel-actividad-cab .volver:hover { background: var(--p-soft); color: var(--p) }
 .panel-actividad-cab .volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
-.panel-actividad-cab .titulo { margin: 0; min-width: 0; font-size: var(--t-lg); font-weight: 700; letter-spacing: -.01em; color: var(--p); overflow-wrap: anywhere }
 .panel-actividad > p { margin: 0; padding: 20px 0 }
 
 .actividad-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 32px; max-width: 1400px; width: 100% }
 .panel-actividad .actividad-cuerpo { flex: 1 1 auto; min-height: 0; max-width: none; margin: 0; padding: 12px 0 0;
   grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
 .actividad-principal, .actividad-comentarios { min-height: 0; overflow: auto; scrollbar-width: thin; padding-right: 6px }
-.panel-actividad .actividad-principal { display: flex; flex-direction: column; gap: var(--bento); min-height: 0; padding: 0 }
+/* La columna izquierda reparte su alto en dos tarjetas iguales; cada una hace su propio scroll si no cabe */
+.panel-actividad .actividad-principal { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--bento);
+  min-height: 0; align-self: stretch; padding: 0; overflow: hidden }
+.panel-actividad .actividad-principal > * { min-height: 0; overflow: auto; scrollbar-width: thin;
+  scrollbar-color: var(--ln-fuerte) transparent }
+.panel-actividad .actividad-resumen { display: flex; flex-direction: column }
+.panel-actividad .entrega { display: flex; flex-direction: column }
+.panel-actividad .entrega > button.entrega-boton:first-of-type { margin-top: auto }
 .actividad-comentarios { border-left: 1px solid var(--ln); padding-left: 28px }
 .panel-actividad .actividad-comentarios { align-self: stretch; max-height: 100%; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
 .actividad-comentarios > .detalle-actividad-sub { margin-top: 4px }
@@ -143,11 +149,13 @@ button.crono-nombre:hover strong { color: var(--p) }
 .panel-actividad .comentarios-lista { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: thin;
   scrollbar-color: var(--ln-fuerte) transparent; padding-right: 4px }
 .panel-actividad .comentarios-lista > .estado-contenido { margin: auto 0 }
-.actividad-principal .detalle-actividad-cab { margin-top: 4px; align-items: center }
-.detalle-actividad-cab { gap: 8px; align-items: flex-start; margin-top: 12px }
-.actividad-principal .detalle-actividad-tags { margin-top: 0; gap: 8px; align-items: center }
-.detalle-actividad-tags { gap: 6px; margin-top: 0 }
-.detalle-actividad-cab .area-etiqueta { flex: none; font-size: var(--t-sm); color: var(--mu) }
+.detalle-actividad-cab { gap: 12px; align-items: flex-start; margin-top: 0 }
+.panel-actividad .detalle-actividad-cab { margin-top: 0; align-items: flex-start }
+.detalle-actividad-nombre { margin: 0; min-width: 0; color: var(--p); font-size: var(--t-lg); font-weight: 700; line-height: 1.3;
+  overflow-wrap: anywhere }
+.detalle-actividad-cab .area-etiqueta { flex: none; margin-top: 2px; font-size: var(--t-sm); color: var(--mu) }
+.detalle-actividad-tags { gap: 6px; margin-top: 8px }
+.panel-actividad .detalle-actividad-tags { margin-top: 8px; gap: 8px; align-items: center }
 .detalle-actividad-texto { margin-top: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--mu) }
 .actividad-principal .detalle-actividad-texto { margin: 12px 0 0; line-height: 1.5 }
 .detalle-actividad-sub { font-size: var(--t-base); margin: 22px 0 10px }
@@ -198,6 +206,9 @@ button.crono-nombre:hover strong { color: var(--p) }
 @media (max-width: 1200px) {
   .panel-actividad .actividad-cuerpo { display: flex; flex-direction: column; gap: var(--bento); overflow-y: auto; scrollbar-width: thin }
   .panel-actividad .actividad-principal, .panel-actividad .actividad-comentarios { flex: none; overflow: visible; max-height: none }
+  .panel-actividad .actividad-principal { display: flex; flex-direction: column; gap: var(--bento) }
+  .panel-actividad .actividad-principal > * { overflow: visible }
+  .panel-actividad .entrega > button.entrega-boton:first-of-type { margin-top: 14px }
   .panel-actividad .actividad-comentarios { align-self: stretch; margin: 0 }
   .panel-actividad .actividad-comentarios .comentarios, .panel-actividad .comentarios-lista { flex: none; overflow: visible }
   .panel-actividad .comentarios-lista { padding-right: 0 }
@@ -217,7 +228,6 @@ button.crono-nombre:hover strong { color: var(--p) }
 }
 
 @media (max-width: 560px) {
-  .panel-actividad-cab .titulo { font-size: var(--t-lg) }
   .panel-actividad .actividad-bloque, .panel-actividad .entrega { padding: 14px }
   .panel-actividad .archivos-entrega li { gap: 8px; padding: 10px }
   .panel-actividad .btn.ghost.entrega-boton { width: 100%; justify-content: center }
