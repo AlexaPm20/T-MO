@@ -1,5 +1,5 @@
 /* Oficina virtual: escena isométrica 3D, agentes y fichas */
-.oficina { display: flex; flex-direction: column; gap: 12px; min-height: 0 }
+.oficina { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 0 }
 .oficina-recentrar { position: absolute; right: 10px; top: 10px; z-index: 5; background: var(--card) }
 .oficina-ayuda {
   position: absolute; left: 12px; bottom: 8px; z-index: 5; margin: 0; font-size: 11px; color: var(--mu);
@@ -19,9 +19,10 @@
 .oficina-cifras span { padding: 6px 10px; border-radius: var(--r-s); background: var(--gris-claro); font-size: 12px }
 .oficina-cifras b { font-size: 15px; margin-right: 2px }
 .oficina-cifras .alerta { background: var(--bad-soft); color: var(--bad-fuerte) }
-.oficina-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 12px; align-items: start }
+.oficina-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 270px;
+  grid-template-rows: minmax(0, 1fr); gap: 12px; align-items: stretch }
 .oficina-plano {
-  position: relative; isolation: isolate; width: 100%; aspect-ratio: 16 / 10; min-height: 520px; overflow: hidden;
+  position: relative; isolation: isolate; width: 100%; height: 100%; min-height: 0; overflow: hidden;
   border: 1px solid var(--ln); border-radius: var(--r); background: var(--gris-claro);
   transition: background-color .6s ease, border-color .6s ease;
 }
@@ -68,9 +69,20 @@
 .oficina-pildora:hover, .oficina-pildora.activa, .oficina-pildora:focus-visible { background: var(--p); border-color: var(--p); color: #fff }
 .oficina-pildora:hover span, .oficina-pildora.activa span { color: #fff }
 .oficina-pildora:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
-.oficina-lateral { display: flex; flex-direction: column; gap: 14px; max-height: 620px; overflow: auto; padding: 14px }
+.oficina-lateral { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; overflow-y: auto;
+  scrollbar-width: thin; padding: 14px }
 .oficina-lateral section { display: flex; flex-direction: column; gap: 4px }
 .oficina-lateral h2 { font-size: 15px; margin: 0 0 2px }
+/* Tableros flotantes dentro del mapa: reuniones arriba a la izquierda y mascotas abajo a la derecha */
+.oficina-tablero {
+  position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: 230px; max-width: calc(100% - 20px);
+  padding: 8px 10px; border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: var(--sombra-baja);
+  background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(4px);
+}
+.oficina-tablero h3 { margin: 0 0 2px; font-size: 12px; font-weight: 700; color: var(--p) }
+.oficina-tablero .sub { margin: 0; font-size: 11px }
+.oficina-tablero-reuniones { left: 10px; top: 10px; max-height: 38%; overflow-y: auto; scrollbar-width: thin }
+.oficina-tablero-mascotas { right: 10px; bottom: 10px }
 .oficina-fila {
   width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 5px; border: 0; border-radius: 6px;
   background: transparent; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
@@ -86,12 +98,14 @@
 .oficina-ficha-rol { margin: 0 0 4px; font-weight: 700; color: var(--p) }
 .oficina-ficha p { margin: 2px 0 }
 @media (max-width: 1000px) {
-  .oficina-layout { grid-template-columns: 1fr }
-  .oficina-plano { min-height: 440px }
-  .oficina-lateral { max-height: none }
+  .oficina, .oficina-layout { flex: none }
+  .oficina-layout { grid-template-columns: 1fr; grid-template-rows: auto }
+  .oficina-plano { height: auto; aspect-ratio: 16 / 10; min-height: 440px }
+  .oficina-lateral { height: auto; max-height: none; overflow: visible }
 }
 @media (max-width: 640px) {
   .oficina-plano { aspect-ratio: 4 / 5; min-height: 460px }
+  .oficina-tablero { width: 170px; padding: 6px 8px }
   .oficina-pildora { font-size: 9px; padding: 1px 5px 1px 4px }
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }

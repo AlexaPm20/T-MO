@@ -129,6 +129,22 @@ function Plano({ datos, desfase, eventos = {} }) {
           <LocateFixed size={16} /> Recentrar
         </button>
         <p className="oficina-ayuda">Arrastra para moverte · rueda o pellizco para acercar</p>
+
+        <aside className="oficina-tablero oficina-tablero-reuniones" aria-label="Reuniones de hoy">
+          <h3>Reuniones de hoy</h3>
+          {datos.reuniones.length === 0 ? <p className="sub">Sin reuniones hoy.</p> : datos.reuniones.map((r) => (
+            <div key={r.id} className="oficina-reunion">
+              <b>{hora(r.inicio)}</b>
+              <span>{r.titulo}<small>{r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'} · {r.participantes.length} participantes</small></span>
+            </div>
+          ))}
+        </aside>
+        <aside className="oficina-tablero oficina-tablero-mascotas" aria-label="Mascotas">
+          <h3>Mascotas</h3>
+          {actores.filter((a) => a.tipo === 'mascota').map((actor) => (
+            <BotonLista key={actor.id} actor={actor} estado={estado(actor)} onClick={() => setSeleccionado(actor.id)} />
+          ))}
+        </aside>
       </section>
 
       <div className="card oficina-lateral">
@@ -138,22 +154,6 @@ function Plano({ datos, desfase, eventos = {} }) {
           {personas.map((actor) => (
             <BotonLista key={actor.id} actor={actor} estado={estado(actor)} globo={resumen[actor.id]?.globo}
               onClick={() => setSeleccionado(actor.id)} />
-          ))}
-        </section>
-        <section>
-          <h2>Reuniones de hoy</h2>
-          {datos.reuniones.length === 0 && <p className="sub">Sin reuniones agendadas.</p>}
-          {datos.reuniones.map((r) => (
-            <div key={r.id} className="oficina-reunion">
-              <b>{hora(r.inicio)}</b>
-              <span>{r.titulo}<small>{r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'} · {r.participantes.length} participantes</small></span>
-            </div>
-          ))}
-        </section>
-        <section>
-          <h2>Mascotas</h2>
-          {actores.filter((a) => a.tipo === 'mascota').map((actor) => (
-            <BotonLista key={actor.id} actor={actor} estado={estado(actor)} onClick={() => setSeleccionado(actor.id)} />
           ))}
         </section>
       </div>

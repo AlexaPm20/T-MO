@@ -182,7 +182,6 @@ function VistaAgente({ usuario }) {
                 </option>
               ))}
             </Selector>
-            <span className="tag ok">Sin consumo de IA</span>
           </div>
         )}
       </div>
