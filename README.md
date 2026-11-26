@@ -146,7 +146,7 @@ Firmware, instalación, puente y voz en [IoT/README.md](IoT/README.md); el detal
 
 ## Versionamiento
 
-Versión actual: **v0.16.1** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
+Versión actual: **v0.16.2** (se muestra en el menú lateral). Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 - **Versiones:** `MAJOR.MINOR.PATCH`. Un módulo nuevo sube MINOR y una corrección sube PATCH. Durante el desarrollo se usa `0.x.x`; `1.0.0` será la primera versión estable.
 - **Ramas:** cada integrante trabaja en su rama, la actualiza desde `dev` y entra a `dev` por Pull Request. `dev` se mezcla a `main` y ahí se etiqueta la versión (`git tag -a vX.Y.Z`).
