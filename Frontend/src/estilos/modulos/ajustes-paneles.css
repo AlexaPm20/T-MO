@@ -1,4 +1,0 @@
-/* Ajustes de las tarjetas de Proyectos */
-
-/* Proyectos: al pasar el mouse solo se pinta el contorno; el borde transparente evita que el contenido se mueva */
-.proyecto-card:hover { background: var(--card); border-color: color-mix(in srgb, var(--p) 35%, var(--ln)) }

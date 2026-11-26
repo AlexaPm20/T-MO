@@ -136,7 +136,7 @@
 .dlg-cab .cerrar, .panel > .row > .btn.ghost { display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0 }
 .dlg .acciones { padding-top: 14px; border-top: 1px solid var(--ln); margin-top: 16px }
 .dlg .tabla-llena thead th { background: var(--card) }
-.dlg.proyecto-modal { padding: 0 }
+
 .panel { padding: 20px }
 .btn.peligro:hover { box-shadow: none }
 .confirmacion { align-items: center; margin: 0 0 4px }
@@ -173,7 +173,7 @@
 .sel-fecha-dia.elegido, .sel-fecha-dia.elegido:not(:disabled):hover { border-color: var(--p-fondo); background: var(--p-fondo); color: #fff }
 
 /* ===== Legibilidad: mosaicos blancos con borde definido, gris claro para apoyos e indicadores del mismo tamaño ===== */
-.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
+.card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border: 1px solid var(--ln) }
 table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tabla thead th { background: var(--gris-claro); color: var(--p) }
 .lista-gestion > li { background: var(--gris-claro); border: 0 }
 .kpi-ico { background: var(--gris-claro); color: var(--p) }
@@ -191,14 +191,8 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 
 /* ===== Color sólido: lienzo gris lavanda, mosaicos blancos, índigo en el menú, azul en la estructura y morado como acento ===== */
 body, .app, .contenido, main { background: var(--fondo) }
-.card, .proyecto-card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
+.card, .ticket, .cajon, .entrega, .kpis-compactas .kpi, .ico-cab, .perfil-cab { border-color: transparent }
 .dlg .card, .panel .card { border-color: var(--ln) }
-
-/* Proyectos: filas de tres mosaicos iguales */
-.proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-.proyectos-cards .proyecto-card:nth-child(n), .proyectos-cards .proyecto-card:nth-child(n):last-child { grid-column: auto }
-@media (max-width: 1200px) { .proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-@media (max-width: 760px) { .proyectos-cards, .proyectos-cards.mod-mosaicos { grid-template-columns: minmax(0, 1fr) } }
 
 /* Azul sólido del menú: iconos de indicadores, encabezados de tabla, columnas del tablero y ventanas */
 .kpi-ico, .agente-acceso.con-pendientes:not([aria-pressed=true]) .kpi-ico { background: var(--p-fondo); color: #fff }
@@ -208,7 +202,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
   background: var(--card); color: var(--p); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border-bottom: 0; box-shadow: inset 0 -2px 0 var(--p) }
 tr.clic:hover { background: var(--gris-claro) }
 .dlg { padding-top: 0 }
-.dlg > .dlg-cab, .proyecto-modal > .dlg-cab { background: var(--p-fondo); border-bottom: 0; margin-bottom: 16px }
+.dlg > .dlg-cab { background: var(--p-fondo); border-bottom: 0; margin-bottom: 16px }
 .dlg h2.titulo { color: #fff }
 .dlg-cab .cerrar { background: rgba(255, 255, 255, .14); border: 0; color: #fff }
 .dlg-cab .cerrar:hover { background: rgba(255, 255, 255, .26) }
