@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 
@@ -8,15 +8,17 @@ import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Pencil, P
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, PETICIONES } from '../api'
+import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, PETICIONES } from '../api'
 
-// Sesión
+// Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
+import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
 import Modal from '../../componentes/Modal'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import Selector from '../../componentes/Selector'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import { PeticionPendiente, useEsLider } from './comun'
@@ -32,6 +34,16 @@ import { Interruptor } from '../../componentes/BarraFiltros'
 // La oficina usa Three.js: se descarga solo al abrirla.
 const OficinaAgente = lazy(() => import('../oficina/OficinaAgente'))
 
+const CLAVE_OFICINA = 'tmo-oficina-proyecto'
+
+function leerOficinaGuardada() {
+  try {
+    return Number(localStorage.getItem(CLAVE_OFICINA)) || null
+  } catch {
+    return null
+  }
+}
+
 // Agente en bento: el chat como mosaico principal y, a un lado, los accesos y el panel (siempre abierto) que turna el historial, los
 // dispositivos y lo que espera aprobación. Lo cotidiano se ejecuta solo; lo de alto riesgo espera a que un líder lo acepte.
 export default function AgentePage() {
@@ -41,7 +53,9 @@ export default function AgentePage() {
 
 function VistaAgente({ usuario }) {
   const esLider = useEsLider()
+  const activo = useProyectoActivo()?.proyecto?.id ?? null
   const [vista, setVista] = useState('chat')
+  const [oficinaElegida, setOficinaElegida] = useState(leerOficinaGuardada)
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
   const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
@@ -126,6 +140,24 @@ function VistaAgente({ usuario }) {
   const porAprobar = pendientes.filter((p) => p.usuario !== usuario.id)
   const cambioPorAprobar = useCambio(porAprobar.length)
 
+  // Proyectos de la oficina: se cargan al abrir la pestaña, no mientras se usa el chat.
+  const { data: listaOficina, isLoading: cargandoOficina, error: errorOficina, dataUpdatedAt: oficinaActualizada } = useQuery({
+    queryKey: ['agente', 'oficina'], queryFn: () => api(AGENTE_OFICINA), staleTime: 5 * 60 * 1000,
+    enabled: vista === 'oficina',
+  })
+  const proyectosOficina = useMemo(() => listaOficina?.proyectos ?? [], [listaOficina])
+  const proyectoOficinaId = [oficinaElegida, activo].find((id) => proyectosOficina.some((p) => p.id === id))
+    ?? proyectosOficina[0]?.id ?? null
+  const desfaseOficina = listaOficina?.ahora ? Date.parse(listaOficina.ahora) - oficinaActualizada : 0
+  const elegirOficina = (id) => {
+    setOficinaElegida(id)
+    try {
+      localStorage.setItem(CLAVE_OFICINA, String(id))
+    } catch {
+      // sin almacenamiento: la elección dura lo que la pestaña
+    }
+  }
+
   return (
     <div className="agente-pagina">
       <Encabezado titulo={vista === 'oficina' ? 'Oficina' : esLider ? 'Agente inteligente' : 'Mi agente'}
@@ -134,11 +166,32 @@ function VistaAgente({ usuario }) {
         {vista === 'chat' && <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>}
       </Encabezado>
 
-      <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
-        opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
+      {/* Barra blanca como la de Actividades: las pestañas siempre y el proyecto solo en Oficina */}
+      <div className="card barra-filtros agente-barra" role="group" aria-label="Vista del agente">
+        <div className="barra-filtros-izq">
+          <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
+            opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
+        </div>
+        {vista === 'oficina' && proyectosOficina.length > 0 && (
+          <div className="barra-filtros-der agente-barra-oficina">
+            <Selector className="chico" value={proyectoOficinaId ?? ''} aria-label="Proyecto de la oficina"
+              onChange={(e) => elegirOficina(Number(e.target.value))}>
+              {proyectosOficina.map((p) => (
+                <option key={p.id} value={p.id} data-detalle={`${p.integrantes} integrantes${p.archivado ? ' · archivado' : ''}`}>
+                  {p.nombre}
+                </option>
+              ))}
+            </Selector>
+            <span className="tag ok">Sin consumo de IA</span>
+          </div>
+        )}
+      </div>
 
       {vista === 'oficina' ? (
-        <Suspense fallback={<Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />}><OficinaAgente /></Suspense>
+        <Suspense fallback={<Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />}>
+          <OficinaAgente proyectoId={proyectoOficinaId} proyectos={proyectosOficina} desfase={desfaseOficina}
+            cargandoLista={cargandoOficina} errorLista={errorOficina} />
+        </Suspense>
       ) : (
       /* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */
       <div className="agente-bento">

@@ -26,8 +26,17 @@
   min-height: 0;
 }
 .agente-pagina .agente-chat { min-width: 0 }
-/* Pestañas Chat/Oficina: el contorno mide solo lo que ocupan los botones, no todo el ancho de la página */
-.agente-pagina > .agente-pestanas { align-self: flex-start; width: fit-content; max-width: 100% }
+/* Barra blanca con las pestañas Chat/Oficina y, solo en Oficina, el selector de proyecto */
+.agente-barra { margin: 0 0 var(--bento); align-items: center }
+.agente-barra .barra-filtros-izq { flex: 1 1 auto }
+.agente-barra .barra-filtros-der { flex: 0 1 auto }
+.agente-barra .agente-pestanas { margin: 0; max-width: 100% }
+.agente-barra-oficina { display: flex; align-items: center; gap: 8px; min-width: 0 }
+.agente-barra-oficina .selector { min-width: 220px }
+@media (max-width: 700px) {
+  .agente-barra-oficina { width: 100%; justify-content: space-between }
+  .agente-barra-oficina .selector { flex: 1 1 auto; min-width: 0 }
+}
 .agente-pagina .agente-hilo { scroll-behavior: auto; overscroll-behavior-y: contain }
 .agente-pagina .agente-cargando { align-self: center; justify-self: center }
 .agente-pagina .burbuja { overflow-wrap: anywhere }

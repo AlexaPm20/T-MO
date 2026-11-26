@@ -1,9 +1,5 @@
 /* Oficina virtual: escena isométrica 3D, agentes y fichas */
 .oficina { display: flex; flex-direction: column; gap: 12px; min-height: 0 }
-.agente-pestanas { margin: 10px 0 14px; max-width: 320px }
-.oficina-presentacion { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
-.oficina-presentacion p { margin: 0 }
-.oficina-presentacion .selector { min-width: 240px }
 .oficina-recentrar { position: absolute; right: 10px; top: 10px; z-index: 5; background: var(--card) }
 .oficina-ayuda {
   position: absolute; left: 12px; bottom: 8px; z-index: 5; margin: 0; font-size: 11px; color: var(--mu);
