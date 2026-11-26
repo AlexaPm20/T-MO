@@ -4,6 +4,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+## [0.17.1] - 2026-11-25
+
+### Cambios
+- Las secciones de la consola comparten la misma barra de filtros, el mismo contador y los mismos estados de carga, vacío y error. El CSS propio de la consola salió de las hojas globales a `src/consola/consola.css`, y la gráfica de columnas de Inicio ahora es compartida.
+
 ## [0.17.0] - 2026-11-25
 
 ### Agregado
@@ -447,6 +452,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
 - Se quitan logos sin uso.
 
+[0.17.1]: https://github.com/AlexaPm20/T-MO/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/AlexaPm20/T-MO/compare/v0.16.2...v0.17.0
 [0.16.2]: https://github.com/AlexaPm20/T-MO/compare/v0.16.1...v0.16.2
 [0.16.1]: https://github.com/AlexaPm20/T-MO/compare/v0.16.0...v0.16.1
