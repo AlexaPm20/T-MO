@@ -757,8 +757,6 @@ p.invitar-linea { display: block }
   .perfil-identidad .row { justify-content: center }
   .perfil-avance, .perfil-porcentaje { display: none }
 }
-.filtro-categoria { min-width: 210px }
-@media (max-width: 560px) { .filtro-categoria { min-width: 0; flex: 1 1 140px } }
 /* Nombres resaltados en los mensajes (en lugar de «comillas»): negritas en el color de la marca */
 .resalte { font-weight: 700; color: var(--p) }
 .toast .resalte, .ticket-cab .resalte, .burbuja.yo .resalte { color: inherit }

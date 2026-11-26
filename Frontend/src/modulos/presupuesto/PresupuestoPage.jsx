@@ -33,6 +33,7 @@ import { fechaNumerica, hoyIso, moneda } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { monto, obligatorio } from '../../utilidades/reglas'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import Indicador from '../../layout/Indicador'
 import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
@@ -65,7 +66,8 @@ export default function PresupuestoPage() {
   const cambioDisponible = useCambio(resumen?.disponible)
 
   if (!proyecto) {
-    return <><Encabezado titulo="Presupuesto" /><div className="card vacio">Aún no participas en ningún proyecto.</div></>
+    return <><Encabezado titulo="Presupuesto" /><EstadoContenido titulo="Aún no participas en ningún proyecto."
+      descripcion="Cuando te inviten a uno, su presupuesto y sus gastos aparecerán aquí." /></>
   }
 
   const r = presupuesto?.resumen
@@ -76,12 +78,13 @@ export default function PresupuestoPage() {
 
   return (
     <>
-      <Encabezado titulo="Presupuesto" sub={`Control de gastos y presupuesto disponible · ${proyecto.nombre}`}>
+      <Encabezado titulo="Presupuesto" sub={`Control de gastos y presupuesto disponible de ${proyecto.nombre}.`}>
         <button className="btn" onClick={() => setRegistrando(true)}><Plus size={16} /> Registrar gasto</button>
       </Encabezado>
 
       <div className="op-pagina">
-      {errorResumen ? <div className="card error">{errorResumen.message}</div> : (
+      {errorResumen ? <EstadoContenido error titulo="No se pudo cargar el presupuesto"
+        descripcion="Revisa tu conexión y vuelve a intentarlo." /> : (
         <div className="bento op-kpis op-kpis-dinero kpis-compactas" aria-busy={cargandoResumen || undefined}>
           <Indicador className="b-3" icono={Wallet} titulo="Presupuesto total" valor={r ? <span className={`cifra-mov ${cambioTotal}`}>{moneda(r.presupuesto)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'} />
           <Indicador className="b-5" icono={TrendingUp} titulo="Utilizado" valor={r ? <span className={`cifra-mov ${cambioUsado}`}>{moneda(r.utilizado)}</span> : cargandoResumen ? <Esqueleto forma="cifra" /> : '—'}
@@ -96,16 +99,17 @@ export default function PresupuestoPage() {
       {/* Tabla de gastos; al elegir uno, su ticket se abre a la derecha */}
       <div className={`con-detalle${elegido ? ' abierto' : ''}`}>
         <div className="card columna">
-          <div className="row entre envuelve" style={{ gap: 10 }}>
-            <h2 className="op-tit" style={{ margin: 0 }}><Receipt size={16} aria-hidden="true" />{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> · {visibles.length} de {gastos.length}</span>}</h2>
+          <div className="row entre envuelve filtros-gasto">
+            <h2 className="op-tit"><Receipt size={16} aria-hidden="true" />{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> ({visibles.length} de {gastos.length})</span>}</h2>
             <span className="flex1" />
             <Selector className="chico filtro-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoría">
               <option value="">Todas las categorías</option>
-              {categorias.map((c) => <option key={c.categoria} value={c.categoria} data-detalle={`${c.gastos} · ${moneda(c.total)}`}>{c.categoria}</option>)}
+              {categorias.map((c) => <option key={c.categoria} value={c.categoria} data-detalle={`${c.gastos}, ${moneda(c.total)}`}>{c.categoria}</option>)}
             </Selector>
             <Alternar activo={archivados} onCambio={(v) => { setArchivados(v); setViendo(null) }} icono={Archive} etiqueta="Archivados" />
           </div>
-          {error ? <p className="error">{error.message}</p> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : filas.length ? (
+          {error ? <EstadoContenido error compacto titulo="No se pudieron cargar los gastos"
+            descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : filas.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
                 <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>
@@ -115,7 +119,7 @@ export default function PresupuestoPage() {
                       onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
                       <td><b>{g.concepto}</b></td>
                       <td><span className="tag">{g.categoria}</span></td>
-                      <td><div className="row" style={{ gap: 8, flexWrap: 'nowrap' }}><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
+                      <td><div className="fila-gasto"><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
                       <td className="fecha-num">{fechaNumerica(g.fecha_gasto)}</td>
                       <td className="num"><b>{moneda(g.monto, 2)}</b></td>
                     </tr>
@@ -124,11 +128,10 @@ export default function PresupuestoPage() {
               </table>
             </div>
           ) : (
-            <div className="vacio op-vacio aparece">
-              <i className="kpi-ico"><CircleDollarSign size={20} aria-hidden="true" /></i>
-              <span>{gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
-                : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}</span>
-            </div>
+            <EstadoContenido compacto className="aparece" icono={CircleDollarSign}
+              titulo={gastos.length ? <>No hay gastos en la categoría <b className="resalte">{categoria}</b>.</>
+                : archivados ? 'No hay gastos archivados.' : 'Aún no hay gastos registrados en este proyecto.'}
+              descripcion={gastos.length ? 'Prueba con otra categoría.' : 'Registra uno con el botón Registrar gasto.'} />
           )}
         </div>
         {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} onCerrar={() => setViendo(null)} />}
@@ -160,8 +163,8 @@ function DetalleGasto({ gasto, proyectoId, onCerrar }) {
   }
   return (
     <Ticket titulo={gasto.concepto} onCerrar={onCerrar}
-      pie={<div className="ticket-estado"><span className="sub" style={{ margin: 0, fontWeight: 400, fontSize: 13 }}>
-        {gasto.archivado ? 'Archivado · sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
+      pie={<div className="ticket-estado"><span className="sub nota-gasto">
+        {gasto.archivado ? 'Archivado; sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
         <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={alternarArchivo} /></div>}
       destacado={moneda(gasto.monto, 2)}>
       <TicketParte titulo="Evidencia">

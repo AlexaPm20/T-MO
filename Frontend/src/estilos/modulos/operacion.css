@@ -4,14 +4,10 @@
 .op-pagina { display: flex; flex-direction: column; gap: var(--bento); flex: 1 1 0; min-width: 0; min-height: 600px }
 .op-pagina > * { min-width: 0 }
 .op-pagina > .kpis-compactas + .con-detalle { margin-top: 0 }
-.op-tit { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--p) }
+.op-tit { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; color: var(--p) }
 .op-tit svg { flex: none }
 
 /* Indicadores: icono y etiqueta arriba, cifra debajo */
-.op-kpis { flex: none }
-.bento.op-kpis.kpis-compactas .kpi .bar { flex: none; margin: 0; height: 6px; background: var(--ln) }
-.op-kpis .kpi.sobregiro .kpi-ico { color: var(--bad) }
-
 /* Estados vacíos y de carga */
 .vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
   color: var(--mu); text-align: center; overflow-wrap: anywhere }
@@ -23,23 +19,10 @@
 .dlg form > .acciones { margin-top: 16px }
 .op-form .chk label { min-width: 0; overflow-wrap: anywhere }
 
-@media (max-width: 1200px) {
-  .op-kpis-dinero > .kpi { grid-column: span 6 }
-  .op-kpis-dinero > .kpi:last-child { grid-column: 1 / -1 }
-}
 /* Sin alto fijo la página crece con su contenido */
 @media (max-width: 1100px) {
   .op-pagina { flex: none; min-height: 0 }
 }
-@media (max-width: 760px) {
-  .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
-  .op-kpis-dinero > .kpi { grid-column: 1 / -1 }
-  .op-kpis .kpi .kpi-tit { gap: 8px }
-  .op-kpis .kpi .kpi-ico { width: 32px; height: 32px }
-}
 @media (max-width: 560px) {
   .frm.op-form { padding: 12px }
 }
-
-
-/* Barra de avance con su porcentaje (lista, responsables) */

@@ -1,0 +1,23 @@
+/* Presupuesto: indicadores del proyecto, filtro de categoría y detalle del gasto. */
+
+.op-kpis { flex: none }
+.bento.op-kpis.kpis-compactas .kpi .bar { flex: none; margin: 0; height: 6px; background: var(--ln) }
+.op-kpis .kpi.sobregiro .kpi-ico { color: var(--bad) }
+.filtro-categoria { min-width: 210px }
+.fila-gasto { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap }
+.nota-gasto { margin: 0; font-weight: 400; font-size: var(--t-sm) }
+
+@media (max-width: 1200px) {
+  .op-kpis-dinero > .kpi { grid-column: span 6 }
+  .op-kpis-dinero > .kpi:last-child { grid-column: 1 / -1 }
+}
+
+@media (max-width: 760px) {
+  .op-kpis > .kpi, .op-kpis-dinero > .kpi { grid-column: span 6 }
+  .op-kpis-dinero > .kpi { grid-column: 1 / -1 }
+  .op-kpis .kpi .kpi-tit { gap: 8px }
+  .op-kpis .kpi .kpi-ico { width: 32px; height: 32px }
+  .filtro-categoria { min-width: 0; flex: 1 1 140px }
+}
+
+.filtros-gasto { gap: 10px }
