@@ -9,7 +9,7 @@ import { api } from '../../conexion/cliente'
 import { NOTIFICACIONES } from '../api'
 
 // Archivos del módulo
-import { useLeer } from './avisos'
+import { useAbrirNotificacion, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Esqueleto from '../../componentes/Esqueleto'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
@@ -23,15 +23,9 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
     queryKey: ['notificaciones', 'recientes', MAXIMO],
     queryFn: () => api(NOTIFICACIONES({ limite: MAXIMO })),
   })
-  const { una, todas } = useLeer()
+  const { todas } = useLeer()
   const filas = useListaPresente(lista)
-
-
-  const abrir = (n, ruta) => {
-    if (!n.leida) una.mutate(n.id)
-    onCerrar()
-    navegar(ruta)
-  }
+  const abrir = useAbrirNotificacion(onCerrar)
 
   return (
     <>

@@ -81,7 +81,8 @@ class ReunionSerializer(serializers.ModelSerializer):
             if participante.usuario_id == editor.pk:
                 continue
             Notificacion.objects.create(usuario=participante.usuario, tipo='reunion', mensaje=mensaje,
-                                        canal='app', enlace=f'/calendario?reunion={reunion.id}')
+                                        canal='app', enlace=f'/calendario?reunion={reunion.id}',
+                                        proyecto_id=reunion.proyecto_id)
 
 
 def agendar_google(reunion):

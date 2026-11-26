@@ -51,6 +51,8 @@ h3 { font-size: var(--t-base); font-weight: 700 }
 .notif.nueva .notif-icono { background: var(--card) }
 .notif-texto { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .notif-texto .sub { margin-top: 2px; font-size: 12px }
+.notif-proyecto { display: inline-block; max-width: 14ch; vertical-align: bottom; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-weight: 600; color: var(--a) }
 .notif.nueva .notif-mensaje { font-weight: 600 }
 .notif-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--p); margin-top: 6px; transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva) }
 .notif-punto.leido { opacity: 0; transform: scale(.3) }

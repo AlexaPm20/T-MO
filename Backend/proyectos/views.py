@@ -182,6 +182,7 @@ class ProyectoViewSet(viewsets.ModelViewSet):
                 for lider in proyecto.miembros.filter(rol=ProyectoMiembro.Rol.LIDER).exclude(usuario_id=usuario):
                     Notificacion.objects.create(
                         usuario_id=lider.usuario_id, tipo=Notificacion.Tipo.AVISO, enlace='/usuarios-equipos',
+                        proyecto=proyecto,
                         mensaje=f'{miembro.usuario.nombre_completo} pidió salir del proyecto «{proyecto.nombre}». Apruébalo o recházalo en Usuarios y equipos.')
             return Response({'salida_pendiente': True}, status=202)
         if not (request.method == 'DELETE' and miembro.usuario_id == request.user.pk):
@@ -221,7 +222,8 @@ class ProyectoViewSet(viewsets.ModelViewSet):
         else:
             ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=usuario).update(salida_solicitada=None)
             texto = f'El líder rechazó tu salida del proyecto «{proyecto.nombre}»; sigues en el proyecto.'
-        Notificacion.objects.create(usuario_id=usuario, tipo=Notificacion.Tipo.AVISO, mensaje=texto, enlace='/proyectos')
+        Notificacion.objects.create(usuario_id=usuario, tipo=Notificacion.Tipo.AVISO, mensaje=texto, enlace='/proyectos',
+                                    proyecto=proyecto)
         return Response(status=204)
 
     @extend_schema(request=InvitacionSerializer, responses=InvitacionSerializer(many=True), methods=['GET'])

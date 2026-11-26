@@ -1574,7 +1574,8 @@ def _recordar_evidencia(incidente, usuario):
         destinatarios.setdefault(lider.pk, lider)
     mensaje = f'Falta subir la evidencia del incidente «{incidente.nombre}».'
     Notificacion.objects.bulk_create([
-        Notificacion(usuario=persona, tipo=Notificacion.Tipo.INCIDENTE, mensaje=mensaje, enlace='/incidentes')
+        Notificacion(usuario=persona, tipo=Notificacion.Tipo.INCIDENTE, mensaje=mensaje,
+                     enlace=f'/incidentes?incidente={incidente.pk}', proyecto_id=incidente.equipo.proyecto_id)
         for persona in destinatarios.values()
     ])
     Incidente.objects.filter(pk=incidente.pk).update(ultimo_recordatorio=timezone.now())

@@ -20,7 +20,7 @@ from incidentes.models import Incidente
 from agente.models import Agente, PeticionAgente
 from basedatos import datos_prueba
 from notificaciones.models import Notificacion
-from proyectos.models import Equipo, Funcion, ProyectoMiembro
+from proyectos.models import Equipo, Funcion, Proyecto, ProyectoMiembro
 from reuniones.models import Reunion
 from usuarios.models import Usuario
 
@@ -713,6 +713,38 @@ class AgenteYNotificaciones(ApiTestCase):
         self.assertGreater(self.client.get('/api/notificaciones/resumen/').json()['no_leidas'], 0)
         self.assertEqual(self.client.post('/api/notificaciones/leer-todas/').status_code, 204)
         self.assertEqual(self.client.get('/api/notificaciones/resumen/').json()['no_leidas'], 0)
+
+    def test_notificacion_de_reunion_trae_proyecto(self):
+        self.entrar(1)
+        manana = timezone.localdate() + timedelta(days=1)
+        r = self.client.post('/api/reuniones/', {'titulo': 'Reunión con proyecto', 'fecha': manana.isoformat(),
+                                                 'hora': '10:00', 'modalidad': 'presencial', 'proyecto': 1,
+                                                 'participantes': [3]}, format='json')
+        self.assertEqual(r.status_code, 201, r.content)
+        self.entrar(3)
+        avisos = self.client.get('/api/notificaciones/?limite=5').json()
+        aviso = next(n for n in avisos if n['tipo'] == 'reunion' and 'Reunión con proyecto' in n['mensaje'])
+        self.assertEqual(aviso['proyecto'], 1)
+        self.assertEqual(aviso['proyecto_nombre'], Proyecto.objects.get(pk=1).nombre)
+
+    def test_notificacion_de_actividad_trae_proyecto(self):
+        self.entrar(1)
+        datos = {'titulo': 'Actividad con proyecto', 'fecha_inicio': dia(0), 'fecha_limite': dia(5),
+                 'responsable': 4, 'proyecto': 1, 'funcion': 1, 'prioridad': 'media'}
+        r = self.client.post('/api/actividades/', datos)
+        self.assertEqual(r.status_code, 201, r.content)
+        self.entrar(4)
+        avisos = self.client.get('/api/notificaciones/?limite=5').json()
+        aviso = next(n for n in avisos if n['tipo'] == 'asignacion' and 'Actividad con proyecto' in n['mensaje'])
+        self.assertEqual(aviso['proyecto'], 1)
+        self.assertEqual(aviso['proyecto_nombre'], Proyecto.objects.get(pk=1).nombre)
+
+    def test_aviso_general_sin_proyecto(self):
+        aviso = Notificacion.objects.create(usuario_id=3, tipo=Notificacion.Tipo.AVISO, mensaje='Aviso general')
+        self.entrar(3)
+        datos = next(n for n in self.client.get('/api/notificaciones/?limite=5').json() if n['id'] == aviso.id)
+        self.assertIsNone(datos['proyecto'])
+        self.assertIsNone(datos['proyecto_nombre'])
 
 
 

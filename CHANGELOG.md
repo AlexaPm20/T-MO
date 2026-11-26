@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Las notificaciones muestran el proyecto del que tratan (corto, con el nombre completo al pasar el cursor) y, al abrir una de otro proyecto, la web cambia a ese proyecto antes de llevarte a ella.
 - Módulo «Archivos» en el menú: todos los archivos y enlaces entregados en las actividades del proyecto activo, con filtros por persona y actividad, búsqueda, vista previa y descarga. La API expone `GET api/entregables/?proyecto=<id>`.
 - Oficina virtual en vivo: el globo de cada agente muestra «Escuchando…», «Pensando…», «Preparando…» o el resultado de una acción en menos de un segundo, también desde el Stick y el micrófono del navegador. Los eventos viajan por PostgreSQL y SSE en el servicio `tmo-eventos`, separado de gunicorn.
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.

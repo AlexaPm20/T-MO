@@ -114,7 +114,8 @@ def enviar(aviso, ahora=None):
             mensaje += f' Link de la videollamada: {reunion.enlace}'
         Notificacion.objects.bulk_create([
             Notificacion(usuario=u, tipo='reunion', mensaje=mensaje, canal='app',
-                         enlace=f'/calendario?reunion={reunion.id}') for u in participantes])
+                         enlace=f'/calendario?reunion={reunion.id}', proyecto_id=reunion.proyecto_id)
+            for u in participantes])
     if aviso.tipo == PuntoRecordatorio.MINUTOS:  # el correo solo sale a los 15 minutos
         _correos(reunion, participantes)
     log.info('Recordatorio %s de la reunión %s enviado a %s persona(s)', aviso.tipo, reunion.id, len(participantes))

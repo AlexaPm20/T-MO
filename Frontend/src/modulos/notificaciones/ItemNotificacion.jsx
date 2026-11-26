@@ -14,7 +14,11 @@ export default function ItemNotificacion({ n, onAbrir, clase = '' }) {
       <span className={`notif-icono tipo-${n.tipo}`}><Icono size={18} /></span>
       <span className="notif-texto">
         <span className="notif-mensaje"><Resaltado texto={n.mensaje} /></span>
-        <span className="sub">{tipo.etiqueta} · {hace(n.fecha_registro)}</span>
+        <span className="sub">
+          {tipo.etiqueta}
+          {n.proyecto_nombre && <> · <span className="notif-proyecto" title={n.proyecto_nombre}>{n.proyecto_nombre}</span></>}
+          {' · '}{hace(n.fecha_registro)}
+        </span>
       </span>
       {/* Siempre montado: al leerla, el punto se desvanece en lugar de desaparecer de golpe */}
       <span className={`notif-punto${n.leida ? ' leido' : ''}`} aria-label={n.leida ? undefined : 'Sin leer'} aria-hidden={n.leida || undefined} />

@@ -32,7 +32,8 @@ class Command(BaseCommand):
             mensaje = f'Falta subir la evidencia del incidente «{incidente.nombre}».'
             Notificacion.objects.bulk_create([
                 Notificacion(usuario=persona, tipo=Notificacion.Tipo.INCIDENTE, mensaje=mensaje,
-                             enlace='/incidentes')
+                             enlace=f'/incidentes?incidente={incidente.pk}',
+                             proyecto_id=incidente.equipo.proyecto_id)
                 for persona in destinatarios.values()
             ])
             Incidente.objects.filter(pk=incidente.pk).update(ultimo_recordatorio=timezone.now())

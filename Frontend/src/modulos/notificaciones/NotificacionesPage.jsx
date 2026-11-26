@@ -1,7 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { BellOff, CheckCheck } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -15,7 +14,7 @@ import BarraFiltros, { Interruptor } from '../../componentes/BarraFiltros'
 import Encabezado from '../../componentes/Encabezado'
 
 // Archivos del módulo
-import { TIPOS_NOTIFICACION, useLeer } from './avisos'
+import { TIPOS_NOTIFICACION, useAbrirNotificacion, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
@@ -24,7 +23,6 @@ import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 // Pantalla de notificaciones: todas, con filtros y orden
 export default function NotificacionesPage() {
-  const navegar = useNavigate()
   const [noLeidas, setNoLeidas] = useState(false)
   const [orden, setOrden] = useState('recientes')
   const [tipo, setTipo] = useState('')
@@ -32,16 +30,12 @@ export default function NotificacionesPage() {
     queryKey: ['notificaciones', 'lista', noLeidas, orden],
     queryFn: () => api(NOTIFICACIONES({ noLeidas, orden })),
   })
-  const { una, todas } = useLeer()
+  const { todas } = useLeer()
   const visibles = lista.filter((n) => !tipo || n.tipo === tipo)
   const filas = useListaPresente(visibles) // las que se leen (con «No leídas») o llegan entran y salen
   const cambioSinLeer = useCambio(isLoading ? null : lista.filter((n) => !n.leida).length)
   const pendientes = lista.filter((n) => !n.leida).length
-
-  const abrir = (n, ruta) => {
-    if (!n.leida) una.mutate(n.id)
-    navegar(ruta)
-  }
+  const abrir = useAbrirNotificacion()
 
   return (
     <>

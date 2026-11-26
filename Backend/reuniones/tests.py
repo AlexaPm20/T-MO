@@ -157,8 +157,9 @@ class Vigilante(ConReunion):
     def test_no_avisa_a_participantes_inactivos(self):
         reunion = self._reunion(timedelta(minutes=10), participantes=(2, 3))
         Usuario.objects.filter(id=3).update(estado=Usuario.Estado.INACTIVO)
+        antes = Notificacion.objects.order_by('-id').values_list('id', flat=True).first() or 0
         enviar_vencidos()
-        self.assertFalse(Notificacion.objects.filter(usuario_id=3, enlace=f'/calendario?reunion={reunion.id}').exists())
+        self.assertFalse(Notificacion.objects.filter(usuario_id=3, id__gt=antes).exists())
         self.assertEqual(sorted({m.to[0] for m in mail.outbox}), ['elias@ut-tijuana.edu.mx', 'luis@ut-tijuana.edu.mx'])
 
 

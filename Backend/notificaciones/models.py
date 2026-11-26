@@ -36,6 +36,9 @@ class Notificacion(models.Model):
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     # Ruta de la web a la que lleva al abrirla (p. ej. /actividades?actividad=15); sin enlace, la del tipo
     enlace = models.CharField(max_length=200, null=True, blank=True)
+    # Proyecto del que trata el aviso; vacío en los avisos generales (invitaciones, avisos entre personas)
+    proyecto = models.ForeignKey('proyectos.Proyecto', models.DB_SET_NULL, null=True, blank=True,
+                                 db_column='proyectoId', related_name='notificaciones')
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
                                 related_name='notificaciones')
 

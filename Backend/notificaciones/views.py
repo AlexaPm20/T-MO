@@ -12,7 +12,7 @@ from .serializers import NotificacionSerializer
 
 # Las filas de correo solo registran el envío del mismo aviso; en la app se muestra una vez
 def visibles(usuario):
-    return Notificacion.objects.filter(usuario=usuario).exclude(canal=Notificacion.Canal.CORREO)
+    return Notificacion.objects.filter(usuario=usuario).select_related('proyecto').exclude(canal=Notificacion.Canal.CORREO)
 
 
 @extend_schema(parameters=[OpenApiParameter('no_leidas', int), OpenApiParameter('orden', str, enum=['recientes', 'antiguas']),
