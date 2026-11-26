@@ -646,17 +646,22 @@ def llamada(nombre, **argumentos):
 
 
 class OficinaVirtual(ToolsTestCase):
-    """La oficina virtual solo la ve Alexa: un plano por proyecto con lo que pasa en él, sin correos."""
+    """La oficina virtual muestra solo los proyectos de cada persona, con lo que pasa en ellos y sin correos."""
 
-    def test_solo_alexa_puede_verla(self):
+    def test_cada_persona_ve_solo_sus_proyectos(self):
         self.entrar(MAURICIO)
-        self.assertEqual(self.client.get('/api/agente/oficina/').status_code, 403)
-        self.assertEqual(self.client.get('/api/agente/oficina/1/').status_code, 403)
+        r = self.client.get('/api/agente/oficina/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual({p['id'] for p in r.json()['proyectos']}, {1})
+        self.assertEqual(self.client.get('/api/agente/oficina/1/').status_code, 200)
+        self.assertEqual(self.client.get('/api/agente/oficina/2/').status_code, 403)
 
-    def test_lista_todos_los_proyectos(self):
+    def test_lista_solo_proyectos_del_usuario(self):
         self.entrar(ALEXA)
         proyectos = self.client.get('/api/agente/oficina/').json()['proyectos']
-        self.assertEqual(len(proyectos), Proyecto.objects.count())
+        suyos = set(ProyectoMiembro.objects.filter(usuario_id=ALEXA).values_list('proyecto_id', flat=True))
+        self.assertEqual({p['id'] for p in proyectos}, suyos)
+        self.assertNotIn(2, suyos)
         self.assertEqual(set(proyectos[0]), {'id', 'nombre', 'estado', 'archivado', 'integrantes'})
         self.assertIn('ahora', self.client.get('/api/agente/oficina/').json())
 

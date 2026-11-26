@@ -227,7 +227,7 @@ class CancelarAccionView(APIView):
 
 
 class OficinaView(APIView):
-    """Proyectos que se pueden abrir en la oficina virtual (todos los del sistema). Solo para la cuenta de Alexa."""
+    """Proyectos que la persona puede abrir en la oficina virtual: aquellos a los que pertenece."""
 
     permission_classes = [IsAuthenticated]
 
@@ -235,15 +235,14 @@ class OficinaView(APIView):
         'ahora': serializers.DateTimeField(), 'proyectos': serializers.ListField(child=serializers.DictField()),
     }))
     def get(self, request):
-        oficina.exigir_acceso(request.user)
         # «ahora» sirve para alinear el reloj del navegador con el del servidor (reuniones a su hora).
-        return Response({'ahora': timezone.now(), 'proyectos': oficina.proyectos()})
+        return Response({'ahora': timezone.now(), 'proyectos': oficina.proyectos(request.user)})
 
 
 class OficinaProyectoView(APIView):
     """Oficina de un proyecto: integrantes, presencia, pendientes, reuniones de hoy y peticiones recientes.
 
-    Es una lectura sin IA que la oficina consulta cada 10 segundos. Solo para la cuenta de Alexa.
+    Es una lectura sin IA que la oficina consulta cada 10 segundos; solo para integrantes del proyecto.
     Lleva ETag: si nada cambió desde la consulta anterior, el navegador revalida solo y se contesta 304 sin cuerpo.
     """
 
@@ -256,10 +255,11 @@ class OficinaProyectoView(APIView):
         'peticiones': serializers.ListField(child=serializers.DictField()),
     }))
     def get(self, request, pk):
-        oficina.exigir_acceso(request.user)
         proyecto = Proyecto.objects.filter(pk=pk).first()
         if not proyecto:
             raise NotFound('El proyecto no existe.')
+        if not ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=request.user).exists():
+            raise PermissionDenied('No perteneces a ese proyecto.')
         datos = oficina.oficina(proyecto)
         etiqueta = '"%s"' % hashlib.sha1(JSONRenderer().render(datos)).hexdigest()[:24]
         cabeceras = {'ETag': etiqueta, 'Cache-Control': 'private, no-cache'}

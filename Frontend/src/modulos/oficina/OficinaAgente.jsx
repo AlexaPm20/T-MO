@@ -56,7 +56,7 @@ export default function OficinaAgente() {
 
   if (cargandoLista) return <Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />
   if (errorLista) return <div className="card error">{errorLista.message}</div>
-  if (!proyectos.length) return <div className="card vacio">No hay proyectos para mostrar en la oficina.</div>
+  if (!proyectos.length) return <div className="card vacio">Aún no perteneces a ningún proyecto.</div>
 
   return (
     <div className="oficina">

@@ -41,7 +41,6 @@ export default function AgentePage() {
 
 function VistaAgente({ usuario }) {
   const esLider = useEsLider()
-  const esAlexa = ['alexa@ut-tijuana.edu.mx', 'alexa@ut-tijuan.edu.mx'].includes((usuario.correo || '').toLowerCase())
   const [vista, setVista] = useState('chat')
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
@@ -135,12 +134,10 @@ function VistaAgente({ usuario }) {
         {vista === 'chat' && <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>}
       </Encabezado>
 
-      {esAlexa && (
-        <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
-          opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
-      )}
+      <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
+        opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
 
-      {vista === 'oficina' && esAlexa ? (
+      {vista === 'oficina' ? (
         <Suspense fallback={<Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />}><OficinaAgente /></Suspense>
       ) : (
       /* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */

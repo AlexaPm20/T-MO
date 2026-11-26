@@ -1,13 +1,12 @@
 """Datos de la oficina virtual: quién integra cada proyecto y qué está pasando en él.
 
-Es una lectura sin IA. La oficina la ve solo la cuenta de Alexa y la consulta cada 10 segundos mientras está abierta;
-como la respuesta no lleva la hora, casi siempre es igual a la anterior y se contesta con 304 (ver views.py).
+Es una lectura sin IA. Cada persona ve la oficina de los proyectos a los que pertenece y la consulta cada 10 segundos
+mientras está abierta; como la respuesta no lleva la hora, casi siempre es igual a la anterior y se contesta con 304.
 """
 from datetime import datetime, timedelta
 
 from django.db.models import Count, Q
 from django.utils import timezone
-from rest_framework.exceptions import PermissionDenied
 
 from actividades.models import Actividad
 from incidentes.models import Incidente
@@ -16,21 +15,15 @@ from reuniones.models import Reunion
 
 from .models import PeticionAgente
 
-CORREOS_PERMITIDOS = {'alexa@ut-tijuana.edu.mx', 'alexa@ut-tijuan.edu.mx'}
 EN_LINEA = timedelta(minutes=5)
 DURACION_REUNION = timedelta(hours=1)
 VENTANA_PETICIONES = timedelta(minutes=10)
 
 
-def exigir_acceso(usuario):
-    # Se acepta la forma real de la cuenta demo y la variante sin la «a» final de Tijuana.
-    if (usuario.correo or '').lower() not in CORREOS_PERMITIDOS:
-        raise PermissionDenied('La oficina virtual está disponible solo para Alexa.')
-
-
-def proyectos():
-    """Todos los proyectos del sistema, los activos primero."""
-    consulta = (Proyecto.objects.annotate(integrantes=Count('miembros'))
+def proyectos(usuario):
+    """Proyectos de los que la persona es líder o miembro, los activos primero."""
+    suyos = ProyectoMiembro.objects.filter(usuario=usuario).values('proyecto')
+    consulta = (Proyecto.objects.filter(pk__in=suyos).annotate(integrantes=Count('miembros'))
                 .order_by('archivado', 'nombre')
                 .values('id', 'nombre', 'estado', 'archivado', 'integrantes'))
     return list(consulta)
