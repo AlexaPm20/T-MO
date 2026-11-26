@@ -16,6 +16,16 @@ http://:8080 {
 		respond 204
 	}
 
+	# Eventos en vivo de la oficina virtual: SSE en un proceso aparte para no ocupar hilos de gunicorn.
+	# El token se pide a Django (/eventos/token/); esta ruta solo abre el flujo.
+	@eventos path_regexp eventos ^/api/agente/oficina/[0-9]+/eventos/?$
+	handle @eventos {
+		reverse_proxy 127.0.0.1:8001 {
+			flush_interval -1
+			header_up X-Forwarded-Proto https
+		}
+	}
+
 	# API de Django (gunicorn)
 	handle /api/* {
 		reverse_proxy 127.0.0.1:8000 {

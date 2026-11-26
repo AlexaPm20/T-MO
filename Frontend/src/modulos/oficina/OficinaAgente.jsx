@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 
 import { api } from '../../conexion/cliente'
-import { AGENTE_OFICINA, AGENTE_OFICINA_PROYECTO } from '../api'
+import { AGENTE_OFICINA, AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API } from '../api'
 import Esqueleto from '../../componentes/Esqueleto'
 import Selector from '../../componentes/Selector'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
@@ -30,6 +30,8 @@ function leerGuardado() {
 export default function OficinaAgente() {
   const activo = useProyectoActivo()?.proyecto?.id ?? null
   const [elegido, setElegido] = useState(leerGuardado)
+  const [eventos, setEventos] = useState({ proyecto: null, mapa: {} })
+  const [conectado, setConectado] = useState(false)
   const { data: lista, isLoading: cargandoLista, error: errorLista, dataUpdatedAt: listaRecibida } = useQuery({
     queryKey: ['agente', 'oficina'], queryFn: () => api(AGENTE_OFICINA), staleTime: 5 * 60 * 1000,
   })
@@ -38,8 +40,51 @@ export default function OficinaAgente() {
 
   const { data, error } = useQuery({
     queryKey: ['agente', 'oficina', proyectoId], queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoId)),
-    enabled: !!proyectoId, refetchInterval: CADA, placeholderData: (previo) => previo,
+    enabled: !!proyectoId, refetchInterval: conectado ? CADA : 3 * 1000, placeholderData: (previo) => previo,
   })
+
+  // Eventos en vivo: EventSource con token corto. Si el flujo no está disponible (por ejemplo, sin el servicio
+  // tmo-eventos en desarrollo), la consulta de respaldo baja a 3 s y la oficina sigue funcionando.
+  useEffect(() => {
+    if (!proyectoId) return undefined
+    let vivo = true
+    let fuente = null
+    let espera = null
+    const conectar = async () => {
+      if (!vivo) return
+      try {
+        const { token } = await api(AGENTE_OFICINA_EVENTOS_TOKEN(proyectoId), { metodo: 'POST' })
+        if (!vivo) return
+        fuente = new EventSource(`${PREFIJO_API}${AGENTE_OFICINA_EVENTOS(proyectoId, token)}`)
+        fuente.onopen = () => setConectado(true)
+        fuente.onmessage = (evento) => {
+          try {
+            const dato = JSON.parse(evento.data)
+            if (dato.proyecto !== proyectoId) return
+            setEventos((previo) => ({ proyecto: proyectoId, mapa: { ...previo.mapa, [dato.usuario]: dato } }))
+          } catch {
+            // Un evento incompleto no debe tumbar la oficina
+          }
+        }
+        fuente.onerror = () => {
+          setConectado(false)
+          fuente?.close()
+          fuente = null
+          if (vivo) espera = setTimeout(conectar, 3000)
+        }
+      } catch {
+        setConectado(false)
+        if (vivo) espera = setTimeout(conectar, 4000)
+      }
+    }
+    conectar()
+    return () => {
+      vivo = false
+      setConectado(false)
+      clearTimeout(espera)
+      fuente?.close()
+    }
+  }, [proyectoId])
 
   // Diferencia entre el reloj del servidor y el de este equipo, para que las reuniones empiecen a su hora. Sale de
   // la lista de proyectos: la consulta de cada 10 s no lleva la hora, así puede contestarse con 304.
@@ -47,6 +92,7 @@ export default function OficinaAgente() {
 
   const elegir = (id) => {
     setElegido(id)
+    setEventos({ proyecto: null, mapa: {} })
     try {
       localStorage.setItem(CLAVE, String(id))
     } catch {
@@ -71,14 +117,16 @@ export default function OficinaAgente() {
         <span className="tag ok">Sin consumo de IA</span>
       </div>
       {error && <div className="card error">{error.message}</div>}
-      {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase} /> : <Esqueleto forma="tarjetas" etiqueta="Abriendo la oficina del proyecto" />}
+      {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
+        eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}} />
+        : <Esqueleto forma="tarjetas" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
   )
 }
 
 // Junta a cada agente lo que está pasando con su persona: presencia, pendientes, reuniones de hoy (con su silla en
-// la sala de juntas) y su petición más reciente al asistente.
-function conEventos(datos) {
+// la sala de juntas), su petición más reciente y el último evento en vivo del agente.
+function conEventos(datos, eventos) {
   const porId = Object.fromEntries(datos.integrantes.map((i) => [i.id, i]))
   const reuniones = datos.reuniones.map((r) => ({
     id: r.id, titulo: r.titulo, virtual: r.modalidad === 'virtual', participantes: r.participantes,
@@ -94,12 +142,13 @@ function conEventos(datos) {
       reuniones: reuniones.filter((r) => r.participantes.includes(actor.usuario))
         .map((r) => ({ ...r, asiento: r.participantes.indexOf(actor.usuario) })),
       peticion: peticion && { ...peticion, fecha: Date.parse(peticion.fecha) },
+      evento: eventos[actor.usuario] ?? null,
     }
   })
 }
 
-function Plano({ datos, desfase }) {
-  const actores = useMemo(() => conEventos(datos), [datos])
+function Plano({ datos, desfase, eventos = {} }) {
+  const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { posiciones, resumen } = useMovimiento(actores, desfase)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)

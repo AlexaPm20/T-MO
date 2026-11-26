@@ -35,8 +35,8 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import (aprendizaje, banco, campos, extraer, guia, palabras_clave, permisos, proveedor_openai, puente,
-               sugerencias, tools)
+from . import (aprendizaje, banco, campos, eventos_oficina, extraer, guia, palabras_clave, permisos, proveedor_openai,
+               puente, sugerencias, tools)
 from .canal import voz as canal_voz
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar, proyectos_abiertos, proyectos_aproximados
@@ -319,6 +319,11 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
     se aprende la frase original. Regresa {respuesta, contexto, tokens, sugerencias, pregunta, …}."""
     inicio = time.monotonic()
     contexto = dict(contexto or {})
+    evento_origen = 'voz' if canal == PreguntaAgente.Canal.VOZ else 'web'
+    evento_proyecto = eventos_oficina.proyecto_de_contexto(contexto)
+    emitir_evento = canal != PreguntaAgente.Canal.CONSOLA
+    if emitir_evento:
+        eventos_oficina.emitir(usuario, 'pensando', proyecto=evento_proyecto, origen=evento_origen)
     a_medias = bool(contexto.get('pendiente') or contexto.get('accion'))
     # Qué pregunta respondía el mensaje (para medir cuántas llamadas a la IA son solo para llenar un dato)
     previo = contexto.get('pendiente') if isinstance(contexto.get('pendiente'), dict) else {}
@@ -333,6 +338,10 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
             resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
         else:
             resultado = _con_sugerencias(usuario, _conversar(usuario, mensaje, contexto, sugerencia, historial), sidebar)
+    except Exception:
+        if emitir_evento:
+            eventos_oficina.emitir(usuario, 'error', proyecto=evento_proyecto, origen=evento_origen)
+        raise
     finally:
         medicion.reset(token_medicion)
         aprendizaje.memo.reset(token_memo)
@@ -356,6 +365,8 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
             aprendizaje.disparar_variantes()
     resultado.pop('respuesta_banco', None)
     resultado.pop('aprendida', None)
+    if emitir_evento and not resultado.get('accion'):
+        eventos_oficina.emitir(usuario, 'listo', proyecto=evento_proyecto, origen=evento_origen)
     return resultado
 
 

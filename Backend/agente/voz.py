@@ -27,7 +27,7 @@ from rest_framework.throttling import UserRateThrottle
 
 from comun.api import proyectos_visibles
 
-from . import conversaciones, puente, vocabulario
+from . import conversaciones, eventos_oficina, puente, vocabulario
 from .interprete import proyectos_abiertos
 from .models import ConversacionAgente, PreguntaAgente
 from .views import DispositivoView
@@ -283,6 +283,17 @@ class DispositivoHablarView(DispositivoView):
         return StreamingHttpResponse(audio_medido(request, audio), content_type=TIPO_AUDIO)
 
 
+class DispositivoEscuchandoView(DispositivoView):
+    """Aviso ligero del Stick al empezar a grabar; no espera respuesta para no retrasar el audio."""
+
+    @extend_schema(tags=['dispositivo'], request=inline_serializer('EscuchandoDispositivo', {
+        'activo': serializers.BooleanField()}), responses={204: None})
+    def post(self, request):
+        activo = bool(request.data.get('activo', True))
+        eventos_oficina.emitir(request.user, 'escuchando' if activo else 'listo', origen='stick')
+        return Response(status=204)
+
+
 class DispositivoVozView(DispositivoView):
     """Audio dictado en el Stick: PCM de 16 bits, mono y 16 kHz. Regresa lo entendido y la respuesta del agente."""
     throttle_classes = [VozThrottle]
@@ -305,10 +316,12 @@ class DispositivoVozView(DispositivoView):
         try:
             texto = transcribir(request.body)
         except VozNoDisponible as error:
+            eventos_oficina.emitir(request.user, 'error', resumen=error.mensaje, origen='stick')
             return self._error(error.codigo, error.mensaje, 503)
         # Incluye la espera si otro audio se estaba transcribiendo: es lo que de verdad espera el Stick
         ms_transcripcion = int((time.monotonic() - inicio) * 1000)
         if not texto:
+            eventos_oficina.emitir(request.user, 'listo', origen='stick')
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
         # Lo transcrito se corrige con los nombres y palabras de la cuenta; el Stick muestra el texto corregido

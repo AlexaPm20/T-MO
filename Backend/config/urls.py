@@ -7,12 +7,13 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet, EntregableViewSet
 from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
-                          DispositivoPuenteTomarView, MiAgenteView, OficinaProyectoView, OficinaView, PeticionViewSet, ProbarAgenteView)
+                          DispositivoPuenteTomarView, EscuchandoView, MiAgenteView, OficinaEventosTokenView,
+                          OficinaEventosView, OficinaProyectoView, OficinaView, PeticionViewSet, ProbarAgenteView)
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
 from agente.saludo import SaludoAudioView, SaludoDispositivoView
-from agente.voz import DispositivoHablarView, DispositivoVozView
+from agente.voz import DispositivoEscuchandoView, DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, AnalizarView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import SubirArchivoView
@@ -79,6 +80,7 @@ urlpatterns = [
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
     path('api/dispositivo/voz/', DispositivoVozView.as_view(), name='dispositivo-voz'),
     path('api/dispositivo/voz/hablar/', DispositivoHablarView.as_view(), name='dispositivo-voz-hablar'),
+    path('api/dispositivo/escuchando/', DispositivoEscuchandoView.as_view(), name='dispositivo-escuchando'),
     path('api/dispositivo/saludo/', SaludoDispositivoView.as_view(), name='dispositivo-saludo'),
     path('api/dispositivo/saludo/audio/', SaludoAudioView.as_view(), name='dispositivo-saludo-audio'),
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
@@ -86,6 +88,9 @@ urlpatterns = [
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
     path('api/agente/oficina/', OficinaView.as_view(), name='agente-oficina'),
     path('api/agente/oficina/<int:pk>/', OficinaProyectoView.as_view(), name='agente-oficina-proyecto'),
+    path('api/agente/oficina/<int:pk>/eventos/token/', OficinaEventosTokenView.as_view(), name='agente-oficina-eventos-token'),
+    path('api/agente/oficina/<int:pk>/eventos/', OficinaEventosView.as_view(), name='agente-oficina-eventos'),
+    path('api/agente/escuchando/', EscuchandoView.as_view(), name='agente-escuchando'),
     path('api/analitica/analizar/', AnalizarView.as_view(), name='analitica-analizar'),
     path('api/analitica/datos/', DatosOrigenView.as_view(), name='analitica-datos'),
     path('api/analitica/resumen/', ResumenView.as_view(), name='analitica-resumen'),

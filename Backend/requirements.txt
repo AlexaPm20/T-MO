@@ -29,3 +29,4 @@ threadpoolctl==3.7.0
 tinycss2==1.5.1
 uritemplate==4.2.0
 webencodings==0.6.1
+uvicorn==0.54.0

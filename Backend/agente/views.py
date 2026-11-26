@@ -1,13 +1,19 @@
 import hashlib
+import json
+import time
 
+import psycopg
+from django.conf import settings
+from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from django.http import StreamingHttpResponse
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -15,7 +21,7 @@ from rest_framework.views import APIView
 from comun.api import proyectos_liderados
 from proyectos.models import Proyecto, ProyectoMiembro
 
-from . import aprendizaje, banco, chat, oficina, puente, servicio, sugerencias, tools
+from . import aprendizaje, banco, chat, eventos_oficina, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
@@ -266,6 +272,84 @@ class OficinaProyectoView(APIView):
         if etiqueta in request.headers.get('If-None-Match', ''):
             return Response(status=304, headers=cabeceras)
         return Response(datos, headers=cabeceras)
+
+
+class OficinaEventosTokenView(APIView):
+    """Token corto (60 s) para abrir el EventSource de la oficina de un proyecto."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(operation_id='agente_oficina_eventos_token', request=None,
+                   responses=inline_serializer('TokenEventos', {'token': serializers.CharField()}))
+    def post(self, request, pk):
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        if not ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=request.user).exists():
+            raise PermissionDenied('No perteneces a ese proyecto.')
+        return Response({'token': eventos_oficina.token(request.user, proyecto)})
+
+
+class OficinaEventosView(APIView):
+    """Respaldo SSE para desarrollo; en producción Caddy manda esta ruta al servicio tmo-eventos."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        try:
+            datos = signing.loads(request.query_params.get('t', ''), salt=eventos_oficina.SAL_TOKEN,
+                                  max_age=eventos_oficina.VIGENCIA_TOKEN)
+        except (signing.BadSignature, signing.SignatureExpired):
+            raise PermissionDenied('Token de eventos inválido o vencido.')
+        if datos.get('p') != int(pk):
+            raise PermissionDenied('El token no corresponde a este proyecto.')
+        respuesta = StreamingHttpResponse(_eventos_oficina(pk), content_type='text/event-stream')
+        respuesta['Cache-Control'] = 'no-cache'
+        respuesta['X-Accel-Buffering'] = 'no'
+        return respuesta
+
+
+def _eventos_oficina(proyecto_id):
+    """Generador SSE del servidor de desarrollo: escucha el canal y filtra el proyecto."""
+    datos = settings.DATABASES['default']
+    try:
+        conexion = psycopg.connect(dbname=datos['NAME'], user=datos['USER'], password=datos['PASSWORD'],
+                                   host=datos['HOST'] or None, port=datos['PORT'] or None, autocommit=True,
+                                   application_name='tmo-oficina-sse')
+        conexion.execute(f'LISTEN {eventos_oficina.CANAL}')
+    except Exception:
+        yield 'retry: 5000\n\n'
+        return
+    try:
+        yield 'retry: 3000\n\n'
+        while True:
+            hubo = False
+            for notificacion in conexion.notifies(timeout=20):
+                hubo = True
+                try:
+                    payload = json.loads(notificacion.payload)
+                except ValueError:
+                    continue
+                if payload.get('proyecto') == proyecto_id:
+                    yield f'data: {notificacion.payload}\n\n'
+            if not hubo:
+                yield ': ping\n\n'
+    finally:
+        conexion.close()
+
+
+class EscuchandoView(APIView):
+    """Avisa que el micrófono del navegador empezó o terminó de grabar, para el globo de la oficina."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(operation_id='agente_escuchando', request=inline_serializer('Escuchando', {'activo': serializers.BooleanField()}),
+                   responses={204: None})
+    def post(self, request):
+        activo = bool(request.data.get('activo', True))
+        eventos_oficina.emitir(request.user, 'escuchando' if activo else 'listo', origen='web')
+        return Response(status=204)
 
 
 class ChatView(APIView):

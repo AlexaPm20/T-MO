@@ -332,12 +332,15 @@ class Interfaz:
         if estado.codigo:
             return  # sin vincular no hay a quién preguntarle: la pantalla ya muestra el código
         gc.collect()  # la grabación pide un búfer grande: mejor con la memoria del audio anterior liberada
+        # Avisa al servidor en otro hilo para que el globo «Escuchando…» aparezca sin retrasar la grabación
+        voz.avisar_escuchando(True)
         # La carita de «escuchando» se dibuja una vez: redibujar mientras graba podría perder audio
         self.cara("escuchando")
         placa.tono(1200, 90, porcentaje=volumen)
         audio = placa.grabar(MAX_VOZ_MS, lambda: placa.boton_a.value() == 0)
         placa.tono(700, 90, porcentaje=volumen)
         if len(audio) < MIN_AUDIO_BYTES:  # muy corto: hay que mantener el botón mientras se habla
+            voz.avisar_escuchando(False)
             self.reaccionar("triste", 1200)
             return
         self.cara("pensando")

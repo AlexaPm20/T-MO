@@ -92,6 +92,24 @@ export const AGENTE_CONVERSACIONES = 'agente/conversaciones/'
  */
 export const AGENTE_OFICINA = 'agente/oficina/'
 export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
+
+/**
+ * POST · Token corto (60 s) para abrir el EventSource de la oficina.
+ * Módulo: Oficina · Parte: OficinaAgente.jsx al abrir o reconectar los eventos en vivo.
+ */
+export const AGENTE_OFICINA_EVENTOS_TOKEN = (id) => `agente/oficina/${id}/eventos/token/`
+
+/**
+ * GET (EventSource) · Flujo SSE con los eventos de la oficina de un proyecto. No usa api(): EventSource no manda headers.
+ * Módulo: Oficina · Parte: OficinaAgente.jsx.
+ */
+export const AGENTE_OFICINA_EVENTOS = (id, token) => `agente/oficina/${id}/eventos/?t=${encodeURIComponent(token)}`
+
+/**
+ * POST · { activo: true|false } cuando el micrófono del navegador empieza o termina de grabar.
+ * Módulo: Oficina · Parte: Microfono.jsx para el globo «Escuchando…».
+ */
+export const AGENTE_ESCUCHANDO = 'agente/escuchando/'
 export const AGENTE_CONVERSACION = (id) => `${AGENTE_CONVERSACIONES}${id}/`
 
 /**

@@ -5,6 +5,7 @@ import select
 import socket
 import ssl
 import time
+import _thread
 
 import secrets
 
@@ -13,6 +14,7 @@ from .puente import RAIZ
 
 VOZ_LOCAL = "/voz_local.json"  # solo para pruebas: {"host": "<IP>", "puerto": 8000}
 RUTA = "/api/dispositivo/voz/"
+RUTA_ESCUCHANDO = "/api/dispositivo/escuchando/"
 ESPERA = 75
 BLOQUE = 2048
 PAUSA_ESPERA_MS = 30
@@ -50,6 +52,30 @@ def _destino_local():
         return datos["host"], int(datos.get("puerto", 8000))
     except (OSError, ValueError, KeyError):
         return None
+
+
+def _aviso_escuchando(activo):
+    """Aviso ligero al servidor, en su propio hilo: el botón y la grabación no esperan a la red."""
+    try:
+        conexion, host, crudo = _abrir(_destino_local())
+        try:
+            datos = json.dumps({"activo": activo}).encode()
+            cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: %s\r\n"
+                      "Content-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
+                      % (RUTA_ESCUCHANDO, host, credenciales.autorizacion(), len(datos)))
+            conexion.write(cabeza.encode() + datos)
+        finally:
+            conexion.close()
+    except Exception:
+        pass
+
+
+def avisar_escuchando(activo=True):
+    """Arranca el aviso sin bloquear; si el Stick no puede abrir el hilo, la voz sigue funcionando igual."""
+    try:
+        _thread.start_new_thread(_aviso_escuchando, (activo,))
+    except Exception:
+        pass
 
 
 _certificado = None

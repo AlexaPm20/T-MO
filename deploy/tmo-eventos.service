@@ -1,0 +1,22 @@
+[Unit]
+Description=TMO - eventos en vivo de la oficina virtual (SSE)
+Wants=docker.service
+After=network-online.target docker.service
+
+[Service]
+Type=simple
+User=__USUARIO__
+WorkingDirectory=__RAIZ__/Backend
+Environment=DJANGO_SETTINGS_MODULE=config.settings
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__RAIZ__/Backend/.venv/bin/uvicorn agente.eventos_asgi:app --host 127.0.0.1 --port 8001 --workers 1 --log-level warning
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=15
+UMask=0022
+MemoryMax=160M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

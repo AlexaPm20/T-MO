@@ -7,6 +7,7 @@ import json
 from datetime import timedelta
 from unittest import mock
 
+from django.core import signing
 from django.utils import timezone
 
 from actividades.models import Actividad, Entregable
@@ -18,7 +19,7 @@ from proyectos.models import Proyecto, ProyectoMiembro
 from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
-from . import banco
+from . import banco, eventos_oficina
 from .interprete import normalizar
 from .models import AccionAgente, Agente, PeticionAgente, TrabajoPuente
 from .tools import TOOLS
@@ -643,6 +644,32 @@ class Confirmacion(ToolsTestCase):
 def llamada(nombre, **argumentos):
     """Respuesta de Ollama que llama una tool."""
     return {'role': 'assistant', 'content': '', 'tool_calls': [{'function': {'name': nombre, 'arguments': argumentos}}]}, 300, 20
+
+
+class EventosOficina(ToolsTestCase):
+    """Eventos en vivo de la oficina: proyectos del usuario y token de suscripción."""
+
+    def test_emitir_a_los_proyectos_del_usuario(self):
+        usuario = Usuario.objects.get(pk=MAURICIO)
+        with mock.patch('agente.eventos_oficina._notificar') as notificar:
+            with self.captureOnCommitCallbacks(execute=True):
+                eventos_oficina.emitir(usuario, 'escuchando', origen='stick')
+        eventos = [llamada.args[0] for llamada in notificar.call_args_list]
+        suyos = set(ProyectoMiembro.objects.filter(usuario=usuario).values_list('proyecto_id', flat=True))
+        self.assertEqual({evento['proyecto'] for evento in eventos}, suyos)
+        self.assertTrue(eventos)
+        self.assertEqual(eventos[0]['texto'], 'Escuchando…')
+        self.assertEqual(eventos[0]['estado'], 'escuchando')
+        self.assertNotIn('mensaje', eventos[0])
+
+    def test_token_solo_para_integrantes_del_proyecto(self):
+        self.entrar(MAURICIO)
+        r = self.client.post('/api/agente/oficina/1/eventos/token/')
+        self.assertEqual(r.status_code, 200)
+        datos = signing.loads(r.json()['token'], salt=eventos_oficina.SAL_TOKEN)
+        self.assertEqual((datos['p'], datos['u']), (1, MAURICIO))
+        self.assertEqual(self.client.post('/api/agente/oficina/2/eventos/token/').status_code, 403)
+        self.assertEqual(self.client.post('/api/agente/oficina/9999/eventos/token/').status_code, 404)
 
 
 class OficinaVirtual(ToolsTestCase):

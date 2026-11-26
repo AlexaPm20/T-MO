@@ -38,6 +38,8 @@ from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
 from proyectos.models import Equipo, Funcion, Invitacion, ProyectoMiembro
+
+from . import eventos_oficina
 from reuniones.models import Reunion
 from reuniones.serializers import ReunionSerializer
 from usuarios.models import Usuario
@@ -224,6 +226,8 @@ def _guardar_preparacion(herramienta, usuario, prep):
     datos = dict(prep.datos or {})
     if 'proyecto' in prep.parametros and 'proyecto_id' not in datos:
         datos['proyecto_id'] = prep.parametros['proyecto']  # la conversación recuerda el proyecto elegido
+    eventos_oficina.emitir(usuario, 'preparando', tipo=herramienta.nombre, objeto=prep.resumen,
+                           resumen=prep.resumen, proyecto=eventos_oficina.proyecto_de_parametros(usuario, prep.parametros))
     return ok(prep.resumen, datos, accion={'id': str(accion.pk), 'propuesta': aprueba_lider,
                                            'expira_minutos': AccionAgente.VIGENCIA_MINUTOS})
 
@@ -249,6 +253,7 @@ def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
     accion = _accion(usuario, accion_id)
     herramienta = TOOLS[accion.tool]
     parametros = {k: v for k, v in accion.parametros.items() if k != '_propuesta'}
+    proyecto_evento = eventos_oficina.proyecto_de_parametros(usuario, parametros)
     comun = {'comando': accion.resumen, 'accion': accion.tool, 'tipo': herramienta.tipo_peticion, 'usuario': usuario,
              'canal': canal, 'agente': agente, 'parametros': parametros}
     with transaction.atomic():
@@ -257,10 +262,16 @@ def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
                 peticion = PeticionAgente.objects.create(**comun, riesgo=PeticionAgente.Riesgo.ALTO,
                                                          actividad_id=parametros.get('actividad'))
             accion.delete()
+            eventos_oficina.emitir(usuario, 'preparando', tipo=accion.tool, proyecto=proyecto_evento,
+                                   texto='Esperando aprobación del líder')
             return ok(_texto('Listo. Quedó como propuesta; el líder la revisa en «Por aprobar».',
                              'Listo. Quedó como propuesta; un líder la revisará.'),
                       {'peticion': peticion.pk, 'estado': peticion.estado})
-        resultado = herramienta.ejecutar(usuario, parametros)
+        try:
+            resultado = herramienta.ejecutar(usuario, parametros)
+        except FallaTool as falla:
+            eventos_oficina.emitir(usuario, 'error', tipo=accion.tool, resumen=falla.mensaje, proyecto=proyecto_evento)
+            raise
         with traducir_errores():
             peticion = PeticionAgente.objects.create(
                 **comun, estado=PeticionAgente.Estado.EJECUTADA, respuesta=resultado['mensaje'],
@@ -269,7 +280,9 @@ def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
     codigo = resultado.pop('codigo', None)
     datos = {**resultado.get('datos', {}), 'peticion': peticion.pk}
     if codigo:
+        eventos_oficina.emitir(usuario, 'error', tipo=accion.tool, resumen=resultado['mensaje'], proyecto=proyecto_evento)
         return _compacto({'ok': False, 'codigo': codigo, 'mensaje': resultado['mensaje'], 'datos': datos})
+    eventos_oficina.emitir(usuario, 'ejecutado', tipo=accion.tool, resumen=resultado['mensaje'], proyecto=proyecto_evento)
     return ok(resultado['mensaje'], datos)
 
 
@@ -1644,5 +1657,8 @@ def confirmar_accion(usuario, a):
 @tool('cancelar_accion', 'Descarta la acción preparada cuando el usuario dice «cancela» o que no.',
       {'accion_id': {'type': 'string'}}, requeridos=['accion_id'])
 def cancelar_accion(usuario, a):
-    _accion(usuario, a['accion_id']).delete()
+    accion = _accion(usuario, a['accion_id'])
+    proyecto = eventos_oficina.proyecto_de_parametros(usuario, accion.parametros)
+    accion.delete()
+    eventos_oficina.emitir(usuario, 'cancelado', tipo=accion.tool, proyecto=proyecto)
     return ok('Listo, cancelé la acción.')

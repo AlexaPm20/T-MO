@@ -5,10 +5,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
-- Conocimiento: pantalla principal con el resumen del último análisis y la lista de anteriores, y detalle por extracción en `/consola/conocimiento/:id` con el análisis en hojas imprimibles (PDF carta) y descarga de las preguntas en CSV. La API acepta `GET analitica/resumen/?extraccion=<id>` y `GET analitica/extracciones/<id>/csv/`, y el listado de extracciones incluye su confiabilidad.
+- Módulo «Archivos» en el menú: todos los archivos y enlaces entregados en las actividades del proyecto activo, con filtros por persona y actividad, búsqueda, vista previa y descarga. La API expone `GET api/entregables/?proyecto=<id>`.
+- Oficina virtual en vivo: el globo de cada agente muestra «Escuchando…», «Pensando…», «Preparando…» o el resultado de una acción en menos de un segundo, también desde el Stick y el micrófono del navegador. Los eventos viajan por PostgreSQL y SSE en el servicio `tmo-eventos`, separado de gunicorn.
+- Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
-- Correcciones de diseño: el detalle de actividad ocupa todo el alto, su título es más pequeño y el área queda arriba a la derecha; las notificaciones no leídas pierden la franja azul; Por responsable muestra cuatro tarjetas por fila; las cifras de todos los KPI quedan alineadas; el modal de proyecto tiene el encabezado blanco; y los tickets de incidentes y presupuesto tienen esquinas redondeadas y más separación entre título y etiquetas.
+- Correcciones de diseño: el detalle de actividad ocupa todo el alto, el nombre vive en la tarjeta de datos y las dos tarjetas de la izquierda se reparten el alto a la par de comentarios; las pestañas Chat/Oficina miden solo sus botones; la oficina es para todos y solo muestra sus proyectos; la escena 3D sigue el tema claro u oscuro; las notificaciones no leídas pierden la franja azul; Por responsable muestra cuatro tarjetas por fila; las cifras de todos los KPI quedan alineadas; el modal de proyecto tiene el encabezado blanco; y los tickets de incidentes y presupuesto tienen esquinas redondeadas y más separación entre título y etiquetas.
 
 ## [0.18.0] - 2026-11-26
 

@@ -38,8 +38,31 @@ function duracion(actor, clase, semilla) {
   return minimo + azar(semilla, clase.length) * (maximo - minimo)
 }
 
-// Lo que el agente tiene que hacer sí o sí, por encima del paseo: una reunión en curso o una petición reciente.
+// Cuánto se muestra cada estado en vivo: lo que dura la acción o un instante para el resultado.
+const DURACION_EVENTO = {
+  escuchando: 60000, pensando: 120000, preparando: 15 * 60 * 1000,
+  ejecutado: 6000, cancelado: 4000, error: 4000,
+}
+const ETIQUETA_EVENTO = {
+  escuchando: 'Escuchando', pensando: 'Pensando', preparando: 'Preparando una acción',
+  ejecutado: 'Trabajando', cancelado: 'Trabajando', error: 'Trabajando',
+}
+
+// Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
 function obligacion(actor, ahora) {
+  const evento = actor.evento
+  if (evento && evento.estado !== 'listo') {
+    const fecha = Date.parse(evento.momento)
+    const duracion = DURACION_EVENTO[evento.estado]
+    if (duracion && !Number.isNaN(fecha) && ahora - fecha < duracion) {
+      return {
+        clave: `evento:${evento.estado}:${evento.momento}`,
+        destino: { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null },
+        estado: ETIQUETA_EVENTO[evento.estado] ?? 'Trabajando',
+        globo: evento.texto || ETIQUETA_EVENTO[evento.estado] || 'Trabajando…',
+      }
+    }
+  }
   for (const r of actor.reuniones ?? []) {
     if (ahora >= r.inicio && ahora < r.fin) {
       const silla = SILLAS_JUNTAS[r.asiento % SILLAS_JUNTAS.length]

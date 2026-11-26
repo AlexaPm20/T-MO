@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { LoaderCircle, Mic, Square } from 'lucide-react'
 import { api } from '../../conexion/cliente'
-import { AGENTE_TRANSCRIBIR } from '../api'
+import { AGENTE_ESCUCHANDO, AGENTE_TRANSCRIBIR } from '../api'
 
 const MAX_GRABACION = 20000
 const FORMATOS = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 'audio/mp4']
@@ -35,6 +35,7 @@ export default function Microfono({ bloqueo, onTexto, onOcupado }) {
     sesion.current = null
     clearTimeout(actual.tiempo)
     actual.flujo?.getTracks().forEach((pista) => pista.stop())
+    api(AGENTE_ESCUCHANDO, { metodo: 'POST', datos: { activo: false } }).catch(() => {})
     setEstado('')
     setError(mensaje)
     onOcupado(false)
@@ -102,6 +103,7 @@ export default function Microfono({ bloqueo, onTexto, onOcupado }) {
     grabacion.onstop = () => {
       flujo.getTracks().forEach((pista) => pista.stop())
       clearTimeout(actual.tiempo)
+      api(AGENTE_ESCUCHANDO, { metodo: 'POST', datos: { activo: false } }).catch(() => {})
       if (sesion.current === actual) transcribir(actual, partes)
     }
     grabacion.start()
@@ -116,6 +118,7 @@ export default function Microfono({ bloqueo, onTexto, onOcupado }) {
     setError('')
     setEstado('permiso')
     onOcupado(true)
+    api(AGENTE_ESCUCHANDO, { metodo: 'POST', datos: { activo: true } }).catch(() => {})
     try {
       if (formato) await grabar(actual)
       else dictar(actual)
