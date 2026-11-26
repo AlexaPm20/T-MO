@@ -1,22 +1,25 @@
+import hashlib
+
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db.models import Q
+from django.utils import timezone
 from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema, extend_schema_view, inline_serializer
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from comun.api import proyectos_liderados
-from proyectos.models import ProyectoMiembro
+from proyectos.models import Proyecto, ProyectoMiembro
 
-from . import aprendizaje, banco, chat, puente, servicio, sugerencias, tools
+from . import aprendizaje, banco, chat, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
 from .models import Agente, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
                           ResolverSerializer, RespuestaAgenteSerializer)
-from usuarios.models import Usuario
 
 
 def _respuesta(resultado):
@@ -224,26 +227,45 @@ class CancelarAccionView(APIView):
 
 
 class OficinaView(APIView):
-    """Personas que aparecen como agentes personales en la oficina virtual de Alexa.
+    """Proyectos que se pueden abrir en la oficina virtual (todos los del sistema). Solo para la cuenta de Alexa."""
 
-    Es una lectura sin IA: solo devuelve los datos mínimos para dibujar la oficina.
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(operation_id='agente_oficina_proyectos', responses=inline_serializer('OficinaProyectos', {
+        'ahora': serializers.DateTimeField(), 'proyectos': serializers.ListField(child=serializers.DictField()),
+    }))
+    def get(self, request):
+        oficina.exigir_acceso(request.user)
+        # «ahora» sirve para alinear el reloj del navegador con el del servidor (reuniones a su hora).
+        return Response({'ahora': timezone.now(), 'proyectos': oficina.proyectos()})
+
+
+class OficinaProyectoView(APIView):
+    """Oficina de un proyecto: integrantes, presencia, pendientes, reuniones de hoy y peticiones recientes.
+
+    Es una lectura sin IA que la oficina consulta cada 10 segundos. Solo para la cuenta de Alexa.
+    Lleva ETag: si nada cambió desde la consulta anterior, el navegador revalida solo y se contesta 304 sin cuerpo.
     """
 
     permission_classes = [IsAuthenticated]
 
-    @extend_schema(responses=inline_serializer('OficinaUsuarios', {
-        'usuarios': serializers.ListField(child=serializers.DictField()),
+    @extend_schema(operation_id='agente_oficina_proyecto', responses=inline_serializer('OficinaProyecto', {
+        'proyecto': serializers.DictField(),
+        'integrantes': serializers.ListField(child=serializers.DictField()),
+        'reuniones': serializers.ListField(child=serializers.DictField()),
+        'peticiones': serializers.ListField(child=serializers.DictField()),
     }))
-    def get(self, request):
-        # Se acepta la forma real de la cuenta demo y la variante sin la «a» final de Tijuana.
-        if request.user.correo.lower() not in {'alexa@ut-tijuana.edu.mx', 'alexa@ut-tijuan.edu.mx'}:
-            raise PermissionDenied('La oficina virtual está disponible solo para Alexa.')
-        usuarios = Usuario.objects.filter(estado=Usuario.Estado.ACTIVO).order_by('nombre_pila', 'pri_ape')
-        return Response({'usuarios': [
-            {'id': usuario.pk, 'nombre': usuario.nombre_pila, 'nombre_completo': usuario.nombre_completo,
-             'foto': usuario.foto}
-            for usuario in usuarios
-        ]})
+    def get(self, request, pk):
+        oficina.exigir_acceso(request.user)
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        datos = oficina.oficina(proyecto)
+        etiqueta = '"%s"' % hashlib.sha1(JSONRenderer().render(datos)).hexdigest()[:24]
+        cabeceras = {'ETag': etiqueta, 'Cache-Control': 'private, no-cache'}
+        if etiqueta in request.headers.get('If-None-Match', ''):
+            return Response(status=304, headers=cabeceras)
+        return Response(datos, headers=cabeceras)
 
 
 class ChatView(APIView):

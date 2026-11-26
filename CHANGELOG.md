@@ -5,7 +5,16 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
-- Oficina virtual en vista isométrica 3D dentro del módulo Agente, visible solo para la cuenta de Alexa: cafetería, sala de juntas de vidrio, departamentos, patio, recepción, sala de juegos y sala de agentes personales; especialistas con nombres en «IA» (NarIA, LucIA, AdrIAna…), NPC y mascotas con su nombre en píldora y un punto de estado. Three.js se descarga solo al abrir la oficina. Es visual y no consume tokens.
+- Oficina virtual en vista isométrica 3D dentro del módulo Agente, visible solo para la cuenta de Alexa: una oficina por proyecto (con selector de todos los proyectos del sistema) con un agente por integrante, su rol, si está en línea, sus actividades en curso y vencidas, sus incidentes abiertos y las reuniones de hoy; se actualiza cada 10 segundos. El plano se arrastra, se acerca con la rueda o pellizcando y se recentra con un botón. Quedan las mascotas Luna y Toby. Three.js se descarga solo al abrir la oficina y no consume tokens.
+- Muebles en la oficina virtual con modelos de Kenney (CC0): un escritorio con computadora y silla por integrante, cafetería con barra y bancos, biblioteca, sala de juntas con mesa para 12, patio con árboles, flores, bancas y fuente, recepción con letrero T’MO y sala de juegos con futbolito.
+- Agentes de la oficina articulados y con apariencia propia por persona (piel, peinado, cabello, ropa y lentes): caminan moviendo piernas y brazos a paso constante, se sientan en su escritorio a teclear, toman café en la barra, leen en la biblioteca, juegan futbolito, platican en recepción y descansan en las bancas; cada asiento lo ocupa una sola persona. Las mascotas mueven patas y cola.
+- Los agentes de la oficina reaccionan a lo que pasa en el proyecto: a la hora de una reunión (presencial o virtual) sus participantes caminan a la sala de juntas y se sientan con el globo «En reunión»; al pedirle algo al asistente, el agente va a su computadora con un globo según la petición («Asignando nueva actividad…», «Esperando aprobación del líder»…); quien tiene actividades vencidas o incidentes abiertos muestra un «!». Sin pendientes, pasean por las áreas recreativas. Caminan por pasillos y puertas, rodeando muros y muebles.
+- Registro de la última actividad web de cada cuenta (como máximo una escritura por minuto) para saber quién está en línea.
+
+### Cambios
+- Oficina más ligera sin cambiar su aspecto: los 34 modelos se unieron en un solo archivo (de 360 KB a 31 KB en Brotli), los muebles repetidos se dibujan como instancias, se quitó la biblioteca drei, los agentes se mueven sin redibujar React 20 veces por segundo y el lienzo se pausa fuera de la vista. La consulta de cada 10 segundos responde 304 cuando nada cambió.
+- El build deja copias precomprimidas en Brotli y gzip, y Caddy las sirve directamente; lo de /assets (con hash en el nombre) se guarda en caché un año.
+- Caminata de los agentes más natural: la rodilla se dobla al avanzar la pierna y el paso va al ritmo del desplazamiento.
 
 ## [0.16.1] - 2026-11-25
 

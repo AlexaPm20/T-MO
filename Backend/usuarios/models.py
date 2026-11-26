@@ -53,6 +53,8 @@ class Usuario(AbstractBaseUser):
     debe_cambiar_password = models.BooleanField(default=True, db_default=True, db_column='debeCambiarPassword')
     # Administra la consola del agente (/consola): dashboard, banco de respuestas y registro de preguntas
     admin_agente = models.BooleanField(default=False, db_default=False, db_column='adminAgente')
+    # Último uso de la web (como máximo se actualiza una vez por minuto); la oficina virtual lo usa para «en línea»
+    ultima_actividad = models.DateTimeField(null=True, blank=True, db_column='ultimaActividad')
 
     objects = UsuarioManager()
 

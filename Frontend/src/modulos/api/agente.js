@@ -91,6 +91,7 @@ export const AGENTE_CONVERSACIONES = 'agente/conversaciones/'
  * Módulo: Agente · Parte: pestaña Oficina.
  */
 export const AGENTE_OFICINA = 'agente/oficina/'
+export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
 export const AGENTE_CONVERSACION = (id) => `${AGENTE_CONVERSACIONES}${id}/`
 
 /**

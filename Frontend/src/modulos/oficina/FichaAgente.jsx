@@ -1,52 +1,34 @@
 import Modal from '../../componentes/Modal'
-import { DEPARTAMENTOS } from './datos'
 import PixelSprite from './PixelSprite'
-
-const NOMBRE_DEPTO = Object.fromEntries(DEPARTAMENTOS.map((d) => [d.id, d.nombre]))
 
 export default function FichaAgente({ actor, estado, onCerrar }) {
   if (!actor) return null
-  const departamento = NOMBRE_DEPTO[actor.depto]
-  const esMascota = actor.tipo === 'mascota'
-  const esNpc = actor.tipo === 'npc'
-  const esPersonal = actor.tipo === 'personal'
+  const mascota = actor.tipo === 'mascota'
+  const d = actor.datos
   return (
-    <Modal titulo={actor.nombre} ancho={540} onCerrar={onCerrar}>
+    <Modal titulo={actor.nombre} ancho={480} onCerrar={onCerrar}>
       <div className="oficina-ficha">
         <div className="oficina-ficha-cab">
           <div className="oficina-ficha-sprite"><PixelSprite actor={actor} tamano={72} /></div>
           <div>
             <p className="oficina-ficha-rol">
-              {esMascota ? (actor.especie === 'perro' ? 'Perro de la oficina' : 'Gata de la oficina')
-                : esNpc ? actor.rol : esPersonal ? 'Agente personal' : actor.especialidad}
+              {mascota ? (actor.especie === 'perro' ? 'Perro de la oficina' : 'Gata de la oficina')
+                : actor.lider ? 'Líder del proyecto' : 'Miembro del proyecto'}
             </p>
-            {actor.lider && <span className="tag p">Líder de {departamento}</span>}
-            {departamento && !esPersonal && !esNpc && !esMascota && <span className="tag"> {departamento}</span>}
+            {!mascota && <span className={`tag ${actor.enLinea ? 'ok' : ''}`}>{actor.enLinea ? 'En línea' : 'Fuera de línea'}</span>}
             <p className="sub">{estado}</p>
           </div>
         </div>
 
-        {esPersonal && (
+        {mascota ? <p className="sub">{actor.frase}</p> : (
           <>
             <p><b>Representa a</b> {actor.persona}</p>
-            <p className="sub">{actor.frase}</p>
-            <p className="sub">Es una representación visual de la cuenta. No es un agente de IA ni ejecuta tareas.</p>
-          </>
-        )}
-
-        {(esNpc || esMascota) && <p className="sub">{actor.frase}</p>}
-
-        {actor.tipo === 'especialista' && (
-          <>
-            <p><b>Enfoque de hoy:</b> {actor.enfoque}</p>
-            <h3>Qué revisa</h3>
-            <div className="row envuelve">{actor.revisa.map((x) => <span key={x} className="tag">{x}</span>)}</div>
-            <h3>Cuándo conviene llamarlo</h3>
-            <p className="sub">{actor.cuando}</p>
-            <h3>Módulos relacionados</h3>
-            <div className="row envuelve">{actor.modulos.map((x) => <span key={x} className="tag p">{x}</span>)}</div>
-            <h3>Qué no hace</h3>
-            <p className="sub">{actor.noHace}</p>
+            <div className="oficina-cifras">
+              <span><b>{d.actividades_en_curso}</b> actividades en curso</span>
+              <span className={d.actividades_vencidas ? 'alerta' : ''}><b>{d.actividades_vencidas}</b> vencidas</span>
+              <span className={d.incidentes_abiertos ? 'alerta' : ''}><b>{d.incidentes_abiertos}</b> incidentes abiertos</span>
+            </div>
+            <p className="sub">Es una representación visual de la cuenta: no ejecuta tareas ni consume IA.</p>
           </>
         )}
       </div>

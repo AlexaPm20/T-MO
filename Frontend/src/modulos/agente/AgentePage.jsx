@@ -131,7 +131,7 @@ function VistaAgente({ usuario }) {
   return (
     <div className="agente-pagina">
       <Encabezado titulo={vista === 'oficina' ? 'Oficina' : esLider ? 'Agente inteligente' : 'Mi agente'}
-        sub={vista === 'oficina' ? 'El equipo de T’MO en un solo lugar' : undefined}>
+        sub={vista === 'oficina' ? 'Lo que pasa en cada proyecto, en un solo lugar' : undefined}>
         {usuario.admin_agente && <Link className="btn ghost" to="/consola" title="Dashboard, banco de respuestas y registro de preguntas"><Gauge size={16} /> Consola</Link>}
         {vista === 'chat' && <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>}
       </Encabezado>

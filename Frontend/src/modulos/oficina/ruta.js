@@ -1,0 +1,175 @@
+// Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
+// obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
+import { MUROS, OBSTACULOS } from './datos'
+
+const LADO = 100
+const HOLGURA = 0.9 // medio cuerpo del personaje
+
+function marcarRect(rejilla, x1, y1, x2, y2) {
+  for (let y = Math.max(0, Math.floor(y1 - HOLGURA)); y <= Math.min(LADO - 1, Math.ceil(y2 + HOLGURA)); y++) {
+    for (let x = Math.max(0, Math.floor(x1 - HOLGURA)); x <= Math.min(LADO - 1, Math.ceil(x2 + HOLGURA)); x++) {
+      rejilla[y * LADO + x] = 1
+    }
+  }
+}
+
+// Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella.
+export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 0.6]
+
+export function crearRejilla(puestos = []) {
+  const rejilla = new Uint8Array(LADO * LADO)
+  for (const m of MUROS) marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2))
+  for (const r of OBSTACULOS) marcarRect(rejilla, ...r)
+  for (const p of puestos) marcarRect(rejilla, ...rectEscritorio(p))
+  return rejilla
+}
+
+const celda = (v) => Math.max(0, Math.min(LADO - 1, Math.round(v)))
+const libre = (rejilla, x, y) => x >= 0 && y >= 0 && x < LADO && y < LADO && !rejilla[y * LADO + x]
+
+// Si el punto cae dentro de un obstáculo (un asiento junto a la mesa), se usa la celda libre más cercana para la
+// búsqueda; el último tramo llega igual al punto exacto.
+function celdaLibre(rejilla, x, y) {
+  const cx = celda(x)
+  const cy = celda(y)
+  if (libre(rejilla, cx, cy)) return [cx, cy]
+  for (let radio = 1; radio < 12; radio++) {
+    for (let dy = -radio; dy <= radio; dy++) {
+      for (let dx = -radio; dx <= radio; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === radio && libre(rejilla, cx + dx, cy + dy)) return [cx + dx, cy + dy]
+      }
+    }
+  }
+  return [cx, cy]
+}
+
+function hayVista(rejilla, a, b) {
+  const pasos = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2)
+  for (let i = 1; i < pasos; i++) {
+    const t = i / pasos
+    if (!libre(rejilla, celda(a.x + (b.x - a.x) * t), celda(a.y + (b.y - a.y) * t))) return false
+  }
+  return true
+}
+
+// Montículo binario mínimo para la lista abierta de A*, en arreglos paralelos (sin crear objetos por nodo).
+class Monticulo {
+  constructor() { this.nodos = []; this.prioridades = [] }
+  get vacio() { return this.nodos.length === 0 }
+  meter(nodo, prioridad) {
+    const n = this.nodos
+    const p = this.prioridades
+    let i = n.length
+    n.push(nodo)
+    p.push(prioridad)
+    while (i > 0) {
+      const padre = (i - 1) >> 1
+      if (p[padre] <= prioridad) break
+      n[i] = n[padre]
+      p[i] = p[padre]
+      i = padre
+    }
+    n[i] = nodo
+    p[i] = prioridad
+  }
+  sacar() {
+    const n = this.nodos
+    const p = this.prioridades
+    const tope = n[0]
+    const nodo = n.pop()
+    const prioridad = p.pop()
+    if (n.length) {
+      let i = 0
+      for (;;) {
+        const a = 2 * i + 1
+        if (a >= n.length) break
+        const b = a + 1
+        const menor = b < n.length && p[b] < p[a] ? b : a
+        if (p[menor] >= prioridad) break
+        n[i] = n[menor]
+        p[i] = p[menor]
+        i = menor
+      }
+      n[i] = nodo
+      p[i] = prioridad
+    }
+    return tope
+  }
+}
+
+const VECINOS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]]
+
+// Devuelve los puntos del camino de «desde» a «hasta» (incluidos). Sin camino posible, va en línea recta.
+export function buscarRuta(rejilla, desde, hasta) {
+  if (!rejilla || hayVista(rejilla, desde, hasta)) return [desde, hasta]
+  const [sx, sy] = celdaLibre(rejilla, desde.x, desde.y)
+  const [gx, gy] = celdaLibre(rejilla, hasta.x, hasta.y)
+  const inicio = sy * LADO + sx
+  const meta = gy * LADO + gx
+  const costo = new Float32Array(LADO * LADO).fill(Infinity)
+  const previo = new Int32Array(LADO * LADO).fill(-1)
+  const cerrada = new Uint8Array(LADO * LADO)
+  const abierta = new Monticulo()
+  costo[inicio] = 0
+  abierta.meter(inicio, 0)
+  while (!abierta.vacio) {
+    const actual = abierta.sacar()
+    if (cerrada[actual]) continue // entrada vieja: ya se visitó con un costo menor
+    cerrada[actual] = 1
+    if (actual === meta) break
+    const x = actual % LADO
+    const y = (actual - x) / LADO
+    for (const [dx, dy, paso] of VECINOS) {
+      const nx = x + dx
+      const ny = y + dy
+      if (!libre(rejilla, nx, ny)) continue
+      if (dx && dy && (!libre(rejilla, x + dx, y) || !libre(rejilla, x, y + dy))) continue // sin cortar esquinas
+      const vecino = ny * LADO + nx
+      const nuevo = costo[actual] + paso
+      if (nuevo < costo[vecino]) {
+        costo[vecino] = nuevo
+        previo[vecino] = actual
+        abierta.meter(vecino, nuevo + Math.hypot(gx - nx, gy - ny))
+      }
+    }
+  }
+  if (previo[meta] === -1 && meta !== inicio) return [desde, hasta]
+
+  const celdas = []
+  for (let c = meta; c !== -1; c = previo[c]) celdas.push({ x: c % LADO, y: Math.floor(c / LADO) })
+  celdas.reverse()
+  const puntos = [desde, ...celdas, hasta]
+  // Recorte en una pasada: se avanza mientras el siguiente punto se vea en línea recta desde el último quiebre.
+  const ruta = [puntos[0]]
+  let ancla = puntos[0]
+  for (let k = 1; k < puntos.length - 1; k++) {
+    if (!hayVista(rejilla, ancla, puntos[k + 1])) {
+      ruta.push(puntos[k])
+      ancla = puntos[k]
+    }
+  }
+  ruta.push(puntos[puntos.length - 1])
+  return ruta
+}
+
+export function largoRuta(ruta) {
+  let total = 0
+  for (let i = 1; i < ruta.length; i++) total += Math.hypot(ruta[i].x - ruta[i - 1].x, ruta[i].y - ruta[i - 1].y)
+  return total
+}
+
+// Punto a cierta distancia recorrida sobre la ruta.
+export function puntoEn(ruta, distancia) {
+  let resta = distancia
+  for (let i = 1; i < ruta.length; i++) {
+    const a = ruta[i - 1]
+    const b = ruta[i]
+    const tramo = Math.hypot(b.x - a.x, b.y - a.y)
+    if (resta <= tramo) {
+      const t = tramo ? resta / tramo : 1
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
+    }
+    resta -= tramo
+  }
+  return ruta[ruta.length - 1]
+}

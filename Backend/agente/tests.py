@@ -10,11 +10,11 @@ from unittest import mock
 from django.utils import timezone
 
 from actividades.models import Actividad, Entregable
-from comun.tests import ApiTestCase
+from comun.tests import PASSWORD, ApiTestCase
 from documentos.models import Minuta, PlantillaDocumento, Reporte
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
-from proyectos.models import ProyectoMiembro
+from proyectos.models import Proyecto, ProyectoMiembro
 from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
@@ -646,18 +646,80 @@ def llamada(nombre, **argumentos):
 
 
 class OficinaVirtual(ToolsTestCase):
-    """La oficina virtual solo la ve Alexa y no expone correos."""
+    """La oficina virtual solo la ve Alexa: un plano por proyecto con lo que pasa en él, sin correos."""
 
-    def test_solo_alexa_puede_ver_los_usuarios(self):
+    def test_solo_alexa_puede_verla(self):
         self.entrar(MAURICIO)
         self.assertEqual(self.client.get('/api/agente/oficina/').status_code, 403)
+        self.assertEqual(self.client.get('/api/agente/oficina/1/').status_code, 403)
+
+    def test_lista_todos_los_proyectos(self):
         self.entrar(ALEXA)
-        r = self.client.get('/api/agente/oficina/')
+        proyectos = self.client.get('/api/agente/oficina/').json()['proyectos']
+        self.assertEqual(len(proyectos), Proyecto.objects.count())
+        self.assertEqual(set(proyectos[0]), {'id', 'nombre', 'estado', 'archivado', 'integrantes'})
+        self.assertIn('ahora', self.client.get('/api/agente/oficina/').json())
+
+    def test_sin_cambios_responde_304(self):
+        self.entrar(ALEXA)
+        r = self.client.get('/api/agente/oficina/1/')
+        etiqueta = r['ETag']
+        self.assertEqual(r['Cache-Control'], 'private, no-cache')
+        self.assertEqual(self.client.get('/api/agente/oficina/1/', HTTP_IF_NONE_MATCH=etiqueta).status_code, 304)
+        Usuario.objects.filter(pk=MAURICIO).update(ultima_actividad=timezone.now())
+        r = self.client.get('/api/agente/oficina/1/', HTTP_IF_NONE_MATCH=etiqueta)
         self.assertEqual(r.status_code, 200)
-        usuarios = r.json()['usuarios']
-        self.assertGreaterEqual(len(usuarios), 4)
-        self.assertEqual(set(usuarios[0]), {'id', 'nombre', 'nombre_completo', 'foto'})
-        self.assertNotIn('correo', usuarios[0])
+        self.assertNotEqual(r['ETag'], etiqueta)
+
+    def test_proyecto_inexistente(self):
+        self.entrar(ALEXA)
+        self.assertEqual(self.client.get('/api/agente/oficina/9999/').status_code, 404)
+
+    def test_oficina_de_un_proyecto(self):
+        hoy = timezone.localdate()
+        Usuario.objects.filter(pk=MAURICIO).update(ultima_actividad=timezone.now())
+        Usuario.objects.filter(pk=ELIAS).update(ultima_actividad=timezone.now() - timedelta(minutes=20))
+        reunion = Reunion.objects.create(titulo='Diaria', fecha=hoy, hora='10:00', modalidad='presencial',
+                                         proyecto_id=1, creado_por_id=ELIAS)
+        UsuarioReunion.objects.create(reunion=reunion, usuario_id=MAURICIO)
+        propia = PeticionAgente.objects.create(comando='asígname una actividad', tipo='asignar_actividad',
+                                               estado='ejecutada', usuario_id=MAURICIO, canal='web')
+        ajena = Actividad.objects.exclude(proyecto_id=1).first()
+        self.assertIsNotNone(ajena)
+        PeticionAgente.objects.create(comando='otra', tipo='estado_actividad', estado='ejecutada',
+                                      usuario_id=MAURICIO, canal='web', actividad=ajena)
+
+        self.entrar(ALEXA)
+        r = self.client.get('/api/agente/oficina/1/')
+        self.assertEqual(r.status_code, 200)
+        datos = r.json()
+        miembros = set(ProyectoMiembro.objects.filter(proyecto_id=1).values_list('usuario_id', flat=True))
+        integrantes = {i['id']: i for i in datos['integrantes']}
+        self.assertEqual(set(integrantes), miembros)
+        self.assertNotIn('correo', integrantes[MAURICIO])
+        self.assertTrue(integrantes[MAURICIO]['en_linea'])
+        self.assertFalse(integrantes[ELIAS]['en_linea'])
+
+        diaria = next(x for x in datos['reuniones'] if x['id'] == reunion.pk)
+        self.assertEqual(diaria['participantes'], [MAURICIO])
+        self.assertEqual(diaria['modalidad'], 'presencial')
+        self.assertIn('T10:00:00', diaria['inicio'])
+        self.assertIn('T11:00:00', diaria['fin'])
+
+        peticiones = [p['id'] for p in datos['peticiones']]
+        self.assertEqual(peticiones, [propia.pk])
+        self.assertEqual(datos['peticiones'][0]['tipo'], 'asignar_actividad')
+
+    def test_el_token_anota_la_ultima_actividad_una_vez_por_minuto(self):
+        Usuario.objects.filter(pk=ALEXA).update(ultima_actividad=None)
+        token = self.client.post('/api/auth/login/', {'correo': 'alexa@ut-tijuana.edu.mx',
+                                                       'password': PASSWORD}).json()['access']
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + token)
+        self.client.get('/api/auth/yo/')
+        primera = Usuario.objects.get(pk=ALEXA).ultima_actividad
+        self.assertIsNotNone(primera)
+        self.client.get('/api/auth/yo/')
+        self.assertEqual(Usuario.objects.get(pk=ALEXA).ultima_actividad, primera)
 
 
 class Chat(ToolsTestCase):
