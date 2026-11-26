@@ -1,6 +1,7 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
 import { CalendarClock, Gauge, ListTodo, Wallet } from 'lucide-react'
+import { Link } from 'react-router-dom'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -13,12 +14,12 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
+import EstadoContenido from '../../componentes/EstadoContenido'
+import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from '../../componentes/graficas'
 
 // Utilidades
 import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
 
-// Archivos del módulo
-import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from './graficas'
 import Esqueleto from '../../componentes/Esqueleto'
 import { useAparecerAlScroll } from '../../utilidades/scroll'
 import Indicador from '../../layout/Indicador'
@@ -40,11 +41,15 @@ export default function DashboardPage() {
   const cambioDisponible = useCambio(data?.resumen.presupuesto_disponible)
 
   if (!proyecto) {
-    return <><Encabezado titulo="Dashboard" /><div className="card vacio">Aún no hay proyectos. Crea uno en el módulo de Proyectos.</div></>
+    return <><Encabezado titulo="Dashboard" /><EstadoContenido titulo="Aún no hay proyectos."
+      descripcion="Crea uno en Proyectos para ver su avance, su carga de trabajo y su presupuesto.">
+      <Link className="btn" to="/proyectos">Ir a Proyectos</Link>
+    </EstadoContenido></>
   }
-  const sub = `${proyecto.nombre} · estado al ${fechaLarga(hoyIso())}`
+  const sub = `${proyecto.nombre}, estado al ${fechaLarga(hoyIso())}.`
   if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="dashboard" etiqueta="Cargando el dashboard" /></>
-  if (error) return <><Encabezado titulo="Dashboard" sub={sub} /><div className="card error">{error.message}</div></>
+  if (error) return <><Encabezado titulo="Dashboard" sub={sub} /><EstadoContenido error
+    titulo="No se pudo cargar el dashboard" descripcion="Revisa tu conexión y vuelve a intentarlo." /></>
 
   const { resumen: r, carga, burndown, por_vencer: porVencer, peticiones_pendientes: peticiones } = data
   const avance = Math.round(Number(r.avance))

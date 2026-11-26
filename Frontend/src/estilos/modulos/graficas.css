@@ -1,6 +1,13 @@
 /* Gráficas compartidas: matriz de confusión, columnas, dona y barras horizontales.
    Una sola definición por selector; el ancho y el color que dependen de los datos llegan como variables CSS. */
 
+/* Partes de una barra apilada */
+.partes { display: flex; gap: 2px; height: 14px; width: var(--ancho, auto); border-radius: 99px; overflow: visible }
+.partes i { display: block; flex-grow: var(--crece, 1); height: 100%; min-width: 6px; border-radius: 4px; background: var(--color) }
+.partes i:first-child { border-radius: 99px 4px 4px 99px }
+.partes i:last-child { border-radius: 4px 99px 99px 4px }
+.partes i:only-child { border-radius: 99px }
+
 /* Matriz de confusión */
 .matriz { display: grid; grid-template-columns: auto 1fr 1fr; gap: 4px; text-align: center; font-size: var(--t-sm) }
 .matriz > div { padding: 10px; border-radius: var(--r-s) }

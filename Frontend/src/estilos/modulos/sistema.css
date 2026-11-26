@@ -185,11 +185,6 @@ table th, .desplaza thead th, .tabla-llena thead th, .con-detalle > .card > .tab
 
 /* Rejilla de indicadores: cada pantalla conserva su ancho de columnas */
 @media (min-width: 1201px) {
-  .bento-dashboard { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-areas:
-      "avance avance avance proceso proceso proceso vencer vencer vencer presup presup presup"
-      "burn burn burn burn burn burn burn estado estado estado estado estado"
-      "carga carga carga carga carga atencion atencion atencion atencion atencion atencion atencion" }
   .grid.g4.kpis-compactas { grid-template-columns: repeat(4, minmax(0, 1fr)) }
   .grid.g3.kpis-compactas { grid-template-columns: repeat(3, minmax(0, 1fr)) }
   .op-kpis-dinero > .kpi { grid-column: span 4 }

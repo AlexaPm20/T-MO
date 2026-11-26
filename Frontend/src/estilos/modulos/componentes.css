@@ -47,6 +47,11 @@
 .tag:where(.warn) { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
 .tag:where(.bad) { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
 .tag:where(.ia) { background: color-mix(in srgb, var(--ia) 14%, var(--card)); color: color-mix(in srgb, var(--ia) 70%, var(--tx)) }
+.dot.cuadro { border-radius: 3px; width: 10px; height: 10px; background: var(--color, transparent) }
+.leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: var(--t-sm); color: var(--mu) }
+.leyenda b { color: var(--tx) }
+.enlace-fila { color: inherit; text-decoration: none }
+.enlace-fila:hover { color: var(--p); text-decoration: underline }
 .proyecto-etiqueta { border-radius: 99px; padding: 4px 10px; font-weight: 600 }
 .estado-pendiente { background: var(--neutro-soft); color: var(--mu) }
 .estado-en_proceso { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
