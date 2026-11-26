@@ -6,7 +6,7 @@ import paquete from './package.json' with { type: 'json' }
 export default defineConfig(({ mode }) => {
   const backend = loadEnv(mode, process.cwd(), '').BACKEND_URL || 'http://localhost:8000'
   // En desarrollo, si no se levanta tmo-eventos, los eventos pueden ir al respaldo SSE de Django (runserver).
-  // Con EVENTOS_URL apunta al servicio aparte (en producción Caddy lo hace en 8001).
+  // Con EVENTOS_URL apunta al servicio aparte; en producción Caddy lo publica en 8011.
   const eventos = process.env.EVENTOS_URL || loadEnv(mode, process.cwd(), '').EVENTOS_URL || backend
   return {
     plugins: [react()],

@@ -20,7 +20,7 @@ http://:8080 {
 	# El token se pide a Django (/eventos/token/); esta ruta solo abre el flujo.
 	@eventos path_regexp eventos ^/api/agente/oficina/[0-9]+/eventos/?$
 	handle @eventos {
-		reverse_proxy 127.0.0.1:8001 {
+		reverse_proxy 127.0.0.1:8011 {
 			flush_interval -1
 			header_up X-Forwarded-Proto https
 		}

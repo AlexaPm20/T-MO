@@ -9,7 +9,7 @@ User=__USUARIO__
 WorkingDirectory=__RAIZ__/Backend
 Environment=DJANGO_SETTINGS_MODULE=config.settings
 Environment=PYTHONUNBUFFERED=1
-ExecStart=__RAIZ__/Backend/.venv/bin/uvicorn agente.eventos_asgi:app --host 127.0.0.1 --port 8001 --workers 1 --log-level warning
+ExecStart=__RAIZ__/Backend/.venv/bin/uvicorn agente.eventos_asgi:app --host 127.0.0.1 --port 8011 --workers 1 --log-level warning
 Restart=on-failure
 RestartSec=5
 KillSignal=SIGTERM
