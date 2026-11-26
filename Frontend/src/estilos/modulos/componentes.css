@@ -46,6 +46,7 @@
 .tag:where(.ok) { background: color-mix(in srgb, var(--ok) 11%, var(--card)); color: var(--ok) }
 .tag:where(.warn) { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
 .tag:where(.bad) { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
+.tag:where(.ia) { background: color-mix(in srgb, var(--ia) 14%, var(--card)); color: color-mix(in srgb, var(--ia) 70%, var(--tx)) }
 .proyecto-etiqueta { border-radius: 99px; padding: 4px 10px; font-weight: 600 }
 .estado-pendiente { background: var(--neutro-soft); color: var(--mu) }
 .estado-en_proceso { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }

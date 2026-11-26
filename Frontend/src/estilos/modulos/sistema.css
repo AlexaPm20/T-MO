@@ -97,11 +97,8 @@
   .notif-bento { grid-template-columns: minmax(0, 1fr); min-height: 0 }
 }
 
-/* Extracción de conocimientos */
-.dona-pista { stroke: var(--hoja) }
+/* Métricas del dashboard analítico */
 .lista-metricas > div { border-color: var(--ln) }
-.matriz > div { border-radius: var(--r-s) }
-.matriz .c { background: var(--p-soft); color: var(--p) }
 .dlg .list { background: var(--card); border-radius: var(--r-s); padding: 4px 14px }
 .dlg .list > * { padding: 10px 0 }
 .dlg .list > *:last-child { padding-bottom: 10px }

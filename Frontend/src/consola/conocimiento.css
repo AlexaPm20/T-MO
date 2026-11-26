@@ -1,0 +1,36 @@
+/* Conocimiento: conclusiones, tarjetas de resultados y pestañas de detalles técnicos. */
+
+.conocimiento-resultados { display: grid; gap: var(--s2); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start }
+.conclusiones { list-style: none; margin: 4px 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.conclusiones li { display: flex; align-items: flex-start; gap: 8px; line-height: 1.35 }
+.conclusiones li svg { color: var(--a); flex: none; margin-top: 2px }
+
+.temas-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 8px }
+.tema-fila { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border: 0; background: transparent;
+  color: var(--tx); font: inherit; text-align: left; padding: 8px 0 4px; cursor: pointer }
+.tema-fila:hover b { color: var(--p) }
+.tema-fila small { display: block; color: var(--mu); font-size: var(--t-xs); font-weight: 400; margin-top: 2px }
+.tema-barra { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ln); margin: 0 0 4px }
+.tema-barra > i { display: block; width: var(--ancho); height: 100%; background: var(--color) }
+.tema-ejemplos { list-style: none; margin: 6px 0 10px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--t-sm) }
+.tema-ejemplos li { position: relative; padding-left: 12px; color: var(--mu); line-height: 1.4 }
+.tema-ejemplos li::before { content: ""; position: absolute; left: 0; top: .6em; width: 4px; height: 4px; border-radius: 50%; background: var(--ln-fuerte) }
+
+.preguntas-ia { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px }
+.preguntas-ia li { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: var(--t-sm) }
+.preguntas-ia li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0 }
+
+.detalles-tecnicos .interruptor { margin: 2px 0 14px }
+.detalles-tecnicos h3 { margin-top: 18px }
+.metricas-tecnicas { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+.metricas-tecnicas > div { padding: 10px 12px; border: 1px solid var(--ln); border-radius: var(--r-s); display: flex; flex-direction: column; gap: 4px }
+.metricas-tecnicas strong { font-size: var(--t-xl) }
+
+/* Nota del tema que más va a la IA: el color acompaña al dato, no lo dramatiza. */
+.nota.destacada { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px }
+.nota.destacada.ia { background: color-mix(in srgb, var(--ia) 10%, var(--card)); border: 1px solid color-mix(in srgb, var(--ia) 35%, var(--ln)); color: var(--tx) }
+.nota.destacada .btn { margin-left: auto }
+
+@media (max-width: 900px) {
+  .conocimiento-resultados { grid-template-columns: 1fr }
+}
