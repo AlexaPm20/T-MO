@@ -10,11 +10,7 @@ import { api } from '../conexion/cliente'
 // Variables de la API (rutas del backend)
 import { NOTIFICACIONES_RESUMEN } from '../modulos/api'
 
-// Sesión
-import { useSesion } from '../auth/contexto'
-
 // Componentes
-import Avatar from '../componentes/Avatar'
 import PanelNotificaciones from '../modulos/notificaciones/PanelNotificaciones'
 import Flotante from '../componentes/Flotante'
 
@@ -23,13 +19,13 @@ import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
 
 // Archivos del layout
 import Icono from './Icono'
+import MenuPerfil from './MenuPerfil'
 import { etiquetaDe, modulosDe } from './menu'
 import { useRol } from './proyectoActivo'
 
-// Barra superior: título de la pantalla y, a la derecha, notificaciones, agente y perfil
+// Barra superior: título de la pantalla y, a la derecha, notificaciones, agente y el menú de la cuenta
 export default function Cabecera({ menuAbierto, onMenu, ranura, botonMenu }) {
   const rol = useRol()
-  const { usuario } = useSesion()
   const { data: avisos } = useQuery({
     queryKey: ['notificaciones', 'resumen'],
     queryFn: () => api(NOTIFICACIONES_RESUMEN),
@@ -60,10 +56,7 @@ export default function Cabecera({ menuAbierto, onMenu, ranura, botonMenu }) {
             <Icono nombre={agente.icono} />
           </NavLink>
         )}
-        <NavLink to="/perfil" className="perfil-cab" title="Mi perfil" aria-label="Mi perfil">
-          <Avatar nombre={usuario.nombre_completo} foto={usuario.foto} />
-          <span className="nombre-cab">{usuario.nombre_completo}</span>
-        </NavLink>
+        <MenuPerfil />
       </nav>
     </header>
   )

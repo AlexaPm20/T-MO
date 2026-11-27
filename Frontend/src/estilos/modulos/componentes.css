@@ -863,3 +863,31 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 @media (max-width: 900px) {
   .dlg-documento { height: auto }
 }
+
+/* Menú de la cuenta (botón del perfil en la barra superior): mismo panel que las notificaciones */
+.ancla-notif .perfil-cab { border: 0; font: inherit; cursor: pointer }
+.ancla-notif .perfil-cab:not(.active) { color: inherit }
+.perfil-cab-flecha { flex: none; color: var(--mu); transition: transform var(--anim-rapida, .15s) ease }
+.perfil-cab[aria-expanded="true"] .perfil-cab-flecha { transform: rotate(180deg) }
+.perfil-cab.active .perfil-cab-flecha { color: inherit }
+.panel-notif.panel-perfil { width: 330px }
+.perfil-menu-cab { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px; border-bottom: 1px solid var(--ln) }
+.perfil-menu-cab .av { flex: none; width: 44px; height: 44px; border-radius: 12px; font-size: 15px }
+.perfil-menu-cab > div { display: flex; flex-direction: column; min-width: 0 }
+.perfil-menu-cab b { color: var(--p); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.perfil-menu-cab .sub { margin: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.perfil-menu-lista { display: flex; flex-direction: column; padding: 6px }
+.perfil-menu-pie { border-top: 1px solid var(--ln) }
+.perfil-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 8px 12px; border: 0;
+  border-radius: var(--r-s); background: none; color: var(--tx); font: inherit; font-size: var(--t-sm); font-weight: 600;
+  text-align: left; text-decoration: none; cursor: pointer }
+.perfil-menu-item > svg { flex: none; color: var(--mu) }
+a.perfil-menu-item:hover, button.perfil-menu-item:hover { background: var(--p-soft); color: var(--p) }
+a.perfil-menu-item:hover > svg, button.perfil-menu-item:hover > svg { color: var(--p) }
+.perfil-menu-tema { cursor: default }
+.perfil-menu-tema > span { flex: 1 }
+.perfil-menu-tema .interruptor { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none }
+.perfil-menu-tema .interruptor .chip { padding: 5px 14px; font-size: var(--t-xs) }
+.perfil-menu-item.peligro, .perfil-menu-item.peligro > svg { color: var(--bad) }
+button.perfil-menu-item.peligro:hover { background: var(--bad-soft); color: var(--bad) }
+button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
