@@ -178,9 +178,13 @@ export default function DocumentosPage({ tipo }) {
                     {presentes.map(({ item: d, clave, ...p }) => (
                       <tr key={clave} className={clasePresencia(p).trim() || undefined}>
                         <td>
-                          <b>{d.nombre}</b><br />
-                          <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
-                          {d.archivo && <> <span className="tag">Word</span></>}
+                          <div className="doc-nombre">
+                            <b>{d.nombre}</b>
+                            <span className="doc-etiquetas">
+                              <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                              {d.archivo && <span className="tag">Word</span>}
+                            </span>
+                          </div>
                         </td>
                         <td><div className="fila-doc"><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div></td>
                         {tipo === 'minuta' && <td>{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
@@ -209,8 +213,10 @@ export default function DocumentosPage({ tipo }) {
                 <article className={`card doc-mosaico${clasePresencia(p)}`} key={clave}>
                   <div className="doc-mosaico-cab">
                     <i className="kpi-ico"><FileText size={20} /></i>
-                    <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
-                    {d.archivo && <span className="tag">Word</span>}
+                    <span className="doc-etiquetas">
+                      <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                      {d.archivo && <span className="tag">Word</span>}
+                    </span>
                   </div>
                   <h2>{d.nombre}</h2>
                   <p className="sub doc-mosaico-desc">

@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Documentos: en la vista de lista y en las tarjetas, el nombre y sus etiquetas tienen más espacio entre sí.
 - Acceso: «Recupera tu contraseña» muestra un solo «Volver a iniciar sesión», los campos de correo dicen solo «Correo» y el panel de la marca se ve azul en modo oscuro.
 - Acceso y Mi perfil: los campos de contraseña tienen un botón de ojo para mostrar u ocultar lo escrito, con teclado y lector de pantalla.
 - PDF de reportes, minutas y del reporte de conocimiento: se descargan directo como archivo (pdfmake, sin cuadro de imprimir, sin ventanas emergentes y sin que la página parpadee al tema claro), todos con la misma hoja carta, márgenes de 2 cm, encabezado «T-MO · tipo», pie «Página X de Y» y la fuente Plus Jakarta Sans incluida (funciona sin internet); las tablas largas repiten su encabezado y no parten filas. El PDF de los Word sigue igual.

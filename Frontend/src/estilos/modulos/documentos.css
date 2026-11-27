@@ -246,3 +246,8 @@ html[data-tema="oscuro"] {
 .doc-mt-20 { margin-top: 20px }
 .doc-sin-subrayado { text-decoration: none }
 .doc-meta { margin: 12px 0 8px }
+
+/* Nombre del documento con sus etiquetas debajo, con aire entre ellos */
+.doc-nombre { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0 }
+.doc-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
+.doc-nombre .doc-etiquetas { margin-top: 0 }
