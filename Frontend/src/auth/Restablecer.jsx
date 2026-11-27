@@ -4,6 +4,7 @@ import { api } from '../conexion/cliente'
 import { AUTH_RESTABLECER } from '../modulos/api'
 import PantallaAuth from './PantallaAuth'
 import ErrorCampo from '../componentes/ErrorCampo'
+import CampoContrasena from '../componentes/CampoContrasena'
 import ReglasContrasena from '../componentes/ReglasContrasena'
 import { aviso } from '../componentes/aviso'
 import { invalido, useErrores } from '../utilidades/validacion'
@@ -31,7 +32,7 @@ export default function Restablecer() {
   const campo = (nombre, placeholder) => (
     <div className="login-campo">
       <label className="oculto" htmlFor={nombre}>{placeholder}</label>
-      <input id={nombre} type="password" autoComplete="new-password" value={v[nombre]} onChange={cambiar(nombre)}
+      <CampoContrasena id={nombre} autoComplete="new-password" value={v[nombre]} onChange={cambiar(nombre)}
         placeholder={placeholder} {...invalido(errores, nombre)} />
       <ErrorCampo campo={nombre} errores={errores} />
     </div>

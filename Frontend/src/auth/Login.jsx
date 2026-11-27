@@ -4,6 +4,7 @@ import { useSesion } from './contexto'
 import PantallaAuth from './PantallaAuth'
 import ReenviarVerificacion from './ReenviarVerificacion'
 import ErrorCampo from '../componentes/ErrorCampo'
+import CampoContrasena from '../componentes/CampoContrasena'
 import { invalido, useErrores } from '../utilidades/validacion'
 import { correo as reglaCorreo, obligatorio } from '../utilidades/reglas'
 
@@ -44,11 +45,11 @@ export default function Login() {
     <PantallaAuth titulo="Bienvenido" sub="Inicia sesión en tu cuenta para continuar" onSubmit={enviar} formulario={formulario}>
       <label className="oculto" htmlFor="correo">Correo</label>
       <input id="correo" type="email" autoComplete="username" value={correo}
-        onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo · nombre@ut-tijuana.edu.mx"
+        onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo"
         {...invalido(errores, 'correo')} />
       <ErrorCampo campo="correo" errores={errores} />
       <label className="oculto" htmlFor="password">Contraseña</label>
-      <input id="password" type="password" autoComplete="current-password" value={password}
+      <CampoContrasena id="password" autoComplete="current-password" value={password}
         onChange={(e) => { setPassword(e.target.value); limpiar('password') }} placeholder="Contraseña"
         {...invalido(errores, 'password')} />
       <ErrorCampo campo="password" errores={errores} />

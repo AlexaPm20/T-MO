@@ -21,6 +21,7 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
 import ErrorCampo from '../../componentes/ErrorCampo'
+import CampoContrasena from '../../componentes/CampoContrasena'
 
 // Utilidades
 import { ESTADOS_PROYECTO, iniciales, ROLES_PROYECTO } from '../../utilidades/formato'
@@ -196,13 +197,13 @@ function Contrasena() {
       <h3 className="perfil-titulo"><KeyRound size={18} /> Contraseña</h3>
       <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm">
-          <label className="w">Contraseña actual *<input type="password" autoComplete="current-password" value={v.actual} onChange={cambiar('actual')}
+          <label className="w">Contraseña actual *<CampoContrasena autoComplete="current-password" value={v.actual} onChange={cambiar('actual')}
             {...invalido(errores, 'actual')} />
             <ErrorCampo campo="actual" errores={errores} /></label>
-          <label className="w">Nueva contraseña *<input type="password" autoComplete="new-password" value={v.nueva} onChange={cambiar('nueva')}
+          <label className="w">Nueva contraseña *<CampoContrasena autoComplete="new-password" value={v.nueva} onChange={cambiar('nueva')}
             aria-describedby="reglas-nueva" {...invalido(errores, 'nueva')} />
             <ErrorCampo campo="nueva" errores={errores} /></label>
-          <label className="w">Confirmar nueva contraseña *<input type="password" autoComplete="new-password" value={v.confirmar}
+          <label className="w">Confirmar nueva contraseña *<CampoContrasena autoComplete="new-password" value={v.confirmar}
             onChange={cambiar('confirmar')} {...invalido(errores, 'confirmar')} />
             <ErrorCampo campo="confirmar" errores={errores} /></label>
           <ReglasContrasena id="reglas-nueva" clave={v.nueva} confirmar={v.confirmar} datos={datosPersona} />

@@ -6,6 +6,7 @@ import { useSesion } from './contexto'
 import PantallaAuth from './PantallaAuth'
 import ReenviarVerificacion from './ReenviarVerificacion'
 import ErrorCampo from '../componentes/ErrorCampo'
+import CampoContrasena from '../componentes/CampoContrasena'
 import { invalido, useErrores } from '../utilidades/validacion'
 import { contrasena, correo as reglaCorreo, obligatorio } from '../utilidades/reglas'
 import ReglasContrasena from '../componentes/ReglasContrasena'
@@ -41,7 +42,9 @@ export default function Registro() {
   const campo = (nombre, placeholder, extra = {}) => (
     <div className="login-campo">
       <label className="oculto" htmlFor={nombre}>{placeholder}</label>
-      <input id={nombre} value={v[nombre]} onChange={cambiar(nombre)} placeholder={placeholder} {...invalido(errores, nombre)} {...extra} />
+      {extra.type === 'password'
+        ? <CampoContrasena id={nombre} value={v[nombre]} onChange={cambiar(nombre)} placeholder={placeholder} {...invalido(errores, nombre)} {...extra} />
+        : <input id={nombre} value={v[nombre]} onChange={cambiar(nombre)} placeholder={placeholder} {...invalido(errores, nombre)} {...extra} />}
       <ErrorCampo campo={nombre} errores={errores} />
     </div>
   )
@@ -91,7 +94,7 @@ export default function Registro() {
         {campo('pri_ape', 'Primer apellido', { autoComplete: 'family-name' })}
       </div>
       {campo('seg_ape', 'Segundo apellido (opcional)', { autoComplete: 'additional-name' })}
-      {campo('correo', 'Correo · nombre@ut-tijuana.edu.mx', { type: 'email', autoComplete: 'email', readOnly: !!invitacion && !!v.correo })}
+      {campo('correo', 'Correo', { type: 'email', autoComplete: 'email', readOnly: !!invitacion && !!v.correo })}
       <div className="login-fila">
         {campo('password', 'Contraseña', { type: 'password', autoComplete: 'new-password' })}
         {campo('confirmar', 'Confirmar', { type: 'password', autoComplete: 'new-password' })}

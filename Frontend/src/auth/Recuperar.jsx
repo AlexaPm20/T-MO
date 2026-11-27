@@ -35,7 +35,6 @@ export default function Recuperar() {
       <PantallaAuth titulo="Recupera tu contraseña" sub="Escribe tu correo y te enviaremos un enlace para crear una nueva">
         <p className="sub">Si el correo está registrado, te llegará un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.</p>
         <Link className="btn ghost" to="/login">Volver a iniciar sesión</Link>
-        <p className="login-pie"><Link to="/login">Volver a iniciar sesión</Link></p>
       </PantallaAuth>
     )
   }
@@ -45,7 +44,7 @@ export default function Recuperar() {
       onSubmit={enviar} formulario={formulario}>
       <label className="oculto" htmlFor="correo">Correo</label>
       <input id="correo" type="email" autoComplete="username" value={correo}
-        onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo · nombre@ut-tijuana.edu.mx"
+        onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo"
         {...invalido(errores, 'correo')} />
       <ErrorCampo campo="correo" errores={errores} />
       <p className="error" role="alert">{errores.general}</p>

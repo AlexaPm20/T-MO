@@ -83,6 +83,8 @@ main::before { content: ''; position: fixed; top: -140px; right: -140px; width: 
   padding: 56px 72px 56px 48px; gap: 16px; color: #fff; background: var(--side);
   border-radius: 0 50% 50% 0 / 0 60% 60% 0; margin-right: -8% }
 .login-marca img { width: 340px; max-width: 100% }
+/* En oscuro, --side casi no se distingue de la tarjeta: el panel de la marca usa un azul visible */
+:root[data-tema="oscuro"] .login-marca { background: linear-gradient(160deg, #2F4AA8 0%, #1E2C6E 100%) }
 .login-marca h2 { font-size: 36px; margin-top: 8px }
 .login-marca p { opacity: .85; max-width: 360px; font-size: 16px }
 .login-form { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -896,3 +898,16 @@ a.perfil-menu-item:hover > svg, button.perfil-menu-item:hover > svg { color: var
 .perfil-menu-item.peligro, .perfil-menu-item.peligro > svg { color: var(--bad) }
 button.perfil-menu-item.peligro:hover { background: var(--bad-soft); color: var(--bad) }
 button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
+
+/* Campo de contraseña con botón de ojo (componentes/CampoContrasena.jsx) */
+.campo-contrasena { position: relative; display: block; width: 100% }
+.campo-contrasena > input { width: 100%; padding-right: 44px }
+.campo-contrasena-ojo { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); display: grid; place-items: center;
+  width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--mu); cursor: pointer }
+.campo-contrasena-ojo:hover { color: var(--p); background: var(--p-soft) }
+.campo-contrasena-ojo:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
+/* En las pantallas de acceso los campos son píldoras con el texto centrado */
+.login-form .campo-contrasena { max-width: 400px; margin-bottom: 16px }
+.login-form .campo-contrasena > input { margin-bottom: 0; padding-left: 52px; padding-right: 52px }
+.login-form .campo-contrasena-ojo { right: 14px }
+.login-form.compacto .campo-contrasena { margin-bottom: 10px }
