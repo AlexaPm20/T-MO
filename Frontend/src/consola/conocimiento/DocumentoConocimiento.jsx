@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { BarraApilada, BarrasH, LineaDias, LineaSilueta, MapaCalor, MatrizConfusion } from '../../componentes/graficas'
 import Indicador from '../../layout/Indicador'
 import { porcentaje } from '../../utilidades/formato'
-import { automatizado, fechaDe, periodoDe } from './comun'
+import { automatizado, cambio, fechaDe, numero, periodoDe } from './comun'
 
 const COLORES_RESOLUCION = {
   sin_ia_guardada: 'var(--ok)',
@@ -13,17 +13,6 @@ const COLORES_RESOLUCION = {
   con_ia: 'var(--a)',
   no_entendida: 'var(--warn)',
   ia_no_disponible: 'var(--mu)',
-}
-
-const numero = (valor) => Number(valor ?? 0).toLocaleString('es-MX')
-
-function cambio(actual, anterior, puntos = false, dias = null) {
-  if (anterior == null) return ''
-  const referencia = dias ? `los ${dias} días anteriores` : 'el periodo anterior'
-  if (anterior === 0) return actual === 0 ? `Sin cambios vs. ${referencia}` : 'Sin periodo anterior comparable'
-  const delta = puntos ? actual - anterior : ((actual - anterior) / anterior) * 100
-  const flecha = delta > 0 ? '▲' : delta < 0 ? '▼' : '■'
-  return `${flecha} ${Math.abs(delta).toFixed(0)} ${puntos ? 'pp' : '%'} vs. ${referencia}`
 }
 
 export default function DocumentoConocimiento({ resumen, extraccion }) {

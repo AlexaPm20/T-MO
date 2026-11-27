@@ -4,10 +4,26 @@ import { api } from '../conexion/cliente'
 // Variables de la API (rutas del backend)
 import { ARCHIVOS } from '../modulos/api'
 
-// Impresión en tema claro (también la usan los reportes de Conocimiento)
-import { prepararImpresion, terminarImpresion } from './impresion'
-
 // Plantillas y reportes Word (.docx), que se editan en la página con EditorWord
+
+// El PDF de un Word se imprime con el navegador: mientras dura, la página pasa a tema claro y luego vuelve al que había
+function prepararImpresion() {
+  const html = document.documentElement
+  if ('temaAntesDeImprimir' in html.dataset) return
+  html.dataset.temaAntesDeImprimir = html.dataset.tema ?? ''
+  html.classList.add('sin-transiciones')
+  html.dataset.tema = 'claro'
+}
+
+function terminarImpresion() {
+  const html = document.documentElement
+  if (!('temaAntesDeImprimir' in html.dataset)) return
+  const previo = html.dataset.temaAntesDeImprimir
+  if (previo) html.dataset.tema = previo
+  else delete html.dataset.tema
+  delete html.dataset.temaAntesDeImprimir
+  requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove('sin-transiciones')))
+}
 
 export const TIPO_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 

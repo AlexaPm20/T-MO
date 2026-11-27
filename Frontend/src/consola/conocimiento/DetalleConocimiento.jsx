@@ -18,7 +18,6 @@ import Flotante from '../../componentes/Flotante'
 import { aviso } from '../../componentes/aviso'
 import DocumentoConocimiento from './DocumentoConocimiento'
 import GenerarReporte from './GenerarReporte'
-import { imprimirReporte, useImpresionClara } from '../../utilidades/impresion'
 import { confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 
 // Estilos propios de esta página
@@ -85,11 +84,16 @@ export default function DetalleConocimiento() {
   const pagina = Math.min(paginas - 1, elegida ?? Math.max(0, Math.floor(posicion / porPagina)))
   const enPagina = extracciones.slice(pagina * porPagina, (pagina + 1) * porPagina)
 
-  // PDF siempre en tema claro y con ancho carta (impresion.js), también con Ctrl+P
-  useImpresionClara()
+  // «Reporte en PDF»: se arma con los datos (pdfConocimiento.js, que se carga al pulsar) y se descarga directo
+  const pdf = useMutation({
+    mutationFn: async () => {
+      const { descargarConocimiento } = await import('./pdfConocimiento')
+      await descargarConocimiento(resumen, extraccion)
+    },
+    onError: (e) => aviso(`No se pudo generar el PDF: ${e.message}`),
+  })
   const imprimir = () => {
-    if (!extraccion) return
-    imprimirReporte(`Analisis-conocimiento-${String(extraccion.fecha_extraccion).slice(0, 10)}`)
+    if (extraccion && !pdf.isPending) pdf.mutate()
   }
 
   const encabezado = (
