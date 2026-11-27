@@ -187,7 +187,7 @@ function VistaAgente({ usuario }) {
       </div>
 
       {vista === 'oficina' ? (
-        <Suspense fallback={<Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />}>
+        <Suspense fallback={<Esqueleto forma="oficina" etiqueta="Preparando la oficina" />}>
           <OficinaAgente proyectoId={proyectoOficinaId} proyectos={proyectosOficina} desfase={desfaseOficina}
             cargandoLista={cargandoOficina} errorLista={errorOficina} />
         </Suspense>

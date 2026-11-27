@@ -7,6 +7,7 @@ import { useDemora } from './cargaSuave'
 // formas: pagina (app completa), dashboard (la rejilla del dashboard), kpis (indicadores y gráficas), tablero (columnas
 // de tarjetas), tarjetas (mosaico de tarjetas altas), tabla (filas con columnas; en teléfono, tarjetas), lista (renglones
 // con avatar), detalle (título y párrafos), calendario (cuadrícula del mes), conversacion (burbujas de chat),
+// actividad (detalle de una actividad: resumen, entrega y comentarios), oficina (mapa y lateral de la oficina),
 // linea (texto en un renglón) y cifra (el número de un indicador).
 // columnas y avatar: solo para «tabla» (cuántas columnas y si la primera lleva avatar con dos renglones).
 export default function Esqueleto({ forma = 'lista', filas, columnas, avatar = false, demora = 300, etiqueta = 'Cargando…', className = '' }) {
@@ -121,6 +122,54 @@ function Forma({ forma, filas, columnas = 5, avatar }) {
       return <div className="tablero-actividades">{repetir(3, (c) => (
         <div key={c} className="card columna-actividades esq-columna"><Barra ancho="45%" alto={14} />{repetir(c === 1 ? 2 : 3, (i) => <Tarjeta key={i} i={i + c} />)}</div>
       ))}</div>
+    case 'actividad':
+      // Mismas clases que el detalle real: resumen y entrega a la izquierda, comentarios a la derecha
+      return (
+        <div className="actividad-cuerpo">
+          <div className="actividad-principal">
+            <div className="actividad-bloque esq-caja">
+              <div className="esq-fila"><Barra ancho="46%" alto={22} /><Barra ancho="16%" alto={18} className="redonda" /></div>
+              <div className="esq-fila esq-izq"><Barra ancho="22%" alto={22} className="redonda" /><Barra ancho="16%" alto={22} className="redonda" /></div>
+              <Barra ancho="88%" /><Barra ancho="64%" />
+              <div className="datos-actividad">{repetir(6, (i) => <div key={i} className="esq-caja esq-dato"><Barra ancho="55%" alto={10} /><Barra ancho="75%" alto={14} /></div>)}</div>
+            </div>
+            <div className="actividad-bloque esq-caja">
+              <Barra ancho="30%" alto={16} />
+              <Barra ancho="80%" /><Barra ancho="58%" />
+              <div className="esq-pie esq-fila esq-izq"><Barra ancho="100%" alto={40} className="redonda" /></div>
+            </div>
+          </div>
+          <div className="actividad-bloque actividad-comentarios esq-caja">
+            <Barra ancho="34%" alto={16} />
+            {repetir(3, (i) => (
+              <div key={i} className="esq-renglon"><i className="esq-circulo" /><div className="esq-renglon-texto"><Barra ancho="40%" alto={10} /><Barra ancho={ANCHOS[i]} /></div></div>
+            ))}
+            <div className="esq-pie"><Barra ancho="100%" alto={44} className="redonda" /></div>
+          </div>
+        </div>
+      )
+    case 'oficina':
+      // Mismas clases que la oficina: el mapa con el botón de reuniones y Recentrar, y la lateral con sus dos tarjetas
+      return (
+        <div className="oficina-layout">
+          <div className="oficina-plano esq-plano">
+            <div className="esq-fila esq-plano-barra"><Barra ancho="170px" alto={32} className="redonda" /><Barra ancho="120px" alto={36} className="redonda" /></div>
+            <i className="esq-rombo" aria-hidden="true" />
+          </div>
+          <div className="oficina-lateral">
+            <div className="card oficina-tarjeta esq-caja">
+              <Barra ancho="40%" alto={16} />
+              <div className="esq-fila esq-izq">{repetir(2, (i) => <div key={i} className="esq-renglon esq-mitad"><i className="esq-circulo" /><div className="esq-renglon-texto"><Barra ancho="60%" /><Barra ancho="85%" alto={8} /></div></div>)}</div>
+            </div>
+            <div className="card oficina-tarjeta oficina-integrantes esq-caja">
+              <Barra ancho="55%" alto={16} />
+              {repetir(filas ?? 5, (i) => (
+                <div key={i} className="esq-renglon"><i className="esq-circulo" /><div className="esq-renglon-texto"><Barra ancho={ANCHOS[i % ANCHOS.length]} /><Barra ancho="50%" alto={8} /></div></div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )
     case 'tarjetas':
       return <div className="esq-mosaico">{repetir(filas ?? 6, (i) => <TarjetaAlta key={i} i={i} />)}</div>
     case 'tabla':

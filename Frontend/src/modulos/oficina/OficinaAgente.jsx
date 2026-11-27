@@ -75,7 +75,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     }
   }, [proyectoId])
 
-  if (cargandoLista) return <Esqueleto forma="tarjetas" etiqueta="Preparando la oficina" />
+  if (cargandoLista) return <Esqueleto forma="oficina" etiqueta="Preparando la oficina" />
   if (errorLista) return <div className="card error">{errorLista.message}</div>
   if (!proyectos.length) return <div className="card vacio">Aún no perteneces a ningún proyecto.</div>
 
@@ -84,7 +84,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       {error && <div className="card error">{error.message}</div>}
       {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
         eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}} />
-        : <Esqueleto forma="tarjetas" etiqueta="Abriendo la oficina del proyecto" />}
+        : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
   )
 }

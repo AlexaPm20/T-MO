@@ -204,6 +204,23 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 .esq-columna .esq-tarjeta { background: var(--gris-claro) }
 .esq-columna .esq-barra, .esq-columna .esq-circulo { background: var(--ln) }
 /* Mosaico: mismas columnas que .proyectos-cards y .doc-tarjetas (3, 2 desde 1200 px y 1 desde 760 px) */
+/* Esqueletos con la forma de la pantalla real: ocupan el alto disponible como la oficina y el detalle de actividad */
+.esq-oficina, .esq-actividad { flex: 1 1 0; min-height: 0 }
+.esq-oficina > .oficina-layout, .esq-actividad > .actividad-cuerpo { flex: 1 1 0; min-height: 0 }
+/* La hoja de la oficina se carga con su módulo: el esqueleto trae su propia rejilla para verse igual mientras tanto */
+.esq-oficina .oficina-layout { display: grid; grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: minmax(0, 1fr); gap: 12px }
+.esq-oficina .oficina-plano { min-height: 0; border: 1px solid var(--ln); border-radius: var(--r); overflow: hidden }
+.esq-oficina .oficina-lateral { display: flex; flex-direction: column; gap: 12px; min-height: 0 }
+.esq-oficina .oficina-tarjeta { padding: 12px 14px; gap: 12px }
+.esq-oficina .oficina-integrantes { flex: 1 1 0; min-height: 0; overflow: hidden }
+.esq-actividad .actividad-bloque { overflow: hidden }
+.esq-actividad .datos-actividad > .esq-dato { gap: 8px }
+.esq-actividad .esq-pie { margin-top: auto }
+.esq-plano { display: flex; flex-direction: column; padding: 10px; background: var(--card) }
+.esq-plano-barra { justify-content: space-between }
+.esq-rombo { align-self: center; margin: auto; width: min(46%, 380px); aspect-ratio: 1; transform: scaleY(.58) rotate(45deg);
+  border-radius: 24px; background: color-mix(in srgb, var(--ln) 55%, var(--card)) }
+.esq-mitad { flex: 1; min-width: 0 }
 .esq-mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento, 16px) }
 .esq-mosaico .esq-tarjeta { border: 1px solid var(--ln) }
 .esq-tarjeta-alta { min-height: 248px; padding: 20px; gap: 12px }
@@ -231,6 +248,11 @@ tbody tr { transition: background var(--anim-rapida) var(--curva) }
 @media (max-width: 1000px) {
   .esq-pagina-cuerpo { grid-template-columns: minmax(0, 1fr) } .esq-lateral { display: none }
   .esq-kpis-fila { grid-template-columns: repeat(2, minmax(0, 1fr)) } .esq-dos { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 1000px) {
+  .esq-oficina, .esq-oficina > .oficina-layout { flex: none }
+  .esq-oficina .oficina-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto }
+  .esq-oficina .oficina-plano { aspect-ratio: 16 / 10; min-height: 440px }
 }
 @media (max-width: 760px) { .esq-mosaico { grid-template-columns: minmax(0, 1fr) } }
 @media (max-width: 900px) { .esq-cal-rejilla { min-height: 0 } }

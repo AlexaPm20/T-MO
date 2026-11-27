@@ -64,7 +64,7 @@ export default function DetalleActividad({ id, proyectoId, esLider, nombre, area
   if (isLoading || error || !a) {
     return (
       <Marco titulo="Actividad" onCerrar={onCerrar}>
-        {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <Esqueleto forma="detalle" />}
+        {error ? <p className="error" role="alert">{error.status === 404 ? 'La actividad ya no existe.' : error.message}</p> : <Esqueleto forma="actividad" etiqueta="Abriendo la actividad" />}
       </Marco>
     )
   }

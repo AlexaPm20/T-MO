@@ -12,6 +12,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Los esqueletos de carga de la oficina y del detalle de actividad tienen la forma de la pantalla real (mapa con su lateral; resumen, entrega y comentarios) en lugar del mosaico genérico de tarjetas.
 - Oficina: «Reuniones de hoy» es un botón que despliega la lista (los tableros ocupaban todo el alto por la regla global de `aside`); las mascotas tienen su propia tarjeta encima de «Integrantes», cuya lista es la única con scroll; la ficha del agente muestra el mismo monito 3D de la oficina y la lista usa avatares con su apariencia; de noche la oficina tiene más luz.
 - Conocimiento: en el panel de descargas, los archivos del análisis tienen el mismo diseño que «Reporte en PDF» y «Datos en CSV».
 - Al reprogramar una reunión y quitar participantes en la misma edición, el aviso de reprogramación ya no les llega a quienes salieron.
