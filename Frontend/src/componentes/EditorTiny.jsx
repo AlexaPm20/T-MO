@@ -4,10 +4,15 @@ import { useEffect, useRef, useState } from 'react'
 
 // Componentes
 import { aviso } from './aviso'
+import { useTema } from '../tema/contexto'
 
 // HTML permitido (el mismo que limpia el backend)
 import { elementosTiny, estilosTiny } from '../modulos/proyectos/htmlPermitido'
 import { COLOR_TEXTO } from '../utilidades/colores'
+
+// Colores del contenido en oscuro (iguales a --cuerpo y --hoja de global.css; el iframe no ve las variables)
+const COLOR_TEXTO_OSCURO = '#D5D9EC'
+const FONDO_OSCURO = '#1B2038'
 
 // TinyMCE se carga una sola vez desde el CDN
 let carga
@@ -39,6 +44,9 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
   const [estado, setEstado] = useState('cargando')
   const [error, setError] = useState('')
   const [intento, setIntento] = useState(0)
+  // TinyMCE no cambia de skin en vivo: al cambiar de tema el editor se vuelve a crear con el contenido actual
+  const { tema } = useTema()
+  const oscuro = tema === 'oscuro'
   useEffect(() => { callbacks.current = { onChange, onDisponible }; contenido.current = valor }, [onChange, onDisponible, valor])
   useEffect(() => {
     let cancelado = false, editorLocal
@@ -55,7 +63,9 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
         valid_elements: elementosTiny,
         valid_styles: { '*': estilosTiny },
         paste_data_images: false,
-        content_style: `body { font:14px/1.65 system-ui,sans-serif; color:${COLOR_TEXTO}; margin:16px; } p { margin:0 0 10px; }`,
+        skin: oscuro ? 'oxide-dark' : 'oxide',
+        content_css: oscuro ? 'dark' : 'default',
+        content_style: `body { font:14px/1.65 system-ui,sans-serif; color:${oscuro ? COLOR_TEXTO_OSCURO : COLOR_TEXTO}; background:${oscuro ? FONDO_OSCURO : '#fff'}; margin:16px; } p { margin:0 0 10px; }`,
         setup: (editor) => {
           editorLocal = editor
           editor.on('init', () => {
@@ -73,7 +83,7 @@ export default function EditorTiny({ id, etiqueta, valor, onChange, onDisponible
       if (!cancelado) { setError(e.message); setEstado('error'); callbacks.current.onDisponible?.(false); aviso(`${etiqueta}: ${e.message}`) }
     })
     return () => { cancelado = true; instancia.current = null; editorLocal?.remove() }
-  }, [intento, etiqueta, alto])
+  }, [intento, etiqueta, alto, oscuro])
   useEffect(() => {
     const editor = instancia.current
     if (editor && editor.getContent() !== valor) editor.setContent(valor || '')
