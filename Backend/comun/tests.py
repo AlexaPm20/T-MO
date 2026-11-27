@@ -203,7 +203,7 @@ class Registro(ApiTestCase):
         r = self.client.post(f'/api/proyectos/2/invitaciones/{r["id"]}/reenviar/')
         self.assertEqual((r.status_code, len(mail.outbox)), (200, enviados + 1))
         # Si el servidor de correo falla, la invitación queda creada y no hay error 500
-        with mock.patch('comun.correo.send_mail', side_effect=OSError('SMTP caído')), self.assertLogs('comun.correo'):
+        with mock.patch('comun.correo.EmailMultiAlternatives.send', side_effect=OSError('SMTP caído')), self.assertLogs('comun.correo'):
             r = self.client.post('/api/proyectos/2/invitaciones/', {'correo': 'y@ut.mx', 'funcion': area})
         self.assertEqual((r.status_code, r.json()['correo_enviado']), (201, False))
         self.entrar(2)
@@ -1133,3 +1133,23 @@ class Documentacion(ApiTestCase):
     def test_swagger(self):
         self.assertEqual(self.client.get('/api/docs/').status_code, 200)
         self.assertEqual(self.client.get('/api/schema/').status_code, 200)
+
+
+class CorreoConDiseno(ApiTestCase):
+    def test_recuperar_manda_html_texto_y_remitente(self):
+        self.client.post('/api/auth/recuperar/', {'correo': 'luis@ut-tijuana.edu.mx'})
+        correo = mail.outbox[-1]
+        self.assertTrue(correo.subject.endswith("· T'MO"))
+        self.assertTrue(correo.from_email.startswith("Tmo-T AI de T'MO <"))
+        html, tipo = correo.alternatives[0]
+        self.assertEqual(tipo, 'text/html')
+        self.assertIn('/restablecer?uid=', html)
+        self.assertIn('/restablecer?uid=', correo.body)
+        self.assertIn('Tmo-T AI', html)
+
+    def test_lo_que_escribe_el_usuario_va_escapado(self):
+        from comun import correo as modulo
+        modulo.enviar('a@ut-tijuana.edu.mx', 'Prueba', ['<script>alert(1)</script>'], motivo='Prueba')
+        html = mail.outbox[-1].alternatives[0][0]
+        self.assertNotIn('<script>', html)
+        self.assertIn('&lt;script&gt;', html)

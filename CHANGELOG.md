@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Correos: todos salen con el diseño de T'MO en HTML y texto, firmados por Tmo-T AI y con los asuntos terminados en «· T'MO»; verificación, recuperación de contraseña, invitaciones, recordatorios de reunión, avisos del agente e incidentes usan el mismo formato.
 - Oficina: el punto de conexión queda alineado a la derecha en todas las filas de integrantes, también en la del líder (con «Líder» a su izquierda), y las mascotas muestran solo su estado, sin especie.
 - Documentos: solo se descargan en PDF; el Word se imprime en una ventana aparte, siempre en hoja carta vertical y sin cambiar el tema de la app.
 - Documentos: en la vista de lista y en las tarjetas, el nombre y sus etiquetas tienen más espacio entre sí.

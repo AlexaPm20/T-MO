@@ -1324,7 +1324,11 @@ def ejecutar_aviso(usuario, p):
             for lider in lideres])
     if p['canal'] in ('correo', 'ambos'):
         asunto = f'{"Aviso urgente" if urgente else "Aviso"} de {usuario.nombre_completo}'
-        if not correo.enviar(persona.correo, asunto, p['mensaje']):
+        if not correo.enviar(persona.correo, asunto,
+                             [f'{usuario.nombre_completo} te envió este aviso por medio de Tmo-T AI:'],
+                             nombre=persona.nombre_pila, datos=[('Mensaje', p['mensaje'])],
+                             boton=("Abrir T'MO", correo.enlace('/')), urgente=urgente,
+                             motivo=f"Recibes este correo porque {usuario.nombre_completo} te envió un aviso en T'MO."):
             enviado = ' El aviso en la aplicación sí se envió.' if p['canal'] == 'ambos' else ''
             return {'mensaje': banco.error('correo_fallido') + enviado, 'codigo': 'correo_fallido',
                     'datos': {'aviso_enviado': p['canal'] == 'ambos'}}
@@ -1597,9 +1601,15 @@ def ejecutar_incidente(usuario, p):
     if p.get('avisar_lider'):
         lideres = Usuario.objects.filter(participaciones__proyecto=incidente.equipo.proyecto,
                                          participaciones__rol='lider').exclude(pk=usuario.pk)
-        texto = (f'{usuario.nombre_completo} reportó el incidente «{incidente.nombre}» (prioridad {incidente.prioridad}) '
-                 f'en la actividad «{incidente.actividad.titulo}»: {incidente.descripcion}')
-        enviados = [correo.enviar(lider.correo, 'Incidente reportado', texto) for lider in lideres]
+        datos = [('Incidente', incidente.nombre), ('Prioridad', incidente.prioridad),
+                 ('Actividad', incidente.actividad.titulo), ('Reportó', usuario.nombre_completo),
+                 ('Descripción', incidente.descripcion)]
+        enviados = [correo.enviar(lider.correo, 'Incidente reportado',
+                                  ['Se reportó un incidente en un proyecto que lideras.'],
+                                  nombre=lider.nombre_pila, datos=datos,
+                                  boton=('Ver incidentes', correo.enlace('/incidentes')),
+                                  motivo="Recibes este correo porque eres líder del proyecto en T'MO.")
+                    for lider in lideres]
         mensaje = _texto(
             'Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
             'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso en la aplicación.',

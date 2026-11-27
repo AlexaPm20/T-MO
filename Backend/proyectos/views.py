@@ -71,10 +71,15 @@ def enviar_invitacion(invitacion):
     else:
         token = firmar({'i': invitacion.pk, 'c': invitacion.correo}, 'invitacion')
         destino, paso = enlace('/registro', correo=invitacion.correo, invitacion=token), 'Crea tu cuenta con este correo para unirte:'
+    quien = invitacion.invitado_por.nombre_completo
+    datos = [('Proyecto', proyecto)] + ([('Área', area)] if area else []) + [('Invitado por', quien)]
+    con_cuenta = destino.endswith('/invitaciones')
     enviado = enviar(invitacion.correo, f'Te invitaron a «{proyecto}»',
-           f'Hola:\n\n{invitacion.invitado_por.nombre_completo} te invitó a unirte al proyecto «{proyecto}»'
-           f'{f" en el área de {area}" if area else ""}.\n\n'
-           f'{paso}\n{destino}\n\nLa invitación vence en {DIAS_INVITACION} días. Si no la esperabas, ignora este correo.')
+                     [f'{quien} te invitó a unirte al proyecto «{proyecto}»{f" en el área de {area}" if area else ""}.',
+                      paso],
+                     datos=datos, boton=('Ver invitación' if con_cuenta else 'Crear mi cuenta', destino),
+                     nota=f'La invitación vence en {DIAS_INVITACION} días. Si no la esperabas, ignora este correo.',
+                     motivo="Recibes este correo porque te invitaron a un proyecto en T'MO.")
     return destino, enviado
 
 

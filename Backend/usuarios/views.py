@@ -1,7 +1,6 @@
 from django.conf import settings
 from django.db import transaction
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -29,9 +28,11 @@ SAL_VERIFICAR = 'verificar-correo'
 def enviar_verificacion(usuario):
     """Correo con el enlace para verificar la cuenta; devuelve el enlace."""
     destino = enlace('/verificar', token=firmar({'u': usuario.pk, 'c': usuario.correo}, SAL_VERIFICAR))
-    enviar(usuario.correo, 'Verifica tu correo',
-           f'Hola {usuario.nombre_pila}:\n\nPara activar tu cuenta entra a:\n{destino}\n\n'
-           f'El enlace vence en {DIAS_VERIFICACION} días. Si no creaste esta cuenta, ignora este correo.')
+    enviar(usuario.correo, 'Activa tu cuenta',
+           ["Soy Tmo-T AI. Para terminar de crear tu cuenta en T'MO, confirma tu correo."],
+           nombre=usuario.nombre_pila, boton=('Activar mi cuenta', destino),
+           nota=f'El enlace vence en {DIAS_VERIFICACION} días. Si no creaste esta cuenta, ignora este correo.',
+           motivo="Recibes este correo porque se creó una cuenta de T'MO con esta dirección.")
     return destino
 
 
@@ -169,9 +170,11 @@ class RecuperarPasswordView(APIView):
             uid = urlsafe_base64_encode(force_bytes(usuario.pk))
             token = default_token_generator.make_token(usuario)
             enlace = f'{settings.FRONTEND_URL}/restablecer?uid={uid}&token={token}'
-            send_mail('Recupera tu contraseña · Gestión de equipos',
-                      f'Hola {usuario.nombre_pila}:\n\nPara crear una contraseña nueva entra a:\n{enlace}\n\n'
-                      'Si no la solicitaste, ignora este correo.', None, [usuario.correo])
+            enviar(usuario.correo, 'Crea una contraseña nueva',
+                   ['Recibí una solicitud para cambiar tu contraseña de T\'MO.'],
+                   nombre=usuario.nombre_pila, boton=('Crear contraseña nueva', enlace),
+                   nota='Si no fuiste tú, ignora este correo: tu contraseña no cambia.',
+                   motivo='Recibes este correo porque alguien pidió recuperar la contraseña de esta cuenta.')
         return Response(status=204)
 
 

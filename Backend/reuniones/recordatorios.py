@@ -124,13 +124,15 @@ def enviar(aviso, ahora=None):
 
 def _correos(reunion, participantes):
     virtual = reunion.modalidad == Reunion.Modalidad.VIRTUAL
-    lineas = [f'Reunión: {reunion.titulo}',
-              f'Cuando: {reunion.fecha:%d/%m/%Y} a las {reunion.hora:%H:%M} (hora local)',
-              f'Modalidad: {"Virtual" if virtual else "Presencial"}']
+    datos = [('Reunión', reunion.titulo),
+             ('Cuándo', f'{reunion.fecha:%d/%m/%Y} a las {reunion.hora:%H:%M} (hora local)'),
+             ('Modalidad', 'Virtual' if virtual else 'Presencial')]
     if virtual and reunion.enlace:
-        lineas += ['', 'Link de la videollamada:', reunion.enlace]
+        datos.append(('Videollamada', reunion.enlace))
     if reunion.notas:
-        lineas += ['', f'Notas: {reunion.notas}']
-    lineas += ['', f'Ve la agenda en: {correo.enlace("/calendario", reunion=reunion.id)}']
+        datos.append(('Notas', reunion.notas))
+    agenda = correo.enlace('/calendario', reunion=reunion.id)
     for usuario in participantes:
-        correo.enviar(usuario.correo, f'Recordatorio: {reunion.titulo}', '\n'.join(lineas))
+        correo.enviar(usuario.correo, f'Recordatorio: {reunion.titulo}', ['Te recuerdo tu reunión.'],
+                      nombre=usuario.nombre_pila, datos=datos, boton=('Ver en el calendario', agenda),
+                      motivo='Recibes este correo porque participas en esta reunión.')
