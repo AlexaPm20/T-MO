@@ -129,8 +129,12 @@
 .documento .mapa-calor-cuadricula { grid-template-columns: 36px repeat(16, minmax(0, 1fr)); gap: 3px }
 .documento .mapa-calor-celda { aspect-ratio: auto; height: 26px }
 .documento .linea-silueta svg { max-width: none }
-.documento .matriz { grid-template-columns: minmax(110px, auto) 1fr 1fr }
-.documento .matriz > div { padding: 14px }
+/* Matriz de confusión del anexo: separada del texto de arriba y de la sección de abajo, con celdas altas.
+   Las filas usan display: contents, así que el padding de las celdas de cifras va en .c/.x. */
+.documento .matriz { grid-template-columns: minmax(130px, auto) 1fr 1fr; gap: 6px; margin: 18px 0 28px }
+.documento .matriz > div { padding: 20px 14px }
+.documento .matriz .c, .documento .matriz .x { padding: 20px 14px }
+.documento .matriz .e { padding: 8px 12px; align-self: center }
 .documento-kpis .documento-kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 3px }
 .documento-kpis .documento-kpi .kpi-ico { width: 30px; height: 30px; border-radius: 8px }
 .documento-kpis .documento-kpi .kpi-tit { font-size: var(--t-2xs); gap: 6px }

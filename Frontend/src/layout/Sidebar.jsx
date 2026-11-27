@@ -1,5 +1,5 @@
 // Librerías
-import { Folder, LogOut, TriangleAlert, X } from 'lucide-react'
+import { Folder, TriangleAlert, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
@@ -39,7 +39,7 @@ function avisoFin(p) {
 // Escritorio: tarjeta oscura flotante que se colapsa a solo íconos con un clic en el logo o el nombre (con globos de ayuda
 // al pasar el mouse o con el foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
 export default function Sidebar({ abierto, onCerrar, colapsado, animando, onColapsar }) {
-  const { usuario, salir } = useSesion()
+  const { usuario } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
   const aviso = avisoFin(proyecto)
   const grupos = agruparMenu(menuLateral(rol).filter((m) => proyecto || !requiereProyecto(m)))
@@ -150,10 +150,6 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
             <b>{usuario.nombre_completo}</b>
             <small>{proyecto ? `${ROLES[rol]} del proyecto` : 'Sin proyectos'}</small>
           </div>
-          <button type="button" className="salir-lateral" onClick={salir} aria-label="Cerrar sesión"
-            {...(colapsado ? conGlobo('Cerrar sesión') : { title: 'Cerrar sesión' })}>
-            <LogOut size={18} aria-hidden="true" />
-          </button>
         </div>
         <small className="version-app menu-texto">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
       </div>

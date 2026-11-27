@@ -1,7 +1,7 @@
 // Librerías
 import { useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, Brain, ChartColumn, Lightbulb, ListChecks, LockKeyhole, LogOut, Menu, MessagesSquare, X } from 'lucide-react'
+import { ArrowLeft, BookOpenText, Brain, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, X } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -35,7 +35,7 @@ const SECCIONES = [
 
 // Consola de Tmo-T AI (/consola): menú propio y contenido; solo para quien administra el agente
 export default function ConsolaLayout() {
-  const { usuario, cargando, salir } = useSesion()
+  const { usuario, cargando } = useSesion()
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [ranura, setRanura] = useState(null)
   // Cajón del teléfono, con el mismo trato que el menú de la app (layout/Layout.jsx): el velo se desvanece al cerrar, el
@@ -71,6 +71,11 @@ export default function ConsolaLayout() {
   if (cargando) return <Esqueleto forma="pagina" />
   if (!usuario) return <Navigate to="/login" replace />
 
+  // Regresa a la página de la app desde donde se entró a la consola (por ejemplo, Agente); si no hay, al inicio
+  const rutaDeRegreso = (() => {
+    try { return sessionStorage.getItem('tmo-antes-de-consola') || '/' } catch { return '/' }
+  })()
+
   return (
     <div className="app consola">
       <div className={`velo${menuAbierto ? ' visible' : ''}`} onClick={cerrarMenu} aria-hidden="true" />
@@ -81,7 +86,7 @@ export default function ConsolaLayout() {
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <Link className="consola-volver" to="/">
+        <Link className="consola-volver" to={rutaDeRegreso}>
           <ArrowLeft size={16} aria-hidden="true" />
           <span className="consola-volver-texto">
             <small>Estás en la consola</small>
@@ -105,9 +110,6 @@ export default function ConsolaLayout() {
               <b>{usuario.nombre_completo}</b>
               <small>Administra el agente</small>
             </div>
-            <button type="button" className="salir-lateral" onClick={salir} title="Cerrar sesión" aria-label="Cerrar sesión">
-              <LogOut size={18} aria-hidden="true" />
-            </button>
           </div>
           <small className="version-app">T&apos;MO v{import.meta.env.VITE_VERSION}</small>
         </div>

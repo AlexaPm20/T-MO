@@ -13,6 +13,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Conocimiento: la matriz de confusión del anexo técnico tiene más aire arriba y abajo y celdas más altas; «Volver a T'MO» desde la consola regresa a la página desde la que se entró, y las barras laterales ya no repiten «Cerrar sesión» (sigue en el menú de la cuenta).
 - Conocimiento: la pantalla de la consola abre directamente el último reporte generado (se quitó la pantalla de resumen anterior); el PDF sale siempre en tema claro y con el diseño de escritorio aunque se exporte desde el modo oscuro; la matriz de confusión usa todo el ancho y la gráfica de K-means tiene escala, títulos en los ejes, el número de temas elegido señalado y una explicación, con los temas encontrados en barras.
 - Reportes y minutas: el botón «Publicar para el equipo» / «Guardar cambios» queda fijo al fondo de la tarjeta, separado por una línea y con ícono; los campos se alinean arriba.
 - Mi perfil ya no muestra el selector de tema en el encabezado: el tema se cambia desde el menú de la cuenta.

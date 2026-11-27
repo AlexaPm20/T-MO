@@ -23,9 +23,14 @@ export default function Layout() {
   const [ranura, setRanura] = useState(null)
   // Sección de la ruta (/actividades, /documentos…): al cambiar, la página anterior se desvanece rápido mientras entra la
   // nueva (transicionPagina.js). Moverse dentro de la misma sección no lo repite.
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const seccion = pathname.split('/')[1]
   useLatido(Boolean(usuario))
+
+  // Última página de la app: «Volver a T'MO» de la consola regresa aquí
+  useEffect(() => {
+    try { sessionStorage.setItem('tmo-antes-de-consola', pathname + search) } catch { /* sin almacenamiento */ }
+  }, [pathname, search])
 
   // Al cerrar el cajón el foco vuelve al botón de menú
   const cerrarMenu = useCallback(() => {
