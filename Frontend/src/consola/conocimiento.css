@@ -215,11 +215,17 @@
   .documento { display: block }
   .documento-hoja h2 { margin: 28px 0 12px }
   .documento .mapa-calor-celda { height: 16px }
-  .documento-hoja { width: 8.5in; max-width: none; min-height: 11in; margin: 0; padding: .6in; border-radius: 0;
-    background: #fff; color: #191338; box-shadow: none; break-after: page; break-inside: avoid }
-  .documento-hoja:last-child { break-after: auto }
-  /* El anexo puede pasar a otra hoja si no cabe; todo el fondo queda blanco */
-  .documento-hoja:last-child { break-inside: auto; min-height: 0 }
+  .documento-hoja { width: 8.5in; max-width: none; margin: 0; padding: .6in; border-radius: 0;
+    background: #fff; color: #191338; box-shadow: none; break-inside: auto }
+  /* Cada sección del reporte empieza en hoja nueva y fluye si no cabe (sin huecos en blanco) */
+  .documento-hoja + .documento-hoja { break-before: page }
+  /* Las tablas largas continúan en la hoja siguiente con su encabezado repetido y sin partir filas */
+  .documento-tabla table { width: 100%; border-collapse: collapse }
+  .documento-tabla thead { display: table-header-group }
+  .documento-tabla tr { break-inside: avoid }
+  /* Un título nunca queda solo al final de una hoja */
+  .documento-hoja h2, .documento-hoja h3 { break-after: avoid }
+  .documento-temas li, .documento .barra-apilada, .documento .mapa-calor, .documento .linea-dias { break-inside: avoid }
   html, body, .app, .app .contenido, .app main, .conocimiento-visor, .documento { background: #fff !important }
   .documento-hoja h3 { margin: 12px 0 6px }
   .documento-temas { gap: 8px }
