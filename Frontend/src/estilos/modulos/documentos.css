@@ -96,6 +96,12 @@
 .editor.llena > .card.columna { overflow: hidden }
 .editor-form .frm { gap: 10px }
 .editor-form .error:empty { display: none }
+/* El botón de publicar o guardar queda fijo al fondo de la tarjeta, separado por una línea; los campos hacen scroll
+   arriba si no caben (minutas con reunión) */
+.editor-form > .frm { flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto; scrollbar-width: thin }
+.editor-form > .pie-form { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 16px;
+  border-top: 1px solid var(--ln) }
+.editor-form > .pie-form .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px }
 .editor-form .seccion-form { border-top-color: var(--ln) }
 .editor.llena .word-barra { flex: none }
 .editor.llena .word-hoja { flex: 1; max-height: none; min-height: 0 }

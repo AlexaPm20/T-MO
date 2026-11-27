@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarPlus } from 'lucide-react'
+import { CalendarPlus, Save, Send } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -173,6 +173,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
 
           <div className="pie-form">
             <button className="btn doc-ancho" disabled={guardar.isPending} aria-busy={guardar.isPending} onClick={publicar}>
+              {documento ? <Save size={16} aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
             </button>
             <p className="error" role="alert"><TextoAviso texto={errores.general ?? errores.contenido} /></p>
