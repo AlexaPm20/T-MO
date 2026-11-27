@@ -238,11 +238,11 @@ function BotonLista({ actor, estado, globo, onClick }) {
       <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} /></span>
       <span className="oficina-fila-texto">
         <b>{actor.etiqueta ?? actor.nombre}</b>
-        <small>{persona ? presencia(actor) : actor.especie} · {estado}</small>
+        <small>{persona ? `${presencia(actor)} · ${estado}` : estado}</small>
         {globo && <small className="oficina-fila-globo">{globo}</small>}
       </span>
-      {persona && <i className={`oficina-punto${actor.enLinea || actor.stick ? ' en-linea' : ''}`} aria-hidden="true" />}
       {actor.lider && <span className="tag p">Líder</span>}
+      {persona && <i className={`oficina-punto${actor.enLinea || actor.stick ? ' en-linea' : ''}`} aria-hidden="true" />}
     </button>
   )
 }
