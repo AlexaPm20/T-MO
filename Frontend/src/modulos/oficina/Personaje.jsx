@@ -253,6 +253,13 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
         abreI: 0.05, cabezaX: -0.2, cabezaY: -0.1 })
       break
     }
+    case 'saluda': {
+      // De pie, con el brazo derecho arriba moviendo la mano de un lado a otro
+      const vaiven = Math.sin(t * 7)
+      Object.assign(p, { brazoD: -2.75, codoD: -0.35 + vaiven * 0.1, abreD: 0.25 + vaiven * 0.3, cabezaY: -0.1,
+        cabezaX: -0.05, ladea: vaiven * 0.04, alto: Math.abs(Math.sin(t * 3.5)) * 0.015 })
+      break
+    }
     case 'duerme':
       // Dormido en su asiento: cabeza caída, manos en el regazo y respiración lenta
       Object.assign(p, { brazoI: -0.3, brazoD: -0.3, codoI: -0.9, codoD: -0.9, cabezaX: 0.5 + Math.sin(t * 0.8) * 0.03,
