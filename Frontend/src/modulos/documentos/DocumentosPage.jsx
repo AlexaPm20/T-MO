@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Eye, FileText, LayoutGrid, LayoutTemplate, List, MessageSquare, Plus, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -16,7 +16,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
 import Avatar from '../../componentes/Avatar'
-import BarraFiltros, { Interruptor } from '../../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda, Interruptor } from '../../componentes/BarraFiltros'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Encabezado from '../../componentes/Encabezado'
@@ -51,6 +51,7 @@ export default function DocumentosPage({ tipo }) {
   const [viendo, setViendo] = useState(null)
   const [plantillasAbiertas, setPlantillasAbiertas] = useState(false)
   const [vista, setVista] = useState(() => leerVista(tipo))
+  const [busqueda, setBusqueda] = useState('')
 
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
@@ -64,8 +65,15 @@ export default function DocumentosPage({ tipo }) {
     queryFn: () => api(t.api.delProyecto(proyecto.id, mios)),
     enabled: !!proyecto,
   })
+  // Búsqueda por nombre, autor y, en minutas, fecha de la reunión
+  const filtrados = useMemo(() => {
+    const texto = busqueda.trim().toLowerCase()
+    if (!texto) return documentos
+    return documentos.filter((d) => [d.nombre, miembros.nombre(d.creado_por), d.fecha_inicio && fechaHora(d.fecha_inicio)]
+      .filter(Boolean).join(' ').toLowerCase().includes(texto))
+  }, [documentos, busqueda, miembros])
   // Lo que se publica o se elimina entra y sale de la lista o del mosaico
-  const presentes = useListaPresente(documentos)
+  const presentes = useListaPresente(filtrados)
 
   // Eliminar un reporte o minuta; la lista y el calendario de minutas se vuelven a pedir
   const eliminar = useMutation({
@@ -140,10 +148,12 @@ export default function DocumentosPage({ tipo }) {
       </Encabezado>
 
 
-      <BarraFiltros etiqueta={`Filtros de ${t.titulo.toLowerCase()}`} derecha={
+      <BarraFiltros etiqueta={`Filtros de ${t.titulo.toLowerCase()}`} derecha={<>
+        <Busqueda valor={busqueda} onCambio={setBusqueda} etiqueta={`Buscar ${t.titulo.toLowerCase()}`}
+          placeholder={tipo === 'minuta' ? 'Buscar minuta, autor o reunión…' : 'Buscar reporte o autor…'} />
         <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={(clave) => { setVista(clave); guardarVista(tipo, clave) }}
           opciones={[{ valor: 'tarjetas', etiqueta: 'Ver como tarjetas', icono: LayoutGrid }, { valor: 'lista', etiqueta: 'Ver como lista', icono: List }]} />
-      }>
+      </>}>
         <Interruptor etiqueta="De quién" valor={mios} onCambio={setMios}
           opciones={[{ valor: false, etiqueta: 'Todo el equipo' }, { valor: true, etiqueta: t.mios }]} />
       </BarraFiltros>
@@ -223,6 +233,11 @@ export default function DocumentosPage({ tipo }) {
                   </div>
                 </article>
               ))}
+            </div>
+          ) : documentos.length ? (
+            <div className="card">
+              <EstadoContenido compacto titulo="No hay resultados con esta búsqueda."
+                descripcion="Prueba con otro nombre, autor o fecha." />
             </div>
           ) : <EstadoContenido className="aparece" titulo={mios ? t.vacioMios : t.vacio}
             descripcion={`Crea ${t.uno === 'minuta' ? 'una' : 'uno'} con el botón ${t.nuevo}.`} />}
