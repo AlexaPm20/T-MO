@@ -24,11 +24,9 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, fechaHora, fechaLarga } from '../../utilidades/formato'
-import { exportarPdf, htmlDe } from '../../utilidades/html'
 import { pdfDeWord } from '../../utilidades/word'
 
 // Archivos del módulo
-import Documento from './Documento'
 import EditorDocumento from './EditorDocumento'
 import Plantillas from './Plantillas'
 import { TIPOS } from './tipos'
@@ -127,9 +125,14 @@ export default function DocumentosPage({ tipo }) {
       }
       return
     }
-    const html = htmlDe(
-      <Documento plantilla={plantillaDe(d.plantilla_documento)} nombre={d.nombre} meta={meta(d)} contenido={d.contenido} />)
-    if (!exportarPdf(d.nombre, html)) aviso('Permite las ventanas emergentes para descargar el PDF')
+    // Con campos: el PDF se arma con los datos y se descarga directo (el módulo se carga al pulsar)
+    try {
+      const { descargarDocumento } = await import('./pdfDocumento')
+      await descargarDocumento({ tipo: tipo === 'minuta' ? 'Minuta' : 'Reporte', nombre: d.nombre, meta: meta(d),
+        campos: plantillaDe(d.plantilla_documento)?.campos, contenido: d.contenido })
+    } catch (e) {
+      aviso(`No se pudo generar el PDF: ${e.message}`)
+    }
   }
 
   if (editando) {
