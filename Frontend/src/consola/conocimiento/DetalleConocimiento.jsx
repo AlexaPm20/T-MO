@@ -18,7 +18,7 @@ import Flotante from '../../componentes/Flotante'
 import { aviso } from '../../componentes/aviso'
 import DocumentoConocimiento from './DocumentoConocimiento'
 import GenerarReporte from './GenerarReporte'
-import { imprimirReporte, useImpresionClara } from './impresion'
+import { imprimirReporte, useImpresionClara } from '../../utilidades/impresion'
 import { confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 
 // Estilos propios de esta página

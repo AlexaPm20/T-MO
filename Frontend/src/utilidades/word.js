@@ -4,6 +4,9 @@ import { api } from '../conexion/cliente'
 // Variables de la API (rutas del backend)
 import { ARCHIVOS } from '../modulos/api'
 
+// Impresión en tema claro (también la usan los reportes de Conocimiento)
+import { prepararImpresion, terminarImpresion } from './impresion'
+
 // Plantillas y reportes Word (.docx), que se editan en la página con EditorWord
 
 export const TIPO_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -115,6 +118,7 @@ function imprimir(contenido, ancho, alto, nombre) {
     hoja.remove()
     document.body.classList.remove('imprimiendo-word')
     document.title = titulo
+    terminarImpresion()
     window.removeEventListener('afterprint', limpiar)
   }
   document.head.append(hoja)
@@ -122,5 +126,6 @@ function imprimir(contenido, ancho, alto, nombre) {
   document.body.classList.add('imprimiendo-word')
   document.title = nombre // el navegador lo propone como nombre del PDF
   window.addEventListener('afterprint', limpiar)
+  prepararImpresion()
   window.print()
 }

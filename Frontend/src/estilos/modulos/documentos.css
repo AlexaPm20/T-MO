@@ -47,7 +47,7 @@
 .tpl-fila .flex1 { min-width: min(100%, 200px); overflow-wrap: anywhere }
 .tpl-fila .tag { white-space: normal }
 
-.paper { background: #fff; color: #191338; border: 1px solid var(--ln); border-radius: var(--r); box-shadow: var(--sombra);
+.paper { background: var(--hoja); color: var(--tx); border: 1px solid var(--ln); border-radius: var(--r); box-shadow: var(--sombra);
   padding: 32px 40px; min-height: 380px; line-height: 1.7; overflow-wrap: anywhere }
 .paper h3 { font-size: var(--t-lg); margin-bottom: 4px; color: var(--p) }
 .paper hr { border: 0; border-top: 2px solid var(--p); margin: 12px 0 16px }
@@ -68,6 +68,74 @@
 .word-hoja .superdoc { justify-content: center }
 .word-hoja .superdoc__layers { margin-inline: auto }
 .word-hoja .superdoc-page { background-color: #fff !important; box-shadow: 0 0 0 1px var(--ln) }
+/* SuperDoc en modo oscuro: barra, menús desplegables, tooltips y fondo con los colores de la app */
+[data-tema="oscuro"] .word {
+  --sd-ui-bg: var(--card);
+  --sd-ui-text: var(--tx);
+  --sd-ui-text-muted: var(--mu);
+  --sd-ui-text-disabled: var(--deshabilitado);
+  --sd-ui-border: var(--ln);
+  --sd-ui-hover-bg: var(--p-soft);
+  --sd-ui-active-bg: var(--p-soft-fuerte);
+  --sd-ui-disabled-bg: var(--gris-claro);
+  --sd-ui-toolbar-bg: var(--card);
+  --sd-ui-toolbar-button-text: var(--tx);
+  --sd-ui-toolbar-button-hover-bg: var(--p-soft);
+  --sd-ui-toolbar-button-active-bg: var(--p-soft-fuerte);
+  --sd-ui-dropdown-bg: var(--card);
+  --sd-ui-dropdown-text: var(--tx);
+  --sd-ui-dropdown-border: var(--ln);
+  --sd-ui-dropdown-hover-bg: var(--p-soft);
+  --sd-ui-dropdown-hover-text: var(--p);
+  --sd-ui-dropdown-active-bg: var(--p-soft-fuerte);
+  --sd-ui-dropdown-selected-text: var(--p);
+  --sd-ui-menu-bg: var(--card);
+  --sd-ui-menu-text: var(--tx);
+  --sd-ui-menu-text-muted: var(--mu);
+  --sd-ui-menu-border: var(--ln);
+  --sd-ui-menu-item-hover-bg: var(--p-soft);
+  --sd-ui-menu-item-active-bg: var(--p-soft-fuerte);
+  --sd-ui-menu-item-active-text: var(--p);
+  --sd-ui-tooltip-bg: var(--tx);
+  --sd-ui-tooltip-text: var(--card);
+  --sd-ui-surface-bg: var(--card);
+  --sd-ui-surface-border: var(--ln);
+  --sd-surface-canvas: var(--bg);
+  --sd-text-primary: var(--tx);
+  --sd-text-secondary: var(--mu);
+  --sd-border-default: var(--ln);
+}
+[data-tema="oscuro"] .word-barra { background: var(--card) }
+[data-tema="oscuro"] .word-hoja { background: var(--bg) } /* el espacio alrededor de la hoja */
+/* Hoja del Word en modo oscuro: se invierte en pantalla (blanco → gris oscuro, texto negro → claro).
+   Las imágenes se vuelven a invertir para verse normales. Al imprimir se quita el filtro (ver @media print). */
+[data-tema="oscuro"] .word-hoja .superdoc-page { filter: invert(.92) hue-rotate(180deg); box-shadow: 0 0 0 1px var(--ln-fuerte) }
+[data-tema="oscuro"] .word-hoja .superdoc-page img,
+[data-tema="oscuro"] .word-hoja .superdoc-page svg image { filter: invert(1) hue-rotate(180deg) }
+/* En la vista con comentarios SuperDoc usa el layout web (sin hojas): se invierte el documento completo */
+[data-tema="oscuro"] .word-hoja .superdoc--web-layout { filter: invert(.92) hue-rotate(180deg) }
+[data-tema="oscuro"] .word-hoja .superdoc--web-layout img,
+[data-tema="oscuro"] .word-hoja .superdoc--web-layout svg image { filter: invert(1) hue-rotate(180deg) }
+/* SuperDoc monta menús y tooltips fuera de .word (position: fixed): heredan estas variables desde la raíz.
+   Se usa html[data-tema] para ganarle a las variables :root que la librería carga después. */
+html[data-tema="oscuro"] {
+  --sd-ui-dropdown-bg: var(--card);
+  --sd-ui-dropdown-text: var(--tx);
+  --sd-ui-dropdown-border: var(--ln);
+  --sd-ui-dropdown-hover-bg: var(--p-soft);
+  --sd-ui-dropdown-hover-text: var(--p);
+  --sd-ui-dropdown-active-bg: var(--p-soft-fuerte);
+  --sd-ui-dropdown-selected-text: var(--p);
+  --sd-ui-menu-bg: var(--card);
+  --sd-ui-menu-text: var(--tx);
+  --sd-ui-menu-text-muted: var(--mu);
+  --sd-ui-menu-border: var(--ln);
+  --sd-ui-menu-item-hover-bg: var(--p-soft);
+  --sd-ui-menu-item-active-bg: var(--p-soft-fuerte);
+  --sd-ui-menu-item-active-text: var(--p);
+  --sd-ui-tooltip-bg: var(--tx);
+  --sd-ui-tooltip-text: var(--card);
+}
 .word-render { position: fixed; left: 0; top: 0; width: 1100px; height: 100vh; overflow: auto; opacity: 0; pointer-events: none; z-index: -1 }
 .impresion-word { display: none }
 @media print {
@@ -77,6 +145,8 @@
   .impresion-word .superdoc, .impresion-word .presentation-editor { display: block; width: auto; height: auto; padding: 0; margin: 0; background: #fff }
   .impresion-word .superdoc-page { background-color: #fff; margin: 0 !important; box-shadow: none !important; border: 0 !important; break-after: page; break-inside: avoid }
   .impresion-word .superdoc-page:last-child { break-after: auto }
+  /* Al imprimir o guardar en PDF nunca se invierten los colores: sale la hoja blanca original */
+  .superdoc-page, .superdoc-page img, .superdoc--web-layout, .superdoc--web-layout img, .vista-previa-pdf, .evidencia-hoja iframe { filter: none !important }
 }
 
 /* Editor con formato */
@@ -84,7 +154,7 @@
 .rte .tb { display: flex; gap: 4px; padding: 4px; border-bottom: 1px solid var(--ln); background: var(--hoja); flex-wrap: wrap; border-radius: var(--r-s) var(--r-s) 0 0 }
 .rte .tb button { border: 0; background: none; padding: 3px 10px; border-radius: 5px; color: var(--p); cursor: pointer }
 .rte .tb button:hover { background: var(--p-soft) }
-.rte .ed { min-height: 72px; padding: 10px 12px; outline: none; overflow-wrap: anywhere }
+.rte .ed { min-height: 72px; padding: 10px 12px; outline: none; overflow-wrap: anywhere; color: var(--tx) }
 .rte .ed:focus { box-shadow: none; background: var(--hoja) }
 .rte:focus-within { border-color: var(--p) }
 
@@ -116,6 +186,8 @@
 .dlg-documento .word-hoja { flex: 1; min-height: 0; max-height: none }
 .dlg-documento .dlg-cuerpo > .ver-word { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px }
 .dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
+/* PDF en modo oscuro: el visor se invierte en pantalla (no se puede cambiar el color de un PDF por dentro) */
+[data-tema="oscuro"] .vista-previa-pdf { filter: invert(.92) hue-rotate(180deg); background: #fff }
 .ver-word > .columna { min-height: 0 }
 .ver-papel { padding: 12px 4px 4px }
 .ver-papel .paper { min-height: 0 }
