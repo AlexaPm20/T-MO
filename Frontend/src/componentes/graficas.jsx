@@ -195,36 +195,58 @@ export function MapaCalor({ filas = [] }) {
   )
 }
 
-// Silueta de los k probados: punto elegido en grande y etiqueta.
+// Silueta de cada número de temas probado: eje vertical con su escala, títulos en los ejes y el elegido señalado
+// con su valor, para que se lea sin saber de K-means.
 export function LineaSilueta({ valores = [], elegido = null }) {
   const [ref, { ancho: medido }] = useTamano()
   if (!valores.length) return null
   const ancho = Math.round(medido) || 420
-  const alto = 150
-  const margen = { izq: 30, der: 12, arr: 16, aba: 26 }
+  const alto = 200
+  const margen = { izq: 52, der: 24, arr: 30, aba: 44 }
   const xs = valores.map((valor) => valor.k)
+  const maximo = Math.max(0.05, ...valores.map((valor) => valor.silueta))
+  const tope = Math.ceil(maximo * 20) / 20 // redondeado a 0.05 hacia arriba
   const minimo = Math.min(0, ...valores.map((valor) => valor.silueta))
-  const maximo = Math.max(0.01, ...valores.map((valor) => valor.silueta))
   const x = (k) => margen.izq + ((k - xs[0]) / Math.max(1, xs.at(-1) - xs[0])) * (ancho - margen.izq - margen.der)
-  const y = (valor) => margen.arr + (1 - (valor - minimo) / (maximo - minimo)) * (alto - margen.arr - margen.aba)
+  const y = (valor) => margen.arr + (1 - (valor - minimo) / (tope - minimo)) * (alto - margen.arr - margen.aba)
   const linea = valores.map((valor, indice) => `${indice ? 'L' : 'M'}${x(valor.k)},${y(valor.silueta)}`).join('')
+  const marcasY = [minimo, (minimo + tope) / 2, tope]
+  const punto = valores.find((valor) => valor.k === elegido)
+  const decimal = (n) => n.toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   return (
     <div ref={ref} className="linea-silueta">
       <svg viewBox={`0 0 ${ancho} ${alto}`} role="img"
-        aria-label={`Silueta por número de temas: ${valores.map((valor) => `${valor.k}: ${valor.silueta}`).join(', ')}.`}>
-        <line className="linea-dias-guia" x1={margen.izq} x2={ancho - margen.der} y1={y(0)} y2={y(0)} />
+        aria-label={`Separación de los temas según cuántos se buscan: ${valores.map((valor) => `${valor.k} temas, ${decimal(valor.silueta)}`).join('; ')}.`}>
+        {marcasY.map((valor) => (
+          <g key={valor}>
+            <line className="linea-dias-guia" x1={margen.izq} x2={ancho - margen.der} y1={y(valor)} y2={y(valor)} />
+            <text x={margen.izq - 8} y={y(valor) + 4} textAnchor="end">{decimal(valor)}</text>
+          </g>
+        ))}
+        <text className="linea-silueta-eje" x={14} y={(margen.arr + alto - margen.aba) / 2}
+          transform={`rotate(-90 14 ${(margen.arr + alto - margen.aba) / 2})`} textAnchor="middle">Separación</text>
         <path className="linea-dias-serie" d={linea} />
         {valores.map((valor) => (
           <g key={valor.k}>
             <circle className={`linea-dias-punto${valor.k === elegido ? ' elegido' : ''}`} cx={x(valor.k)} cy={y(valor.silueta)}
-              r={valor.k === elegido ? 5 : 3}>
-              <title>{`${valor.k} temas: ${valor.silueta}`}</title>
+              r={valor.k === elegido ? 6 : 3.5}>
+              <title>{`${valor.k} temas: separación ${decimal(valor.silueta)}`}</title>
             </circle>
-            <text x={x(valor.k)} y={alto - 8} textAnchor="middle">{valor.k}</text>
+            <text x={x(valor.k)} y={alto - 24} textAnchor="middle">{valor.k}</text>
           </g>
         ))}
+        {punto && (
+          <text className="linea-silueta-elegido" x={x(punto.k)} y={y(punto.silueta) - 12}
+            textAnchor={x(punto.k) > ancho - 120 ? 'end' : 'middle'}>
+            Elegido: {punto.k} temas ({decimal(punto.silueta)})
+          </text>
+        )}
+        <text className="linea-silueta-eje" x={(margen.izq + ancho - margen.der) / 2} y={alto - 4} textAnchor="middle">
+          Número de temas probados
+        </text>
       </svg>
-      <p className="sub">Silueta de cada número de temas; el elegido está marcado.</p>
+      <p className="sub">Se probó agrupar las preguntas en distintos números de temas. La separación va de -1 a 1: entre más
+        alta, más distintos quedan los temas entre sí. Se eligió el número con la separación más alta.</p>
     </div>
   )
 }

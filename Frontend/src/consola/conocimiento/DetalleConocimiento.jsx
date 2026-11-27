@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet, Lightbulb } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -8,15 +8,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api, descargar } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { ANALITICA_ANALIZAR, ANALITICA_EXTRACCION_CSV, ANALITICA_EXTRACCIONES, ANALITICA_RESUMEN_EXTRACCION } from '../../modulos/api'
+import { ANALITICA_ANALIZAR, ANALITICA_EXTRACCION_CSV, ANALITICA_EXTRACCIONES, ANALITICA_RESUMEN, ANALITICA_RESUMEN_EXTRACCION } from '../../modulos/api'
 
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import Flotante from '../../componentes/Flotante'
 import { aviso } from '../../componentes/aviso'
 import DocumentoConocimiento from './DocumentoConocimiento'
 import GenerarReporte from './GenerarReporte'
+import { imprimirReporte, useImpresionClara } from './impresion'
 import { confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 
 // Estilos propios de esta página
@@ -47,8 +49,10 @@ export default function DetalleConocimiento() {
   const [verDescargas, setVerDescargas] = useState(false)
   const [elegida, setPagina] = useState(null)
   const [refRecientes, porPagina] = useCaben(ALTO_RECIENTE)
+  // Sin id en la ruta (/consola/conocimiento) se abre el último reporte generado
   const { data: resumen, isLoading, error } = useQuery({
-    queryKey: ['analitica', 'resumen', id], queryFn: () => api(ANALITICA_RESUMEN_EXTRACCION(id)),
+    queryKey: ['analitica', 'resumen', id ?? 'ultimo'],
+    queryFn: () => api(id ? ANALITICA_RESUMEN_EXTRACCION(id) : ANALITICA_RESUMEN),
   })
   const { data: extracciones = [] } = useQuery({
     queryKey: ['analitica', 'extracciones'], queryFn: () => api(ANALITICA_EXTRACCIONES),
@@ -64,28 +68,25 @@ export default function DetalleConocimiento() {
     onError: (e) => aviso(e.message),
   })
   const csv = useMutation({
-    mutationFn: () => descargar(ANALITICA_EXTRACCION_CSV(id), `conocimiento-${id}.csv`),
+    mutationFn: () => descargar(ANALITICA_EXTRACCION_CSV(actual), `conocimiento-${actual}.csv`),
     onError: (e) => aviso(`No se pudo descargar el CSV: ${e.message}`),
   })
 
   const extraccion = resumen?.ultima_extraccion
+  const actual = id ?? extraccion?.id
   const reporte = resumen?.reporte
   const [clase, larga] = confianza(resumen?.confiabilidad)
   // Mientras no se cambie de página a mano, se muestra la que contiene el reporte abierto
-  const posicion = extracciones.findIndex((e) => String(e.id) === String(id))
+  const posicion = extracciones.findIndex((e) => String(e.id) === String(actual))
   const paginas = Math.max(1, Math.ceil(extracciones.length / porPagina))
   const pagina = Math.min(paginas - 1, elegida ?? Math.max(0, Math.floor(posicion / porPagina)))
   const enPagina = extracciones.slice(pagina * porPagina, (pagina + 1) * porPagina)
 
-  // El nombre del archivo PDF sale del título de la página mientras dura la impresión
+  // PDF siempre en tema claro y con ancho carta (impresion.js), también con Ctrl+P
+  useImpresionClara()
   const imprimir = () => {
     if (!extraccion) return
-    const anterior = document.title
-    document.title = `Analisis-conocimiento-${String(extraccion.fecha_extraccion).slice(0, 10)}`
-    const restaurar = () => { document.title = anterior }
-    window.addEventListener('afterprint', restaurar, { once: true })
-    window.print()
-    setTimeout(restaurar, 2000)
+    imprimirReporte(`Analisis-conocimiento-${String(extraccion.fecha_extraccion).slice(0, 10)}`)
   }
 
   const encabezado = (
@@ -126,17 +127,10 @@ export default function DetalleConocimiento() {
     </Encabezado>
   )
 
-  const volver = (
-    <Link className="conocimiento-volver" to="/consola/conocimiento">
-      <ArrowLeft size={16} aria-hidden="true" /> Volver a conocimiento
-    </Link>
-  )
-
   if (isLoading) {
     return (
       <div className="conocimiento-detalle">
         {encabezado}
-        {volver}
         <Esqueleto forma="detalle" etiqueta="Cargando el análisis" />
       </div>
     )
@@ -145,8 +139,17 @@ export default function DetalleConocimiento() {
     return (
       <div className="conocimiento-detalle">
         {encabezado}
-        {volver}
         <div className="card error">{error.status === 404 ? 'Ese análisis ya no existe.' : error.message}</div>
+      </div>
+    )
+  }
+
+  if (!extraccion) {
+    return (
+      <div className="conocimiento-detalle">
+        {encabezado}
+        <EstadoContenido icono={Lightbulb} titulo="Aún no hay reportes"
+          descripcion="Genera el primero con «Generar reporte»: elige 7, 15 o 30 días y se arma con las preguntas de ese periodo." />
       </div>
     )
   }
@@ -154,7 +157,6 @@ export default function DetalleConocimiento() {
   return (
     <div className="conocimiento-detalle">
       {encabezado}
-      {volver}
 
       <div className="conocimiento-columnas">
         <div className="conocimiento-lateral" aria-label="Datos y opciones del análisis">
@@ -173,7 +175,7 @@ export default function DetalleConocimiento() {
             <ul ref={refRecientes} className="conocimiento-recientes">
               {enPagina.map((e) => {
                 const [c, , texto] = confianza(e.confiabilidad)
-                const activo = String(e.id) === String(id)
+                const activo = String(e.id) === String(actual)
                 const nDias = e.estructura?.reporte?.dias
                 const nPreguntas = e.estructura?.reporte?.cifras?.preguntas ?? preguntasDe(e)
                 return (

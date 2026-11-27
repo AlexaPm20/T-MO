@@ -140,12 +140,23 @@ export default function DocumentoConocimiento({ resumen, extraccion }) {
             <h3>K-means · temas</h3>
             {noSupervisado ? (
               <>
-                <p className="sub">Temas elegidos: {noSupervisado.parametros?.n_clusters ?? '—'} · silueta {noSupervisado.metricas.silueta ?? '—'}.</p>
+                <p className="sub">Agrupa las preguntas parecidas en temas, sin que nadie las etiquete. Se eligieron {noSupervisado.parametros?.n_clusters ?? '—'} temas (separación {noSupervisado.metricas.silueta != null ? Number(noSupervisado.metricas.silueta).toFixed(2) : '—'}).</p>
                 {noSupervisado.metricas.siluetas && <LineaSilueta valores={noSupervisado.metricas.siluetas} elegido={noSupervisado.parametros?.n_clusters} />}
-                <ul className="documento-grupos">
-                  {(noSupervisado.metricas.grupos ?? []).map((grupo) => (
-                    <li key={grupo.grupo}><b>{grupo.tamano}</b> preguntas · {(grupo.palabras_clave ?? []).slice(0, 3).join(', ')}</li>
-                  ))}
+                <h3>Temas encontrados</h3>
+                <ul className="documento-temas documento-grupos">
+                  {(() => {
+                    const grupos = [...(noSupervisado.metricas.grupos ?? [])].sort((a, b) => b.tamano - a.tamano)
+                    const total = grupos.reduce((suma, g) => suma + g.tamano, 0) || 1
+                    return grupos.map((grupo) => (
+                      <li key={grupo.grupo}>
+                        <div className="documento-tema-cab">
+                          <b>{(grupo.palabras_clave ?? []).slice(0, 3).join(', ') || `Tema ${grupo.grupo + 1}`}</b>
+                          <span>{numero(grupo.tamano)} preguntas · {Math.round((grupo.tamano / total) * 100)} %</span>
+                        </div>
+                        <div className="documento-tema-pista"><i style={{ width: `${(grupo.tamano / grupos[0].tamano) * 100}%` }} /></div>
+                      </li>
+                    ))
+                  })()}
                 </ul>
               </>
             ) : <p className="sub">No se entrenó el modelo de temas.</p>}

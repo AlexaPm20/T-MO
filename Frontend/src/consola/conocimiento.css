@@ -1,18 +1,8 @@
-/* Conocimiento: resumen del último análisis, lista de anteriores y detalle con el documento en hojas. */
+/* Conocimiento: el reporte abierto (por defecto el último) con sus datos, recientes y el documento en hojas. */
 
-/* ===== Pantalla principal ===== */
-.conocimiento-ultimo { gap: 14px }
-.conocimiento-ultimo-cab { gap: 8px; align-items: flex-start }
-.conocimiento-ultimo-cab h2 { margin: 0 }
-.conocimiento-ultimo-cab .sub { margin: 2px 0 0; font-size: var(--t-sm) }
+/* ===== Indicadores, menú de periodo y descargas ===== */
 .conocimiento-kpis { margin-top: 2px }
 .conocimiento-kpis .kpi { min-height: 104px; padding: 14px 16px; background: var(--gris-claro) }
-.conocimiento-sub { margin: 4px 0 0; font-size: var(--t-md); color: var(--p) }
-.conocimiento-pie { gap: 10px; margin-top: 4px; padding-top: 14px; border-top: 1px solid var(--ln); align-items: center }
-.conocimiento-pie .sub { margin: 0 }
-.conocimiento-anteriores { gap: 4px }
-.conocimiento-anteriores h2 { margin: 0 }
-.conocimiento-anteriores .vacio { margin: 8px 0 0 }
 
 /* Menú de periodo del botón «Generar reporte» (y panel de descargas del detalle) */
 .panel-notif.panel-periodo { width: 260px }
@@ -45,10 +35,6 @@
 
 /* ===== Detalle: dos columnas que llenan el alto, cada una con su scroll ===== */
 .conocimiento-detalle { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: var(--bento) }
-.conocimiento-volver { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px 4px 4px;
-  margin-left: -4px; border-radius: var(--r-s); color: var(--mu); font-size: var(--t-sm); font-weight: 600; text-decoration: none }
-.conocimiento-volver:hover { background: var(--p-soft); color: var(--p) }
-.conocimiento-volver:focus-visible { outline: 2px solid var(--p); outline-offset: 1px }
 .conocimiento-columnas { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
 
@@ -62,13 +48,6 @@
 .conocimiento-datos dt { color: var(--mu) }
 .conocimiento-datos dd { margin: 0; text-align: right; font-weight: 600; color: var(--tx); overflow-wrap: anywhere }
 
-.conocimiento-descargas { display: flex; flex-direction: column; gap: 8px }
-.conocimiento-descargas .btn { width: 100%; display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px }
-.conocimiento-archivos { list-style: none; margin: 2px 0 0; padding: 12px 0 0; display: flex; flex-direction: column; gap: 8px;
-  border-top: 1px solid var(--ln) }
-.conocimiento-archivos li { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); min-width: 0 }
-.conocimiento-archivos li > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
-.conocimiento-archivos small { color: var(--mu); font-size: var(--t-xs) }
 
 .conocimiento-recientes { flex: 1 1 0; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0; display: flex;
   flex-direction: column; gap: 4px }
@@ -84,13 +63,6 @@
   border-top: 1px solid var(--ln-suave) }
 .conocimiento-mas .sub { margin: 0; font-size: var(--t-xs); font-weight: 600 }
 
-.frm.conocimiento-form { grid-template-columns: 1fr; gap: 10px; margin-top: 0 }
-.conocimiento-form { display: flex; flex-direction: column; gap: 10px; margin-top: 0 }
-.conocimiento-form .lbl { font-size: var(--t-sm); font-weight: 600; color: var(--tx) }
-.conocimiento-form .sub { display: block; font-size: var(--t-xs); font-weight: 400 }
-.conocimiento-analizar { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px }
-.conocimiento-mini { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--ln) }
-.conocimiento-mini .conocimiento-sub { margin: 0 0 6px }
 
 /* ===== Visor del documento: fondo gris y hojas blancas ===== */
 .conocimiento-visor { min-height: 0; overflow: auto; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r);
@@ -157,7 +129,8 @@
 .documento .mapa-calor-cuadricula { grid-template-columns: 36px repeat(16, minmax(0, 1fr)); gap: 3px }
 .documento .mapa-calor-celda { aspect-ratio: auto; height: 26px }
 .documento .linea-silueta svg { max-width: none }
-.documento .matriz { max-width: 560px }
+.documento .matriz { grid-template-columns: minmax(110px, auto) 1fr 1fr }
+.documento .matriz > div { padding: 14px }
 .documento-kpis .documento-kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 3px }
 .documento-kpis .documento-kpi .kpi-ico { width: 30px; height: 30px; border-radius: 8px }
 .documento-kpis .documento-kpi .kpi-tit { font-size: var(--t-2xs); gap: 6px }
@@ -174,9 +147,7 @@
 .documento-tabla { margin-top: 4px }
 .documento-tabla td, .documento-tabla th { padding: 8px 6px; font-size: var(--t-sm) }
 .documento-tabla .btn { padding: 3px 9px; font-size: var(--t-xs) }
-.documento-grupos { list-style: none; margin: 4px 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px;
-  color: var(--mu); font-size: var(--t-sm) }
-.documento-grupos b { color: var(--tx) }
+.documento-grupos { margin: 4px 0 8px }
 .documento-canal-cuenta { color: var(--mu); font-size: var(--t-xs); font-variant-numeric: tabular-nums }
 
 .temas-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 8px }
@@ -218,19 +189,20 @@
 }
 
 @media (max-width: 760px) {
-  .conocimiento-ultimo, .conocimiento-anteriores { padding: 16px }
-  .conocimiento-pie { align-items: flex-start; flex-direction: column }
   .documento-hoja { padding: 24px 18px; font-size: 13px }
   .documento-cab { flex-direction: column; gap: 2px; margin-bottom: 24px }
   .documento .metricas-tecnicas { grid-template-columns: 1fr }
 }
+
+/* Mientras se prepara la impresión (impresion.js) las hojas toman el ancho carta, así las gráficas se miden con él */
+.imprimiendo .documento-hoja { width: 8.5in; max-width: none; padding: .6in; align-self: center }
 
 /* ===== Impresión: solo las hojas, una por página, en tamaño carta ===== */
 @media print {
   @page { size: letter; margin: 0 }
   body { background: #fff }
   .app.consola aside, .app.consola .cabecera, .app.consola .velo,
-  .conocimiento-volver, .conocimiento-lateral, .encabezado, .panel-notif,
+  .conocimiento-lateral, .encabezado, .panel-notif,
   .toast, .modal, .selector-panel, .sel-fecha-panel { display: none !important }
   .app.consola, .app.consola .contenido { display: block; height: auto; overflow: visible }
   .app.consola main { display: block; height: auto; overflow: visible; padding: 0 }
@@ -242,6 +214,17 @@
   .documento-hoja { width: 8.5in; max-width: none; min-height: 11in; margin: 0; padding: .6in; border-radius: 0;
     background: #fff; color: #191338; box-shadow: none; break-after: page; break-inside: avoid }
   .documento-hoja:last-child { break-after: auto }
+  /* El anexo puede pasar a otra hoja si no cabe; todo el fondo queda blanco */
+  .documento-hoja:last-child { break-inside: auto; min-height: 0 }
+  html, body, .app, .app .contenido, .app main, .conocimiento-visor, .documento { background: #fff !important }
+  .documento-hoja h3 { margin: 12px 0 6px }
+  .documento-temas { gap: 8px }
+  .documento .linea-silueta, .documento .matriz, .documento .barras-h, .documento-temas li { break-inside: avoid }
   .documento .solo-pantalla { display: none !important }
+  /* La hoja carta mide unos 816 px y activaría las reglas de pantallas angostas: se fija el diseño de escritorio */
+  .documento-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)) !important }
+  .documento-datos { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .documento-cab { flex-direction: row; margin-bottom: 28px }
+  .documento-hoja { font-size: 14px }
   .documento-hoja, .documento-hoja * { print-color-adjust: exact; -webkit-print-color-adjust: exact }
 }

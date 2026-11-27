@@ -82,6 +82,9 @@
 .linea-dias-nota { margin: 4px 0 0; font-size: var(--t-xs) }
 .linea-dias-vacia { margin: 8px 0 }
 .linea-silueta svg { display: block; width: 100%; max-width: 420px; height: auto }
+.linea-silueta .linea-silueta-eje { fill: var(--mu); font-size: 11px; font-weight: 600 }
+.linea-silueta .linea-silueta-elegido { fill: var(--a); font-size: 12px; font-weight: 700 }
+.linea-silueta > .sub { margin: 6px 0 0; font-size: var(--t-xs) }
 
 /* Barra 100 % apilada */
 .barra-apilada { display: flex; flex-direction: column; gap: 10px }
