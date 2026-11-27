@@ -1,11 +1,13 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   AdditiveBlending, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4,
   MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
 } from 'three'
 
-import { ALTO_PATIO, BOCINAS, MESA_BOCADILLOS, PAYASO, PISTA, TIBURON } from './datos'
+import { ALTO_PATIO, BOCINAS, MESA_BOCADILLOS, MIRA, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
+import { girarHacia, usePaseoNpc } from './npc'
+import { crearRejilla } from './ruta'
 import { Persona } from './Personaje'
 import { aMundo, ESCALA } from './plano'
 
@@ -218,17 +220,52 @@ function MesaBocadillos({ refPieza }) {
 // Payaso haciendo malabares junto a la pista: el mismo monito de la oficina, maquillado.
 const APARIENCIA_PAYASO = { camisa: '#E5484D', pantalon: '#3B6FD8', piel: '#FFE9DE', cabello: '#FF8A1F', peinado: 'largo', lentes: false }
 const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
+// Lugares por donde pasea cada NPC de la fiesta (plano 0–100); el primero es su lugar de siempre. Se eligieron lejos
+// de los lugares de baile, las bancas y la mesa de bocadillos para no pararse encima de nadie.
+const LUGARES_PAYASO = [
+  { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [20000, 40000] },
+  { x: 47, y: 69, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
+  { x: 41, y: 50, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
+  { x: 58, y: 50, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
+]
+const LUGARES_TIBURON = [
+  { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [20000, 40000] },
+  { x: 53, y: 69, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
+  { x: 60, y: 47, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 40, y: 58, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
+]
+// Rejilla de la fiesta para que los NPC rodeen bocinas, mesa, fuente y árboles
+const REJILLA_FIESTA = crearRejilla([], OBSTACULOS_FIESTA)
+
+// Mueve el grupo del NPC a donde dice su paseo y lo gira con suavidad. Devuelve «fijar» (ref del grupo, que también
+// avisa a la animación de aparición) y «leer» (la postura para Persona).
+function useMoverNpc(paseo, poseInicial, refPieza) {
+  const cuerpo = useRef()
+  const estado = useRef({ pose: poseInicial })
+  const fijar = useCallback((nodo) => { cuerpo.current = nodo; refPieza(nodo) }, [refPieza])
+  const leer = useCallback(() => estado.current, [])
+  useFrame(({ clock }, delta) => {
+    const ahora = paseo(clock.elapsedTime)
+    estado.current = ahora
+    if (!cuerpo.current) return
+    const [x, z] = aMundo(ahora.x, ahora.y)
+    cuerpo.current.position.x = x
+    cuerpo.current.position.z = z
+    cuerpo.current.rotation.y = girarHacia(cuerpo.current.rotation.y, ahora.mira ?? 0, Math.min(1, delta * 6))
+  })
+  return { fijar, leer }
+}
+
 function Payaso({ refPieza }) {
   const pelotas = useRef([])
-  const [px, pz] = aMundo(PAYASO.x, PAYASO.y)
-  const leer = useMemo(() => {
-    const pose = { pose: 'malabares' }
-    return () => pose
-  }, [])
+  const paseo = usePaseoNpc('payaso', LUGARES_PAYASO, REJILLA_FIESTA)
+  const { fijar, leer } = useMoverNpc(paseo, 'malabares', refPieza)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    const malabarea = leer().pose === 'malabares'
     pelotas.current.forEach((pelota, i) => {
       if (!pelota) return
+      pelota.visible = malabarea
       const a = t * 4 + (i * Math.PI * 2) / 3
       pelota.position.set(Math.cos(a) * 0.28, 1.75 + Math.sin(a) * 0.4, 0.5)
     })
@@ -241,8 +278,9 @@ function Payaso({ refPieza }) {
       <mesh geometry={CILINDRO} material={mat('#FFFFFF')} position={[0, -0.01, 0]} scale={[0.27, 0.05, 0.22]} />
     </>
   )
+  const [px, pz] = aMundo(PAYASO.x, PAYASO.y)
   return (
-    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={PAYASO.mira}>
+    <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={PAYASO.mira}>
       <Persona apariencia={APARIENCIA_PAYASO} leer={leer} estilo={ESTILO_PAYASO} adornos={adornos} />
       {COLORES.slice(0, 3).map((color, i) => (
         <mesh key={color} ref={(nodo) => { pelotas.current[i] = nodo }} geometry={ESFERA} material={mat(color)} scale={0.07} />
@@ -255,16 +293,12 @@ function Payaso({ refPieza }) {
 // tanto saluda a los monitos.
 const APARIENCIA_TIBURON = { camisa: '#7C8CA6', pantalon: '#7C8CA6', piel: '#F1C9A5', cabello: '#2B2230', peinado: 'corto', lentes: false }
 const ESTILO_TIBURON = { ritmo: 5.6, paso: 2 }
-const CICLO_TIBURON = 9 // segundos: baila casi todo el ciclo y saluda al final
 function Tiburon({ refPieza }) {
-  const estado = useRef({ pose: 'baila' })
-  const leer = useMemo(() => () => estado.current, [])
-  useFrame(({ clock }) => {
-    estado.current.pose = clock.elapsedTime % CICLO_TIBURON > CICLO_TIBURON - 2.5 ? 'saluda' : 'baila'
-  })
+  const paseo = usePaseoNpc('tiburon', LUGARES_TIBURON, REJILLA_FIESTA)
+  const { fijar, leer } = useMoverNpc(paseo, 'baila', refPieza)
   const [px, pz] = aMundo(TIBURON.x, TIBURON.y)
   return (
-    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={TIBURON.mira}>
+    <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={TIBURON.mira}>
       <Persona apariencia={APARIENCIA_TIBURON} aspecto="tiburon" leer={leer} estilo={ESTILO_TIBURON} />
     </group>
   )

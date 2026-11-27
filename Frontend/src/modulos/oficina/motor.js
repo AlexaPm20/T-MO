@@ -27,6 +27,41 @@ const USO_MS = [5000, 8000]
 const ORDEN_MS = 20000
 // Después de comprar en una máquina caminan un rato con la lata o la bolsa de papitas en la mano.
 const LLEVA_MS = [30000, 60000]
+// Separación entre monitos: si dos quedan más cerca que SEPARACION, se hacen a un lado para no atravesarse. Solo se
+// mueve quien camina (quien está sentado o en su lugar no se mueve) y nunca hacia un mueble o un muro.
+const SEPARACION = 1.6
+const EMPUJE_MAX = 0.8
+export function separar(actores, posiciones, rejillaDe) {
+  const lista = actores.map((actor) => ({ actor, p: posiciones[actor.id] })).filter(({ p }) => p)
+  for (let i = 0; i < lista.length; i++) {
+    for (let j = i + 1; j < lista.length; j++) {
+      const a = lista[i]
+      const b = lista[j]
+      const caminaA = a.p.pose === 'camina'
+      const caminaB = b.p.pose === 'camina'
+      if (!caminaA && !caminaB) continue
+      let dx = b.p.x - a.p.x
+      let dy = b.p.y - a.p.y
+      let distancia = Math.hypot(dx, dy)
+      if (distancia >= SEPARACION) continue
+      if (distancia < 0.001) { dx = 1; dy = 0; distancia = 1 } // encimados exactos: se separan a los lados
+      const empuje = Math.min(EMPUJE_MAX, SEPARACION - Math.hypot(b.p.x - a.p.x, b.p.y - a.p.y))
+      const ux = dx / distancia
+      const uy = dy / distancia
+      // Si los dos caminan se reparten el empuje; si no, se mueve solo el que camina
+      const partes = caminaA && caminaB ? [[a, -0.5], [b, 0.5]] : caminaA ? [[a, -1]] : [[b, 1]]
+      for (const [quien, signo] of partes) {
+        const x = quien.p.x + ux * empuje * signo
+        const y = quien.p.y + uy * empuje * signo
+        if (estaLibre(rejillaDe(quien.actor), x, y)) {
+          quien.p = { ...quien.p, x, y }
+          posiciones[quien.actor.id] = quien.p
+        }
+      }
+    }
+  }
+}
+
 // Un partido de futbolito o ping-pong entre dos; si no hay rival, se juega solo un rato.
 const PARTIDA_MS = [25000, 50000]
 const SOLO_MS = [15000, 25000]
@@ -562,6 +597,8 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         }
         posiciones.current[actor.id] = posicion
       }
+      separar(vigentes.current, posiciones.current,
+        (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal))
       resumir()
     }
     cuadro = requestAnimationFrame(mover)

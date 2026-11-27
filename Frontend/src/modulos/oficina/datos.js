@@ -194,6 +194,10 @@ export const SILLAS_JUNTAS = [
   ...[69, 73.5, 78, 82.5, 87, 91.5].map((x) => ({ x, y: 19.5, giro: 2, mira: MIRA.atras })),
 ]
 
+// Lugares de las macetas (los mismos puntos que usa Muebles.jsx)
+export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [28, 32], [96, 32], [67.5, 78]]
+export const MACETAS_CHICAS = [[34, 23.5], [59.5, 14]]
+
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
 // agregan según el equipo (ver ruta.js). Los asientos no cuentan: los agentes llegan hasta ellos.
 export const OBSTACULOS = [
@@ -214,12 +218,14 @@ export const OBSTACULOS = [
   [PINGPONG.x - PINGPONG.largo / 2, PINGPONG.y - PINGPONG.ancho / 2, PINGPONG.x + PINGPONG.largo / 2,
     PINGPONG.y + PINGPONG.ancho / 2],
   [72.5, 88.8, 74.2, 97.2],
+  // Macetas (cactus): nadie las atraviesa
+  ...MACETAS.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),
+  ...MACETAS_CHICAS.map(([x, y]) => [x - 0.8, y - 0.8, x + 0.8, y + 0.8]),
 ]
 
-// Lo que se agrega en el día libre: bocinas, payaso, tiburón y mesa de bocadillos.
+// Lo que se agrega en el día libre: bocinas y mesa de bocadillos (el payaso y el tiburón caminan: no son obstáculos).
 export const OBSTACULOS_FIESTA = [
   ...BOCINAS.map(([x, y]) => [x - 1.3, y - 1.1, x + 1.3, y + 1.1]),
-  ...[PAYASO, TIBURON].map(({ x, y }) => [x - 0.9, y - 0.9, x + 0.9, y + 0.9]),
   [MESA_BOCADILLOS[0] - 1.5, MESA_BOCADILLOS[1] - 1.5, MESA_BOCADILLOS[0] + 1.5, MESA_BOCADILLOS[1] + 1.5],
 ]
 

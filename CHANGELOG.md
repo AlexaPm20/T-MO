@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: la recepcionista toma pausas, el payaso y el tiburón cambian de lugar en la fiesta, los monitos se hacen a un lado al cruzarse y nadie atraviesa las macetas.
 - Oficina: paleta cálida de día, sillones, sillas, mesa, lámpara, tapete, cactus y cuadros de KayKit (CC0) y calidad adaptable (si el equipo va lento, se apagan las sombras).
 - Oficina: los monitos tienen estilo chibi (cabeza grande y redonda, orejas, ojos con brillo y mejillas) y orillas redondeadas.
 - Documentos: los campos de texto plano de minutas y reportes ya generan el PDF correctamente; antes mostraban un error «is not iterable».

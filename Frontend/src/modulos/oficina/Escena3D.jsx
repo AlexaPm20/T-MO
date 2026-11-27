@@ -5,14 +5,15 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
 import {
-  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, FUTBOLITO, LIBREROS, MAQUINAS, MESAS_CAFE, MUROS, PINGPONG, RECEPCIONISTA,
-  SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, FUTBOLITO, LIBREROS, LUGARES_MAQUINA, MAQUINAS, MESAS_CAFE, MIRA, MUROS, PINGPONG,
+  RECEPCIONISTA, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
 import { aMundo, ESCALA, LADO } from './plano'
-import { rectEscritorio } from './ruta'
+import { girarHacia, usePaseoNpc } from './npc'
+import { crearRejilla, rectEscritorio } from './ruta'
 
 // Escena isométrica de la oficina; las coordenadas del plano se convierten con plano.js.
 // Las etiquetas (nombres de zona, píldoras y globos) son HTML en una capa encima del lienzo: en cada cuadro se
@@ -641,21 +642,47 @@ const MATERIAL_TECLAS = new MeshStandardMaterial({ color: '#B8BCCB' })
 const CAJA_TELEFONO = new BoxGeometry(1, 1, 1)
 const entreS = ([a, b]) => a + Math.random() * (b - a)
 
+// Pausas de la recepcionista: de su escritorio va a las máquinas de la biblioteca o a estirarse a la entrada y siempre
+// regresa. Mientras no está, el teléfono suena y nadie contesta.
+const LUGARES_RECEPCION = [
+  { x: RECEPCIONISTA.x, y: RECEPCIONISTA.y, pose: 'teclea', mira: RECEPCIONISTA.mira, asiento: ALTO_SILLA, estancia: [60000, 120000] },
+  { ...LUGARES_MAQUINA.soda, estancia: [6000, 9000] },
+  { ...LUGARES_MAQUINA.papitas, estancia: [6000, 9000] },
+  { x: 60, y: 93, pose: 'pie', mira: MIRA.frente, estancia: [10000, 18000] },
+]
+const REJILLA_RECEPCION = crearRejilla()
+
 function Recepcionista({ ancla }) {
   const estado = useRef({ pose: 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira })
   const agenda = useRef(null)
   const anillos = useRef([])
   const bocina = useRef()
+  const cuerpo = useRef()
+  const paseo = usePaseoNpc('recepcion', LUGARES_RECEPCION, REJILLA_RECEPCION, { regresa: true })
   const leer = useMemo(() => () => estado.current, [])
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
+    const ahora = paseo(t)
+    const enEscritorio = ahora.indice === 0 && !ahora.caminando
     agenda.current ??= { suena: t + entreS([8, 20]) }
     const a = agenda.current
-    if (a.cuelga == null && t >= a.suena + SUENA_S) a.cuelga = t + entreS(HABLA_S)
+    if (a.cuelga == null && t >= a.suena + SUENA_S) {
+      // Si está en su escritorio contesta; si no, el teléfono deja de sonar y vuelve a sonar más tarde
+      if (enEscritorio) a.cuelga = t + entreS(HABLA_S)
+      else agenda.current = { suena: t + entreS(TIMBRE_S) }
+    }
     if (a.cuelga != null && t >= a.cuelga) agenda.current = { suena: t + entreS(TIMBRE_S) }
     const sonando = t >= a.suena && t < a.suena + SUENA_S
     const hablando = a.cuelga != null && t < a.cuelga
-    estado.current.pose = hablando ? 'telefono' : 'teclea'
+    estado.current = enEscritorio
+      ? { pose: hablando ? 'telefono' : 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira }
+      : { pose: ahora.pose, asiento: ahora.asiento }
+    if (cuerpo.current) {
+      const [x, z] = aMundo(ahora.x, ahora.y)
+      cuerpo.current.position.x = x
+      cuerpo.current.position.z = z
+      cuerpo.current.rotation.y = girarHacia(cuerpo.current.rotation.y, ahora.mira ?? 0, Math.min(1, delta * 6))
+    }
     if (bocina.current) bocina.current.visible = !hablando
     anillos.current.forEach((anillo, i) => {
       if (!anillo) return
@@ -670,7 +697,7 @@ function Recepcionista({ ancla }) {
   const [tx, tz] = aMundo(...TELEFONO_RECEPCION)
   return (
     <group>
-      <group position={[px, 0, pz]} rotation-y={RECEPCIONISTA.mira}>
+      <group ref={cuerpo} position={[px, 0, pz]} rotation-y={RECEPCIONISTA.mira}>
         <Persona apariencia={APARIENCIA_RECEPCION} aspecto="recepcionista" leer={leer} desfase={3.3}>
           <object3D ref={ancla} position={[0, 1.85, 0]} />
         </Persona>
