@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileDown } from 'lucide-react'
+import { ArrowLeft, Download, FileDown, FileSpreadsheet } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -92,16 +92,15 @@ export default function DetalleConocimiento() {
                 </button>
               </div>
               {extraccion.conjuntos?.length > 0 && (
-                <ul className="conocimiento-archivos descargas-archivos">
+                <div className="descargas-opciones descargas-archivos">
                   {extraccion.conjuntos.map((conjunto) => (
-                    <li key={conjunto.id}>
-                      <span className="flex1">{conjunto.nombre}<small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small></span>
-                      <a className="btn ghost chico" href={conjunto.url} target="_blank" rel="noreferrer" download={conjunto.nombre}>
-                        <Download size={15} aria-hidden="true" /> Descargar
-                      </a>
-                    </li>
+                    <a key={conjunto.id} className="periodo-opcion" href={conjunto.url} target="_blank" rel="noreferrer"
+                      download={conjunto.nombre} onClick={cerrar}>
+                      <b><FileSpreadsheet size={15} aria-hidden="true" /> {conjunto.nombre}</b>
+                      <small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small>
+                    </a>
                   ))}
-                </ul>
+                </div>
               )}
             </>
           )}
