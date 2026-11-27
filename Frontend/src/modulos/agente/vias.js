@@ -3,7 +3,7 @@ export const VIAS = {
   banco: { etiqueta: 'Banco de respuestas', color: 'var(--via-banco)' },
   fija: { etiqueta: 'Respuesta incluida', color: 'var(--via-fija)' },
   aprendida: { etiqueta: 'Aprendida', color: 'var(--via-aprendida)' },
-  atajo: { etiqueta: 'Atajo automatizado', color: 'var(--via-atajo)' },
+  atajo: { etiqueta: 'Automatizado', color: 'var(--via-atajo)' },
   herramienta: { etiqueta: 'Consulta con datos', color: 'var(--via-herramienta)' },
   accion: { etiqueta: 'Acción por confirmar', color: 'var(--via-accion)' },
   pregunta: { etiqueta: 'Pidió un dato', color: 'var(--via-pregunta)' },

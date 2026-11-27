@@ -201,7 +201,7 @@ def extraer(usuario, periodo_inicio, periodo_fin, porcentaje_prueba=30):
             ('objetivo', filas, ['preguntaId', OBJETIVO]),
             ('entrenamiento', entrenamiento, todas),
             ('prueba', prueba, todas)):
-        nombre = f'conocimiento{extraccion.pk}_{tipo}.csv'
+        nombre = f'{tipo}_{extraccion.pk}.csv'
         url = subir(ContentFile(_csv(datos, columnas), name=nombre), 'analitica')
         ConjuntoDatos.objects.create(nombre=nombre, tipo=tipo, url=url, cantidad_registros=len(datos),
                                      extraccion=extraccion)

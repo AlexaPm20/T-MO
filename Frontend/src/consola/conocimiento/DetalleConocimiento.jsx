@@ -42,6 +42,9 @@ function useCaben(alto) {
 
 // Detalle de un reporte de conocimiento: a la izquierda, datos y recientes; a la derecha, el documento con el reporte
 // como hojas de PDF. El encabezado concentra el periodo, las descargas y el regreso a la lista.
+// «conocimiento36_objetivo.csv» (nombre anterior) se muestra como «objetivo_36.csv», igual que los nuevos
+const nombreConjunto = (nombre = '') => nombre.replace(/^conocimiento(\d+)_(.+)\.csv$/, '$2_$1.csv')
+
 export default function DetalleConocimiento() {
   const { id } = useParams()
   const navegar = useNavigate()
@@ -93,12 +96,12 @@ export default function DetalleConocimiento() {
     <Encabezado titulo="Conocimiento" sub="Lo que Tmo-T AI aprende de las preguntas que recibe">
       <GenerarReporte generando={analizar.isPending} onGenerar={(d) => analizar.mutate(d)} />
       {extraccion && (
-        <Flotante icono={<><Download size={16} aria-hidden="true" /> Descargar</>} titulo="Descargas del reporte" etiqueta="Descargar"
-          panelEtiqueta="Descargas del reporte" claseBoton="btn sec" clasePanel="panel-descargas" abierto={verDescargas} onCambio={setVerDescargas}>
+        <Flotante icono={<><Download size={16} aria-hidden="true" /> Descargar</>} titulo="Descargar" etiqueta="Descargar"
+          panelEtiqueta="Descargar" claseBoton="btn sec" clasePanel="panel-descargas" abierto={verDescargas} onCambio={setVerDescargas}>
           {(cerrar) => (
             <>
               <div className="panel-notif-cab">
-                <div><b>Descargas</b><span className="sub">Reporte del {fechaDe(extraccion.fecha_extraccion)}</span></div>
+                <div><b>Descargar</b><span className="sub">Reporte del {fechaDe(extraccion.fecha_extraccion)}</span></div>
               </div>
               <div className="descargas-opciones">
                 <button type="button" className="periodo-opcion" onClick={() => { cerrar(); imprimir() }}>
@@ -113,8 +116,8 @@ export default function DetalleConocimiento() {
                 <div className="descargas-opciones descargas-archivos">
                   {extraccion.conjuntos.map((conjunto) => (
                     <a key={conjunto.id} className="periodo-opcion" href={conjunto.url} target="_blank" rel="noreferrer"
-                      download={conjunto.nombre} onClick={cerrar}>
-                      <b><FileSpreadsheet size={15} aria-hidden="true" /> {conjunto.nombre}</b>
+                      download={nombreConjunto(conjunto.nombre)} onClick={cerrar}>
+                      <b><FileSpreadsheet size={15} aria-hidden="true" /> {nombreConjunto(conjunto.nombre)}</b>
                       <small>{Number(conjunto.cantidad_registros).toLocaleString('es-MX')} registros</small>
                     </a>
                   ))}

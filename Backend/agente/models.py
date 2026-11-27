@@ -245,7 +245,7 @@ class ViaPregunta(models.TextChoices):
     """Cómo se resolvió una pregunta del chat (registro de la consola del agente)."""
     BANCO = 'banco', 'Banco de respuestas'
     FIJA = 'fija', 'Respuesta incluida'
-    ATAJO = 'atajo', 'Atajo automatizado'
+    ATAJO = 'atajo', 'Automatizado'
     HERRAMIENTA = 'herramienta', 'Consulta con datos'
     ACCION = 'accion', 'Acción por confirmar'
     PREGUNTA = 'pregunta', 'Pidió un dato'
