@@ -12,6 +12,11 @@
 .archivos-accion { text-align: right; white-space: nowrap }
 .archivos-accion .btn { display: inline-flex; align-items: center; gap: 6px }
 
+/* Vista de tarjetas (mismo mosaico que Reportes y Minutas) */
+.archivo-mosaico h2 .archivo-nombre { font: inherit; overflow: visible; white-space: normal; overflow-wrap: anywhere }
+.archivo-mosaico .doc-mosaico-acciones .btn { display: inline-flex; align-items: center; gap: 6px }
+.archivo-mosaico .doc-mosaico-cab .tag { max-width: 100% }
+
 @media (max-width: 560px) {
   .archivos-card { padding: 4px }
   .archivos-tabla table { min-width: 0 }

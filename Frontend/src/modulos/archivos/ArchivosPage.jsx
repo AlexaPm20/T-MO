@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { Download, ExternalLink } from 'lucide-react'
+import { Download, Eye, ExternalLink, LayoutGrid, List } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -34,6 +34,11 @@ function dominioDe(url) {
   }
 }
 
+// Vista elegida (tarjetas o lista), como en Reportes y Minutas; se recuerda en este navegador
+const CLAVE_VISTA = 'vista-archivos'
+const leerVista = () => { try { return localStorage.getItem(CLAVE_VISTA) ?? 'lista' } catch { return 'lista' } }
+const guardarVista = (vista) => { try { localStorage.setItem(CLAVE_VISTA, vista) } catch { /* sin almacenamiento */ } }
+
 // Descarga un entregable; si el navegador no puede bajarlo, lo abre en otra pestaña
 function descargar(entregable) {
   const enlace = document.createElement('a')
@@ -54,6 +59,7 @@ export default function ArchivosPage() {
   const [actividad, setActividad] = useState('')
   const [busqueda, setBusqueda] = useState('')
   const [viendo, setViendo] = useState(null)
+  const [vista, setVista] = useState(leerVista)
 
   const { data: entregables = [], isLoading, error } = useQuery({
     queryKey: ['entregables', proyecto?.id],
@@ -102,10 +108,12 @@ export default function ArchivosPage() {
     <>
       <Encabezado titulo="Archivos" sub={`Entregables de las actividades de ${proyecto.nombre}.`} />
 
-      <BarraFiltros etiqueta="Filtros de archivos" derecha={
+      <BarraFiltros etiqueta="Filtros de archivos" derecha={<>
         <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar archivo o actividad…"
           etiqueta="Buscar archivos" />
-      }>
+        <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={(clave) => { setVista(clave); guardarVista(clave) }}
+          opciones={[{ valor: 'tarjetas', etiqueta: 'Ver como tarjetas', icono: LayoutGrid }, { valor: 'lista', etiqueta: 'Ver como lista', icono: List }]} />
+      </>}>
         <Interruptor etiqueta="Tipo de entregable" valor={tipo} onCambio={setTipo}
           opciones={[
             { valor: 'archivo', etiqueta: 'Archivos', cuenta: archivos.length },
@@ -121,7 +129,8 @@ export default function ArchivosPage() {
         </Selector>
       </BarraFiltros>
 
-      {isLoading ? <Esqueleto forma="tabla" etiqueta="Cargando los archivos del proyecto" />
+      {isLoading ? (vista === 'lista' ? <Esqueleto forma="tabla" etiqueta="Cargando los archivos del proyecto" className="card llena" />
+        : <Esqueleto forma="tarjetas" etiqueta="Cargando los archivos del proyecto" />)
         : error ? <EstadoContenido error titulo="No se pudieron cargar los archivos" descripcion={error.message} />
           : !listaBase.length ? (
             <EstadoContenido titulo={tipo === 'archivo' ? 'Aún no hay archivos en este proyecto' : 'Aún no hay enlaces en este proyecto'}
@@ -131,9 +140,49 @@ export default function ArchivosPage() {
               <EstadoContenido compacto titulo="No hay resultados con estos filtros."
                 descripcion="Prueba otra persona, otra actividad o cambia la búsqueda." />
             </div>
+          ) : vista === 'tarjetas' ? (
+            <div className="doc-tarjetas llena desplaza archivos-tarjetas">
+              {filtrados.map((e) => (
+                <article className="card doc-mosaico archivo-mosaico" key={e.id}>
+                  <div className="doc-mosaico-cab">
+                    <IconoArchivo archivo={e} size={20} />
+                    {e.tipo === 'enlace' && <span className="tag">{dominioDe(e.url)}</span>}
+                  </div>
+                  <h2>
+                    {e.tipo === 'enlace' ? (
+                      <a className="archivo-nombre" href={e.url} target="_blank" rel="noopener noreferrer">{e.nombre}</a>
+                    ) : (
+                      <button type="button" className="archivo-nombre enlace-boton" onClick={() => abrirEntregable(e)}>{e.nombre}</button>
+                    )}
+                  </h2>
+                  <p className="sub doc-mosaico-desc">
+                    Actividad: <Link className="enlace-fila" to={`/actividades?actividad=${e.actividad.id}`}>{e.actividad.titulo}</Link>
+                  </p>
+                  <div className="row doc-mosaico-autor">
+                    <Avatar nombre={e.usuario.nombre} foto={e.usuario.foto} />
+                    <span className="sub">{e.usuario.nombre}</span>
+                  </div>
+                  <p className="sub doc-mosaico-fecha">Subido el {fechaCorta(e.fecha_registro)}</p>
+                  <div className="row doc-mosaico-acciones">
+                    {e.tipo === 'enlace' ? (
+                      <a className="btn ghost" href={e.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={15} aria-hidden="true" /> Abrir
+                      </a>
+                    ) : <>
+                      {tieneVistaPrevia(e) && (
+                        <button type="button" className="btn sec" onClick={() => setViendo(e)}><Eye size={15} aria-hidden="true" /> Ver</button>
+                      )}
+                      <button type="button" className="btn ghost" onClick={() => descargar(e)}>
+                        <Download size={15} aria-hidden="true" /> Descargar
+                      </button>
+                    </>}
+                  </div>
+                </article>
+              ))}
+            </div>
           ) : (
-            <div className="card archivos-card">
-              <div className="tabla archivos-tabla">
+            <div className="card llena columna archivos-card">
+              <div className="tabla desplaza archivos-tabla">
                 <table>
                   <thead>
                     <tr>
