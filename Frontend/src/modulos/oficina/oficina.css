@@ -1,7 +1,6 @@
 /* Oficina virtual: escena isométrica 3D, agentes y fichas */
 .oficina { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 0 }
 .oficina-recentrar { position: absolute; right: 10px; top: 10px; z-index: 5; background: var(--card) }
-.oficina-dia-libre { position: absolute; left: 188px; top: 12px; z-index: 5; pointer-events: none }
 .oficina-ayuda {
   position: absolute; left: 12px; bottom: 8px; z-index: 5; margin: 0; font-size: 11px; color: var(--mu);
   pointer-events: none;
@@ -54,9 +53,18 @@
   transform: translateX(-50%) rotate(45deg);
 }
 @keyframes oficina-globo { from { opacity: 0; transform: translateY(4px) } }
+/* «Zzz» sobre el agente dormido: tres letras que suben y se desvanecen, una tras otra */
+.oficina-zzz { display: flex; align-items: flex-end; gap: 1px; color: var(--a); font: 800 12px/1 var(--font) }
+.oficina-zzz i, .oficina-zzz b { font: inherit; font-style: normal }
+.oficina-zzz i { font-size: 10px }
+.oficina-zzz b { font-size: 8px }
+.oficina-zzz, .oficina-zzz i, .oficina-zzz b { animation: oficina-zzz 2.4s ease-in-out infinite }
+.oficina-zzz i { animation-delay: .4s }
+.oficina-zzz b { animation-delay: .8s }
+@keyframes oficina-zzz { 0%, 100% { opacity: .35; transform: translateY(2px) } 50% { opacity: 1; transform: translateY(-3px) } }
 @media (prefers-reduced-motion: reduce) {
   .oficina-plano, .oficina-globo, .oficina-pildora, .oficina-ficha-cab { transition: none }
-  .oficina-globo { animation: none }
+  .oficina-globo, .oficina-zzz, .oficina-zzz i, .oficina-zzz b { animation: none }
 }
 .oficina-alerta {
   display: grid; place-items: center; width: 13px; height: 13px; margin-left: 1px; border-radius: 50%;
@@ -145,7 +153,6 @@
 @media (max-width: 640px) {
   .oficina-plano { aspect-ratio: 4 / 5; min-height: 460px }
   .oficina-tablero.abierto { width: 240px }
-  .oficina-dia-libre { left: 10px; top: 50px }
   .oficina-pildora { font-size: 9px; padding: 1px 5px 1px 4px }
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }

@@ -15,7 +15,11 @@ export default function FichaAgente({ actor, estado, onCerrar }) {
               {mascota ? (actor.especie === 'perro' ? 'Perro de la oficina' : 'Gata de la oficina')
                 : actor.lider ? 'Líder del proyecto' : 'Miembro del proyecto'}
             </p>
-            {!mascota && <span className={`tag ${actor.enLinea ? 'ok' : ''}`}>{actor.enLinea ? 'En línea' : 'Fuera de línea'}</span>}
+            {!mascota && (
+              <span className={`tag ${actor.enLinea || actor.stick ? 'ok' : ''}`}>
+                {actor.enLinea ? 'En línea' : actor.stick ? 'Stick encendido' : 'Fuera de línea'}
+              </span>
+            )}
             <p className="sub">{estado}</p>
           </div>
         </div>

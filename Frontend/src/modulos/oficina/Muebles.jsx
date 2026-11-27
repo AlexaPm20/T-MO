@@ -1,9 +1,12 @@
-import { useLoader } from '@react-three/fiber'
-import { memo, useEffect, useMemo } from 'react'
-import { Box3, CanvasTexture, InstancedMesh, Matrix4, SRGBColorSpace, Vector3 } from 'three'
+import { useFrame, useLoader } from '@react-three/fiber'
+import { memo, useEffect, useMemo, useRef } from 'react'
+import {
+  BoxGeometry, Box3, CanvasTexture, Color, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry,
+  SRGBColorSpace, Vector3,
+} from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-import { SILLAS_JUNTAS } from './datos'
+import { BANCAS_PATIO, BANCOS_BARRA, FUENTE, LIBREROS, SILLAS_CAFE, SILLAS_JUNTAS } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import { aMundo } from './plano'
 
@@ -15,6 +18,8 @@ const ESCALA_MUEBLE = 2.6
 const ESCALA_PLANTA = 3
 const ALTO_PATIO = 0.25
 const COLOR_COJIN = '#7083C2'
+const REFRI_LUGAR = [5, 3.5]
+const CAFETERA_LUGAR = [15.5, 3.6]
 
 // Colocación de un modelo con su base centrada en (x, y) del plano: «giro» en cuartos de vuelta, «alto» lo sube.
 const m = (nombre, x, y, extra = {}) => ({ nombre, x, y, giro: 0, escala: ESCALA_MUEBLE, alto: 0, ...extra })
@@ -29,30 +34,33 @@ const puesto = ({ x, y }) => [
 ]
 
 const FIJOS = [
-  // Cafetería
-  m('kitchenFridgeLarge', 5, 3.5),
+  // Cafetería: los bancos van detrás de la barra (quien se sienta mira a la cámara) y hay sillas en cada mesa
+  m('kitchenFridgeLarge', ...REFRI_LUGAR),
   ...[11, 15.5, 20, 24.5].map((x) => m('kitchenCabinet', x, 3.5)),
-  m('kitchenCoffeeMachine', 15.5, 3.6, { alto: 1.09 }),
+  m('kitchenCoffeeMachine', ...CAFETERA_LUGAR, { alto: 1.09 }),
   ...[9, 13.5, 18, 22.5].map((x) => m('kitchenBar', x, 12)),
-  ...[9, 13.5, 18, 22.5].map((x) => m('stoolBar', x, 15)),
+  ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
   m('tableRound', 9, 21), m('tableRound', 22, 21),
+  ...SILLAS_CAFE.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
   // Biblioteca
-  ...[35, 41, 47, 53].map((x) => m('bookcaseClosedWide', x, 1.5)),
-  m('bookcaseOpen', 58, 1.5), m('rugRectangle', 45, 15), m('loungeSofa', 42, 20, { giro: 2 }), m('tableCoffee', 42, 15),
+  ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
+  m('rugRectangle', 45, 15), m('loungeSofa', 42, 20, { giro: 2 }), m('tableCoffee', 42, 15),
   m('loungeChair', 52, 13, { giro: 3 }), m('loungeChair', 52, 18, { giro: 3 }), m('lampRoundFloor', 57, 22),
   m('plantSmall1', 34, 23),
   // Sala de juntas
   ...SILLAS_JUNTAS.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
   m('cabinetTelevision', 80, 1.6), m('televisionModern', 80, 1.6, { alto: 0.81 }),
   m('pottedPlant', 64, 3.5), m('pottedPlant', 96, 3.5),
-  // Patio
-  m('tree_oak', 43, 41, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 57, 58, { escala: 2.2, alto: ALTO_PATIO }),
-  ...[[38, 36], [60, 36], [38, 61], [60, 61]].map(([x, y]) => planta('plant_bushLarge', x, y)),
-  ...[[41, 52, 'flower_redA'], [44, 56, 'flower_yellowA'], [55, 40, 'flower_purpleA'], [58, 46, 'flower_redA'],
-    [47, 60, 'flower_yellowA'], [39, 46, 'flower_purpleA']].map(([x, y, n]) => planta(n, x, y)),
-  planta('rock_smallA', 60, 52), planta('plant_bush', 37, 55),
-  m('benchCushion', 41, 60.5, { giro: 2, alto: ALTO_PATIO }), m('benchCushion', 53, 60.5, { giro: 2, alto: ALTO_PATIO }),
-  m('benchCushion', 60.5, 43, { giro: 3, alto: ALTO_PATIO }),
+  // Patio (el doble de grande): árboles en las esquinas, arbustos, flores y bancas alrededor de la fuente
+  m('tree_oak', 38, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 62.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
+  m('tree_oak', 37.5, 72, { escala: 2.2, alto: ALTO_PATIO }),
+  ...[[44.5, 33], [55.5, 33], [35.5, 44], [64.5, 47], [64.5, 74.5], [35.5, 61.5], [50, 74.5]]
+    .map(([x, y]) => planta('plant_bushLarge', x, y)),
+  ...[[47, 52.5, 'flower_yellowA'], [53, 52.5, 'flower_purpleA'], [48, 34, 'flower_redA'], [52, 34, 'flower_yellowA'],
+    [35.5, 67, 'flower_purpleA'], [64.5, 52, 'flower_redA'], [43, 69, 'flower_redA'], [64.5, 62.5, 'flower_yellowA'],
+    [41.5, 38, 'flower_yellowA'], [58.5, 38, 'flower_purpleA'], [35.5, 50, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
+  planta('rock_smallA', 64.5, 39), planta('plant_bush', 36, 38),
+  ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción
   m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
   m('pottedPlant', 42, 97), m('pottedPlant', 58, 97), m('loungeChair', 37, 93, { giro: 1 }), m('loungeChair', 37, 88, { giro: 1 }),
@@ -61,7 +69,7 @@ const FIJOS = [
   m('cabinetTelevision', 92, 95, { giro: 2 }), m('televisionModern', 92, 95, { giro: 2, alto: 0.81 }),
   m('pottedPlant', 96, 80),
   // Plantas en las esquinas
-  m('pottedPlant', 4, 95), m('pottedPlant', 28, 32), m('pottedPlant', 96, 32), m('pottedPlant', 66, 76),
+  m('pottedPlant', 4, 95), m('pottedPlant', 28, 32), m('pottedPlant', 96, 32), m('pottedPlant', 67.5, 78),
 ]
 
 // Partes (geometría, material y matriz relativa a la base centrada) de cada modelo del GLB.
@@ -80,7 +88,9 @@ function partesDe(gltf) {
       if (!nodo.isMesh) return
       // Los cojines de Kenney vienen en coral; se pasan a un azul suave que va con la paleta de T'MO.
       if (nodo.material?.name === 'carpet') nodo.material.color.set(COLOR_COJIN)
-      lista.push({ geometria: nodo.geometry, material: nodo.material, matriz: base.clone().multiply(nodo.matrixWorld) })
+      // La puerta derecha del refri se dibuja aparte para poder abrirla
+      const puerta = nodo.name.startsWith('Mesh_doorRight') || nodo.parent?.name?.startsWith('doorRight')
+      lista.push({ geometria: nodo.geometry, material: nodo.material, matriz: base.clone().multiply(nodo.matrixWorld), puerta })
     })
     partes[nombres[indice]] = lista
   })
@@ -118,20 +128,203 @@ function Instancias({ partes, colocaciones }) {
   return mallas.map((malla) => <primitive key={malla.uuid} object={malla} />)
 }
 
-export default memo(function Muebles({ puestos }) {
+// «posiciones» (del motor) dice si alguien está abriendo el refri o sirviéndose café.
+export default memo(function Muebles({ puestos, posiciones }) {
   const gltf = useLoader(GLTFLoader, urlModelos)
   const partes = useMemo(() => partesDe(gltf), [gltf])
+  const fijas = useMemo(() => ({ ...partes, kitchenFridgeLarge: partes.kitchenFridgeLarge?.filter((p) => !p.puerta) }), [partes])
   const colocaciones = useMemo(() => [...puestos.flatMap(puesto), ...FIJOS], [puestos])
   return (
     <group>
-      <Instancias partes={partes} colocaciones={colocaciones} />
+      <Instancias partes={fijas} colocaciones={colocaciones} />
+      <PuertaRefri partes={partes.kitchenFridgeLarge ?? []} posiciones={posiciones} />
+      <Vapor posiciones={posiciones} />
+      <Libros />
       <MesaJuntas />
-      <Fuente x={51} y={49} />
+      <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
       <Futbolito x={85} y={86} />
     </group>
   )
 })
+
+// ¿Alguien en la oficina está usando el refri (con la puerta abierta) o la cafetera?
+function enUso(posiciones, que) {
+  const todas = posiciones?.current
+  for (const id in todas) {
+    const p = todas[id]
+    if (que === 'refri' ? p?.abre : p?.uso === que) return true
+  }
+  return false
+}
+
+// Puerta derecha del refrigerador: gira sobre su bisagra cuando alguien lo abre y se ve el interior iluminado.
+function PuertaRefri({ partes, posiciones }) {
+  const pivote = useRef()
+  const interior = useRef()
+  const angulo = useRef(0)
+  const armado = useMemo(() => {
+    const puerta = partes.filter((p) => p.puerta)
+    if (!puerta.length) return null
+    const caja = new Box3()
+    for (const p of puerta) {
+      p.geometria.computeBoundingBox()
+      caja.union(p.geometria.boundingBox.clone().applyMatrix4(p.matriz))
+    }
+    const bisagra = new Vector3(caja.max.x, 0, caja.max.z)
+    const inversa = new Matrix4().makeTranslation(-bisagra.x, 0, -bisagra.z)
+    const mallas = puerta.map((p) => {
+      const malla = new Mesh(p.geometria, p.material)
+      malla.matrixAutoUpdate = false
+      malla.matrix.copy(inversa).multiply(p.matriz)
+      malla.castShadow = true
+      return malla
+    })
+    return { caja, bisagra, mallas }
+  }, [partes])
+
+  useFrame((_, delta) => {
+    if (!pivote.current) return
+    const meta = enUso(posiciones, 'refri') ? 1.75 : 0
+    angulo.current += (meta - angulo.current) * Math.min(1, delta * 4)
+    pivote.current.rotation.y = angulo.current
+    if (interior.current) interior.current.visible = angulo.current > 0.05
+  })
+
+  if (!armado) return null
+  const { caja, bisagra, mallas } = armado
+  const ancho = caja.max.x - caja.min.x
+  const alto = caja.max.y - caja.min.y
+  const cx = (caja.min.x + caja.max.x) / 2
+  const z = caja.min.z + 0.004
+  const [px, pz] = aMundo(...REFRI_LUGAR)
+  return (
+    <group position={[px, 0, pz]} scale={ESCALA_MUEBLE}>
+      <group ref={pivote} position={[bisagra.x, 0, bisagra.z]}>
+        {mallas.map((malla) => <primitive key={malla.uuid} object={malla} />)}
+      </group>
+      <group ref={interior} visible={false}>
+        <mesh position={[cx, caja.min.y + alto / 2, z]}>
+          <boxGeometry args={[ancho * 0.92, alto * 0.94, 0.004]} />
+          <meshStandardMaterial color="#EAF4FF" emissive="#CFE6FF" emissiveIntensity={0.7} />
+        </mesh>
+        {[0.3, 0.55].map((t) => (
+          <mesh key={t} position={[cx, caja.min.y + alto * t, z + 0.01]}>
+            <boxGeometry args={[ancho * 0.88, 0.006, 0.02]} />
+            <meshStandardMaterial color="#B8C6DA" />
+          </mesh>
+        ))}
+        {[[-0.06, 0.38, '#E5484D'], [0.03, 0.38, '#F5B85A'], [0.07, 0.63, '#5FD8AC'], [-0.04, 0.63, '#FFFFFF']].map(([dx, t, color]) => (
+          <mesh key={`${dx}${t}`} position={[cx + dx, caja.min.y + alto * t, z + 0.014]}>
+            <boxGeometry args={[0.035, 0.05, 0.02]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+// Vapor sobre la cafetera mientras alguien se sirve.
+const BOLA = new SphereGeometry(1, 10, 8)
+function Vapor({ posiciones }) {
+  const grupo = useRef()
+  const bolas = useRef([])
+  const material = useMemo(() => new MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.5, depthWrite: false }), [])
+  useEffect(() => () => material.dispose(), [material])
+  useFrame(({ clock }) => {
+    if (!grupo.current) return
+    const visible = enUso(posiciones, 'cafetera')
+    grupo.current.visible = visible
+    if (!visible) return
+    bolas.current.forEach((bola, i) => {
+      if (!bola) return
+      const t = (clock.elapsedTime * 0.6 + i / 3) % 1
+      bola.position.set(Math.sin(t * 6 + i) * 0.04, t * 0.45, 0)
+      bola.scale.setScalar(0.04 + t * 0.07)
+    })
+  })
+  const [px, pz] = aMundo(...CAFETERA_LUGAR)
+  return (
+    <group ref={grupo} position={[px, 1.62, pz]} visible={false}>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} ref={(nodo) => { bolas.current[i] = nodo }} geometry={BOLA} material={material} />
+      ))}
+    </group>
+  )
+}
+
+// Libros en los estantes de la biblioteca: una sola malla con instancias (de colores, alturas y grosores
+// distintos), así cientos de libros cuestan una llamada de dibujo.
+const COLORES_LIBRO = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#8A3A3A', '#4A5A7A', '#D9C9A3', '#6B4226', '#1C3E7A',
+  '#C9A9F5', '#E0D6C2', '#3E6B5A']
+// Medidas en metros a partir de los modelos: mitad del ancho útil y altura de cada repisa
+const REPISAS = {
+  bookcaseClosedWide: { mitad: 0.95, alturas: [0.182, 0.806, 1.43] },
+  bookcaseOpen: { mitad: 0.47, alturas: [0.338, 0.962, 1.586] },
+}
+const FONDO_LIBRERO = 0.325
+const CAJA_LIBRO = new BoxGeometry(1, 1, 1)
+
+// Lista fija de libros (siempre la misma): posición, medidas, inclinación y color de cada uno.
+function acomodarLibros() {
+  let semilla = 20261127
+  const azar = () => {
+    semilla = (semilla * 16807) % 2147483647
+    return semilla / 2147483647
+  }
+  const libros = []
+  for (const librero of LIBREROS) {
+    const { mitad, alturas } = REPISAS[librero.modelo]
+    const [px, pz] = aMundo(librero.x, librero.y)
+    for (const base of alturas) {
+      let x = -mitad
+      while (x < mitad - 0.05) {
+        if (azar() < 0.07) {
+          x += 0.1 + azar() * 0.15 // hueco
+          continue
+        }
+        const ancho = 0.045 + azar() * 0.055
+        const alto = 0.3 + azar() * 0.2
+        const fondo = 0.34 + azar() * 0.1
+        if (x + ancho > mitad) break
+        // De vez en cuando, uno recargado en el anterior
+        const recargado = azar() < 0.06 ? 0.25 : 0
+        libros.push({ x: px + x + ancho / 2 + recargado * 0.1, y: base + alto / 2 - recargado * 0.02,
+          z: pz + FONDO_LIBRERO - fondo / 2 - 0.03, ancho, alto, fondo, giro: recargado,
+          color: COLORES_LIBRO[Math.floor(azar() * COLORES_LIBRO.length)] })
+        x += ancho + 0.004 + recargado * 0.12
+      }
+    }
+  }
+  return libros
+}
+
+function Libros() {
+  const malla = useMemo(() => {
+    const libros = acomodarLibros()
+    const instancias = new InstancedMesh(CAJA_LIBRO, new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.8 }), libros.length)
+    const matriz = new Matrix4()
+    const giro = new Quaternion()
+    const eje = new Vector3(0, 0, 1)
+    const color = new Color()
+    libros.forEach((l, i) => {
+      giro.setFromAxisAngle(eje, -l.giro)
+      matriz.compose(new Vector3(l.x, l.y, l.z), giro, new Vector3(l.ancho, l.alto, l.fondo))
+      instancias.setMatrixAt(i, matriz)
+      instancias.setColorAt(i, color.set(l.color))
+    })
+    instancias.castShadow = true
+    instancias.receiveShadow = true
+    instancias.computeBoundingSphere()
+    return instancias
+  }, [])
+  useEffect(() => () => {
+    malla.material.dispose()
+    malla.dispose()
+  }, [malla])
+  return <primitive object={malla} />
+}
 
 function MesaJuntas() {
   const [cx, cz] = aMundo(80, 14.2)

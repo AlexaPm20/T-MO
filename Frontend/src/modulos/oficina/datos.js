@@ -9,7 +9,8 @@ export const ZONAS = [
   { id: 'juntas', nombre: 'Sala de juntas', color: '#244CA5', piso: 'madera', x: 62, y: 2, w: 36, h: 24 },
   { id: 'trabajo', nombre: 'Área de trabajo', color: '#244CA5', piso: 'madera', x: 2, y: 30, w: 28, h: 68 },
   { id: 'estudio', nombre: 'Área de trabajo', color: '#244CA5', piso: 'alfombra', x: 68, y: 30, w: 30, h: 44 },
-  { id: 'patio', nombre: 'Patio', color: '#2A8A68', piso: 'pasto', x: 36, y: 34, w: 26, h: 28 },
+  // El patio ocupa casi todo el pasillo central (el doble que antes); queda un paso libre de cada lado
+  { id: 'patio', nombre: 'Patio', color: '#2A8A68', piso: 'pasto', x: 34, y: 31, w: 32, h: 45 },
   { id: 'recepcion', nombre: 'Recepción', color: '#244CA5', piso: 'baldosa', x: 34, y: 80, w: 32, h: 18 },
   { id: 'juegos', nombre: 'Sala de juegos', color: '#2A8A68', piso: 'baldosa', x: 70, y: 78, w: 28, h: 20 },
 ]
@@ -40,38 +41,78 @@ const ALTO_SOFA = 0.5
 const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al personaje (ver ALTO_PATIO)
 export const ALTO_JUNTAS = 0.5
 export const ALTO_PATIO = 0.25
-const FUENTE = [51, 49]
+export const FUENTE = [50, 42]
+
+// Mesas redondas de la cafetería (centro) y las cuatro sillas de cada una, a su alrededor y viendo a la mesa.
+export const MESAS_CAFE = [[9, 21], [22, 21]]
+const SEPARA_SILLA = 4.4
+export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
+  { x: x - SEPARA_SILLA, y, giro: 1, mira: MIRA.der },
+  { x: x + SEPARA_SILLA, y, giro: 3, mira: MIRA.izq },
+  { x, y: y - SEPARA_SILLA, giro: 0, mira: MIRA.frente },
+  { x, y: y + SEPARA_SILLA, giro: 2, mira: MIRA.atras },
+])
+// Bancos altos detrás de la barra (del lado lejano a la cámara): quien se sienta ahí mira hacia la cámara.
+export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 9 }))
+// Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
+export const REFRI = { x: 5.6, y: 7.8, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
+export const CAFETERA = { x: 15.5, y: 7.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+// Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
+export const BANCAS_PATIO = [
+  { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
+  { x: 59.5, y: 42, giro: 3, mira: MIRA.izq },
+  { x: 64, y: 57, giro: 3, mira: MIRA.izq },
+  { x: 44, y: 74.5, giro: 2, mira: MIRA.atras },
+  { x: 56, y: 74.5, giro: 2, mira: MIRA.atras },
+]
+// Libreros de la biblioteca (centro de su base); se camina hasta su frente para buscar un libro.
+export const LIBREROS = [
+  ...[35, 41, 47, 53].map((x) => ({ x, y: 1.5, modelo: 'bookcaseClosedWide' })),
+  { x: 58, y: 1.5, modelo: 'bookcaseOpen' },
+]
+const ANTE_LIBRERO = LIBREROS.map(({ x }) => ({ x, y: 5.5, pose: 'lee', mira: MIRA.atras }))
+
+const asientoBanca = (b) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true, sillon: true })
+// Grupitos para platicar: cada quien mira al centro del grupo.
+const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
 // Lugares a los que van los agentes cuando no tienen nada que hacer, junto a los muebles de cada área. Cada uno
-// dice la postura (pose), hacia dónde mira y, si es un asiento, su altura.
+// dice la postura (pose), hacia dónde mira y, si es un asiento, su altura. «siesta» marca dónde se pueden quedar
+// dormidos si descansan un buen rato y «sillon», a dónde se sienta mi monito si hago clic en ese mueble.
 export const DESTINOS = {
   cafeteria: [
-    ...[9, 13.5, 18, 22.5].map((x) => ({ x, y: 15, pose: 'cafe', mira: MIRA.atras, asiento: ALTO_BANCO })),
-    { x: 9, y: 24.5, pose: 'cafe', mira: MIRA.atras }, { x: 22, y: 24.5, pose: 'cafe', mira: MIRA.atras },
+    ...BANCOS_BARRA.map(({ x, y }) => ({ x, y, pose: 'cafe', mira: MIRA.frente, asiento: ALTO_BANCO })),
+    ...SILLAS_CAFE.map((s, i) => ({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira, asiento: ALTO_JUNTAS })),
+    REFRI,
+    CAFETERA,
   ],
   lectura: [
-    { x: 40, y: 20, pose: 'lee', mira: MIRA.atras, asiento: ALTO_SOFA },
-    { x: 44, y: 20, pose: 'lee', mira: MIRA.atras, asiento: ALTO_SOFA },
-    { x: 52, y: 13, pose: 'lee', mira: MIRA.izq, asiento: ALTO_SOFA },
-    { x: 52, y: 18, pose: 'lee', mira: MIRA.izq, asiento: ALTO_SOFA },
-    { x: 38, y: 5.5, pose: 'lee', mira: MIRA.atras },
+    { x: 40, y: 20, pose: 'lee', mira: MIRA.atras, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 44, y: 20, pose: 'lee', mira: MIRA.atras, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 52, y: 13, pose: 'lee', mira: MIRA.izq, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 52, y: 18, pose: 'lee', mira: MIRA.izq, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    ...ANTE_LIBRERO.filter((_, i) => i % 2 === 0),
   ],
   recreativa: [
-    { x: 41, y: 60.5, pose: 'sentado', mira: MIRA.atras, asiento: ALTO_BANCA },
-    { x: 53, y: 60.5, pose: 'sentado', mira: MIRA.atras, asiento: ALTO_BANCA },
-    { x: 60.5, y: 43, pose: 'sentado', mira: MIRA.izq, asiento: ALTO_BANCA },
-    { x: 46, y: 45.5, pose: 'pie', mira: hacia([46, 45.5], FUENTE) },
-    { x: 55.5, y: 52.5, pose: 'pie', mira: hacia([55.5, 52.5], FUENTE) },
+    ...BANCAS_PATIO.map(asientoBanca),
+    { x: 50, y: 48.5, pose: 'pie', mira: MIRA.atras },
+    { x: 44.5, y: 44.5, pose: 'pie', mira: hacia([44.5, 44.5], FUENTE) },
+    ...grupo(60, 66, [[58, 64.5], [62, 64.5], [60, 68]]),
   ],
   futbolito: [
     { x: 85, y: 82.5, pose: 'juega', mira: MIRA.frente },
     { x: 85, y: 89.5, pose: 'juega', mira: MIRA.atras },
   ],
   ventana: [
-    { x: 76, y: 91, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA },
-    { x: 76, y: 95, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA },
+    { x: 76, y: 91, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 76, y: 95, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
     { x: 95, y: 88, pose: 'pie', mira: MIRA.der },
     { x: 88, y: 97, pose: 'pie', mira: MIRA.frente },
+  ],
+  // Sillones de la recepción
+  sillones: [
+    { x: 37, y: 88, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 37, y: 93, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
   ],
   recepcion: [
     { x: 41, y: 91, pose: 'platica', mira: MIRA.der },
@@ -79,6 +120,38 @@ export const DESTINOS = {
     { x: 58, y: 92, pose: 'platica', mira: MIRA.izq },
   ],
 }
+
+// Lugares a los que me lleva un clic en el librero: el frente de cada uno.
+export const LUGARES_LIBRERO = ANTE_LIBRERO
+
+// Día libre: pista de baile, bocinas, payaso, máquina de soda y mesa de bocadillos en el patio.
+export const PISTA = { x: 44, y: 57.5, w: 12, h: 9 }
+export const BOCINAS = [[44.5, 55.3], [55.5, 55.3]]
+export const PAYASO = { x: 40, y: 64, mira: MIRA.der }
+export const MAQUINA_SODA = { x: 35.4, y: 57, giro: 1 }
+export const MESA_BOCADILLOS = [60, 69.5]
+// Actividades de la fiesta, cada una con sus lugares; cada cierto tiempo cada quien cambia de actividad.
+export const FIESTA = {
+  baila: [[46.5, 59.5], [50, 59], [53.5, 59.5], [46.5, 64], [50, 63.5], [53.5, 64]]
+    .map(([x, y], i) => ({ x, y, pose: 'baila', mira: MIRA.frente + (i % 3 - 1) * 0.45 })),
+  sentado: BANCAS_PATIO.map((b, i) => ({ ...asientoBanca(b), pose: i % 2 ? 'come' : 'sentado', siesta: false })),
+  platica: [
+    ...grupo(40, 48.2, [[38.5, 47], [41.5, 47], [40, 50]]),
+    ...grupo(60, 48.2, [[58.5, 47], [61.5, 47], [60, 50]]),
+  ],
+  soda: [
+    { x: 39.4, y: 57, pose: 'soda', mira: MIRA.izq },
+    { x: 40.5, y: 70.5, pose: 'soda', mira: MIRA.der },
+    { x: 37.5, y: 52.5, pose: 'soda', mira: MIRA.der },
+  ],
+  come: [
+    { x: 56.5, y: 69.5, pose: 'come', mira: MIRA.der },
+    { x: 63.5, y: 69.5, pose: 'come', mira: MIRA.izq },
+    { x: 60, y: 73, pose: 'come', mira: MIRA.atras },
+  ],
+}
+// Qué tanto se elige cada actividad de la fiesta
+export const PESOS_FIESTA = [['baila', 0.38], ['platica', 0.22], ['sentado', 0.14], ['soda', 0.13], ['come', 0.13]]
 
 // Asientos alrededor de la mesa de juntas (6 por lado), para las reuniones; «giro» orienta la silla en cuartos de
 // vuelta y «mira» al agente sentado hacia la mesa.
@@ -91,12 +164,20 @@ export const SILLAS_JUNTAS = [
 // agregan según el equipo (ver ruta.js). Los asientos no cuentan: los agentes llegan hasta ellos.
 export const OBSTACULOS = [
   [2, 1, 8, 6], [9, 1, 27, 6], // refrigerador y gabinetes de la cafetería
-  [7, 11, 24.5, 13], [6.5, 18.5, 11.5, 23.5], [19.5, 18.5, 24.5, 23.5], // barra y mesas
+  [7, 11, 24.5, 13], [5.8, 17.8, 12.2, 24.2], [18.8, 17.8, 25.2, 24.2], // barra y mesas
   [32, 0.5, 60, 3.5], [39, 13.2, 45, 16.8], // libreros y mesa de centro
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
-  [47, 45, 55, 53], [42, 40, 44, 42], [56, 57, 58, 59], // fuente y troncos
+  [46, 38, 54, 46], [37, 33.5, 39, 35.5], [61.5, 33.5, 63.5, 35.5], [36.5, 71, 38.5, 73], // fuente y troncos
   [42.8, 83.6, 57.2, 88.4], [44.7, 80.5, 55.3, 81.5], // recepción y letrero
   [81.8, 84.2, 88.2, 87.8], [89, 94, 95, 96], [77.5, 91.5, 82.5, 94.5], // futbolito, TV y mesa de centro
+]
+
+// Lo que se agrega en el día libre: bocinas, payaso, máquina de soda y mesa de bocadillos.
+export const OBSTACULOS_FIESTA = [
+  ...BOCINAS.map(([x, y]) => [x - 1.3, y - 1.1, x + 1.3, y + 1.1]),
+  [PAYASO.x - 0.9, PAYASO.y - 0.9, PAYASO.x + 0.9, PAYASO.y + 0.9],
+  [MAQUINA_SODA.x - 1.2, MAQUINA_SODA.y - 1.4, MAQUINA_SODA.x + 1.2, MAQUINA_SODA.y + 1.4],
+  [MESA_BOCADILLOS[0] - 1.5, MESA_BOCADILLOS[1] - 1.5, MESA_BOCADILLOS[0] + 1.5, MESA_BOCADILLOS[1] + 1.5],
 ]
 
 // Globo que muestra el agente según lo que pidió al asistente.
@@ -151,7 +232,9 @@ export function aparienciaDe(id, color) {
     lentes: n % 3 === 0,
   }
 }
-const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'futbolito']
+// A dónde le gusta ir a cada quien: todos pasan por la cafetería, el patio, la biblioteca y algún sillón.
+const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'sillones', 'futbolito', 'recepcion']
+const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 
 // Un agente por integrante, cada uno con su escritorio. Hay 30 lugares; en equipos más grandes se vuelven a usar
 // en orden.
@@ -173,7 +256,7 @@ export function crearAgentes(integrantes = []) {
       apariencia: persona.apariencia ?? aparienciaDe(persona.id, color),
       x: escritorio.x,
       y: escritorio.y,
-      favoritas: FAVORITAS.filter((_, i) => (persona.id + i) % 4 !== 0),
+      favoritas: FAVORITAS.filter((zona, i) => SIEMPRE.includes(zona) || (persona.id + i) % 3 !== 0),
     }
   })
 }

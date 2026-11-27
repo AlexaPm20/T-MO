@@ -16,10 +16,12 @@ function marcarRect(rejilla, x1, y1, x2, y2) {
 // Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella.
 export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 0.6]
 
-export function crearRejilla(puestos = []) {
+// «extras» son obstáculos temporales, como la decoración del día libre.
+export function crearRejilla(puestos = [], extras = []) {
   const rejilla = new Uint8Array(LADO * LADO)
   for (const m of MUROS) marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2))
   for (const r of OBSTACULOS) marcarRect(rejilla, ...r)
+  for (const r of extras) marcarRect(rejilla, ...r)
   for (const p of puestos) marcarRect(rejilla, ...rectEscritorio(p))
   return rejilla
 }

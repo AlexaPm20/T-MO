@@ -12,7 +12,7 @@ import Esqueleto from '../../componentes/Esqueleto'
 import FichaAgente from './FichaAgente'
 import Avatar from './Avatar'
 import Escena3D from './Escena3D'
-import { crearActores, DESTINOS } from './datos'
+import { crearActores } from './datos'
 import { useMovimiento } from './motor'
 import './oficina.css'
 
@@ -89,23 +89,21 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   )
 }
 
-// Junta a cada agente lo que está pasando con su persona: presencia, pendientes, reuniones de hoy (con su silla en
-// la sala de juntas), su petición más reciente y el último evento en vivo del agente.
+// Junta a cada agente lo que está pasando con su persona: presencia (web o Stick), pendientes, reuniones de hoy (con
+// su silla en la sala de juntas), su petición más reciente, el último evento en vivo del agente y si hay día libre.
 function conEventos(datos, eventos) {
   const porId = Object.fromEntries(datos.integrantes.map((i) => [i.id, i]))
   const reuniones = datos.reuniones.map((r) => ({
     id: r.id, titulo: r.titulo, virtual: r.modalidad === 'virtual', participantes: r.participantes,
     inicio: Date.parse(r.inicio), fin: Date.parse(r.fin),
   }))
-  const puntosFiesta = DESTINOS.recreativa
-  let nFiesta = 0
   return crearActores(datos.integrantes).map((actor) => {
     if (!actor.usuario) return actor
     const persona = porId[actor.usuario]
     const peticion = datos.peticiones.find((p) => p.usuario === actor.usuario)
-    const puntoFiesta = datos.dia_libre ? puntosFiesta[nFiesta++ % puntosFiesta.length] : null
     return {
-      ...actor, datos: persona, diaLibre: Boolean(datos.dia_libre), puntoFiesta, enLinea: persona.en_linea,
+      ...actor, datos: persona, diaLibre: Boolean(datos.dia_libre), enLinea: persona.en_linea,
+      stick: Boolean(persona.stick_encendido),
       ocupado: persona.actividades_en_curso > 0,
       alerta: persona.actividades_vencidas > 0 || persona.incidentes_abiertos > 0,
       reuniones: reuniones.filter((r) => r.participantes.includes(actor.usuario))
@@ -118,7 +116,8 @@ function conEventos(datos, eventos) {
 
 function Plano({ datos, desfase, eventos = {} }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
-  const { posiciones, resumen } = useMovimiento(actores, desfase)
+  const { posiciones, resumen, ordenar } = useMovimiento(actores, desfase)
+  const { usuario } = useSesion()
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')
@@ -126,20 +125,34 @@ function Plano({ datos, desfase, eventos = {} }) {
   const personas = actores.filter((a) => a.tipo === 'persona')
   const enLinea = personas.filter((a) => a.enLinea).length
   const hora = (texto) => new Date(texto).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+  // Mi monito (el de la cuenta con la que entré): con un clic en un mueble va a usarlo
+  const miId = usuario ? `persona-${usuario.id}` : null
+  const mio = personas.some((a) => a.id === miId)
+  const alMueble = (mueble) => {
+    if (!mio) return
+    let orden = mueble
+    if (mueble.tipo === 'escritorio') {
+      const dueno = personas[mueble.indice]
+      orden = { tipo: 'escritorio', propio: dueno?.id === miId, dueno: dueno?.etiqueta }
+    }
+    const resultado = ordenar(miId, orden)
+    if (resultado?.mensaje) aviso(resultado.mensaje)
+  }
 
   return (
     <div className="oficina-layout">
       <section className="oficina-plano" aria-label={`Plano de la oficina de ${datos.proyecto.nombre}`}>
         <Escena3D actores={actores} posiciones={posiciones} resumen={resumen} onElegir={(a) => setSeleccionado(a.id)}
-          recentrar={recentrar} diaLibre={Boolean(datos.dia_libre)} />
+          onMueble={alMueble} interactivo={mio} recentrar={recentrar} diaLibre={Boolean(datos.dia_libre)} />
         <button type="button" className="btn ghost oficina-recentrar" onClick={() => setRecentrar((n) => n + 1)}
           title="Volver a la vista completa">
           <LocateFixed size={16} /> Recentrar
         </button>
-        <p className="oficina-ayuda">Arrastra para moverte · rueda o pellizco para acercar</p>
+        <p className="oficina-ayuda">
+          Arrastra para moverte · rueda o pellizco para acercar{mio && ' · clic en un mueble para llevar ahí a tu agente'}
+        </p>
 
         <TableroReuniones datos={datos} hora={hora} />
-        {datos.dia_libre && <span className="tag a oficina-dia-libre">🎉 Día libre</span>}
       </section>
 
       <div className="oficina-lateral">
@@ -216,6 +229,8 @@ function TableroReuniones({ datos, hora }) {
   )
 }
 
+const presencia = (actor) => (actor.enLinea ? 'En línea' : actor.stick ? 'Stick encendido' : 'Fuera de línea')
+
 function BotonLista({ actor, estado, globo, onClick }) {
   const persona = actor.tipo === 'persona'
   return (
@@ -223,10 +238,10 @@ function BotonLista({ actor, estado, globo, onClick }) {
       <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} /></span>
       <span className="oficina-fila-texto">
         <b>{actor.etiqueta ?? actor.nombre}</b>
-        <small>{persona ? (actor.enLinea ? 'En línea' : 'Fuera de línea') : actor.especie} · {estado}</small>
+        <small>{persona ? presencia(actor) : actor.especie} · {estado}</small>
         {globo && <small className="oficina-fila-globo">{globo}</small>}
       </span>
-      {persona && <i className={`oficina-punto${actor.enLinea ? ' en-linea' : ''}`} aria-hidden="true" />}
+      {persona && <i className={`oficina-punto${actor.enLinea || actor.stick ? ' en-linea' : ''}`} aria-hidden="true" />}
       {actor.lider && <span className="tag p">Líder</span>}
     </button>
   )

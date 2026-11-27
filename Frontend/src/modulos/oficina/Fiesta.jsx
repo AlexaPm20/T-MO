@@ -1,0 +1,307 @@
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  AdditiveBlending, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4,
+  MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
+} from 'three'
+
+import { ALTO_PATIO, BOCINAS, MAQUINA_SODA, MESA_BOCADILLOS, PAYASO, PISTA } from './datos'
+import { Persona } from './Personaje'
+import { aMundo, ESCALA } from './plano'
+
+// Decoración del día libre en el patio: pista de baile con luces, bola disco, bocinas, payaso, máquina de soda, mesa de
+// bocadillos, globos y banderines. Siempre está montada (así no se recompilan los materiales al cambiar las luces):
+// al activar o quitar el día libre, cada pieza aparece o se va poco a poco, una tras otra.
+const COLORES = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
+const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
+const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
+const PULSO = 2 // golpes de la música por segundo
+// Globos amarrados a las bocinas, la mesa y la máquina de soda: lejos de donde se paran los monitos.
+const GLOBOS = [
+  ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
+  [MESA_BOCADILLOS[0] + 1.5, MESA_BOCADILLOS[1] - 1.6], [MESA_BOCADILLOS[0] - 1.5, MESA_BOCADILLOS[1] - 1.7],
+  [MAQUINA_SODA.x, MAQUINA_SODA.y - 1.9],
+]
+
+const CAJA = new BoxGeometry(1, 1, 1)
+const ESFERA = new SphereGeometry(1, 16, 12)
+const CILINDRO = new CylinderGeometry(1, 1, 1, 20)
+const materiales = new Map()
+function mat(color, extra = {}) {
+  const clave = `${color}:${JSON.stringify(extra)}`
+  if (!materiales.has(clave)) materiales.set(clave, new MeshStandardMaterial({ color, ...extra }))
+  return materiales.get(clave)
+}
+
+const suave = (x) => {
+  // Sale con un pequeño rebote (ease-out-back)
+  const c = 1.70158
+  const t = x - 1
+  return 1 + (c + 1) * t * t * t + c * t * t
+}
+
+export default function Fiesta({ activo, noche }) {
+  const raiz = useRef()
+  const piezas = useRef([])
+  const luces = useRef([])
+  const progreso = useRef(activo ? 1 : 0)
+  const sinMovimiento = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
+  const pieza = (i) => (nodo) => { piezas.current[i] = nodo }
+  let n = 0
+
+  useFrame(({ clock }, delta) => {
+    const meta = activo ? 1 : 0
+    const paso = sinMovimiento.matches ? 1 : delta / TRANSICION_S
+    progreso.current = meta > progreso.current
+      ? Math.min(meta, progreso.current + paso)
+      : Math.max(meta, progreso.current - paso)
+    const p = progreso.current
+    if (raiz.current) raiz.current.visible = p > 0.001
+    const total = piezas.current.length
+    piezas.current.forEach((nodo, i) => {
+      if (!nodo) return
+      const inicio = (i / Math.max(1, total - 1)) * RETRASO
+      const local = Math.min(1, Math.max(0, (p - inicio) / (1 - RETRASO)))
+      nodo.visible = local > 0.001
+      nodo.scale.setScalar(Math.max(0.001, suave(local)))
+    })
+    const t = clock.elapsedTime
+    luces.current.forEach((luz, i) => {
+      if (!luz) return
+      luz.intensity = (noche ? 6 : 2.5) * p
+      luz.color.setHSL((t * 0.08 + i / 3) % 1, 0.85, 0.55)
+    })
+  })
+
+  const [cx, cz] = aMundo(PISTA.x + PISTA.w / 2, PISTA.y + PISTA.h / 2)
+  return (
+    <group ref={raiz}>
+      <group ref={pieza(n++)} position={[cx, ALTO_PATIO, cz]}><Pista /></group>
+      {BOCINAS.map(([x, y]) => {
+        const [px, pz] = aMundo(x, y)
+        return <group key={`bocina-${x}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]}><Bocina /></group>
+      })}
+      <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
+      <MaquinaSoda refPieza={pieza(n++)} />
+      <MesaBocadillos refPieza={pieza(n++)} />
+      <Payaso refPieza={pieza(n++)} />
+      {GLOBOS.map(([x, y], i) => {
+        const [px, pz] = aMundo(x, y)
+        return (
+          <group key={`globo-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]}>
+            <Globo color={COLORES[i % COLORES.length]} alto={2.2 + (i % 3) * 0.25} fase={i * 0.8} />
+          </group>
+        )
+      })}
+      <group ref={pieza(n++)}><Banderines desde={[39, 31.6]} hasta={[61, 31.6]} /></group>
+      <group ref={pieza(n++)}><Banderines desde={[34.4, 38]} hasta={[34.4, 54]} /></group>
+      {[0, 1, 2].map((i) => {
+        const [px, pz] = aMundo(PISTA.x + 2 + i * 4, PISTA.y + PISTA.h / 2 + (i - 1) * 2)
+        return (
+          <pointLight key={`luz-${i}`} ref={(nodo) => { luces.current[i] = nodo }} position={[px, 2.2, pz]}
+            color={COLORES[i]} intensity={0} distance={9} decay={2} />
+        )
+      })}
+    </group>
+  )
+}
+
+// Losetas de colores que cambian con la música (una sola malla con instancias).
+function Pista() {
+  const columnas = 4
+  const filas = 3
+  const ancho = (PISTA.w * ESCALA) / columnas
+  const fondo = (PISTA.h * ESCALA) / filas
+  const malla = useMemo(() => {
+    const m = new InstancedMesh(CAJA, new MeshBasicMaterial({ color: '#FFFFFF', toneMapped: false }), columnas * filas)
+    const matriz = new Matrix4()
+    for (let i = 0; i < columnas * filas; i++) {
+      const c = i % columnas
+      const f = Math.floor(i / columnas)
+      matriz.makeScale(ancho * 0.94, 0.03, fondo * 0.94)
+      matriz.setPosition((c - (columnas - 1) / 2) * ancho, 0.02, (f - (filas - 1) / 2) * fondo)
+      m.setMatrixAt(i, matriz)
+      m.setColorAt(i, new Color(COLORES[i % COLORES.length]))
+    }
+    m.receiveShadow = true
+    m.computeBoundingSphere()
+    return m
+  }, [ancho, fondo])
+  useEffect(() => () => {
+    malla.material.dispose()
+    malla.dispose()
+  }, [malla])
+  const nodo = useRef()
+  const golpe = useRef(-1)
+  const color = useMemo(() => new Color(), [])
+  useFrame(({ clock }) => {
+    const losetas = nodo.current
+    const actual = Math.floor(clock.elapsedTime * PULSO)
+    if (!losetas?.instanceColor || actual === golpe.current) return
+    golpe.current = actual
+    for (let i = 0; i < columnas * filas; i++) {
+      const tono = ((i * 7 + actual * 3) % 10) / 10
+      losetas.setColorAt(i, color.setHSL(tono, 0.75, (i + actual) % 3 === 0 ? 0.7 : 0.5))
+    }
+    losetas.instanceColor.needsUpdate = true
+  })
+  return <primitive ref={nodo} object={malla} />
+}
+
+// Bocina con dos conos; el grande late con la música.
+function Bocina() {
+  const cono = useRef()
+  useFrame(({ clock }) => {
+    if (!cono.current) return
+    const golpe = 1 - ((clock.elapsedTime * PULSO) % 1)
+    cono.current.scale.set(0.22 * (1 + golpe * golpe * 0.12), 0.05, 0.22 * (1 + golpe * golpe * 0.12))
+  })
+  return (
+    <group>
+      <mesh geometry={CAJA} material={mat('#23262F')} position={[0, 0.65, 0]} scale={[0.7, 1.3, 0.6]} castShadow />
+      <mesh ref={cono} geometry={CILINDRO} material={mat('#4A5068')} position={[0, 0.45, 0.31]} rotation-x={Math.PI / 2}
+        scale={[0.22, 0.05, 0.22]} />
+      <mesh geometry={CILINDRO} material={mat('#4A5068')} position={[0, 1.0, 0.31]} rotation-x={Math.PI / 2}
+        scale={[0.1, 0.05, 0.1]} />
+    </group>
+  )
+}
+
+// Bola disco que gira sobre la pista, con rayos de colores.
+const RAYO = new ConeGeometry(0.45, 2.4, 16, 1, true)
+function BolaDisco() {
+  const grupo = useRef()
+  const rayos = useMemo(() => COLORES.slice(0, 4).map((color) => new MeshBasicMaterial({
+    color, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false, side: DoubleSide,
+  })), [])
+  useEffect(() => () => rayos.forEach((r) => r.dispose()), [rayos])
+  useFrame((_, delta) => {
+    if (grupo.current) grupo.current.rotation.y += delta * 0.8
+  })
+  return (
+    <group position={[0, 2.75, 0]}>
+      <mesh geometry={CILINDRO} material={mat('#9AA0B4')} position={[0, 0.5, 0]} scale={[0.01, 1, 0.01]} />
+      <group ref={grupo}>
+        <mesh geometry={ESFERA} scale={0.32} castShadow>
+          <meshStandardMaterial color="#DDE3F0" metalness={0.9} roughness={0.15} flatShading />
+        </mesh>
+        {/* Cada rayo sale de la bola (la punta del cono) y se abre hacia afuera y hacia abajo */}
+        {rayos.map((material, i) => (
+          <group key={i} rotation-y={(i * Math.PI) / 2}>
+            <mesh geometry={RAYO} material={material} rotation-x={-0.5} position={[0, -1.05, 0.55]} />
+          </group>
+        ))}
+      </group>
+    </group>
+  )
+}
+
+function MaquinaSoda({ refPieza }) {
+  const [px, pz] = aMundo(MAQUINA_SODA.x, MAQUINA_SODA.y)
+  return (
+    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={(MAQUINA_SODA.giro * Math.PI) / 2}>
+      <mesh geometry={CAJA} material={mat('#D8343F')} position={[0, 0.9, 0]} scale={[0.8, 1.8, 0.7]} castShadow />
+      <mesh geometry={CAJA} material={mat('#EAF4FF', { emissive: '#CFE6FF', emissiveIntensity: 0.6 })}
+        position={[-0.1, 1.1, 0.352]} scale={[0.45, 1.0, 0.01]} />
+      <mesh geometry={CAJA} material={mat('#FFFFFF')} position={[0, 1.66, 0.352]} scale={[0.6, 0.14, 0.01]} />
+      <mesh geometry={CAJA} material={mat('#23262F')} position={[0.24, 0.35, 0.352]} scale={[0.2, 0.16, 0.02]} />
+      <mesh geometry={CAJA} material={mat('#2B3040')} position={[0.25, 1.1, 0.352]} scale={[0.08, 0.3, 0.02]} />
+    </group>
+  )
+}
+
+function MesaBocadillos({ refPieza }) {
+  const [px, pz] = aMundo(...MESA_BOCADILLOS)
+  return (
+    <group ref={refPieza} position={[px, ALTO_PATIO, pz]}>
+      <mesh geometry={CILINDRO} material={mat('#F4F4F6')} position={[0, 0.76, 0]} scale={[0.62, 0.04, 0.62]} castShadow receiveShadow />
+      <mesh geometry={CILINDRO} material={mat('#C9A9F5')} position={[0, 0.66, 0]} scale={[0.64, 0.16, 0.64]} />
+      <mesh geometry={CILINDRO} material={mat('#5C6275')} position={[0, 0.3, 0]} scale={[0.05, 0.6, 0.05]} />
+      <mesh geometry={CILINDRO} material={mat('#FF938A')} position={[0, 0.88, 0]} scale={[0.2, 0.2, 0.2]} castShadow />
+      <mesh geometry={CILINDRO} material={mat('#FFFFFF')} position={[0, 1.0, 0]} scale={[0.21, 0.04, 0.21]} />
+      {[[0.38, 0.1], [-0.34, 0.22], [0.05, -0.4]].map(([x, z]) => (
+        <group key={`${x}${z}`} position={[x, 0.79, z]}>
+          <mesh geometry={CILINDRO} material={mat('#FFFFFF')} scale={[0.12, 0.015, 0.12]} />
+          <mesh geometry={CAJA} material={mat('#F5B85A')} position={[0, 0.03, 0]} scale={[0.08, 0.04, 0.06]} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+// Payaso haciendo malabares junto a la pista: el mismo monito de la oficina, maquillado.
+const APARIENCIA_PAYASO = { camisa: '#E5484D', pantalon: '#3B6FD8', piel: '#FFE9DE', cabello: '#FF8A1F', peinado: 'largo', lentes: false }
+const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
+function Payaso({ refPieza }) {
+  const pelotas = useRef([])
+  const [px, pz] = aMundo(PAYASO.x, PAYASO.y)
+  const leer = useMemo(() => {
+    const pose = { pose: 'malabares' }
+    return () => pose
+  }, [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    pelotas.current.forEach((pelota, i) => {
+      if (!pelota) return
+      const a = t * 4 + (i * Math.PI * 2) / 3
+      pelota.position.set(Math.cos(a) * 0.28, 1.75 + Math.sin(a) * 0.4, 0.5)
+    })
+  })
+  const adornos = (
+    <>
+      <mesh geometry={ESFERA} material={mat('#E5484D')} position={[0, 0.17, 0.2]} scale={0.055} />
+      <mesh geometry={RAYO} material={mat('#5FD8AC')} position={[0, 0.6, 0]} scale={[0.28, 0.13, 0.28]} />
+      <mesh geometry={ESFERA} material={mat('#F5B85A')} position={[0, 0.77, 0]} scale={0.045} />
+      <mesh geometry={CILINDRO} material={mat('#FFFFFF')} position={[0, -0.01, 0]} scale={[0.27, 0.05, 0.22]} />
+    </>
+  )
+  return (
+    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={PAYASO.mira}>
+      <Persona apariencia={APARIENCIA_PAYASO} leer={leer} estilo={ESTILO_PAYASO} adornos={adornos} />
+      {COLORES.slice(0, 3).map((color, i) => (
+        <mesh key={color} ref={(nodo) => { pelotas.current[i] = nodo }} geometry={ESFERA} material={mat(color)} scale={0.07} />
+      ))}
+    </group>
+  )
+}
+
+function Globo({ color, alto, fase }) {
+  const globo = useRef()
+  useFrame(({ clock }) => {
+    if (globo.current) globo.current.position.y = alto + Math.sin(clock.elapsedTime * 0.9 + fase) * 0.12
+  })
+  return (
+    <group>
+      <group ref={globo} position={[0, alto, 0]}>
+        <mesh geometry={ESFERA} material={mat(color)} scale={[0.3, 0.36, 0.3]} castShadow />
+      </group>
+      <mesh geometry={CILINDRO} material={mat('#B8BCCB')} position={[0, alto / 2 - 0.1, 0]} scale={[0.008, alto - 0.2, 0.008]} />
+    </group>
+  )
+}
+
+const TRIANGULO = (() => {
+  const forma = new Shape()
+  forma.moveTo(0, 0)
+  forma.lineTo(-0.2, 0.36)
+  forma.lineTo(0.2, 0.36)
+  forma.closePath()
+  return new ShapeGeometry(forma)
+})()
+
+function Banderines({ desde, hasta, alto = 2.2, cuantos = 9 }) {
+  const [x1, z1] = aMundo(...desde)
+  const [x2, z2] = aMundo(...hasta)
+  const giro = -Math.atan2(z2 - z1, x2 - x1)
+  const largo = Math.hypot(x2 - x1, z2 - z1)
+  return (
+    <group position={[(x1 + x2) / 2, alto, (z1 + z2) / 2]} rotation-y={giro}>
+      <mesh geometry={CILINDRO} material={mat('#9AA0B4')} position={[0, 0.36, 0]} rotation-z={Math.PI / 2}
+        scale={[0.012, largo, 0.012]} />
+      {Array.from({ length: cuantos }, (_, i) => (
+        <mesh key={i} geometry={TRIANGULO} position={[((i + 0.5) / cuantos - 0.5) * largo, 0, 0]}
+          material={mat(COLORES[i % COLORES.length], { side: DoubleSide })} />
+      ))}
+    </group>
+  )
+}

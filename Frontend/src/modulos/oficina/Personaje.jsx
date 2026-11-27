@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { BoxGeometry, MeshStandardMaterial } from 'three'
+import { BoxGeometry, CylinderGeometry, MeshStandardMaterial } from 'three'
 
 // Personajes articulados de bloques. Cada articulación es un grupo que gira; en cada cuadro se acerca suavemente a
 // la postura pedida, así los cambios (caminar → sentarse) se ven continuos.
@@ -10,12 +10,16 @@ const CADERA = 0.6
 const ZAPATO = '#23262F'
 const OJOS = '#2A2230'
 
+// Cada quien baila a su ritmo y con su propio paso (ver «baila»).
+const ESTILO_BASE = { ritmo: 7, paso: 0 }
+
 // Giro hacia adelante (hacia donde mira el personaje) es negativo en x para piernas y brazos.
-function objetivo(pose, t, asiento) {
+function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
   const sentado = asiento != null
   const p = {
     piernaI: 0, piernaD: 0, rodillaI: 0, rodillaD: 0, brazoI: 0.04, brazoD: 0.04, codoI: -0.12, codoD: -0.12,
     abreI: 0.06, abreD: -0.06, cabezaX: 0, cabezaY: 0, alto: 0, inclina: 0, taza: false, libro: false,
+    lata: false, plato: false, bocado: false,
   }
   if (sentado) {
     Object.assign(p, { piernaI: -Math.PI / 2, piernaD: -Math.PI / 2, rodillaI: Math.PI / 2, rodillaD: Math.PI / 2,
@@ -68,11 +72,81 @@ function objetivo(pose, t, asiento) {
       Object.assign(p, { cabezaY: Math.sin(t * 0.35) * 0.35, cabezaX: Math.sin(t * 0.5) * 0.05 })
       break
     case 'baila': {
-      // Brazos arriba moviéndose, rebote al ritmo y cabeza que va y viene
-      const ritmo = t * 7
-      Object.assign(p, { brazoI: -2.6 + Math.sin(ritmo) * 0.35, brazoD: -2.6 - Math.sin(ritmo) * 0.35,
-        codoI: -0.3, codoD: -0.3, abreI: 0.35, abreD: -0.35, alto: Math.abs(Math.sin(ritmo)) * 0.08,
-        cabezaY: Math.sin(t * 2.3) * 0.3, piernaI: Math.sin(ritmo) * 0.15, piernaD: -Math.sin(ritmo) * 0.15 })
+      const r = t * estilo.ritmo
+      const s = Math.sin(r)
+      const rebote = Math.abs(s)
+      if (estilo.paso === 1) {
+        // Brazos al pecho y rodillas que se doblan al ritmo
+        Object.assign(p, { brazoI: -0.9 + s * 0.4, brazoD: -0.9 - s * 0.4, codoI: -1.5, codoD: -1.5, abreI: 0.3, abreD: -0.3,
+          piernaI: -rebote * 0.25, piernaD: -rebote * 0.25, rodillaI: rebote * 0.5, rodillaD: rebote * 0.5,
+          alto: -rebote * 0.06, cabezaY: s * 0.25, inclina: 0.05 })
+      } else if (estilo.paso === 2) {
+        // Paso de un lado a otro: sube una rodilla y luego la otra, con los brazos bombeando
+        const izq = Math.max(0, s)
+        const der = Math.max(0, -s)
+        Object.assign(p, { piernaI: -izq * 0.5, rodillaI: izq * 0.8, piernaD: -der * 0.5, rodillaD: der * 0.8,
+          brazoI: -0.6 - der * 0.8, brazoD: -0.6 - izq * 0.8, codoI: -1.2, codoD: -1.2, abreI: 0.25, abreD: -0.25,
+          alto: rebote * 0.05, cabezaY: Math.cos(r) * 0.2, cabezaX: -0.05 })
+      } else if (estilo.paso === 3) {
+        // Aplaude por encima de la cabeza
+        const aplauso = Math.abs(Math.sin(r * 0.5))
+        Object.assign(p, { brazoI: -2.7, brazoD: -2.7, codoI: -0.25, codoD: -0.25, abreI: 0.05 + aplauso * 0.35,
+          abreD: -0.05 - aplauso * 0.35, alto: rebote * 0.07, cabezaY: Math.sin(r * 0.25) * 0.3,
+          piernaI: s * 0.12, piernaD: -s * 0.12 })
+      } else {
+        // Brazos arriba moviéndose, rebote al ritmo y cabeza que va y viene
+        Object.assign(p, { brazoI: -2.6 + s * 0.35, brazoD: -2.6 - s * 0.35, codoI: -0.3, codoD: -0.3, abreI: 0.35,
+          abreD: -0.35, alto: rebote * 0.08, cabezaY: Math.sin(t * 2.3) * 0.3, piernaI: s * 0.15, piernaD: -s * 0.15 })
+      }
+      break
+    }
+    case 'refri':
+      // Abre la puerta con la mano derecha y se asoma
+      Object.assign(p, { brazoD: -1.25, codoD: -0.25, abreD: -0.12, cabezaX: -0.08 + Math.sin(t * 0.8) * 0.04,
+        cabezaY: Math.sin(t * 0.6) * 0.15, inclina: 0.06 })
+      break
+    case 'sirve': {
+      // Frente a la cafetera, con la taza en la mano
+      const mueve = Math.sin(t * 1.5) * 0.08
+      Object.assign(p, { brazoI: -0.85, brazoD: -0.9 + mueve, codoI: -0.75, codoD: -0.8, abreI: 0.12, abreD: -0.12,
+        cabezaX: 0.22, taza: true, inclina: 0.05 })
+      break
+    }
+    case 'soda': {
+      // Toma de la lata cada pocos segundos
+      const ciclo = (t % 5) / 5
+      const trago = ciclo > 0.65 ? Math.sin(((ciclo - 0.65) / 0.35) * Math.PI) : 0
+      Object.assign(p, { brazoD: -0.45 - trago * 0.35, codoD: -1.0 - trago * 1.25, abreD: -0.12, cabezaX: -trago * 0.25,
+        cabezaY: trago ? 0 : Math.sin(t * 0.5) * 0.3, lata: true })
+      break
+    }
+    case 'come': {
+      // Plato en la mano izquierda y bocados con la derecha
+      const ciclo = (t % 3.5) / 3.5
+      const bocado = ciclo > 0.6 ? Math.sin(((ciclo - 0.6) / 0.4) * Math.PI) : 0
+      Object.assign(p, { brazoI: -0.5, codoI: -1.0, abreI: 0.15, brazoD: -0.45 - bocado * 0.4, codoD: -1.0 - bocado * 1.2,
+        abreD: -0.12, cabezaX: 0.12 - bocado * 0.12 + (bocado ? 0 : Math.sin(t * 9) * 0.02), plato: true, bocado: true })
+      break
+    }
+    case 'acaricia': {
+      // En cuclillas junto a la mascota, la mano va y viene sobre su lomo
+      const caricia = Math.sin(t * 4)
+      Object.assign(p, { piernaI: -1.2, piernaD: -1.2, rodillaI: 1.9, rodillaD: 1.9, alto: -0.25, inclina: 0.45,
+        brazoD: -1.05 + caricia * 0.15, codoD: -0.2, abreD: -0.05 + caricia * 0.05, brazoI: -0.25, codoI: -0.4,
+        cabezaX: 0.3 })
+      break
+    }
+    case 'duerme':
+      // Dormido en su asiento: cabeza caída, manos en el regazo y respiración lenta
+      Object.assign(p, { brazoI: -0.3, brazoD: -0.3, codoI: -0.9, codoD: -0.9, cabezaX: 0.5 + Math.sin(t * 0.8) * 0.03,
+        cabezaY: 0.25, inclina: 0.12 })
+      p.alto += Math.sin(t * 0.9) * 0.015
+      break
+    case 'malabares': {
+      // El payaso hace malabares: antebrazos al frente que suben y bajan alternados
+      const m = Math.sin(t * 6)
+      Object.assign(p, { brazoI: -0.75 + m * 0.18, brazoD: -0.75 - m * 0.18, codoI: -0.9, codoD: -0.9, abreI: 0.2,
+        abreD: -0.2, cabezaX: -0.25, alto: Math.abs(Math.sin(t * 3)) * 0.03 })
       break
     }
     default:
@@ -90,6 +164,11 @@ function acercar(obj, eje, meta, factor) {
 // Todos los bloques comparten una sola caja de 1 x 1 x 1 (escalada) y un material por color: con muchos agentes no
 // se crean cientos de geometrías y materiales iguales.
 const CAJA = new BoxGeometry(1, 1, 1)
+// Lo que llevan en la mano (taza, lata, plato, libro) también se comparte entre todos.
+const TAZA = new CylinderGeometry(0.055, 0.045, 0.11, 10)
+const LATA = new CylinderGeometry(0.045, 0.045, 0.13, 10)
+const PLATO = new CylinderGeometry(0.13, 0.1, 0.025, 14)
+const LIBRO = new BoxGeometry(0.32, 0.24, 0.05)
 const MATERIALES = new Map()
 function material(color) {
   if (!MATERIALES.has(color)) MATERIALES.set(color, new MeshStandardMaterial({ color }))
@@ -101,7 +180,8 @@ function Bloque({ tam, pos, color, rot }) {
 }
 
 // «leer» devuelve la posición vigente del motor (postura y asiento); se consulta en cada cuadro, sin redibujar React.
-export function Persona({ apariencia, leer, desfase = 0, children }) {
+// «estilo» da el ritmo y el paso de baile de cada quien; «adornos» se dibujan en la cabeza (la nariz del payaso).
+export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, adornos = null, children }) {
   const nodos = useRef({})
   const fijar = (nombre) => (nodo) => { nodos.current[nombre] = nodo }
   const a = apariencia
@@ -111,7 +191,7 @@ export function Persona({ apariencia, leer, desfase = 0, children }) {
     if (!n.cuerpo) return
     const actual = leer()
     const pose = actual?.pose ?? 'pie'
-    const p = objetivo(pose, clock.elapsedTime + desfase, actual?.asiento)
+    const p = objetivo(pose, clock.elapsedTime + desfase, actual?.asiento, estilo)
     const f = Math.min(1, delta * 10)
     acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
     acercar(n.torso.rotation, 'x', p.inclina, f)
@@ -126,6 +206,9 @@ export function Persona({ apariencia, leer, desfase = 0, children }) {
     }
     n.taza.visible = p.taza
     n.libro.visible = p.libro
+    n.lata.visible = p.lata
+    n.plato.visible = p.plato
+    n.bocado.visible = p.bocado
   })
 
   const pierna = (lado, x) => (
@@ -143,10 +226,18 @@ export function Persona({ apariencia, leer, desfase = 0, children }) {
       <group ref={fijar(`codo${lado}`)} position={[0, -0.27, 0]}>
         <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={a.piel} />
         {lado === 'D' && (
-          <mesh ref={fijar('taza')} position={[0, -0.26, 0.06]} visible={false} castShadow>
-            <cylinderGeometry args={[0.055, 0.045, 0.11, 10]} />
-            <meshStandardMaterial color="#FFFFFF" />
-          </mesh>
+          <>
+            <mesh ref={fijar('taza')} geometry={TAZA} material={material('#FFFFFF')} position={[0, -0.26, 0.06]}
+              visible={false} castShadow />
+            <mesh ref={fijar('lata')} geometry={LATA} material={material('#D8343F')} position={[0, -0.26, 0.06]}
+              visible={false} castShadow />
+            <mesh ref={fijar('bocado')} geometry={CAJA} material={material('#C98A3E')} position={[0, -0.25, 0.08]}
+              scale={[0.07, 0.05, 0.07]} visible={false} />
+          </>
+        )}
+        {lado === 'I' && (
+          <mesh ref={fijar('plato')} geometry={PLATO} material={material('#F4F4F6')} position={[0, -0.26, 0.1]}
+            visible={false} castShadow />
         )}
       </group>
     </group>
@@ -163,10 +254,8 @@ export function Persona({ apariencia, leer, desfase = 0, children }) {
         <group position={[0, -CADERA, 0]}>
           {brazo('I', -0.3)}
           {brazo('D', 0.3)}
-          <mesh ref={fijar('libro')} position={[0, 0.98, 0.34]} rotation-x={-0.9} visible={false} castShadow>
-            <boxGeometry args={[0.32, 0.24, 0.05]} />
-            <meshStandardMaterial color="#B97612" />
-          </mesh>
+          <mesh ref={fijar('libro')} geometry={LIBRO} material={material('#B97612')} position={[0, 0.98, 0.34]}
+            rotation-x={-0.9} visible={false} castShadow />
           <group ref={fijar('cabeza')} position={[0, 1.17, 0]}>
             <Bloque tam={[0.38, 0.36, 0.34]} pos={[0, 0.2, 0]} color={a.piel} />
             <Bloque tam={[0.055, 0.065, 0.02]} pos={[-0.085, 0.22, 0.171]} color={OJOS} />
@@ -179,6 +268,7 @@ export function Persona({ apariencia, leer, desfase = 0, children }) {
               </>
             )}
             <Cabello peinado={a.peinado} color={a.cabello} />
+            {adornos}
           </group>
         </group>
       </group>
@@ -230,8 +320,10 @@ function Cabello({ peinado, color }) {
   }
 }
 
-// Mascota de cuatro patas: mueve las patas al caminar y la cola todo el tiempo.
+// Mascota de cuatro patas: mueve las patas al caminar y la cola todo el tiempo. Dormida se echa (patas estiradas y
+// cabeza abajo); feliz (cuando la acarician) mueve la cola más rápido y levanta la cabeza.
 export function Mascota({ color, especie, leer, desfase = 0, children }) {
+  const cuerpo = useRef()
   const patas = [useRef(), useRef(), useRef(), useRef()]
   const cola = useRef()
   const cabeza = useRef()
@@ -239,18 +331,31 @@ export function Mascota({ color, especie, leer, desfase = 0, children }) {
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime + desfase
     const f = Math.min(1, delta * 10)
-    const camina = leer()?.pose === 'camina'
+    const pose = leer()?.pose
+    const camina = pose === 'camina'
+    const dormida = pose === 'duerme'
+    const feliz = pose === 'feliz'
     patas.forEach((pata, i) => {
       if (!pata.current) return
-      const meta = camina ? Math.sin(t * 12 + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.6 : 0
+      let meta = camina ? Math.sin(t * 12 + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.6 : 0
+      if (dormida) meta = i < 2 ? -1.3 : 1.3
       acercar(pata.current.rotation, 'x', meta, f)
     })
-    if (cola.current) cola.current.rotation.z = Math.sin(t * (perro ? 10 : 2.5)) * (perro ? 0.5 : 0.3)
-    if (cabeza.current) acercar(cabeza.current.rotation, 'y', camina ? 0 : Math.sin(t * 0.5) * 0.4, f)
+    if (cuerpo.current) acercar(cuerpo.current.position, 'y', dormida ? -0.17 : 0, f)
+    if (cola.current) {
+      const rapidez = feliz ? (perro ? 18 : 7) : perro ? 10 : 2.5
+      const amplitud = dormida ? 0.05 : feliz ? 0.7 : perro ? 0.5 : 0.3
+      cola.current.rotation.z = Math.sin(t * rapidez) * amplitud
+    }
+    if (cabeza.current) {
+      const giro = camina || dormida ? 0 : feliz ? Math.sin(t * 2) * 0.15 : Math.sin(t * 0.5) * 0.4
+      acercar(cabeza.current.rotation, 'y', giro, f)
+      acercar(cabeza.current.rotation, 'x', dormida ? 0.4 : feliz ? -0.25 : 0, f)
+    }
   })
   const oscuro = '#2A2230'
   return (
-    <group>
+    <group ref={cuerpo}>
       <Bloque tam={[0.3, 0.24, 0.52]} pos={[0, 0.34, 0]} color={color} />
       <group ref={cabeza} position={[0, 0.48, 0.3]}>
         <Bloque tam={[0.26, 0.24, 0.24]} pos={[0, 0, 0.04]} color={color} />

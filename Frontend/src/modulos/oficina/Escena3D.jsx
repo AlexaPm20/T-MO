@@ -1,13 +1,15 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Color, DoubleSide, Shape, ShapeGeometry, Vector3 } from 'three'
+import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
-import { ALTO_PATIO, MUROS, ZONAS } from './datos'
+import { ALTO_PATIO, BANCAS_PATIO, LIBREROS, MUROS, ZONAS } from './datos'
+import Fiesta from './Fiesta'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
 import { aMundo, ESCALA, LADO } from './plano'
+import { rectEscritorio } from './ruta'
 
 // Escena isométrica de la oficina; las coordenadas del plano se convierten con plano.js.
 // Las etiquetas (nombres de zona, píldoras y globos) son HTML en una capa encima del lienzo: en cada cuadro se
@@ -50,13 +52,10 @@ const LUCES_TECHO = [
 
 const COLOR_ESTADO = {
   Trabajando: 'var(--p)', 'En su escritorio': 'var(--tenue)', Caminando: 'var(--tenue)', Platicando: 'var(--a)',
-  'De fiesta': 'var(--a)', 'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)',
+  'De fiesta': 'var(--a)', Bailando: 'var(--a)', 'Tomando soda': 'var(--a)', Comiendo: 'var(--a)',
+  'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)', Dormido: 'var(--tenue)',
   'Atendiendo una petición': 'var(--p)', 'Esperando aprobación': 'var(--warn)',
 }
-
-const COLORES_FIESTA = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
-const PUNTOS_FIESTA = [[46, 45.5], [55.5, 52.5], [41, 60.5], [53, 60.5], [60.5, 43], [48, 56], [58, 54]]
-const PUNTOS_LUCES = [[47, 46], [54, 55], [52, 59]]
 
 const PATIO = ZONAS.find((z) => z.id === 'patio')
 const enPatio = ({ x, y }) => x >= PATIO.x && x <= PATIO.x + PATIO.w && y >= PATIO.y && y <= PATIO.y + PATIO.h
@@ -68,7 +67,10 @@ const PUNTOS_ZONA = Object.fromEntries(ZONAS.map((zona) => {
   return [zona.id, new Vector3(ex + 0.3, alturaPiso(zona) + 0.02, ez - 0.3)]
 }))
 
-export default function Escena3D({ actores, posiciones, resumen, onElegir, recentrar = 0, diaLibre = false }) {
+// «onMueble» recibe el mueble al que se hizo clic (refri, cafetera, librero, sillón, escritorio o mascota) para mandar
+// ahí a mi monito; «interactivo» dice si la cuenta tiene un monito en esta oficina.
+export default function Escena3D({ actores, posiciones, resumen, onElegir, onMueble, interactivo = false, recentrar = 0,
+  diaLibre = false }) {
   const { tema } = useTema()
   const noche = tema === 'oscuro'
   const caja = useRef()
@@ -87,6 +89,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, recen
   }, [])
 
   const estado = (actor) => resumen[actor.id]?.estado ?? 'Descansando'
+  const clicMueble = interactivo ? onMueble : null
 
   return (
     <div ref={caja} className="oficina-escena">
@@ -101,12 +104,14 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, recen
         {ZONAS.map((zona) => <Zona key={zona.id} zona={zona} noche={noche} />)}
         {MUROS.map((muro, i) => <Muro key={i} muro={muro} noche={noche} />)}
         <Suspense fallback={null}>
-          <Muebles puestos={puestos} />
+          <Muebles puestos={puestos} posiciones={posiciones} />
         </Suspense>
-        {diaLibre && <Fiesta noche={noche} />}
+        <Fiesta activo={diaLibre} noche={noche} />
+        {clicMueble && <Interactivos puestos={puestos} onMueble={clicMueble} />}
 
         {actores.map((actor) => (
           <Actor key={actor.id} actor={actor} posiciones={posiciones} onElegir={onElegir} onEncima={setEncima}
+            onMascota={clicMueble && actor.tipo === 'mascota' ? () => clicMueble({ tipo: 'mascota', mascota: actor.id }) : null}
             ancla={registro.ancla(actor.id)} />
         ))}
         <Proyector registro={registro} />
@@ -122,10 +127,12 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, recen
         {actores.map((actor) => {
           const e = estado(actor)
           const globo = resumen[actor.id]?.globo
+          const dormido = resumen[actor.id]?.dormido
           return (
             <div key={actor.id} ref={registro.etiqueta(actor.id)} className="oficina-ancla">
               <div className="oficina-etiqueta">
                 {globo && <p className="oficina-globo">{globo}</p>}
+                {!globo && dormido && <span className="oficina-zzz" aria-hidden="true">Z<i>z</i><b>z</b></span>}
                 <button type="button" className={`oficina-pildora${encima === actor.id ? ' activa' : ''}`}
                   onClick={() => onElegir(actor)}
                   aria-label={`${actor.nombre}: ${e}${actor.alerta ? ', con pendientes vencidos o incidentes' : ''}`}
@@ -154,10 +161,17 @@ function crearRegistro() {
   return { anclas, etiquetas, ancla: (id) => guardar(anclas, id), etiqueta: (id) => guardar(etiquetas, id) }
 }
 
-// Mueve cada etiqueta HTML al punto de la pantalla que corresponde a su punto 3D.
+// Mueve cada etiqueta HTML al punto de la pantalla que corresponde a su punto 3D. Las de los agentes no se enciman:
+// si dos se tocan, la de atrás se corre o sube lo necesario (con suavidad, para que no brinquen). El tamaño de cada etiqueta se
+// mide cada pocos cuadros y antes de mover cualquiera, así no se fuerza el cálculo del diseño en cada cuadro.
+const SEPARACION = 3
 function Proyector({ registro }) {
   const punto = useMemo(() => new Vector3(), [])
+  const memoria = useRef({ medidas: new Map(), ajustes: new Map(), elegidos: new Map(), cuadros: 0 })
   useFrame(({ camera, size }) => {
+    const { medidas, ajustes, elegidos } = memoria.current
+    const medir = memoria.current.cuadros++ % 15 === 0
+    const agentes = []
     for (const [id, elemento] of registro.etiquetas) {
       const ancla = registro.anclas.get(id)
       if (ancla) ancla.getWorldPosition(punto)
@@ -166,7 +180,79 @@ function Proyector({ registro }) {
       punto.project(camera)
       const x = ((punto.x + 1) / 2) * size.width
       const y = ((1 - punto.y) / 2) * size.height
-      elemento.style.setProperty('transform', `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`)
+      if (!ancla) {
+        elemento.style.setProperty('transform', `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`)
+        continue
+      }
+      if (medir || !medidas.has(id)) {
+        const etiqueta = elemento.firstElementChild
+        medidas.set(id, [etiqueta?.offsetWidth ?? 0, etiqueta?.offsetHeight ?? 0])
+      }
+      const [ancho, alto] = medidas.get(id)
+      agentes.push({ id, elemento, x, y, ancho, alto })
+    }
+    // De la más cercana a la cámara (más abajo en pantalla) a la más lejana. Si choca con una ya puesta, prueba
+    // correrse un poco a un lado o subir justo encima de otra, y se queda con lo que menos la aleje de su monito.
+    agentes.sort((a, b) => b.y - a.y)
+    const puestas = []
+    const choca = (x, base, a) => puestas.some((p) => Math.abs(p.x - x) < (p.ancho + a.ancho) / 2 + SEPARACION
+      && base > p.arriba - SEPARACION && base - a.alto < p.base + SEPARACION)
+    for (const a of agentes) {
+      // Si su lugar está libre se queda ahí; si no, conserva el acomodo anterior mientras siga libre (así no
+      // titubea entre dos lugares cuando los monitos se mueven un poco al bailar).
+      const anterior = elegidos.get(a.id)
+      let mejor = choca(a.x, a.y, a) ? null : { x: a.x, base: a.y }
+      if (!mejor && anterior && !choca(a.x + anterior[0], a.y + anterior[1], a)) {
+        mejor = { x: a.x + anterior[0], base: a.y + anterior[1] }
+      }
+      if (!mejor) {
+        let costo = Infinity
+        const probar = (x, base) => {
+          if (Math.abs(x - a.x) > a.ancho * 0.6 || base > a.y || choca(x, base, a)) return
+          const c = Math.abs(x - a.x) + (a.y - base) * 1.4
+          if (c < costo) {
+            costo = c
+            mejor = { x, base }
+          }
+        }
+        for (const p of puestas) {
+          if (Math.abs(p.x - a.x) > p.ancho + a.ancho || p.base < a.y - 400) continue
+          const lado = (p.ancho + a.ancho) / 2 + SEPARACION
+          probar(p.x - lado, a.y)
+          probar(p.x + lado, a.y)
+          probar(a.x, p.arriba - SEPARACION)
+          probar(p.x - lado, p.arriba - SEPARACION)
+          probar(p.x + lado, p.arriba - SEPARACION)
+        }
+      }
+      if (!mejor) {
+        // Sin hueco cerca: sube hasta quedar libre
+        let base = a.y
+        for (let vuelta = 0, movida = true; movida && vuelta < agentes.length; vuelta++) {
+          movida = false
+          for (const p of puestas) {
+            if (Math.abs(p.x - a.x) < (p.ancho + a.ancho) / 2 + SEPARACION
+              && base > p.arriba - SEPARACION && base - a.alto < p.base + SEPARACION) {
+              base = p.arriba - SEPARACION
+              movida = true
+            }
+          }
+        }
+        mejor = { x: a.x, base }
+      }
+      puestas.push({ x: mejor.x, ancho: a.ancho, base: mejor.base, arriba: mejor.base - a.alto })
+      // Se acerca al lugar elegido con suavidad: rápido si tiene que quitarse, despacio al regresar
+      const meta = [mejor.x - a.x, mejor.base - a.y]
+      elegidos.set(a.id, meta)
+      const previo = ajustes.get(a.id) ?? meta
+      const ajuste = meta.map((m, k) => {
+        const d = m - previo[k]
+        if (Math.abs(d) < 0.5) return m
+        return previo[k] + d * (Math.abs(m) > Math.abs(previo[k]) ? 0.35 : 0.12)
+      })
+      ajustes.set(a.id, ajuste)
+      a.elemento.style.setProperty('transform',
+        `translate3d(${(a.x + ajuste[0]).toFixed(1)}px, ${(a.y + ajuste[1]).toFixed(1)}px, 0)`)
     }
   })
   return null
@@ -238,80 +324,63 @@ function Camara({ recentrar }) {
   return null
 }
 
-// Decoración del día libre: globos, banderines y, de noche, luces de colores sobre la fiesta.
-function Fiesta({ noche }) {
-  const globos = useRef([])
-  const puntos = useMemo(() => PUNTOS_FIESTA.map(([x, y]) => aMundo(x, y)), [])
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    globos.current.forEach((globo, i) => {
-      if (globo) globo.position.y = 2.3 + Math.sin(t * 0.9 + i * 0.8) * 0.15
-    })
-  })
-  return (
-    <group>
-      {puntos.map(([x, z], i) => (
-        <group key={`globo-${i}`} ref={(nodo) => { globos.current[i] = nodo }} position={[x, 2.3, z]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.35, 16, 12]} />
-            <meshStandardMaterial color={COLORES_FIESTA[i % COLORES_FIESTA.length]} />
-          </mesh>
-          <mesh position={[0, -0.9, 0]}>
-            <cylinderGeometry args={[0.012, 0.012, 1.2, 6]} />
-            <meshStandardMaterial color="#B8BCCB" />
-          </mesh>
-        </group>
-      ))}
-      <Banderines />
-      {noche && <LucesFiesta />}
-    </group>
-  )
-}
+// Muebles a los que puedo mandar a mi monito con un clic: cajas invisibles (no se dibujan) sobre cada uno. Los
+// escritorios van en una sola malla con instancias.
+const CAJA_CLIC = new BoxGeometry(1, 1, 1)
+const INVISIBLE = new MeshBasicMaterial({ visible: false })
+const caja = (tipo, x, y, ancho, fondo, alto, extra = {}) => ({ tipo, x, y, ancho, fondo, alto, base: 0, ...extra })
+// (x, y) es el centro en el plano; ancho y fondo, en unidades del plano; alto y base, en metros.
+const MUEBLES_CLIC = [
+  caja('refri', 5, 3.5, 4.6, 3.8, 2.45),
+  caja('cafetera', 15.5, 3.6, 2.2, 2.4, 0.55, { base: 1.08 }),
+  ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 7, 2.4, 2.1)),
+  caja('sillon', 42, 20, 8.5, 3.6, 0.95), caja('sillon', 52, 13, 3.6, 4.2, 0.95), caja('sillon', 52, 18, 3.6, 4.2, 0.95),
+  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95), caja('sillon', 76, 93, 7.1, 8.5, 0.95),
+  ...BANCAS_PATIO.map((b) => (b.giro % 2
+    ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
+    : caja('sillon', b.x, b.y, 3.6, 1.9, 0.8, { base: ALTO_PATIO }))),
+]
 
-function Banderines() {
-  const triangulo = useMemo(() => {
-    const forma = new Shape()
-    forma.moveTo(0, 0)
-    forma.lineTo(-0.2, 0.36)
-    forma.lineTo(0.2, 0.36)
-    forma.closePath()
-    return new ShapeGeometry(forma)
-  }, [])
-  const puntos = useMemo(() => {
-    // Sobre el borde delantero del patio, para que la línea de banderines se vea desde la cámara
-    const [x1, z1] = aMundo(38, 60)
-    const [x2, z2] = aMundo(60, 60)
-    return Array.from({ length: 8 }, (_, i) => {
-      const t = (i + 0.5) / 8
-      return { x: x1 + (x2 - x1) * t, z: z1 + (z2 - z1) * t, color: COLORES_FIESTA[i % COLORES_FIESTA.length] }
+function Interactivos({ puestos, onMueble }) {
+  const escritorios = useMemo(() => {
+    const malla = new InstancedMesh(CAJA_CLIC, INVISIBLE, Math.max(1, puestos.length))
+    malla.count = puestos.length
+    const matriz = new Matrix4()
+    puestos.forEach((p, i) => {
+      const [x1, y1, x2, y2] = rectEscritorio(p)
+      const [cx, cz] = aMundo((x1 + x2) / 2, (y1 + y2) / 2)
+      matriz.makeScale((x2 - x1) * ESCALA, 1.3, (y2 - y1) * ESCALA)
+      matriz.setPosition(cx, 0.65, cz)
+      malla.setMatrixAt(i, matriz)
     })
-  }, [])
-  return (
-    <group>
-      {puntos.map((p, i) => (
-        <mesh key={`banderin-${i}`} geometry={triangulo} position={[p.x, 2.2, p.z]}>
-          <meshStandardMaterial color={p.color} side={DoubleSide} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
+    malla.computeBoundingSphere()
+    return malla
+  }, [puestos])
+  useEffect(() => () => escritorios.dispose(), [escritorios])
 
-function LucesFiesta() {
-  const luces = useRef([])
-  const puntos = useMemo(() => PUNTOS_LUCES.map(([x, y]) => aMundo(x, y)), [])
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    luces.current.forEach((luz, i) => {
-      if (luz) luz.color.setHSL((t * 0.06 + i / 3) % 1, 0.8, 0.55)
-    })
-  })
+  const clic = (mueble) => (e) => {
+    e.stopPropagation()
+    if (e.delta > 4) return // fue un arrastre del plano, no un clic
+    onMueble(typeof mueble === 'function' ? mueble(e) : mueble)
+  }
+  const sobre = (valor) => (e) => {
+    e.stopPropagation()
+    document.body.style.cursor = valor ? 'pointer' : ''
+  }
+  useEffect(() => () => { document.body.style.cursor = '' }, [])
+
   return (
     <group>
-      {puntos.map(([x, z], i) => (
-        <pointLight key={`luz-fiesta-${i}`} ref={(nodo) => { luces.current[i] = nodo }}
-          position={[x, 1.8, z]} color={COLORES_FIESTA[i]} intensity={4} distance={8} decay={2} />
-      ))}
+      {MUEBLES_CLIC.map((m, i) => {
+        const [px, pz] = aMundo(m.x, m.y)
+        return (
+          <mesh key={i} geometry={CAJA_CLIC} material={INVISIBLE} position={[px, m.base + m.alto / 2, pz]}
+            scale={[m.ancho * ESCALA, m.alto, m.fondo * ESCALA]} onClick={clic({ tipo: m.tipo, x: m.x, y: m.y })}
+            onPointerOver={sobre(true)} onPointerOut={sobre(false)} />
+        )
+      })}
+      <primitive object={escritorios} onClick={clic((e) => ({ tipo: 'escritorio', indice: e.instanceId }))}
+        onPointerOver={sobre(true)} onPointerOut={sobre(false)} />
     </group>
   )
 }
@@ -444,17 +513,32 @@ function Muro({ muro, noche }) {
 }
 
 // Agente en la escena: lee su posición del motor en cada cuadro y la sigue con suavidad. Al caminar mira hacia donde
-// va; quieto, hacia donde indica su lugar (la computadora, la barra, la fuente…).
-function Actor({ actor, posiciones, onElegir, onEncima, ancla }) {
+// va; quieto, hacia donde indica su lugar (la computadora, la barra, la fuente…). En el primer cuadro aparece directo
+// donde el motor lo puso (por ejemplo, ya en la fiesta), sin cruzar la oficina.
+// Cada quien baila a su propio ritmo y con su propio paso.
+function estiloDe(actor) {
+  const n = Number(actor.usuario) || actor.id.length
+  return { ritmo: 5.2 + ((n * 37) % 11) * 0.32, paso: n % 4 }
+}
+
+function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla }) {
   const grupo = useRef()
+  const listo = useRef(false)
   const mascota = actor.tipo === 'mascota'
   const leer = () => posiciones.current[actor.id]
+  const estilo = useMemo(() => estiloDe(actor), [actor])
 
   useFrame((_, delta) => {
     const g = grupo.current
     const actual = leer()
     if (!g || !actual) return
     const [px, pz] = aMundo(actual.x, actual.y)
+    if (!listo.current) {
+      listo.current = true
+      g.position.set(px, enPatio(actual) ? ALTO_PATIO : 0, pz)
+      if (actual.mira != null) g.rotation.y = actual.mira
+      return
+    }
     const dx = px - g.position.x
     const dz = pz - g.position.z
     const factor = 1 - Math.exp(-delta * 12)
@@ -468,10 +552,12 @@ function Actor({ actor, posiciones, onElegir, onEncima, ancla }) {
     }
   })
 
+  // Clic en una mascota: mi monito va a acariciarla (si tengo monito en esta oficina); si no, se abre su ficha.
   const elegir = (e) => {
     e.stopPropagation()
     if (e.delta > 4) return // fue un arrastre del plano, no un clic
-    onElegir(actor)
+    if (onMascota) onMascota()
+    else onElegir(actor)
   }
   const sobre = (valor) => (e) => {
     e.stopPropagation()
@@ -486,7 +572,7 @@ function Actor({ actor, posiciones, onElegir, onEncima, ancla }) {
     <group ref={grupo} position={[x0, 0, z0]} onClick={elegir} onPointerOver={sobre(true)} onPointerOut={sobre(false)}>
       {mascota
         ? <Mascota color={actor.color} especie={actor.especie} leer={leer} desfase={desfase}>{marca}</Mascota>
-        : <Persona apariencia={actor.apariencia} leer={leer} desfase={desfase}>{marca}</Persona>}
+        : <Persona apariencia={actor.apariencia} leer={leer} desfase={desfase} estilo={estilo}>{marca}</Persona>}
     </group>
   )
 }

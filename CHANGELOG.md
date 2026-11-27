@@ -5,6 +5,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Oficina: con un clic en un mueble, tu monito va a usarlo: la cafetera, el refri (lo abre), un librero, un sillón o una banca, una mascota (la acaricia) o tu escritorio (en uno ajeno solo aparece un aviso).
+- Oficina: los monitos usan el refri (abren y cierran la puerta) y la cafetera, y después se sientan a comer o a tomarse el café; si descansan un buen rato en un sillón o una banca se pueden quedar dormidos, con «Zzz». Las mascotas también toman siestas.
+- Oficina: libros en los estantes de la biblioteca y sillas alrededor de las mesas de la cafetería; los bancos altos quedan detrás de la barra, de cara a la cámara.
+- Oficina: la respuesta de la oficina indica si cada integrante tiene el Stick encendido (`stick_encendido`).
 - Oficina: el líder puede dar un día libre al proyecto; ese día los monitos dejan sus escritorios, bailan en el patio y aparecen globos, banderines y luces de colores. Se quita a la medianoche o cuando el líder lo indique.
 - Oficina: cada persona personaliza su monito (peinado, color de pelo, piel, camisa, pantalón y lentes); la apariencia se guarda en su cuenta y la ven todos en los proyectos donde aparece.
 - Recuperar contraseña desde el inicio de sesión: enlace «¿Olvidaste tu contraseña?», pantalla para pedir el enlace por correo y pantalla para crear una contraseña nueva con el token del mensaje.
@@ -18,6 +22,9 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ### Cambios
 - PDF de reportes, minutas y del reporte de conocimiento: se descargan directo como archivo (pdfmake, sin cuadro de imprimir, sin ventanas emergentes y sin que la página parpadee al tema claro), todos con la misma hoja carta, márgenes de 2 cm, encabezado «T-MO · tipo», pie «Página X de Y» y la fuente Plus Jakarta Sans incluida (funciona sin internet); las tablas largas repiten su encabezado y no parten filas. El PDF de los Word sigue igual.
 - Interfaz: la información general del detalle del proyecto ocupa todo el ancho; los editores de «Editar proyecto» siguen el modo oscuro; Reportes y Minutas tienen buscador; Archivos alterna entre tarjetas y lista y su tabla llena el alto; el botón «Descargar» de Conocimiento lleva texto y estilo lila; en Integrantes los selectores de área y equipo miden lo mismo en cada fila y el filtro de áreas muestra sus colores.
+- Oficina: con la web abierta o el Stick encendido, el agente pasa casi todo el tiempo trabajando en su escritorio; fuera de línea pasea por la cafetería, el patio, la biblioteca y los sillones.
+- Oficina: el patio mide el doble, con más área verde y más bancas. En el día libre aparecen poco a poco una pista con luces, bola disco, bocinas, un payaso, una máquina de soda y una mesa de bocadillos; los monitos caminan a la fiesta (o de regreso) sin saltos y unos bailan, cada quien a su ritmo, otros platican, se sientan, comen o toman soda. Los nombres y globos ya no se enciman y se quitó el distintivo «🎉 Día libre».
+- Oficina: «Personalizar mi agente», «Dar día libre» y el selector de proyecto tienen la misma altura y no se parten en dos líneas.
 - Documentos: el PDF de Word ya no intercala páginas en blanco; la hoja impresa usa el alto real del documento para que cada página ocupe una sola hoja.
 - Oficina: las laptops quedan al derecho frente a cada monito, cada persona conserva su mismo escritorio al recargar y los agentes pasan más tiempo trabajando en él, con descansos cortos.
 - Documentos, editores y vistas previas en modo oscuro: minutas, reportes, plantillas, editor de campos, Word y PDF se ven oscuros en pantalla; las descargas en PDF y Word siguen saliendo con la hoja blanca original.
