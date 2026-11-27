@@ -21,8 +21,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Documentos: los campos de texto plano de minutas y reportes ya generan el PDF correctamente; antes mostraban un error «is not iterable».
+- Conocimiento: el PDF ya no deja la consola en blanco; el arreglo de pasos del análisis se protege de los cambios internos de pdfmake.
+- Acceso: la confirmación de «Recupera tu contraseña» queda centrada y sin el subtítulo repetido.
+- Incidentes: quien reportó el incidente o un líder del proyecto puede adjuntar la evidencia después de crearlo, sin cambiar el nombre ni la descripción.
 - Estados vacíos con un solo diseño en toda la app: ícono centrado en su círculo, título azul y texto de ayuda, centrados en el espacio libre (también en las columnas del tablero, Incidentes, paneles y consola) y ajustados a pantallas chicas.
 - Archivos: el aviso sin archivos ya no lleva comillas («Tu trabajo»).
+- Incidentes: sin incidentes, el aviso es el mismo de Reportes, Minutas y Archivos (grande y sobre el fondo); con un filtro sin resultados, el aviso chico dentro de la tabla.
 - Correos: todos salen con el diseño de T'MO en HTML y texto, firmados por Tmo-T AI y con los asuntos terminados en «· T'MO»; verificación, recuperación de contraseña, invitaciones, recordatorios de reunión, avisos del agente e incidentes usan el mismo formato.
 - Oficina: el punto de conexión queda alineado a la derecha en todas las filas de integrantes, también en la del líder (con «Líder» a su izquierda), y las mascotas muestran solo su estado, sin especie.
 - Documentos: solo se descargan en PDF; el Word se imprime en una ventana aparte, siempre en hoja carta vertical y sin cambiar el tema de la app.
