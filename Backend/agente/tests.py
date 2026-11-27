@@ -21,7 +21,7 @@ from usuarios.models import Usuario
 
 from . import banco, eventos_oficina
 from .interprete import normalizar
-from .models import AccionAgente, Agente, PeticionAgente, TrabajoPuente
+from .models import AccionAgente, Agente, DiaLibre, PeticionAgente, TrabajoPuente
 from .tools import TOOLS
 
 ELIAS, LUIS, ALEXA, MAURICIO = 1, 2, 3, 4
@@ -752,6 +752,30 @@ class OficinaVirtual(ToolsTestCase):
         self.assertIsNotNone(primera)
         self.client.get('/api/auth/yo/')
         self.assertEqual(Usuario.objects.get(pk=ALEXA).ultima_actividad, primera)
+
+    def test_lider_da_y_quita_el_dia_libre(self):
+        self.entrar(ELIAS)
+        r = self.client.post('/api/agente/oficina/1/dia-libre/')
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.json()['dia_libre'])
+        self.assertTrue(self.client.get('/api/agente/oficina/1/').json()['dia_libre'])
+        self.assertEqual(DiaLibre.objects.filter(proyecto_id=1, fecha=timezone.localdate()).count(), 1)
+        self.client.post('/api/agente/oficina/1/dia-libre/')
+        self.assertEqual(DiaLibre.objects.filter(proyecto_id=1, fecha=timezone.localdate()).count(), 1)
+        self.assertEqual(self.client.delete('/api/agente/oficina/1/dia-libre/').status_code, 204)
+        self.assertFalse(self.client.get('/api/agente/oficina/1/').json()['dia_libre'])
+
+    def test_solo_el_lider_puede_dar_el_dia_libre(self):
+        self.entrar(LUIS)
+        r = self.client.post('/api/agente/oficina/1/dia-libre/')
+        self.assertEqual(r.status_code, 403)
+        self.assertIn('líder', self.detalle(r))
+        self.assertEqual(self.client.post('/api/agente/oficina/2/dia-libre/').status_code, 404)
+
+    def test_un_dia_libre_de_ayer_no_cuenta(self):
+        DiaLibre.objects.create(proyecto_id=1, fecha=timezone.localdate() - timedelta(days=1), creado_por_id=ELIAS)
+        self.entrar(ELIAS)
+        self.assertFalse(self.client.get('/api/agente/oficina/1/').json()['dia_libre'])
 
 
 class Chat(ToolsTestCase):

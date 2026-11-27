@@ -94,6 +94,12 @@ export const AGENTE_OFICINA = 'agente/oficina/'
 export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
 
 /**
+ * POST · Da el día libre de hoy al proyecto; DELETE lo quita. Solo el líder del proyecto.
+ * Módulo: Oficina · Parte: botón «Dar día libre» (AgentePage.jsx).
+ */
+export const AGENTE_OFICINA_DIA_LIBRE = (id) => `agente/oficina/${id}/dia-libre/`
+
+/**
  * POST · Token corto (60 s) para abrir el EventSource de la oficina.
  * Módulo: Oficina · Parte: OficinaAgente.jsx al abrir o reconectar los eventos en vivo.
  */

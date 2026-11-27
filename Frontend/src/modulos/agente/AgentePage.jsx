@@ -2,13 +2,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, PartyPopper, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, PETICIONES } from '../api'
+import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, AGENTE_OFICINA_DIA_LIBRE, AGENTE_OFICINA_PROYECTO, PETICIONES } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -62,6 +62,7 @@ function VistaAgente({ usuario }) {
   // Siempre hay un panel abierto; al entrar, el historial
   const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
   const [personalizando, setPersonalizando] = useState(false)
+  const [cambiandoDiaLibre, setCambiandoDiaLibre] = useState(false)
   const [editando, setEditando] = useState(null)
   const clave = `tmo.agente.conversacion.${usuario.id}`
   const [chat, setChat] = useState(() => {
@@ -152,6 +153,35 @@ function VistaAgente({ usuario }) {
   const proyectoOficinaId = [oficinaElegida, activo].find((id) => proyectosOficina.some((p) => p.id === id))
     ?? proyectosOficina[0]?.id ?? null
   const desfaseOficina = listaOficina?.ahora ? Date.parse(listaOficina.ahora) - oficinaActualizada : 0
+  // La misma consulta que usa la oficina, para el botón del día libre sin pedirla dos veces.
+  const { data: datosOficina } = useQuery({
+    queryKey: ['agente', 'oficina', proyectoOficinaId],
+    queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoOficinaId)),
+    enabled: vista === 'oficina' && !!proyectoOficinaId,
+  })
+  const diaLibre = Boolean(datosOficina?.dia_libre)
+  const esLiderDeLaOficina = Boolean(datosOficina?.integrantes?.some((i) => i.id === usuario.id && i.rol === 'lider'))
+  const alternarDiaLibre = async () => {
+    if (!proyectoOficinaId || cambiandoDiaLibre) return
+    if (!diaLibre) {
+      const aceptado = await confirmar({
+        titulo: 'Dar día libre',
+        mensaje: 'Hoy los agentes del proyecto dejarán sus escritorios y harán fiesta. Termina solo a la medianoche.',
+        aceptar: 'Dar día libre',
+      })
+      if (!aceptado) return
+    }
+    setCambiandoDiaLibre(true)
+    try {
+      await api(AGENTE_OFICINA_DIA_LIBRE(proyectoOficinaId), { metodo: diaLibre ? 'DELETE' : 'POST' })
+      aviso(diaLibre ? 'Se quitó el día libre' : '¡Día libre! El equipo está de fiesta')
+      cliente.invalidateQueries({ queryKey: ['agente', 'oficina', proyectoOficinaId] })
+    } catch (e) {
+      aviso(e.message)
+    } finally {
+      setCambiandoDiaLibre(false)
+    }
+  }
   const elegirOficina = (id) => {
     setOficinaElegida(id)
     try {
@@ -180,6 +210,12 @@ function VistaAgente({ usuario }) {
             <button type="button" className="btn ghost chico" onClick={() => setPersonalizando(true)}>
               <Palette size={16} aria-hidden="true" /> Personalizar mi agente
             </button>
+            {esLiderDeLaOficina && (
+              <button type="button" className={`btn chico ${diaLibre ? 'sec' : 'ghost'}`} onClick={alternarDiaLibre}
+                disabled={cambiandoDiaLibre} aria-pressed={diaLibre}>
+                <PartyPopper size={16} aria-hidden="true" /> {diaLibre ? 'Quitar día libre' : 'Dar día libre'}
+              </button>
+            )}
             <Selector className="chico" value={proyectoOficinaId ?? ''} aria-label="Proyecto de la oficina"
               onChange={(e) => elegirOficina(Number(e.target.value))}>
               {proyectosOficina.map((p) => (

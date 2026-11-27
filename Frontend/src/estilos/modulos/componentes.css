@@ -646,6 +646,7 @@ aside { background: var(--side-grad) }
 .tag:where(.warn) { background: color-mix(in srgb, var(--warn) 12%, var(--card)); color: var(--warn) }
 .tag:where(.bad) { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
 .tag:where(.ia) { background: color-mix(in srgb, var(--ia) 14%, var(--card)); color: color-mix(in srgb, var(--ia) 70%, var(--tx)) }
+.tag:where(.a) { background: var(--a-soft); color: var(--a) }
 .dot.cuadro { border-radius: 3px; width: 10px; height: 10px; background: var(--color, transparent) }
 .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: var(--t-sm); color: var(--mu) }
 .leyenda b { color: var(--tx) }

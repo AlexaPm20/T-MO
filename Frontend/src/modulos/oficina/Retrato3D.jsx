@@ -3,7 +3,8 @@ import { Canvas } from '@react-three/fiber'
 import { Mascota, Persona } from './Personaje'
 
 // Postura del retrato según lo que hace el agente en la oficina
-const POSES = { 'Tomando café': 'cafe', Leyendo: 'lee', Platicando: 'platica', 'En reunión': 'platica' }
+const POSES = { 'Tomando café': 'cafe', Leyendo: 'lee', Platicando: 'platica', 'En reunión': 'platica',
+  'De fiesta': 'baila' }
 
 // El mismo monito 3D de la oficina, de tres cuartos y animado en su lugar, para la ficha del agente
 export default function Retrato3D({ actor, estado }) {

@@ -6,9 +6,10 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet, EntregableViewSet
-from agente.views import (ClaveAgenteView, DispositivoConexionView, DispositivoEntradaView, DispositivoPuenteEntregarView,
-                          DispositivoPuenteTomarView, EscuchandoView, MiAgenteView, OficinaEventosTokenView,
-                          OficinaEventosView, OficinaProyectoView, OficinaView, PeticionViewSet, ProbarAgenteView)
+from agente.views import (ClaveAgenteView, DiaLibreView, DispositivoConexionView, DispositivoEntradaView,
+                          DispositivoPuenteEntregarView, DispositivoPuenteTomarView, EscuchandoView, MiAgenteView,
+                          OficinaEventosTokenView, OficinaEventosView, OficinaProyectoView, OficinaView, PeticionViewSet,
+                          ProbarAgenteView)
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
@@ -90,6 +91,7 @@ urlpatterns = [
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
     path('api/agente/oficina/', OficinaView.as_view(), name='agente-oficina'),
     path('api/agente/oficina/<int:pk>/', OficinaProyectoView.as_view(), name='agente-oficina-proyecto'),
+    path('api/agente/oficina/<int:pk>/dia-libre/', DiaLibreView.as_view(), name='agente-oficina-dia-libre'),
     path('api/agente/oficina/<int:pk>/eventos/token/', OficinaEventosTokenView.as_view(), name='agente-oficina-eventos-token'),
     path('api/agente/oficina/<int:pk>/eventos/', OficinaEventosView.as_view(), name='agente-oficina-eventos'),
     path('api/agente/escuchando/', EscuchandoView.as_view(), name='agente-escuchando'),

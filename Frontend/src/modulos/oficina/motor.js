@@ -17,7 +17,7 @@ const MUESTRA_PETICION = 45 * 1000
 const MUESTRA_PENDIENTE = 15 * 60 * 1000
 
 const ESTADOS = {
-  cafeteria: 'Tomando café', lectura: 'Leyendo', recreativa: 'Descansando',
+  cafeteria: 'Tomando café', lectura: 'Leyendo', recreativa: 'Descansando', fiesta: 'De fiesta',
   futbolito: 'Jugando futbolito', ventana: 'Descansando', recepcion: 'Platicando',
 }
 
@@ -33,6 +33,7 @@ function perfil(actor) {
 }
 
 function duracion(actor, clase, semilla) {
+  if (actor.diaLibre && actor.tipo === 'persona') return 20000 + azar(semilla, 13) * 20000
   const [minimo, maximo] = DURACION[perfil(actor)][clase]
   return minimo + azar(semilla, clase.length) * (maximo - minimo)
 }
@@ -90,6 +91,20 @@ function obligacion(actor, ahora) {
 // Elige una zona favorita y un lugar libre en ella. Las personas ocupan el asiento (nadie se encima); las mascotas
 // solo se acercan, sin sentarse.
 function destino(actor, semilla, ocupados) {
+  if (actor.diaLibre) {
+    const puntos = DESTINOS.recreativa
+    const inicio = Math.floor(azar(actor.id, 11) * puntos.length)
+    for (let i = 0; i < puntos.length; i++) {
+      const indice = (inicio + i) % puntos.length
+      const punto = puntos[indice]
+      if (actor.puntoFiesta && punto.x === actor.puntoFiesta.x && punto.y === actor.puntoFiesta.y) continue
+      const clave = `fiesta:${indice}`
+      if (ocupados.has(clave)) continue
+      return { zona: 'fiesta', clave, ...punto, pose: 'baila', estado: 'De fiesta' }
+    }
+    const punto = actor.puntoFiesta ?? puntos[0]
+    return { zona: 'fiesta', ...punto, pose: 'baila', estado: 'De fiesta' }
+  }
   const zona = actor.favoritas?.[Math.floor(azar(semilla, 3) * actor.favoritas.length)] ?? 'recreativa'
   const puntos = DESTINOS[zona] ?? DESTINOS.recreativa
   const inicio = Math.floor(azar(semilla, 5) * puntos.length)
@@ -118,7 +133,14 @@ function enEscritorio(actor) {
 
 const faseBase = (actor) => (actor.tipo === 'persona' ? 'trabajo' : 'descanso')
 
+function casaDe(actor) {
+  return actor.diaLibre && actor.puntoFiesta ? actor.puntoFiesta : { x: actor.x, y: actor.y }
+}
+
 function enCasa(actor) {
+  if (actor.diaLibre && actor.puntoFiesta) {
+    return { x: actor.puntoFiesta.x, y: actor.puntoFiesta.y, zona: 'fiesta', pose: 'baila', estado: 'De fiesta' }
+  }
   return { x: actor.x, y: actor.y, zona: null, ...enEscritorio(actor) }
 }
 
@@ -140,7 +162,9 @@ export function useMovimiento(actores, desfaseReloj = 0) {
   const ocupados = useRef(new Map())
   const vigentes = useRef(actores)
   const reloj = useRef(desfaseReloj)
-  const clave = actores.map((actor) => actor.id).join('|')
+  const clave = actores.map((actor) => `${actor.id}:${actor.diaLibre
+    ? `${actor.puntoFiesta?.x ?? actor.x},${actor.puntoFiesta?.y ?? actor.y}`
+    : 'trabajo'}`).join('|')
 
   useEffect(() => {
     vigentes.current = actores
@@ -202,7 +226,7 @@ export function useMovimiento(actores, desfaseReloj = 0) {
             if (deber) {
               agenda = { fase: 'ida', ...caminar(actor, posicion, deber.destino, ahora, { deber: deber.clave }) }
             } else {
-              agenda = { fase: 'vuelta', ...caminar(actor, posicion, { x: actor.x, y: actor.y }, ahora) }
+              agenda = { fase: 'vuelta', ...caminar(actor, posicion, casaDe(actor), ahora) }
             }
           }
 
@@ -216,7 +240,13 @@ export function useMovimiento(actores, desfaseReloj = 0) {
                          hasta: agenda.deber ? Infinity : ahora + duracion(actor, 'descanso', actor.id) }
             } else if (agenda.fase === 'estancia') {
               liberar(agenda)
-              agenda = { fase: 'vuelta', ...caminar(actor, posicion, { x: actor.x, y: actor.y }, ahora) }
+              if (actor.diaLibre && !agenda.deber) {
+                const ir = destino(actor, `${actor.id}:${Math.round(ahora / 1000)}`, ocupados.current)
+                if (ir.clave) ocupados.current.set(ir.clave, actor.id)
+                agenda = { fase: 'ida', ...caminar(actor, posicion, ir, ahora) }
+              } else {
+                agenda = { fase: 'vuelta', ...caminar(actor, posicion, casaDe(actor), ahora) }
+              }
             } else {
               agenda = inicial(actor, ahora)
             }

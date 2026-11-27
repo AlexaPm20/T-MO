@@ -13,7 +13,7 @@ from incidentes.models import Incidente
 from proyectos.models import Proyecto, ProyectoMiembro
 from reuniones.models import Reunion
 
-from .models import PeticionAgente
+from .models import DiaLibre, PeticionAgente
 
 EN_LINEA = timedelta(minutes=5)
 DURACION_REUNION = timedelta(hours=1)
@@ -67,6 +67,7 @@ def oficina(proyecto):
         'integrantes': integrantes,
         'reuniones': _reuniones(proyecto, hoy, ids),
         'peticiones': _peticiones(proyecto, ahora, ids),
+        'dia_libre': DiaLibre.objects.filter(proyecto=proyecto, fecha=hoy).exists(),
     }
 
 

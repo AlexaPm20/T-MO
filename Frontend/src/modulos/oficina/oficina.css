@@ -1,6 +1,7 @@
 /* Oficina virtual: escena isométrica 3D, agentes y fichas */
 .oficina { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-height: 0 }
 .oficina-recentrar { position: absolute; right: 10px; top: 10px; z-index: 5; background: var(--card) }
+.oficina-dia-libre { position: absolute; left: 188px; top: 12px; z-index: 5; pointer-events: none }
 .oficina-ayuda {
   position: absolute; left: 12px; bottom: 8px; z-index: 5; margin: 0; font-size: 11px; color: var(--mu);
   pointer-events: none;
@@ -144,6 +145,7 @@
 @media (max-width: 640px) {
   .oficina-plano { aspect-ratio: 4 / 5; min-height: 460px }
   .oficina-tablero.abierto { width: 240px }
+  .oficina-dia-libre { left: 10px; top: 50px }
   .oficina-pildora { font-size: 9px; padding: 1px 5px 1px 4px }
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }

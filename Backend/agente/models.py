@@ -8,7 +8,7 @@ from django.db import models
 from django.db.models import Q
 from django.db.models.functions import Now
 
-from comun.modelos import check_choices
+from comun.modelos import DB_RESTRICT, check_choices
 
 
 class EstadoConexionAgente(models.TextChoices):
@@ -409,4 +409,16 @@ class TurnoAgente(models.Model):
     mensaje = models.CharField(max_length=500)
     resultado = models.JSONField()
     fecha = models.DateTimeField(auto_now_add=True)
+
+
+class DiaLibre(models.Model):
+    """Día libre que el líder da a un proyecto: ese día los agentes de la oficina hacen fiesta."""
+    proyecto = models.ForeignKey('proyectos.Proyecto', DB_RESTRICT, db_column='proyectoId', related_name='dias_libres')
+    fecha = models.DateField()
+    creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='creadoPor', related_name='+')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+
+    class Meta:
+        db_table = 'DIA_LIBRE'
+        constraints = [models.UniqueConstraint(fields=['proyecto', 'fecha'], name='uq_dia_libre')]
 

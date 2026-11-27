@@ -67,6 +67,14 @@ function objetivo(pose, t, asiento) {
     case 'sentado':
       Object.assign(p, { cabezaY: Math.sin(t * 0.35) * 0.35, cabezaX: Math.sin(t * 0.5) * 0.05 })
       break
+    case 'baila': {
+      // Brazos arriba moviéndose, rebote al ritmo y cabeza que va y viene
+      const ritmo = t * 7
+      Object.assign(p, { brazoI: -2.6 + Math.sin(ritmo) * 0.35, brazoD: -2.6 - Math.sin(ritmo) * 0.35,
+        codoI: -0.3, codoD: -0.3, abreI: 0.35, abreD: -0.35, alto: Math.abs(Math.sin(ritmo)) * 0.08,
+        cabezaY: Math.sin(t * 2.3) * 0.3, piernaI: Math.sin(ritmo) * 0.15, piernaD: -Math.sin(ritmo) * 0.15 })
+      break
+    }
     default:
       Object.assign(p, { cabezaY: Math.sin(t * 0.4) * 0.35, brazoI: 0.04 + Math.sin(t * 0.9) * 0.03,
         brazoD: 0.04 - Math.sin(t * 0.9) * 0.03 })

@@ -138,6 +138,7 @@ MENSAJES_RESTRICCION = {
     'ck_comentario_contenido': 'El comentario no puede estar vacío.',
     'ck_comentario_destino': 'El comentario debe pertenecer a un solo documento.',
     'ck_usuario_correo': 'Escribe un correo válido.',
+    'uq_dia_libre': 'Este proyecto ya tiene día libre hoy.',
     'ck_entregable_url': 'La URL debe empezar con http:// o https://.',
     'ck_plantilla_documento_campos': 'La plantilla necesita al menos un campo.',
     'uq_funcion_nombre': 'Esa función ya existe.',

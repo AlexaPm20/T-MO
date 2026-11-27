@@ -23,7 +23,7 @@ from proyectos.models import Proyecto, ProyectoMiembro
 
 from . import aprendizaje, banco, chat, eventos_oficina, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
-from .models import Agente, PeticionAgente, PreguntaAgente
+from .models import Agente, DiaLibre, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
                           ResolverSerializer, RespuestaAgenteSerializer)
 
@@ -259,6 +259,7 @@ class OficinaProyectoView(APIView):
         'integrantes': serializers.ListField(child=serializers.DictField()),
         'reuniones': serializers.ListField(child=serializers.DictField()),
         'peticiones': serializers.ListField(child=serializers.DictField()),
+        'dia_libre': serializers.BooleanField(),
     }))
     def get(self, request, pk):
         proyecto = Proyecto.objects.filter(pk=pk).first()
@@ -272,6 +273,34 @@ class OficinaProyectoView(APIView):
         if etiqueta in request.headers.get('If-None-Match', ''):
             return Response(status=304, headers=cabeceras)
         return Response(datos, headers=cabeceras)
+
+
+class DiaLibreView(APIView):
+    """Da o quita el día libre de hoy para un proyecto; solo su líder."""
+
+    permission_classes = [IsAuthenticated]
+
+    def _proyecto(self, request, pk):
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto or not ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=request.user).exists():
+            raise NotFound('El proyecto no existe.')
+        if not request.user.es_lider_de(proyecto):
+            raise PermissionDenied('Solo el líder del proyecto puede dar el día libre.')
+        return proyecto
+
+    @extend_schema(request=None, responses={200: inline_serializer('DiaLibre', {
+        'dia_libre': serializers.BooleanField(), 'fecha': serializers.DateField()})})
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        fecha = timezone.localdate()
+        DiaLibre.objects.get_or_create(proyecto=proyecto, fecha=fecha, defaults={'creado_por': request.user})
+        return Response({'dia_libre': True, 'fecha': fecha})
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        DiaLibre.objects.filter(proyecto=proyecto, fecha=timezone.localdate()).delete()
+        return Response(status=204)
 
 
 class OficinaEventosTokenView(APIView):

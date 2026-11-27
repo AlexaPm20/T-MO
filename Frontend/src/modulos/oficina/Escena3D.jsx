@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { Color, Vector3 } from 'three'
+import { Color, DoubleSide, Shape, ShapeGeometry, Vector3 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
@@ -50,9 +50,13 @@ const LUCES_TECHO = [
 
 const COLOR_ESTADO = {
   Trabajando: 'var(--p)', 'En su escritorio': 'var(--tenue)', Caminando: 'var(--tenue)', Platicando: 'var(--a)',
-  'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)', 'Atendiendo una petición': 'var(--p)',
-  'Esperando aprobación': 'var(--warn)',
+  'De fiesta': 'var(--a)', 'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)',
+  'Atendiendo una petición': 'var(--p)', 'Esperando aprobación': 'var(--warn)',
 }
+
+const COLORES_FIESTA = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
+const PUNTOS_FIESTA = [[46, 45.5], [55.5, 52.5], [41, 60.5], [53, 60.5], [60.5, 43], [48, 56], [58, 54]]
+const PUNTOS_LUCES = [[47, 46], [54, 55], [52, 59]]
 
 const PATIO = ZONAS.find((z) => z.id === 'patio')
 const enPatio = ({ x, y }) => x >= PATIO.x && x <= PATIO.x + PATIO.w && y >= PATIO.y && y <= PATIO.y + PATIO.h
@@ -64,7 +68,7 @@ const PUNTOS_ZONA = Object.fromEntries(ZONAS.map((zona) => {
   return [zona.id, new Vector3(ex + 0.3, alturaPiso(zona) + 0.02, ez - 0.3)]
 }))
 
-export default function Escena3D({ actores, posiciones, resumen, onElegir, recentrar = 0 }) {
+export default function Escena3D({ actores, posiciones, resumen, onElegir, recentrar = 0, diaLibre = false }) {
   const { tema } = useTema()
   const noche = tema === 'oscuro'
   const caja = useRef()
@@ -99,6 +103,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, recen
         <Suspense fallback={null}>
           <Muebles puestos={puestos} />
         </Suspense>
+        {diaLibre && <Fiesta noche={noche} />}
 
         {actores.map((actor) => (
           <Actor key={actor.id} actor={actor} posiciones={posiciones} onElegir={onElegir} onEncima={setEncima}
@@ -233,8 +238,85 @@ function Camara({ recentrar }) {
   return null
 }
 
-function Suelo({ noche }) {
+// Decoración del día libre: globos, banderines y, de noche, luces de colores sobre la fiesta.
+function Fiesta({ noche }) {
+  const globos = useRef([])
+  const puntos = useMemo(() => PUNTOS_FIESTA.map(([x, y]) => aMundo(x, y)), [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    globos.current.forEach((globo, i) => {
+      if (globo) globo.position.y = 2.3 + Math.sin(t * 0.9 + i * 0.8) * 0.15
+    })
+  })
   return (
+    <group>
+      {puntos.map(([x, z], i) => (
+        <group key={`globo-${i}`} ref={(nodo) => { globos.current[i] = nodo }} position={[x, 2.3, z]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.35, 16, 12]} />
+            <meshStandardMaterial color={COLORES_FIESTA[i % COLORES_FIESTA.length]} />
+          </mesh>
+          <mesh position={[0, -0.9, 0]}>
+            <cylinderGeometry args={[0.012, 0.012, 1.2, 6]} />
+            <meshStandardMaterial color="#B8BCCB" />
+          </mesh>
+        </group>
+      ))}
+      <Banderines />
+      {noche && <LucesFiesta />}
+    </group>
+  )
+}
+
+function Banderines() {
+  const triangulo = useMemo(() => {
+    const forma = new Shape()
+    forma.moveTo(0, 0)
+    forma.lineTo(-0.2, 0.36)
+    forma.lineTo(0.2, 0.36)
+    forma.closePath()
+    return new ShapeGeometry(forma)
+  }, [])
+  const puntos = useMemo(() => {
+    // Sobre el borde delantero del patio, para que la línea de banderines se vea desde la cámara
+    const [x1, z1] = aMundo(38, 60)
+    const [x2, z2] = aMundo(60, 60)
+    return Array.from({ length: 8 }, (_, i) => {
+      const t = (i + 0.5) / 8
+      return { x: x1 + (x2 - x1) * t, z: z1 + (z2 - z1) * t, color: COLORES_FIESTA[i % COLORES_FIESTA.length] }
+    })
+  }, [])
+  return (
+    <group>
+      {puntos.map((p, i) => (
+        <mesh key={`banderin-${i}`} geometry={triangulo} position={[p.x, 2.2, p.z]}>
+          <meshStandardMaterial color={p.color} side={DoubleSide} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+function LucesFiesta() {
+  const luces = useRef([])
+  const puntos = useMemo(() => PUNTOS_LUCES.map(([x, y]) => aMundo(x, y)), [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    luces.current.forEach((luz, i) => {
+      if (luz) luz.color.setHSL((t * 0.06 + i / 3) % 1, 0.8, 0.55)
+    })
+  })
+  return (
+    <group>
+      {puntos.map(([x, z], i) => (
+        <pointLight key={`luz-fiesta-${i}`} ref={(nodo) => { luces.current[i] = nodo }}
+          position={[x, 1.8, z]} color={COLORES_FIESTA[i]} intensity={4} distance={8} decay={2} />
+      ))}
+    </group>
+  )
+}
+
+function Suelo({ noche }) {  return (
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
       <planeGeometry args={[LADO + 1, LADO + 1]} />
       <meshStandardMaterial color={noche ? '#20263A' : '#D5D8E2'} />

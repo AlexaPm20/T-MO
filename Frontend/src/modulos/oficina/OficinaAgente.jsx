@@ -12,7 +12,7 @@ import Esqueleto from '../../componentes/Esqueleto'
 import FichaAgente from './FichaAgente'
 import Avatar from './Avatar'
 import Escena3D from './Escena3D'
-import { crearActores } from './datos'
+import { crearActores, DESTINOS } from './datos'
 import { useMovimiento } from './motor'
 import './oficina.css'
 
@@ -97,12 +97,16 @@ function conEventos(datos, eventos) {
     id: r.id, titulo: r.titulo, virtual: r.modalidad === 'virtual', participantes: r.participantes,
     inicio: Date.parse(r.inicio), fin: Date.parse(r.fin),
   }))
+  const puntosFiesta = DESTINOS.recreativa
+  let nFiesta = 0
   return crearActores(datos.integrantes).map((actor) => {
     if (!actor.usuario) return actor
     const persona = porId[actor.usuario]
     const peticion = datos.peticiones.find((p) => p.usuario === actor.usuario)
+    const puntoFiesta = datos.dia_libre ? puntosFiesta[nFiesta++ % puntosFiesta.length] : null
     return {
-      ...actor, datos: persona, enLinea: persona.en_linea, ocupado: persona.actividades_en_curso > 0,
+      ...actor, datos: persona, diaLibre: Boolean(datos.dia_libre), puntoFiesta, enLinea: persona.en_linea,
+      ocupado: persona.actividades_en_curso > 0,
       alerta: persona.actividades_vencidas > 0 || persona.incidentes_abiertos > 0,
       reuniones: reuniones.filter((r) => r.participantes.includes(actor.usuario))
         .map((r) => ({ ...r, asiento: r.participantes.indexOf(actor.usuario) })),
@@ -127,7 +131,7 @@ function Plano({ datos, desfase, eventos = {} }) {
     <div className="oficina-layout">
       <section className="oficina-plano" aria-label={`Plano de la oficina de ${datos.proyecto.nombre}`}>
         <Escena3D actores={actores} posiciones={posiciones} resumen={resumen} onElegir={(a) => setSeleccionado(a.id)}
-          recentrar={recentrar} />
+          recentrar={recentrar} diaLibre={Boolean(datos.dia_libre)} />
         <button type="button" className="btn ghost oficina-recentrar" onClick={() => setRecentrar((n) => n + 1)}
           title="Volver a la vista completa">
           <LocateFixed size={16} /> Recentrar
@@ -135,6 +139,7 @@ function Plano({ datos, desfase, eventos = {} }) {
         <p className="oficina-ayuda">Arrastra para moverte · rueda o pellizco para acercar</p>
 
         <TableroReuniones datos={datos} hora={hora} />
+        {datos.dia_libre && <span className="tag a oficina-dia-libre">🎉 Día libre</span>}
       </section>
 
       <div className="oficina-lateral">

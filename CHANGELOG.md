@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Oficina: el líder puede dar un día libre al proyecto; ese día los monitos dejan sus escritorios, bailan en el patio y aparecen globos, banderines y luces de colores. Se quita a la medianoche o cuando el líder lo indique.
 - Oficina: cada persona personaliza su monito (peinado, color de pelo, piel, camisa, pantalón y lentes); la apariencia se guarda en su cuenta y la ven todos en los proyectos donde aparece.
 - Recuperar contraseña desde el inicio de sesión: enlace «¿Olvidaste tu contraseña?», pantalla para pedir el enlace por correo y pantalla para crear una contraseña nueva con el token del mensaje.
 - Menú de la cuenta en la barra superior: el botón del perfil abre un panel como el de notificaciones con la cuenta, «Mi perfil», «Notificaciones», el tema (Claro u Oscuro) y «Cerrar sesión». También aparece en la consola.
