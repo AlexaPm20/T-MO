@@ -201,7 +201,6 @@ button.crono-nombre:hover strong { color: var(--p) }
 .panel-actividad .btn.ghost.entrega-boton { display: flex; width: auto; margin: 14px 0 0 auto; padding: 9px 16px }
 .entrega-nota { margin: 8px 0 0; font-size: var(--t-sm); text-align: center }
 .panel-actividad .comentarios .cm { background: var(--gris-claro) }
-.panel-actividad .comentarios .vacio.op-vacio { padding: 20px 12px }
 
 @media (max-width: 1200px) {
   .panel-actividad .actividad-cuerpo { display: flex; flex-direction: column; gap: var(--bento); overflow-y: auto; scrollbar-width: thin }

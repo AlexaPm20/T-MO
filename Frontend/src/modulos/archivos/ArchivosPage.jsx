@@ -134,7 +134,7 @@ export default function ArchivosPage() {
         : error ? <EstadoContenido error titulo="No se pudieron cargar los archivos" descripcion={error.message} />
           : !listaBase.length ? (
             <EstadoContenido titulo={tipo === 'archivo' ? 'Aún no hay archivos en este proyecto' : 'Aún no hay enlaces en este proyecto'}
-              descripcion="Se agregan desde «Tu trabajo» al abrir una actividad." />
+              descripcion="Se agregan desde la sección Tu trabajo al abrir una actividad." />
           ) : !filtrados.length ? (
             <div className="card">
               <EstadoContenido compacto titulo="No hay resultados con estos filtros."

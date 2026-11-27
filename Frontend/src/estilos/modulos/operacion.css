@@ -9,8 +9,6 @@
 
 /* Indicadores: icono y etiqueta arriba, cifra debajo */
 /* Estados vacíos y de carga */
-.vacio.op-vacio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; margin: auto; padding: 32px 16px;
-  color: var(--mu); text-align: center; overflow-wrap: anywhere }
 
 /* Formularios: bloques en mosaico con campos blancos */
 .frm.op-form { margin-top: var(--bento); padding: 16px; background: var(--card); border-radius: var(--r) }

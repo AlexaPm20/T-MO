@@ -1,4 +1,5 @@
 // Librerías
+import { BellOff } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
@@ -12,6 +13,7 @@ import { NOTIFICACIONES } from '../api'
 import { useAbrirNotificacion, useLeer } from './avisos'
 import ItemNotificacion from './ItemNotificacion'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 const MAXIMO = 10
@@ -42,7 +44,7 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
         {isLoading ? <Esqueleto forma="lista" filas={3} className="esq-en-panel" />
           : error ? <p className="error">{error.message}</p>
             : filas.length ? filas.map((f) => <ItemNotificacion key={f.clave} n={f.item} onAbrir={abrir} clase={clasePresencia(f)} />)
-              : <p className="sub vacio">No tienes notificaciones.</p>}
+              : <EstadoContenido compacto icono={BellOff} titulo="No tienes notificaciones." />}
       </div>
       <button className="panel-notif-pie" onClick={() => { onCerrar(); navegar('/notificaciones') }}>Ver todas</button>
     </>

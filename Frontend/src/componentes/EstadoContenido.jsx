@@ -9,7 +9,7 @@ export default function EstadoContenido({ cargando = false, error = false, titul
   const Icono = cargando ? LoaderCircle : error ? CircleAlert : icono || FolderOpen
   return <section className={`estado-contenido${compacto ? ' compacto' : ' llena'}${className ? ` ${className}` : ''}`}
     role={error ? 'alert' : 'status'} aria-live="polite" aria-busy={cargando}>
-    <div className={`estado-contenido-icono${cargando ? ' girando' : ''}${error ? ' fallo' : ''}`}><Icono size={compacto ? 18 : 28} aria-hidden="true" /></div>
+    <div className={`estado-contenido-icono${cargando ? ' girando' : ''}${error ? ' fallo' : ''}`}><Icono size={compacto ? 22 : 28} aria-hidden="true" /></div>
     {cargando ? <span className="oculto">{titulo || 'Cargando…'}</span> : <>
       {compacto ? <p className="estado-contenido-titulo">{titulo}</p> : <h2>{titulo}</h2>}
       {descripcion && <p className="sub">{descripcion}</p>}

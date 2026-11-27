@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from 'lucide-react'
+import { Building2, CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from 'lucide-react'
 
 import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
@@ -9,6 +9,7 @@ import {
 } from '../api'
 import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
+import EstadoContenido from '../../componentes/EstadoContenido'
 import FichaAgente from './FichaAgente'
 import Avatar from './Avatar'
 import Escena3D from './Escena3D'
@@ -77,7 +78,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
 
   if (cargandoLista) return <Esqueleto forma="oficina" etiqueta="Preparando la oficina" />
   if (errorLista) return <div className="card error">{errorLista.message}</div>
-  if (!proyectos.length) return <div className="card vacio">Aún no perteneces a ningún proyecto.</div>
+  if (!proyectos.length) return <EstadoContenido className="card" icono={Building2} titulo="Aún no perteneces a ningún proyecto." />
 
   return (
     <div className="oficina">

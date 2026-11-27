@@ -69,7 +69,7 @@ export default function InicioConsola() {
                 </li>
               ))}
             </ul>
-          ) : <p className="sub vacio">Aún no hay preguntas.</p>}
+          ) : <EstadoContenido compacto icono={CircleHelp} titulo="Aún no hay preguntas." />}
         </section>
         <section className="card columna consola-ancha">
           <h2>Horario de uso</h2>
@@ -95,7 +95,7 @@ function TarjetaVoz({ voz }) {
     return (
       <section className="card columna">
         <h2>Voz del Stick</h2>
-        <p className="sub vacio">Aún no hay turnos hablados con el Stick.</p>
+        <EstadoContenido compacto icono={MessagesSquare} titulo="Aún no hay turnos hablados con el Stick." />
       </section>
     )
   }

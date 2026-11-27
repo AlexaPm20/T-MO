@@ -16,6 +16,7 @@ import MenuPerfil from '../layout/MenuPerfil'
 // Recursos
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
 import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
 
 // Estilos propios de la consola
 import './consola.css'
@@ -131,12 +132,10 @@ export default function ConsolaLayout() {
           <ViewTransition key={pathname.split('/')[2] ?? ''} {...CLASES_PAGINA}>
             <main className={claseEntradaPagina}>
               {usuario.admin_agente ? <Outlet /> : (
-                <div className="card vacio consola-sin-acceso">
-                  <i className="kpi-ico"><LockKeyhole size={20} aria-hidden="true" /></i>
-                  <h2>Sin acceso a la consola</h2>
-                  <p className="sub">La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T&apos;MO.</p>
+                <EstadoContenido icono={LockKeyhole} className="card consola-sin-acceso" titulo="Sin acceso a la consola"
+                  descripcion="La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T'MO.">
                   <Link className="btn" to="/">Volver a T&apos;MO</Link>
-                </div>
+                </EstadoContenido>
               )}
             </main>
           </ViewTransition>

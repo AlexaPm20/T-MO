@@ -733,21 +733,32 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .toast { background: var(--side); color: #fff; border-radius: 99px; padding: 11px 20px; font-weight: 500;
   box-shadow: 0 12px 32px color-mix(in srgb, var(--side) 22%, transparent) }
 
-/* ===== Estado vacío, de carga o de error ===== */
+/* ===== Estado vacío, de carga o de error =====
+   Un solo diseño en toda la app: círculo con el ícono centrado, título azul y texto de ayuda gris, todo centrado en
+   el espacio libre (vertical y horizontal). «compacto» es el mismo diseño, más chico, para columnas, paneles y listas. */
 .estado-contenido { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
-  min-height: 300px; padding: 40px 20px; flex: 1 0 300px; border-radius: 20px }
-.estado-contenido h2 { font-size: 17px; font-weight: 600; color: var(--p) }
-.estado-contenido .sub { max-width: 420px; line-height: 1.55 }
+  min-height: 300px; padding: 40px 20px; flex: 1 0 300px; margin-block: auto; border-radius: 20px }
+.estado-contenido h2, .estado-contenido-titulo { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--p);
+  max-width: 460px; overflow-wrap: anywhere }
+.estado-contenido .sub { margin: 0; max-width: 420px; line-height: 1.55 }
 .estado-contenido .row { justify-content: center; margin-top: 8px }
-.estado-contenido-icono { width: 64px; height: 64px; border-radius: 50%; background: var(--p-soft); color: var(--p); margin-bottom: 4px }
+.estado-contenido-icono { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  background: var(--p-soft); color: var(--p); margin-bottom: 4px }
+.estado-contenido-icono > svg { display: block }
 .estado-contenido-icono.fallo { background: color-mix(in srgb, var(--bad) 10%, var(--card)); color: var(--bad) }
 .estado-contenido-icono.girando { background: none }
-/* Versión compacta (columnas del tablero, paneles y listas cortas): sin tarjeta ni alto mínimo */
-.estado-contenido.compacto { flex: none; min-height: 0; padding: 18px 12px; gap: 6px; background: none; border-radius: var(--r-s) }
-.estado-contenido.compacto .estado-contenido-icono { width: 36px; height: 36px; margin: 0 }
-.estado-contenido-titulo { margin: 0; color: var(--mu); font-size: 13px; overflow-wrap: anywhere }
-.estado-contenido.compacto .sub { font-size: 12px }
+/* Compacto: llena el alto que le dé su columna o panel y se centra ahí, sin alto mínimo ni tarjeta */
+.estado-contenido.compacto { flex: 1 0 auto; min-height: 0; padding: 24px 12px; gap: 8px; background: none; border-radius: var(--r-s) }
+.estado-contenido.compacto .estado-contenido-icono { width: 48px; height: 48px; margin: 0 }
+.estado-contenido.compacto .estado-contenido-titulo { font-size: 15px }
+.estado-contenido.compacto .sub { font-size: 13px }
 .estado-contenido-pie { font-size: 12px }
+@media (max-width: 760px) {
+  .estado-contenido { min-height: 220px; flex-basis: 220px; padding: 28px 16px }
+  .estado-contenido-icono { width: 56px; height: 56px }
+  .estado-contenido h2, .estado-contenido-titulo { font-size: 16px }
+  .estado-contenido.compacto { padding: 20px 10px }
+}
 
 /* ===== Comentarios ===== */
 .comentarios { display: flex; flex-direction: column; gap: 10px; min-width: 0 }

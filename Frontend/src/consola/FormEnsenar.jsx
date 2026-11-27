@@ -1,4 +1,5 @@
 // Librerías
+import { SearchX } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
@@ -14,6 +15,7 @@ import { useCruce } from '../modulos/presenciaLista'
 import { aviso } from '../componentes/aviso'
 import Modal from '../componentes/Modal'
 import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
 import Selector from '../componentes/Selector'
 import { Busqueda } from '../componentes/BarraFiltros'
 
@@ -110,7 +112,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
                   ))}
                 </div>
               ))}
-              {!grupos.length && <p className="sub vacio">Ninguna función coincide con «{q}».</p>}
+              {!grupos.length && <EstadoContenido compacto icono={SearchX} titulo={`Ninguna función coincide con «${q}».`} />}
             </div>
 
             {tool && (
