@@ -11,10 +11,12 @@ import {
   SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
+import urlKaykit from './modelos/kaykit.glb?url'
 import { aMundo, ESCALA as ESCALA_PLANO } from './plano'
 
-// Muebles y vegetación de la oficina. Los modelos son de Kenney (Furniture Kit y Nature Kit, CC0), unidos en un solo
-// GLB (una escena por modelo, con vértices cuantizados). Cada tipo de mueble se dibuja como instancias: una sola
+// Muebles y vegetación de la oficina. Los modelos son de Kenney (Furniture Kit y Nature Kit, CC0) y de KayKit (Furniture
+// Bits, CC0: sillones, sillas, mesas, lámpara, tapete, cactus y cuadros), cada paquete unido en un GLB (una escena por
+// modelo, con vértices cuantizados). Cada tipo de mueble se dibuja como instancias: una sola
 // llamada de dibujo por pieza, sin importar cuántas copias haya. La fuente, el futbolito, la mesa de ping-pong, las
 // máquinas de la biblioteca, la mesa de juntas y el letrero se arman con figuras simples (geometrías compartidas).
 const ESCALA_MUEBLE = 2.6
@@ -27,6 +29,13 @@ const CAFETERA_LUGAR = [15.5, 3.6]
 // Colocación de un modelo con su base centrada en (x, y) del plano: «giro» en cuartos de vuelta, «alto» lo sube.
 const m = (nombre, x, y, extra = {}) => ({ nombre, x, y, giro: 0, escala: ESCALA_MUEBLE, alto: 0, ...extra })
 const planta = (nombre, x, y, extra = {}) => m(nombre, x, y, { escala: ESCALA_PLANTA, alto: ALTO_PATIO, ...extra })
+// Modelo de KayKit: sus medidas son distintas a las de Kenney, así que cada uno lleva su propia escala.
+const k = (nombre, x, y, escala, extra = {}) => m(nombre, x, y, { escala, ...extra })
+// Escalas de KayKit para que cada pieza mida lo mismo que la de Kenney a la que reemplaza
+const KK = { sillon: 0.71, sofa: 0.85, silla: 0.85, mesaBaja: 0.72, lampara: 0.9, tapete: 1.36, cactus: 1.35, cactusChico: 1.4, cuadro: 0.9 }
+// Maceta de la oficina: cactus de KayKit, alternando los dos modelos
+let macetas = 0
+const maceta = (x, y) => k(macetas++ % 2 ? 'cactus_medium_B' : 'cactus_medium_A', x, y, KK.cactus)
 
 // Escritorio de cada integrante: (x, y) es la silla, donde se sienta su agente mirando a la computadora.
 const puesto = ({ x, y }) => [
@@ -44,16 +53,20 @@ const FIJOS = [
   ...[9, 13.5, 18, 22.5].map((x) => m('kitchenBar', x, 12)),
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
   m('tableRound', 9, 21), m('tableRound', 22, 21),
-  ...SILLAS_CAFE.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
+  ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
   // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
-  m('rugRectangle', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5), m('loungeSofa', SOFA_LECTURA.x, SOFA_LECTURA.y, { giro: SOFA_LECTURA.giro }),
-  ...SILLONES_LECTURA.map((s) => m('loungeChair', s.x, s.y, { giro: s.giro })), m('tableCoffee', ...MESA_LECTURA),
-  m('lampRoundFloor', 49.5, 9.5), m('plantSmall1', 34, 23.5), m('plantSmall1', 59, 6),
+  k('rug_rectangle_stripes_A', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5, KK.tapete),
+  k('couch_pillows', SOFA_LECTURA.x, SOFA_LECTURA.y, KK.sofa, { giro: SOFA_LECTURA.giro }),
+  ...SILLONES_LECTURA.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
+  k('table_low', ...MESA_LECTURA, KK.mesaBaja),
+  k('lamp_standing', 49.5, 9.5, KK.lampara), k('cactus_small_A', 34, 23.5, KK.cactusChico), k('cactus_small_A', 59.5, 14, KK.cactusChico),
   // Sala de juntas
-  ...SILLAS_JUNTAS.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
+  ...SILLAS_JUNTAS.map((s) => k('chair_B', s.x, s.y, KK.silla, { giro: s.giro })),
   m('cabinetTelevision', 80, 1.6), m('televisionModern', 80, 1.6, { alto: 0.81 }),
-  m('pottedPlant', 64, 3.5), m('pottedPlant', 96, 3.5),
+  maceta(64, 3.5), maceta(96, 3.5),
+  // Cuadros en la pared del fondo, a los lados de la TV
+  k('pictureframe_large_B', 70, 0.5, KK.cuadro, { alto: 1.0 }), k('pictureframe_large_A', 90, 0.5, KK.cuadro, { alto: 1.0 }),
   // Patio (el doble de grande): árboles en las esquinas, arbustos, flores y bancas alrededor de la fuente
   m('tree_oak', 38, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 62.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
   m('tree_oak', 37.5, 72, { escala: 2.2, alto: ALTO_PATIO }),
@@ -66,12 +79,12 @@ const FIJOS = [
   ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción
   m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
-  m('pottedPlant', 42, 97), m('pottedPlant', 58, 97), m('loungeChair', 37, 93, { giro: 1 }), m('loungeChair', 37, 88, { giro: 1 }),
+  maceta(42, 97), maceta(58, 97), k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
   // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
-  m('loungeSofaLong', 76, 93, { giro: 1 }),
-  m('pottedPlant', 96, 80),
+  k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
+  maceta(96, 80),
   // Plantas en las esquinas
-  m('pottedPlant', 4, 95), m('pottedPlant', 28, 32), m('pottedPlant', 96, 32), m('pottedPlant', 67.5, 78),
+  maceta(4, 95), maceta(28, 32), maceta(96, 32), maceta(67.5, 78),
 ]
 
 // Partes (geometría, material y matriz relativa a la base centrada) de cada modelo del GLB.
@@ -132,8 +145,8 @@ function Instancias({ partes, colocaciones }) {
 
 // «posiciones» (del motor) dice si alguien está abriendo el refri o sirviéndose café.
 export default memo(function Muebles({ puestos, posiciones }) {
-  const gltf = useLoader(GLTFLoader, urlModelos)
-  const partes = useMemo(() => partesDe(gltf), [gltf])
+  const [kenney, kaykit] = useLoader(GLTFLoader, [urlModelos, urlKaykit])
+  const partes = useMemo(() => ({ ...partesDe(kenney), ...partesDe(kaykit) }), [kenney, kaykit])
   const fijas = useMemo(() => ({ ...partes, kitchenFridgeLarge: partes.kitchenFridgeLarge?.filter((p) => !p.puerta) }), [partes])
   const colocaciones = useMemo(() => [...puestos.flatMap(puesto), ...FIJOS], [puestos])
   return (

@@ -21,11 +21,12 @@ const ALTO_MURO = 2.2
 const GROSOR_MURO = 0.15
 const POSICION_CAMARA = [40, 40, 40]
 
+// Paleta cálida de día (como una oficina isométrica clásica): madera clara, alfombra y baldosa crema, pasto vivo.
 const PISOS = {
-  madera: '#D2A877',
-  alfombra: '#BCC9E8',
-  baldosa: '#F3EEE6',
-  pasto: '#7DB862',
+  madera: '#DDB98E',
+  alfombra: '#E9DCC8',
+  baldosa: '#F4E8DA',
+  pasto: '#86C06A',
 }
 
 const PISOS_NOCHE = {
@@ -39,8 +40,8 @@ const PISOS_NOCHE = {
 // las lámparas y las pantallas con luces puntuales cálidas y frías.
 const ILUMINACION = {
   claro: {
-    fondo: '#F4F5FA', ambiente: 1.05, cielo: '#FFFFFF', suelo: '#B8BCCB', hemisferio: 0.6,
-    direccional: 2.1, colorDireccional: '#FFFFFF', lamparas: 0, pantallas: 0,
+    fondo: '#F4F5FA', ambiente: 1.0, cielo: '#FFF8EE', suelo: '#CDB8A2', hemisferio: 0.65,
+    direccional: 2.1, colorDireccional: '#FFF3E2', lamparas: 0, pantallas: 0,
   },
   oscuro: {
     fondo: '#0E1224', ambiente: 0.7, cielo: '#8E9DCB', suelo: '#323C5C', hemisferio: 0.7,
@@ -104,6 +105,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
         <Fondo objetivo={ILUMINACION[tema]?.fondo ?? ILUMINACION.claro.fondo} />
         <Camara recentrar={recentrar} />
         <Luces tema={tema} puestos={puestos} />
+        <CalidadAdaptable />
 
         <Suelo noche={noche} />
         {ZONAS.map((zona) => <Zona key={zona.id} zona={zona} noche={noche} />)}
@@ -405,10 +407,38 @@ function Interactivos({ puestos, onMueble }) {
   )
 }
 
+// Calidad adaptable: después de unos segundos mide los cuadros por segundo; si el equipo no llega a 40, apaga las
+// sombras y baja la resolución para que la oficina se mueva fluida. Solo baja una vez (no sube y baja sin parar).
+const FPS_MINIMO = 40
+function CalidadAdaptable() {
+  const medida = useRef({ cuadros: 0, tiempo: 0, ventanas: 0, baja: false })
+  useFrame((estado, delta) => {
+    const m = medida.current
+    if (m.baja) return
+    m.cuadros += 1
+    m.tiempo += delta
+    if (m.tiempo < 4) return
+    const fps = m.cuadros / m.tiempo
+    m.cuadros = 0
+    m.tiempo = 0
+    m.ventanas += 1
+    if (m.ventanas === 1 || fps >= FPS_MINIMO) return // la primera medida incluye la carga de la escena
+    m.baja = true
+    estado.gl.shadowMap.enabled = false
+    estado.setDpr(1)
+    // Los materiales se recompilan sin sombras
+    estado.scene.traverse((objeto) => {
+      if (!objeto.material) return
+      for (const material of [].concat(objeto.material)) material.needsUpdate = true
+    })
+  })
+  return null
+}
+
 function Suelo({ noche }) {  return (
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
       <planeGeometry args={[LADO + 1, LADO + 1]} />
-      <meshStandardMaterial color={noche ? '#20263A' : '#D5D8E2'} />
+      <meshStandardMaterial color={noche ? '#20263A' : '#E9DCCB'} />
     </mesh>
   )
 }
@@ -504,7 +534,7 @@ function Muro({ muro, noche }) {
   const largo = Math.hypot(x2 - x1, z2 - z1)
   const angulo = -Math.atan2(z2 - z1, x2 - x1)
   const vidrio = muro.tipo === 'vidrio'
-  const marco = noche ? '#242B42' : '#5C6275'
+  const marco = noche ? '#242B42' : '#7A5A50'
   return (
     <group position={[(x1 + x2) / 2, 0, (z1 + z2) / 2]} rotation-y={angulo}>
       {vidrio ? (
@@ -525,7 +555,7 @@ function Muro({ muro, noche }) {
       ) : (
         <mesh position={[0, ALTO_MURO / 2, 0]} castShadow receiveShadow>
           <boxGeometry args={[largo + GROSOR_MURO, ALTO_MURO, GROSOR_MURO]} />
-          <meshStandardMaterial color={noche ? '#3A4058' : '#F7F7FA'} />
+          <meshStandardMaterial color={noche ? '#3A4058' : '#C29A8A'} />
         </mesh>
       )}
     </group>
