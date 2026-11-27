@@ -32,8 +32,8 @@ export default function Recuperar() {
 
   if (enviado) {
     return (
-      <PantallaAuth titulo="Recupera tu contraseña" sub="Escribe tu correo y te enviaremos un enlace para crear una nueva">
-        <p className="sub">Si el correo está registrado, te llegará un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.</p>
+      <PantallaAuth titulo="Recupera tu contraseña">
+        <p className="login-texto">Si el correo está registrado, te llegará un enlace para crear una contraseña nueva. Revisa también la carpeta de spam.</p>
         <Link className="btn ghost" to="/login">Volver a iniciar sesión</Link>
       </PantallaAuth>
     )
