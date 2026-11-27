@@ -52,8 +52,9 @@
 .conocimiento-columnas { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr); gap: var(--bento) }
 
-.conocimiento-lateral { min-height: 0; overflow-y: auto; scrollbar-width: thin; display: flex; flex-direction: column;
-  gap: var(--bento); padding-right: 4px }
+.conocimiento-lateral { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: var(--bento) }
+/* «Recientes» llena el alto que queda; su lista muestra solo los renglones que caben y se pagina abajo */
+.conocimiento-recientes-bloque { flex: 1 1 0; min-height: 0 }
 .conocimiento-lateral-bloque { padding: 16px 18px; gap: 10px }
 .conocimiento-lateral-bloque h2 { margin: 0 0 2px; font-size: var(--t-base) }
 .conocimiento-datos { display: flex; flex-direction: column; gap: 8px; margin: 0 }
@@ -69,8 +70,9 @@
 .conocimiento-archivos li > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
 .conocimiento-archivos small { color: var(--mu); font-size: var(--t-xs) }
 
-.conocimiento-recientes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px }
-.conocimiento-recientes a { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px;
+.conocimiento-recientes { flex: 1 1 0; min-height: 0; overflow: hidden; list-style: none; margin: 0; padding: 0; display: flex;
+  flex-direction: column; gap: 4px }
+.conocimiento-recientes a { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 48px; padding: 0 10px;
   border-radius: var(--r-s); color: inherit; text-decoration: none }
 .conocimiento-recientes a:hover { background: var(--gris-claro) }
 .conocimiento-recientes a.activo, .conocimiento-recientes a.activo:hover { background: var(--p-soft); color: var(--p) }
@@ -78,9 +80,9 @@
 .conocimiento-recientes b { font-size: var(--t-sm); font-weight: 600 }
 .conocimiento-recientes small { font-size: var(--t-xs); color: var(--mu) }
 .conocimiento-recientes a.activo small { color: var(--p) }
-.conocimiento-mas { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px;
+.conocimiento-mas { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 10px;
   border-top: 1px solid var(--ln-suave) }
-.conocimiento-mas .sub { margin: 0; font-size: var(--t-xs) }
+.conocimiento-mas .sub { margin: 0; font-size: var(--t-xs); font-weight: 600 }
 
 .frm.conocimiento-form { grid-template-columns: 1fr; gap: 10px; margin-top: 0 }
 .conocimiento-form { display: flex; flex-direction: column; gap: 10px; margin-top: 0 }
@@ -92,14 +94,15 @@
 
 /* ===== Visor del documento: fondo gris y hojas blancas ===== */
 .conocimiento-visor { min-height: 0; overflow: auto; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r);
-  padding: 24px; scrollbar-width: thin }
-.documento { display: flex; flex-direction: column; align-items: center; gap: 24px }
-.documento-hoja { width: 100%; max-width: 816px; min-height: 1056px; padding: 56px 64px; background: var(--card); color: var(--tx);
+  padding: 16px; scrollbar-width: thin }
+/* En pantalla las hojas llenan el ancho del visor; al imprimir vuelven a ser tamaño carta (bloque @media print) */
+.documento { display: flex; flex-direction: column; align-items: stretch; gap: var(--bento) }
+.documento-hoja { width: 100%; padding: 40px 48px; background: var(--card); color: var(--tx);
   border-radius: 4px; box-shadow: var(--sombra-media); font-size: 14px; line-height: 1.65; overflow-wrap: anywhere }
 .documento-cab { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 10px; margin-bottom: 28px;
   border-bottom: 1px solid var(--ln); color: var(--mu); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase }
 .documento-hoja h1 { margin: 0 0 6px; color: var(--p); font-size: clamp(24px, 2.2vw, 30px); line-height: 1.2 }
-.documento-hoja h2 { margin: 32px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--ln-suave); color: var(--p);
+.documento-hoja h2 { margin: 48px 0 18px; padding-bottom: 6px; border-bottom: 1px solid var(--ln-suave); color: var(--p);
   font-size: var(--t-lg); line-height: 1.3 }
 .documento-hoja h2.documento-primero { margin-top: 0 }
 .documento-hoja h3 { margin: 16px 0 8px; color: var(--tx); font-size: var(--t-md) }
@@ -145,6 +148,16 @@
 .documento .conclusiones li::before { content: ''; position: absolute; left: 2px; top: .7em; width: 5px; height: 5px;
   border-radius: 50%; background: var(--a) }
 .documento-hoja > h2 + .grafica, .documento-hoja > h2 + div { margin-top: 0 }
+/* Las gráficas usan todo el ancho de la hoja y quedan bien separadas entre sí */
+.documento .linea-dias, .documento .barra-apilada, .documento .barras-h, .documento .mapa-calor,
+.documento .matriz, .documento .linea-silueta { width: 100%; margin-bottom: 8px }
+.documento .barra-h { grid-template-columns: minmax(0, 28%) 1fr 52px 36px; gap: 14px }
+.documento .barra-h-pista { height: 14px }
+.documento .barra-apilada-pista { height: 34px }
+.documento .mapa-calor-cuadricula { grid-template-columns: 36px repeat(16, minmax(0, 1fr)); gap: 3px }
+.documento .mapa-calor-celda { aspect-ratio: auto; height: 26px }
+.documento .linea-silueta svg { max-width: none }
+.documento .matriz { max-width: 560px }
 .documento-kpis .documento-kpi { min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; gap: 3px }
 .documento-kpis .documento-kpi .kpi-ico { width: 30px; height: 30px; border-radius: 8px }
 .documento-kpis .documento-kpi .kpi-tit { font-size: var(--t-2xs); gap: 6px }
@@ -195,6 +208,8 @@
   .conocimiento-detalle { flex: none; min-height: 0 }
   .conocimiento-columnas { display: flex; flex-direction: column; flex: none; min-height: 0 }
   .conocimiento-lateral { overflow: visible; padding-right: 0 }
+  .conocimiento-recientes-bloque { flex: none }
+  .conocimiento-recientes { flex: none; height: calc(52px * 6 - 4px) }
   .conocimiento-visor { overflow: visible; padding: 12px }
   .documento-hoja { min-height: 0; padding: 32px 24px }
   .documento-datos { grid-template-columns: 1fr }
@@ -222,6 +237,8 @@
   .conocimiento-detalle, .conocimiento-columnas { display: block; height: auto; min-height: 0; overflow: visible }
   .conocimiento-visor { height: auto; overflow: visible; padding: 0; border: 0; border-radius: 0; background: #fff }
   .documento { display: block }
+  .documento-hoja h2 { margin: 28px 0 12px }
+  .documento .mapa-calor-celda { height: 16px }
   .documento-hoja { width: 8.5in; max-width: none; min-height: 11in; margin: 0; padding: .6in; border-radius: 0;
     background: #fff; color: #191338; box-shadow: none; break-after: page; break-inside: avoid }
   .documento-hoja:last-child { break-after: auto }

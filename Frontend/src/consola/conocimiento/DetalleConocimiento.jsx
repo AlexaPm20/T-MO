@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileDown, FileSpreadsheet } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 // Conexión con el backend (API)
@@ -22,7 +22,21 @@ import { confianza, fechaDe, periodoDe, preguntasDe } from './comun'
 // Estilos propios de esta página
 import '../conocimiento.css'
 
-const POR_PAGINA = 10
+// Alto de cada renglón de «Recientes» (con su separación): la página muestra los que caben en la tarjeta, sin scroll
+const ALTO_RECIENTE = 52
+
+// Cuántos renglones caben en el alto del elemento; se recalcula al cambiar el tamaño de la ventana
+function useCaben(alto) {
+  const [nodo, ref] = useState(null)
+  const [caben, setCaben] = useState(5)
+  useEffect(() => {
+    if (!nodo) return undefined
+    const observador = new ResizeObserver(([e]) => setCaben(Math.max(3, Math.floor((e.contentRect.height + 4) / alto))))
+    observador.observe(nodo)
+    return () => observador.disconnect()
+  }, [nodo, alto])
+  return [ref, caben]
+}
 
 // Detalle de un reporte de conocimiento: a la izquierda, datos y recientes; a la derecha, el documento con el reporte
 // como hojas de PDF. El encabezado concentra el periodo, las descargas y el regreso a la lista.
@@ -31,7 +45,8 @@ export default function DetalleConocimiento() {
   const navegar = useNavigate()
   const cliente = useQueryClient()
   const [verDescargas, setVerDescargas] = useState(false)
-  const [cuantos, setCuantos] = useState(POR_PAGINA)
+  const [elegida, setPagina] = useState(null)
+  const [refRecientes, porPagina] = useCaben(ALTO_RECIENTE)
   const { data: resumen, isLoading, error } = useQuery({
     queryKey: ['analitica', 'resumen', id], queryFn: () => api(ANALITICA_RESUMEN_EXTRACCION(id)),
   })
@@ -56,9 +71,11 @@ export default function DetalleConocimiento() {
   const extraccion = resumen?.ultima_extraccion
   const reporte = resumen?.reporte
   const [clase, larga] = confianza(resumen?.confiabilidad)
-  // Si el reporte abierto está más abajo, se muestran las páginas necesarias para verlo
+  // Mientras no se cambie de página a mano, se muestra la que contiene el reporte abierto
   const posicion = extracciones.findIndex((e) => String(e.id) === String(id))
-  const visibles = Math.max(cuantos, Math.ceil((posicion + 1) / POR_PAGINA) * POR_PAGINA)
+  const paginas = Math.max(1, Math.ceil(extracciones.length / porPagina))
+  const pagina = Math.min(paginas - 1, elegida ?? Math.max(0, Math.floor(posicion / porPagina)))
+  const enPagina = extracciones.slice(pagina * porPagina, (pagina + 1) * porPagina)
 
   // El nombre del archivo PDF sale del título de la página mientras dura la impresión
   const imprimir = () => {
@@ -151,10 +168,10 @@ export default function DetalleConocimiento() {
             <span className={`tag ${clase}`}>{larga}</span>
           </section>
 
-          <section className="card columna conocimiento-lateral-bloque">
+          <section className="card columna conocimiento-lateral-bloque conocimiento-recientes-bloque">
             <h2>Recientes</h2>
-            <ul className="conocimiento-recientes">
-              {extracciones.slice(0, visibles).map((e) => {
+            <ul ref={refRecientes} className="conocimiento-recientes">
+              {enPagina.map((e) => {
                 const [c, , texto] = confianza(e.confiabilidad)
                 const activo = String(e.id) === String(id)
                 const nDias = e.estructura?.reporte?.dias
@@ -169,10 +186,13 @@ export default function DetalleConocimiento() {
                 )
               })}
             </ul>
-            {extracciones.length > visibles && (
+            {paginas > 1 && (
               <div className="conocimiento-mas">
-                <span className="sub">{visibles} de {extracciones.length}</span>
-                <button type="button" className="btn ghost chico" onClick={() => setCuantos(visibles + POR_PAGINA)}>Ver 10 más</button>
+                <button type="button" className="chip chip-icono" aria-label="Página anterior" disabled={pagina === 0}
+                  onClick={() => setPagina(pagina - 1)}><ChevronLeft size={16} /></button>
+                <span className="sub">Página {pagina + 1} de {paginas}</span>
+                <button type="button" className="chip chip-icono" aria-label="Página siguiente" disabled={pagina >= paginas - 1}
+                  onClick={() => setPagina(pagina + 1)}><ChevronRight size={16} /></button>
               </div>
             )}
           </section>

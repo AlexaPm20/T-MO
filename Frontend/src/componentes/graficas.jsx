@@ -87,9 +87,11 @@ export function BarrasH({ datos }) {
 }
 
 // Preguntas por día: línea/área con la referencia del promedio del periodo anterior y el día pico marcado.
+// El ancho sigue al contenedor (así llena el renglón sin agrandar el alto); 760 mientras se mide.
 export function LineaDias({ filas = [], promedio = 0, compacto = false }) {
+  const [ref, { ancho: medido }] = useTamano()
   if (!filas.length) return <p className="sub linea-dias-vacia">Sin preguntas en este periodo.</p>
-  const ancho = 760
+  const ancho = Math.round(medido) || 760
   const alto = compacto ? 190 : 260
   const margen = { izq: 32, der: 18, arr: 22, aba: 30 }
   const maximo = Math.max(1, ...filas.map((f) => f.preguntas))
@@ -105,7 +107,7 @@ export function LineaDias({ filas = [], promedio = 0, compacto = false }) {
   const marcas = puntos.filter((_, indice) => indice === 0 || indice === puntos.length - 1 || indice % paso === 0)
   const lineasY = [0, 0.5, 1].map((parte) => Math.round(maximo * parte))
   return (
-    <div className={`linea-dias${compacto ? ' compacta' : ''}`}>
+    <div ref={ref} className={`linea-dias${compacto ? ' compacta' : ''}`}>
       <svg viewBox={`0 0 ${ancho} ${alto}`} role="img"
         aria-label={`Preguntas por día: ${filas.map((f) => `${fechaCorta(f.fecha)} ${f.preguntas}`).join(', ')}.`}>
         {lineasY.map((valor) => (
@@ -195,8 +197,9 @@ export function MapaCalor({ filas = [] }) {
 
 // Silueta de los k probados: punto elegido en grande y etiqueta.
 export function LineaSilueta({ valores = [], elegido = null }) {
+  const [ref, { ancho: medido }] = useTamano()
   if (!valores.length) return null
-  const ancho = 420
+  const ancho = Math.round(medido) || 420
   const alto = 150
   const margen = { izq: 30, der: 12, arr: 16, aba: 26 }
   const xs = valores.map((valor) => valor.k)
@@ -206,7 +209,7 @@ export function LineaSilueta({ valores = [], elegido = null }) {
   const y = (valor) => margen.arr + (1 - (valor - minimo) / (maximo - minimo)) * (alto - margen.arr - margen.aba)
   const linea = valores.map((valor, indice) => `${indice ? 'L' : 'M'}${x(valor.k)},${y(valor.silueta)}`).join('')
   return (
-    <div className="linea-silueta">
+    <div ref={ref} className="linea-silueta">
       <svg viewBox={`0 0 ${ancho} ${alto}`} role="img"
         aria-label={`Silueta por número de temas: ${valores.map((valor) => `${valor.k}: ${valor.silueta}`).join(', ')}.`}>
         <line className="linea-dias-guia" x1={margen.izq} x2={ancho - margen.der} y1={y(0)} y2={y(0)} />
@@ -299,15 +302,17 @@ export function PorEstado({ resumen: r }) {
   )
 }
 
-// Ancho y alto de un elemento
+// Ancho y alto de un elemento. La ref es de callback: mide aunque el elemento aparezca después (gráfica sin datos al
+// principio).
 function useTamano() {
-  const ref = useRef(null)
+  const [nodo, ref] = useState(null)
   const [tamano, setTamano] = useState({ ancho: 0, alto: 0 })
   useEffect(() => {
+    if (!nodo) return undefined
     const observador = new ResizeObserver(([e]) => setTamano({ ancho: e.contentRect.width, alto: e.contentRect.height }))
-    observador.observe(ref.current)
+    observador.observe(nodo)
     return () => observador.disconnect()
-  }, [])
+  }, [nodo])
   return [ref, tamano]
 }
 
