@@ -29,6 +29,8 @@ class Reunion(models.Model):
     evento_google_id = models.CharField(max_length=100, null=True, blank=True)  # id del evento en Google Calendar
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     estado = models.CharField(max_length=15, choices=Estado, db_default=Estado.PROPUESTA)
+    # Cuándo la dio por terminada el líder; vacío mientras no se marque (la oficina cuenta una hora desde el inicio)
+    terminada_en = models.DateTimeField(null=True, blank=True, db_column='terminadaEn')
     proyecto = models.ForeignKey('proyectos.Proyecto', DB_RESTRICT, db_column='proyectoId',
                                  related_name='reuniones')
     creado_por = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='creadoPor',

@@ -15,8 +15,8 @@ class ReunionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Reunion
         fields = ['id', 'titulo', 'fecha', 'hora', 'modalidad', 'notas', 'enlace', 'evento_google_id',
-                  'fecha_registro', 'estado', 'proyecto', 'creado_por', 'participantes']
-        read_only_fields = ['fecha_registro', 'estado', 'creado_por', 'evento_google_id']
+                  'fecha_registro', 'estado', 'terminada_en', 'proyecto', 'creado_por', 'participantes']
+        read_only_fields = ['fecha_registro', 'estado', 'terminada_en', 'creado_por', 'evento_google_id']
 
     def to_representation(self, reunion):
         datos = super().to_representation(reunion)

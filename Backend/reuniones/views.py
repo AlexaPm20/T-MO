@@ -1,7 +1,10 @@
+from datetime import datetime
+
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from basedatos import procedimientos
@@ -45,3 +48,21 @@ class ReunionViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrieve
         if datos.validated_data['aprobar'] and reunion.modalidad == Reunion.Modalidad.VIRTUAL and not reunion.enlace:
             agendar_google(reunion)  # propuesta aprobada: ahora sí se crea el evento con Meet
         return Response(self.get_serializer(self.get_object()).data)
+
+    @extend_schema(request=None, responses=ReunionSerializer)
+    @action(detail=True, methods=['post'])
+    def terminar(self, request, pk=None):
+        """El líder del proyecto da por terminada una reunión aprobada que ya empezó."""
+        reunion = self.get_object()
+        if not request.user.es_lider_de(reunion.proyecto):
+            raise PermissionDenied('Solo un líder del proyecto puede terminar la reunión.')
+        if reunion.estado != Reunion.Estado.APROBADA:
+            raise ValidationError({'detalle': 'Solo se puede terminar una reunión aprobada.'})
+        if reunion.terminada_en:
+            raise ValidationError({'detalle': 'La reunión ya estaba terminada.'})
+        ahora = timezone.now()
+        if timezone.make_aware(datetime.combine(reunion.fecha, reunion.hora)) > ahora:
+            raise ValidationError({'detalle': 'La reunión todavía no empieza.'})
+        reunion.terminada_en = ahora
+        reunion.save(update_fields=['terminada_en'])
+        return Response(self.get_serializer(reunion).data)

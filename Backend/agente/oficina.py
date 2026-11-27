@@ -70,7 +70,7 @@ def oficina(proyecto):
 
 
 def _reuniones(proyecto, hoy, ids):
-    """Reuniones de hoy que no fueron rechazadas; cada una dura una hora para la oficina."""
+    """Reuniones de hoy que no fueron rechazadas; duran una hora para la oficina, salvo que el líder las termine antes."""
     zona = timezone.get_current_timezone()
     reuniones = (Reunion.objects.filter(proyecto=proyecto, fecha=hoy).exclude(estado=Reunion.Estado.RECHAZADA)
                  .prefetch_related('participantes').order_by('hora'))
@@ -79,7 +79,7 @@ def _reuniones(proyecto, hoy, ids):
         inicio = timezone.make_aware(datetime.combine(r.fecha, r.hora), zona)
         resultado.append({
             'id': r.pk, 'titulo': r.titulo, 'modalidad': r.modalidad, 'estado': r.estado,
-            'inicio': inicio, 'fin': inicio + DURACION_REUNION,
+            'inicio': inicio, 'fin': r.terminada_en or inicio + DURACION_REUNION, 'terminada': r.terminada_en is not None,
             'participantes': [p.usuario_id for p in r.participantes.all() if p.usuario_id in ids],
         })
     return resultado

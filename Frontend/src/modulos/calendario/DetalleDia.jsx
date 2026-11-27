@@ -46,7 +46,8 @@ export default function DetalleDia({ fecha, eventos, reunionPorId, nombre, texto
             <div className="row">
               <span className="dot punto-color" style={{ '--color': e.color }} />
               <b className="flex1 op-evento-titulo">{e.hora && `${hora(e.hora)} `}{e.titulo}</b>
-              {propuesta ? <span className="tag warn">Propuesta</span> : <span className="tag">{e.etiqueta}</span>}
+              {propuesta ? <span className="tag warn">Propuesta</span>
+                : reunion?.terminada_en ? <span className="tag ok">Terminada</span> : <span className="tag">{e.etiqueta}</span>}
             </div>
           )
           if (e.tipo === 'actividad') {

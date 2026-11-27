@@ -240,3 +240,34 @@ class AvisosSoloParticipantes(ConReunion):
         s.is_valid(raise_exception=True)
         s.save()
         self.assertEqual(self._avisados(antes), {2})
+
+
+class Terminar(ConReunion):
+    """Solo el líder del proyecto termina una reunión aprobada que ya empezó."""
+
+    def _terminar(self, reunion, usuario):
+        cliente = APIClient()
+        cliente.force_authenticate(Usuario.objects.get(pk=usuario))
+        return cliente.post(f'/api/reuniones/{reunion.pk}/terminar/')
+
+    def test_lider_termina_y_la_oficina_usa_esa_hora(self):
+        from agente.oficina import _reuniones
+        reunion = self._reunion(timedelta(minutes=-5), virtual=False)
+        r = self._terminar(reunion, 1)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertIsNotNone(r.json()['terminada_en'])
+        reunion.refresh_from_db()
+        oficina = next(x for x in _reuniones(reunion.proyecto, reunion.fecha, {1, 2}) if x['id'] == reunion.pk)
+        self.assertTrue(oficina['terminada'])
+        self.assertEqual(oficina['fin'], reunion.terminada_en)
+
+    def test_miembro_no_puede_terminar(self):
+        reunion = self._reunion(timedelta(minutes=-5), virtual=False)
+        self.assertEqual(self._terminar(reunion, 2).status_code, 403)
+
+    def test_no_se_termina_antes_de_empezar_ni_dos_veces(self):
+        futura = self._reunion(timedelta(hours=2), virtual=False)
+        self.assertEqual(self._terminar(futura, 1).status_code, 400)
+        reunion = self._reunion(timedelta(minutes=-5), virtual=False)
+        self.assertEqual(self._terminar(reunion, 1).status_code, 200)
+        self.assertEqual(self._terminar(reunion, 1).status_code, 400)

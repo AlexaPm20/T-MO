@@ -30,3 +30,9 @@ export const REUNION = (id) => `reuniones/${id}/`
  * Módulo: Calendario · Parte: botones aprobar/rechazar de «Reuniones propuestas por aprobar».
  */
 export const REUNION_DECISION = (id) => `reuniones/${id}/decision/`
+
+/**
+ * POST · El líder da por terminada una reunión aprobada que ya empezó.
+ * Módulo: Oficina · Parte: botón «Terminar» del tablero «Reuniones de hoy».
+ */
+export const REUNION_TERMINAR = (id) => `reuniones/${id}/terminar/`
