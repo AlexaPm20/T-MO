@@ -317,7 +317,8 @@ export function contenidoConocimiento(resumen, extraccion) {
     bloques.push(
       seccion('Datos', 'subseccion'),
       { text: `${numero(estructura.registros_utiles)} preguntas útiles; ${numero(estructura.descartados)} descartadas.`, style: 'nota', margin: [0, 0, 0, 4] },
-      (estructura.preparacion ?? []).length ? { ol: estructura.preparacion, fontSize: 9.5 } : null,
+      // Copia: pdfmake muta el arreglo y React Query lo reutiliza para renderizar la lista en pantalla
+      (estructura.preparacion ?? []).length ? { ol: [...(estructura.preparacion ?? [])], fontSize: 9.5 } : null,
     )
   }
   bloques.push({ text: 'Los detalles técnicos completos están en el anexo para quien necesite revisar el modelo; el resto del reporte se lee sin conocimientos técnicos.', style: 'nota', margin: [0, 14, 0, 0] })

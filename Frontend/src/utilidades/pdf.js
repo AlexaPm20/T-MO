@@ -81,7 +81,7 @@ export function tabla(columnas, filas, { anchos } = {}) {
 // HTML del editor (ya limpio con limpiarHtml) como bloques de pdfmake: negritas, cursivas, subrayado, listas y párrafos
 export function bloquesDeHtml(html) {
   if (!html?.trim()) return [{ text: '—', style: 'vacio' }]
-  return htmlToPdfmake(html, {
+  const bloques = htmlToPdfmake(html, {
     window,
     removeExtraBlanks: true,
     defaultStyles: {
@@ -91,6 +91,8 @@ export function bloquesDeHtml(html) {
       li: { marginBottom: 2 },
     },
   })
+  // html-to-pdfmake devuelve un objeto si el HTML es texto plano; el resto del código siempre espera un arreglo
+  return Array.isArray(bloques) ? bloques : [bloques]
 }
 
 // Un título nunca queda solo al pie de la hoja: si después de él no hay nada en esa hoja, pasa a la siguiente
