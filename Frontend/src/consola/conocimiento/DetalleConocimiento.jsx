@@ -109,7 +109,7 @@ export default function DetalleConocimiento() {
               </div>
               <div className="descargas-opciones">
                 <button type="button" className="periodo-opcion" onClick={() => { cerrar(); imprimir() }}>
-                  <b><FileDown size={15} aria-hidden="true" /> Reporte en PDF</b><small>Las hojas tal como se ven</small>
+                  <b><FileDown size={15} aria-hidden="true" /> Reporte en PDF</b><small>Hoja carta, lista para compartir</small>
                 </button>
                 <button type="button" className="periodo-opcion" disabled={csv.isPending} onClick={() => csv.mutate()}>
                   <b><Download size={15} aria-hidden="true" /> {csv.isPending ? 'Descargando…' : 'Datos en CSV'}</b>
