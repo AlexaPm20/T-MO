@@ -28,6 +28,8 @@ export function crearRejilla(puestos = [], extras = []) {
 
 const celda = (v) => Math.max(0, Math.min(LADO - 1, Math.round(v)))
 const libre = (rejilla, x, y) => x >= 0 && y >= 0 && x < LADO && y < LADO && !rejilla[y * LADO + x]
+// ¿Se puede estar parado en ese punto del plano (sin muro ni mueble)?
+export const estaLibre = (rejilla, x, y) => libre(rejilla, Math.round(x), Math.round(y))
 
 // Si el punto cae dentro de un obstáculo (un asiento junto a la mesa), se usa la celda libre más cercana para la
 // búsqueda; el último tramo llega igual al punto exacto.

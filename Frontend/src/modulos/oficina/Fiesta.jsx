@@ -5,22 +5,22 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
 } from 'three'
 
-import { ALTO_PATIO, BOCINAS, MAQUINA_SODA, MESA_BOCADILLOS, PAYASO, PISTA } from './datos'
+import { ALTO_PATIO, BOCINAS, MESA_BOCADILLOS, PAYASO, PISTA, TIBURON } from './datos'
 import { Persona } from './Personaje'
 import { aMundo, ESCALA } from './plano'
 
-// Decoración del día libre en el patio: pista de baile con luces, bola disco, bocinas, payaso, máquina de soda, mesa de
-// bocadillos, globos y banderines. Siempre está montada (así no se recompilan los materiales al cambiar las luces):
+// Decoración del día libre en el patio: pista de baile con luces, bola disco, bocinas, payaso, alguien disfrazado de
+// tiburón, mesa de bocadillos, globos y banderines. Siempre está montada (así no se recompilan los materiales al cambiar las luces):
 // al activar o quitar el día libre, cada pieza aparece o se va poco a poco, una tras otra.
 const COLORES = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
 const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
 const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
 const PULSO = 2 // golpes de la música por segundo
-// Globos amarrados a las bocinas, la mesa y la máquina de soda: lejos de donde se paran los monitos.
+// Globos amarrados a las bocinas, la mesa y en la orilla del patio: lejos de donde se paran los monitos.
 const GLOBOS = [
   ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
   [MESA_BOCADILLOS[0] + 1.5, MESA_BOCADILLOS[1] - 1.6], [MESA_BOCADILLOS[0] - 1.5, MESA_BOCADILLOS[1] - 1.7],
-  [MAQUINA_SODA.x, MAQUINA_SODA.y - 1.9],
+  [35.4, 56],
 ]
 
 const CAJA = new BoxGeometry(1, 1, 1)
@@ -82,9 +82,9 @@ export default function Fiesta({ activo, noche }) {
         return <group key={`bocina-${x}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]}><Bocina /></group>
       })}
       <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
-      <MaquinaSoda refPieza={pieza(n++)} />
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} />
+      <Tiburon refPieza={pieza(n++)} />
       {GLOBOS.map(([x, y], i) => {
         const [px, pz] = aMundo(x, y)
         return (
@@ -196,20 +196,6 @@ function BolaDisco() {
   )
 }
 
-function MaquinaSoda({ refPieza }) {
-  const [px, pz] = aMundo(MAQUINA_SODA.x, MAQUINA_SODA.y)
-  return (
-    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={(MAQUINA_SODA.giro * Math.PI) / 2}>
-      <mesh geometry={CAJA} material={mat('#D8343F')} position={[0, 0.9, 0]} scale={[0.8, 1.8, 0.7]} castShadow />
-      <mesh geometry={CAJA} material={mat('#EAF4FF', { emissive: '#CFE6FF', emissiveIntensity: 0.6 })}
-        position={[-0.1, 1.1, 0.352]} scale={[0.45, 1.0, 0.01]} />
-      <mesh geometry={CAJA} material={mat('#FFFFFF')} position={[0, 1.66, 0.352]} scale={[0.6, 0.14, 0.01]} />
-      <mesh geometry={CAJA} material={mat('#23262F')} position={[0.24, 0.35, 0.352]} scale={[0.2, 0.16, 0.02]} />
-      <mesh geometry={CAJA} material={mat('#2B3040')} position={[0.25, 1.1, 0.352]} scale={[0.08, 0.3, 0.02]} />
-    </group>
-  )
-}
-
 function MesaBocadillos({ refPieza }) {
   const [px, pz] = aMundo(...MESA_BOCADILLOS)
   return (
@@ -261,6 +247,25 @@ function Payaso({ refPieza }) {
       {COLORES.slice(0, 3).map((color, i) => (
         <mesh key={color} ref={(nodo) => { pelotas.current[i] = nodo }} geometry={ESFERA} material={mat(color)} scale={0.07} />
       ))}
+    </group>
+  )
+}
+
+// Alguien disfrazado de tiburón (el disfraz lo dibuja Personaje con aspecto «tiburon»): baila junto a la pista y cada
+// tanto saluda a los monitos.
+const APARIENCIA_TIBURON = { camisa: '#7C8CA6', pantalon: '#7C8CA6', piel: '#F1C9A5', cabello: '#2B2230', peinado: 'corto', lentes: false }
+const ESTILO_TIBURON = { ritmo: 5.6, paso: 2 }
+const CICLO_TIBURON = 9 // segundos: baila casi todo el ciclo y saluda al final
+function Tiburon({ refPieza }) {
+  const estado = useRef({ pose: 'baila' })
+  const leer = useMemo(() => () => estado.current, [])
+  useFrame(({ clock }) => {
+    estado.current.pose = clock.elapsedTime % CICLO_TIBURON > CICLO_TIBURON - 2.5 ? 'saluda' : 'baila'
+  })
+  const [px, pz] = aMundo(TIBURON.x, TIBURON.y)
+  return (
+    <group ref={refPieza} position={[px, ALTO_PATIO, pz]} rotation-y={TIBURON.mira}>
+      <Persona apariencia={APARIENCIA_TIBURON} aspecto="tiburon" leer={leer} estilo={ESTILO_TIBURON} />
     </group>
   )
 }

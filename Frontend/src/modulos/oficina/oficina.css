@@ -81,6 +81,8 @@
 .oficina-pildora:hover, .oficina-pildora.activa, .oficina-pildora:focus-visible { background: var(--p); border-color: var(--p); color: #fff }
 .oficina-pildora:hover span, .oficina-pildora.activa span { color: #fff }
 .oficina-pildora:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
+/* Personajes que no son integrantes (recepción): solo la etiqueta, sin ficha ni clic */
+.oficina-etiqueta .oficina-pildora-npc { pointer-events: none; cursor: default; color: var(--tenue); background: var(--card) }
 /* Lateral: tarjeta de mascotas arriba y la de integrantes abajo; solo la lista de integrantes hace scroll */
 .oficina-lateral { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0 }
 .oficina-tarjeta { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; flex: none }

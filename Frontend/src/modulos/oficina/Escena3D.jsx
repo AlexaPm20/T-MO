@@ -1,10 +1,13 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, Vector3 } from 'three'
+import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
-import { ALTO_PATIO, BANCAS_PATIO, LIBREROS, MUROS, ZONAS } from './datos'
+import {
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, FUTBOLITO, LIBREROS, MAQUINAS, MESAS_CAFE, MUROS, PINGPONG, RECEPCIONISTA,
+  SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+} from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
@@ -55,6 +58,8 @@ const COLOR_ESTADO = {
   'De fiesta': 'var(--a)', Bailando: 'var(--a)', 'Tomando soda': 'var(--a)', Comiendo: 'var(--a)',
   'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)', Dormido: 'var(--tenue)',
   'Atendiendo una petición': 'var(--p)', 'Esperando aprobación': 'var(--warn)',
+  'Jugando futbolito': 'var(--a)', 'Jugando ping-pong': 'var(--a)', 'Comiendo papitas': 'var(--a)',
+  'Tomando un refresco': 'var(--a)', 'En la cafetería': 'var(--a)',
 }
 
 const PATIO = ZONAS.find((z) => z.id === 'patio')
@@ -67,8 +72,8 @@ const PUNTOS_ZONA = Object.fromEntries(ZONAS.map((zona) => {
   return [zona.id, new Vector3(ex + 0.3, alturaPiso(zona) + 0.02, ez - 0.3)]
 }))
 
-// «onMueble» recibe el mueble al que se hizo clic (refri, cafetera, librero, sillón, escritorio o mascota) para mandar
-// ahí a mi monito; «interactivo» dice si la cuenta tiene un monito en esta oficina.
+// «onMueble» recibe el mueble al que se hizo clic (refri, cafetera, librero, sillón, máquina, futbolito, ping-pong, mesa,
+// escritorio o mascota) para mandar ahí a mi monito; «interactivo» dice si la cuenta tiene un monito en esta oficina.
 export default function Escena3D({ actores, posiciones, resumen, onElegir, onMueble, interactivo = false, recentrar = 0,
   diaLibre = false }) {
   const { tema } = useTema()
@@ -108,9 +113,11 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
         </Suspense>
         <Fiesta activo={diaLibre} noche={noche} />
         {clicMueble && <Interactivos puestos={puestos} onMueble={clicMueble} />}
+        <Recepcionista ancla={registro.ancla(ID_RECEPCION)} />
 
         {actores.map((actor) => (
           <Actor key={actor.id} actor={actor} posiciones={posiciones} onElegir={onElegir} onEncima={setEncima}
+            lleva={resumen[actor.id]?.lleva ?? null}
             onMascota={clicMueble && actor.tipo === 'mascota' ? () => clicMueble({ tipo: 'mascota', mascota: actor.id }) : null}
             ancla={registro.ancla(actor.id)} />
         ))}
@@ -124,6 +131,13 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
             {zona.nombre}
           </span>
         ))}
+        <div ref={registro.etiqueta(ID_RECEPCION)} className="oficina-ancla">
+          <div className="oficina-etiqueta">
+            <span className="oficina-pildora oficina-pildora-npc" title="Recepción: no es integrante del proyecto">
+              <i style={{ background: 'var(--ok)' }} />Recepción
+            </span>
+          </div>
+        </div>
         {actores.map((actor) => {
           const e = estado(actor)
           const globo = resumen[actor.id]?.globo
@@ -330,11 +344,17 @@ const CAJA_CLIC = new BoxGeometry(1, 1, 1)
 const INVISIBLE = new MeshBasicMaterial({ visible: false })
 const caja = (tipo, x, y, ancho, fondo, alto, extra = {}) => ({ tipo, x, y, ancho, fondo, alto, base: 0, ...extra })
 // (x, y) es el centro en el plano; ancho y fondo, en unidades del plano; alto y base, en metros.
+// «datos» se agrega a la orden (qué máquina, qué juego o qué mesa).
 const MUEBLES_CLIC = [
   caja('refri', 5, 3.5, 4.6, 3.8, 2.45),
   caja('cafetera', 15.5, 3.6, 2.2, 2.4, 0.55, { base: 1.08 }),
   ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 7, 2.4, 2.1)),
-  caja('sillon', 42, 20, 8.5, 3.6, 0.95), caja('sillon', 52, 13, 3.6, 4.2, 0.95), caja('sillon', 52, 18, 3.6, 4.2, 0.95),
+  caja('sillon', SOFA_LECTURA.x, SOFA_LECTURA.y, 8.5, 3.6, 0.95),
+  ...SILLONES_LECTURA.map((s) => caja('sillon', s.x, s.y, 3.6, 4.3, 0.95)),
+  ...MAQUINAS.map((m) => caja('maquina', m.x, m.y, 3, 2.7, 1.9, { datos: { maquina: m.id } })),
+  ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
+  caja('juego', FUTBOLITO.x, FUTBOLITO.y, 6.4, 3.8, 1.15, { datos: { juego: 'futbolito' } }),
+  caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
   caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95), caja('sillon', 76, 93, 7.1, 8.5, 0.95),
   ...BANCAS_PATIO.map((b) => (b.giro % 2
     ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
@@ -375,7 +395,7 @@ function Interactivos({ puestos, onMueble }) {
         const [px, pz] = aMundo(m.x, m.y)
         return (
           <mesh key={i} geometry={CAJA_CLIC} material={INVISIBLE} position={[px, m.base + m.alto / 2, pz]}
-            scale={[m.ancho * ESCALA, m.alto, m.fondo * ESCALA]} onClick={clic({ tipo: m.tipo, x: m.x, y: m.y })}
+            scale={[m.ancho * ESCALA, m.alto, m.fondo * ESCALA]} onClick={clic({ tipo: m.tipo, x: m.x, y: m.y, ...m.datos })}
             onPointerOver={sobre(true)} onPointerOut={sobre(false)} />
         )
       })}
@@ -521,7 +541,7 @@ function estiloDe(actor) {
   return { ritmo: 5.2 + ((n * 37) % 11) * 0.32, paso: n % 4 }
 }
 
-function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla }) {
+function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva }) {
   const grupo = useRef()
   const listo = useRef(false)
   const mascota = actor.tipo === 'mascota'
@@ -572,7 +592,71 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla }) {
     <group ref={grupo} position={[x0, 0, z0]} onClick={elegir} onPointerOver={sobre(true)} onPointerOut={sobre(false)}>
       {mascota
         ? <Mascota color={actor.color} especie={actor.especie} leer={leer} desfase={desfase}>{marca}</Mascota>
-        : <Persona apariencia={actor.apariencia} leer={leer} desfase={desfase} estilo={estilo}>{marca}</Persona>}
+        : <Persona apariencia={actor.apariencia} leer={leer} desfase={desfase} estilo={estilo} lleva={lleva}>{marca}</Persona>}
+    </group>
+  )
+}
+
+// Recepcionista: no es integrante, siempre está detrás del mostrador. Casi todo el tiempo escribe en su computadora;
+// cada 25 a 60 s suena el teléfono (anillos sobre el aparato), lo contesta y habla unos segundos.
+const ID_RECEPCION = 'npc-recepcion'
+const APARIENCIA_RECEPCION = { camisa: '#2A8A68', pantalon: '#2B3040', piel: '#E0AC80', cabello: '#4A3020', peinado: 'chongo', lentes: true }
+const TIMBRE_S = [25, 60]
+const SUENA_S = 2.2
+const HABLA_S = [5, 9]
+const ANILLO = new TorusGeometry(1, 0.06, 6, 24)
+const MATERIALES_ANILLO = [0, 1].map(() => new MeshBasicMaterial({ color: '#5FD8AC', transparent: true, opacity: 0.8, depthWrite: false }))
+const MATERIAL_TELEFONO = new MeshStandardMaterial({ color: '#23262F' })
+const MATERIAL_TECLAS = new MeshStandardMaterial({ color: '#B8BCCB' })
+const CAJA_TELEFONO = new BoxGeometry(1, 1, 1)
+const entreS = ([a, b]) => a + Math.random() * (b - a)
+
+function Recepcionista({ ancla }) {
+  const estado = useRef({ pose: 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira })
+  const agenda = useRef(null)
+  const anillos = useRef([])
+  const bocina = useRef()
+  const leer = useMemo(() => () => estado.current, [])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    agenda.current ??= { suena: t + entreS([8, 20]) }
+    const a = agenda.current
+    if (a.cuelga == null && t >= a.suena + SUENA_S) a.cuelga = t + entreS(HABLA_S)
+    if (a.cuelga != null && t >= a.cuelga) agenda.current = { suena: t + entreS(TIMBRE_S) }
+    const sonando = t >= a.suena && t < a.suena + SUENA_S
+    const hablando = a.cuelga != null && t < a.cuelga
+    estado.current.pose = hablando ? 'telefono' : 'teclea'
+    if (bocina.current) bocina.current.visible = !hablando
+    anillos.current.forEach((anillo, i) => {
+      if (!anillo) return
+      anillo.visible = sonando
+      if (!sonando) return
+      const fase = ((t - a.suena) * 1.6 + i / 2) % 1
+      anillo.scale.setScalar(0.06 + fase * 0.16)
+      anillo.material.opacity = 0.8 * (1 - fase)
+    })
+  })
+  const [px, pz] = aMundo(RECEPCIONISTA.x, RECEPCIONISTA.y)
+  const [tx, tz] = aMundo(...TELEFONO_RECEPCION)
+  return (
+    <group>
+      <group position={[px, 0, pz]} rotation-y={RECEPCIONISTA.mira}>
+        <Persona apariencia={APARIENCIA_RECEPCION} aspecto="recepcionista" leer={leer} desfase={3.3}>
+          <object3D ref={ancla} position={[0, 1.85, 0]} />
+        </Persona>
+      </group>
+      {/* Teléfono sobre el mostrador: base con teclas, auricular (se lo lleva al contestar) y anillos al sonar */}
+      <group position={[tx, 1.0, tz]}>
+        <mesh geometry={CAJA_TELEFONO} material={MATERIAL_TELEFONO} position={[0, 0.03, 0]} scale={[0.2, 0.06, 0.16]} castShadow />
+        <mesh geometry={CAJA_TELEFONO} material={MATERIAL_TECLAS} position={[0.04, 0.062, 0.02]} scale={[0.08, 0.006, 0.08]} />
+        <mesh ref={bocina} geometry={CAJA_TELEFONO} material={MATERIAL_TELEFONO} position={[-0.05, 0.08, 0]}
+          scale={[0.05, 0.04, 0.2]} castShadow />
+        {[0, 1].map((i) => (
+          <mesh key={i} ref={(nodo) => { anillos.current[i] = nodo }} geometry={ANILLO}
+            material={MATERIALES_ANILLO[i]} position={[0, 0.25, 0]} rotation-x={-Math.PI / 2}
+            visible={false} />
+        ))}
+      </group>
     </group>
   )
 }

@@ -1,19 +1,22 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import {
-  BoxGeometry, Box3, CanvasTexture, Color, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry,
-  SRGBColorSpace, Vector3,
+  BoxGeometry, Box3, CanvasTexture, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
+  SphereGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-import { BANCAS_PATIO, BANCOS_BARRA, FUENTE, LIBREROS, SILLAS_CAFE, SILLAS_JUNTAS } from './datos'
+import {
+  BANCAS_PATIO, BANCOS_BARRA, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA, PINGPONG, SILLAS_CAFE,
+  SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
+} from './datos'
 import urlModelos from './modelos/oficina.glb?url'
-import { aMundo } from './plano'
+import { aMundo, ESCALA as ESCALA_PLANO } from './plano'
 
 // Muebles y vegetación de la oficina. Los modelos son de Kenney (Furniture Kit y Nature Kit, CC0), unidos en un solo
 // GLB (una escena por modelo, con vértices cuantizados). Cada tipo de mueble se dibuja como instancias: una sola
-// llamada de dibujo por pieza, sin importar cuántas copias haya. La fuente, el futbolito, la mesa de juntas y el
-// letrero se arman con figuras simples.
+// llamada de dibujo por pieza, sin importar cuántas copias haya. La fuente, el futbolito, la mesa de ping-pong, las
+// máquinas de la biblioteca, la mesa de juntas y el letrero se arman con figuras simples (geometrías compartidas).
 const ESCALA_MUEBLE = 2.6
 const ESCALA_PLANTA = 3
 const ALTO_PATIO = 0.25
@@ -42,11 +45,11 @@ const FIJOS = [
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
   m('tableRound', 9, 21), m('tableRound', 22, 21),
   ...SILLAS_CAFE.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
-  // Biblioteca
+  // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
-  m('rugRectangle', 45, 15), m('loungeSofa', 42, 20, { giro: 2 }), m('tableCoffee', 42, 15),
-  m('loungeChair', 52, 13, { giro: 3 }), m('loungeChair', 52, 18, { giro: 3 }), m('lampRoundFloor', 57, 22),
-  m('plantSmall1', 34, 23),
+  m('rugRectangle', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5), m('loungeSofa', SOFA_LECTURA.x, SOFA_LECTURA.y, { giro: SOFA_LECTURA.giro }),
+  ...SILLONES_LECTURA.map((s) => m('loungeChair', s.x, s.y, { giro: s.giro })), m('tableCoffee', ...MESA_LECTURA),
+  m('lampRoundFloor', 49.5, 9.5), m('plantSmall1', 34, 23.5), m('plantSmall1', 59, 6),
   // Sala de juntas
   ...SILLAS_JUNTAS.map((s) => m('chair', s.x, s.y, { giro: s.giro })),
   m('cabinetTelevision', 80, 1.6), m('televisionModern', 80, 1.6, { alto: 0.81 }),
@@ -64,9 +67,8 @@ const FIJOS = [
   // Recepción
   m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
   m('pottedPlant', 42, 97), m('pottedPlant', 58, 97), m('loungeChair', 37, 93, { giro: 1 }), m('loungeChair', 37, 88, { giro: 1 }),
-  // Sala de juegos
-  m('loungeSofaLong', 76, 93, { giro: 1 }), m('tableCoffee', 80, 93),
-  m('cabinetTelevision', 92, 95, { giro: 2 }), m('televisionModern', 92, 95, { giro: 2, alto: 0.81 }),
+  // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
+  m('loungeSofaLong', 76, 93, { giro: 1 }),
   m('pottedPlant', 96, 80),
   // Plantas en las esquinas
   m('pottedPlant', 4, 95), m('pottedPlant', 28, 32), m('pottedPlant', 96, 32), m('pottedPlant', 67.5, 78),
@@ -143,7 +145,9 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <MesaJuntas />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
-      <Futbolito x={85} y={86} />
+      <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
+      <PingPong posiciones={posiciones} />
+      {MAQUINAS.map((maquina) => <Maquina key={maquina.id} maquina={maquina} posiciones={posiciones} />)}
     </group>
   )
 })
@@ -159,6 +163,17 @@ function enUso(posiciones, que) {
 }
 
 // Puerta derecha del refrigerador: gira sobre su bisagra cuando alguien lo abre y se ve el interior iluminado.
+// La bisagra va en la esquina del cuerpo (su orilla derecha, en la cara del frente donde se apoya la puerta): así la
+// puerta cierra exacta y, abierta, queda pegada al costado del refri, paralela a él.
+const ABIERTA = Math.PI / 2 - 0.06
+const cajaDe = (lista) => {
+  const caja = new Box3()
+  for (const p of lista) {
+    p.geometria.computeBoundingBox()
+    caja.union(p.geometria.boundingBox.clone().applyMatrix4(p.matriz))
+  }
+  return caja
+}
 function PuertaRefri({ partes, posiciones }) {
   const pivote = useRef()
   const interior = useRef()
@@ -166,12 +181,9 @@ function PuertaRefri({ partes, posiciones }) {
   const armado = useMemo(() => {
     const puerta = partes.filter((p) => p.puerta)
     if (!puerta.length) return null
-    const caja = new Box3()
-    for (const p of puerta) {
-      p.geometria.computeBoundingBox()
-      caja.union(p.geometria.boundingBox.clone().applyMatrix4(p.matriz))
-    }
-    const bisagra = new Vector3(caja.max.x, 0, caja.max.z)
+    const caja = cajaDe(puerta)
+    const cuerpo = cajaDe(partes.filter((p) => !p.puerta))
+    const bisagra = new Vector3(Math.max(caja.max.x, cuerpo.max.x), 0, caja.min.z)
     const inversa = new Matrix4().makeTranslation(-bisagra.x, 0, -bisagra.z)
     const mallas = puerta.map((p) => {
       const malla = new Mesh(p.geometria, p.material)
@@ -185,8 +197,9 @@ function PuertaRefri({ partes, posiciones }) {
 
   useFrame((_, delta) => {
     if (!pivote.current) return
-    const meta = enUso(posiciones, 'refri') ? 1.75 : 0
+    const meta = enUso(posiciones, 'refri') ? ABIERTA : 0
     angulo.current += (meta - angulo.current) * Math.min(1, delta * 4)
+    if (meta === 0 && angulo.current < 0.002) angulo.current = 0 // cierra exacta, sin quedar entreabierta
     pivote.current.rotation.y = angulo.current
     if (interior.current) interior.current.visible = angulo.current > 0.05
   })
@@ -412,30 +425,279 @@ function Letrero({ x, y }) {
   )
 }
 
-function Futbolito({ x, y }) {
+
+// Figuras simples (futbolito, ping-pong y máquinas): geometrías y materiales compartidos entre todas las piezas.
+const CAJA = CAJA_LIBRO
+const CILINDRO = new CylinderGeometry(1, 1, 1, 14)
+const materiales = new Map()
+function mat(color, extra = {}) {
+  const clave = `${color}:${JSON.stringify(extra)}`
+  if (!materiales.has(clave)) materiales.set(clave, new MeshStandardMaterial({ color, ...extra }))
+  return materiales.get(clave)
+}
+const Pieza = ({ color, extra, geometria = CAJA, sombra = true, ...props }) => (
+  <mesh geometry={geometria} material={mat(color, extra)} castShadow={sombra} receiveShadow {...props} />
+)
+
+// Cuántos están jugando ahora en ese juego (con la postura del juego, no esperando a su rival).
+function jugando(posiciones, juego) {
+  const pose = JUEGOS[juego].pose
+  const todas = posiciones?.current
+  let n = 0
+  for (const id in todas) {
+    const p = todas[id]
+    if (p?.juego === juego && p.pose === pose) n++
+  }
+  return n
+}
+
+// Futbolito: mueble de madera, cancha verde, porterías y cuatro barras con sus jugadores (dos equipos). Mientras
+// alguien juega, las barras giran y se deslizan y la pelotita corre por la cancha.
+const BARRAS = [-0.66, -0.22, 0.22, 0.66]
+const EQUIPOS = ['#E5484D', '#244CA5']
+function Futbolito({ x, y, posiciones }) {
+  const barras = useRef([])
+  const pelota = useRef()
+  useFrame(({ clock }) => {
+    const activo = jugando(posiciones, 'futbolito') > 0
+    const t = clock.elapsedTime
+    barras.current.forEach((barra, i) => {
+      if (!barra) return
+      barra.rotation.z = activo ? Math.sin(t * 7 + i * 1.3) * 0.75 : barra.rotation.z * 0.9
+      barra.position.z = activo ? Math.sin(t * 3.1 + i * 2) * 0.1 : barra.position.z * 0.9
+    })
+    if (pelota.current) {
+      pelota.current.visible = activo
+      if (activo) pelota.current.position.set(Math.sin(t * 2.3) * 0.72, 1.045, Math.sin(t * 3.7 + 1) * 0.3)
+    }
+  })
   const [px, pz] = aMundo(x, y)
   return (
     <group position={[px, 0, pz]}>
-      <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
-        <boxGeometry args={[1.9, 0.3, 1.1]} />
-        <meshStandardMaterial color="#6B4A2E" />
-      </mesh>
-      <mesh position={[0, 1.01, 0]}>
-        <boxGeometry args={[1.7, 0.02, 0.9]} />
-        <meshStandardMaterial color="#3E9A57" />
-      </mesh>
+      <Pieza color="#6B4A2E" position={[0, 0.85, 0]} scale={[1.9, 0.3, 1.1]} />
+      <Pieza color="#3E9A57" position={[0, 1.01, 0]} scale={[1.7, 0.02, 0.9]} sombra={false} />
+      <Pieza color="#FFFFFF" position={[0, 1.021, 0]} scale={[0.012, 0.004, 0.9]} sombra={false} />
+      {[-0.86, 0.86].map((dx) => <Pieza key={dx} color="#23262F" position={[dx, 1.04, 0]} scale={[0.04, 0.06, 0.3]} />)}
       {[-0.75, 0.75].flatMap((dx) => [-0.4, 0.4].map((dz) => (
-        <mesh key={`${dx}${dz}`} position={[dx, 0.35, dz]} castShadow>
-          <boxGeometry args={[0.1, 0.7, 0.1]} />
-          <meshStandardMaterial color="#4A3220" />
-        </mesh>
+        <Pieza key={`${dx}${dz}`} color="#4A3220" position={[dx, 0.35, dz]} scale={[0.1, 0.7, 0.1]} />
       )))}
-      {[-0.6, -0.2, 0.2, 0.6].map((dx) => (
-        <mesh key={dx} position={[dx, 1.1, 0]} rotation-x={Math.PI / 2}>
-          <cylinderGeometry args={[0.025, 0.025, 1.5, 6]} />
-          <meshStandardMaterial color="#B9BCC9" />
-        </mesh>
+      {BARRAS.map((dx, i) => (
+        <group key={dx} ref={(nodo) => { barras.current[i] = nodo }} position={[dx, 1.1, 0]}>
+          <Pieza color="#B9BCC9" geometria={CILINDRO} rotation-x={Math.PI / 2} scale={[0.022, 1.5, 0.022]} />
+          {[-0.7, 0.7].map((dz) => (
+            <Pieza key={dz} color="#23262F" geometria={CILINDRO} position={[0, 0, dz]} rotation-x={Math.PI / 2}
+              scale={[0.035, 0.1, 0.035]} />
+          ))}
+          {[-0.27, 0, 0.27].map((dz) => (
+            <Pieza key={dz} color={EQUIPOS[i % 2]} position={[0, -0.02, dz]} scale={[0.045, 0.13, 0.06]} />
+          ))}
+        </group>
       ))}
+      <mesh ref={pelota} geometry={BOLA} material={mat('#FFFFFF')} scale={0.025} visible={false} />
+    </group>
+  )
+}
+
+// Mesa de ping-pong: cubierta azul con líneas blancas, red con postes, patas y travesaños. Con alguien jugando, la
+// pelotita va y viene botando en cada mitad; sin nadie, las dos paletas quedan sobre la mesa.
+const ALTO_PING = 0.76
+function PingPong({ posiciones }) {
+  const pelota = useRef()
+  const paletas = useRef()
+  const largo = PINGPONG.largo * ESCALA_PLANO
+  const ancho = PINGPONG.ancho * ESCALA_PLANO
+  useFrame(({ clock }) => {
+    const n = jugando(posiciones, 'pingpong')
+    if (paletas.current) paletas.current.visible = n === 0
+    const bola = pelota.current
+    if (!bola) return
+    bola.visible = n > 0
+    if (!n) return
+    // Cada cruce dura 1.1 s: bota en la mitad contraria y llega a la paleta del otro lado
+    const ciclo = (clock.elapsedTime / 1.1) % 2
+    const u = ciclo % 1
+    const desde = ciclo < 1 ? -1 : 1
+    const borde = largo / 2 + 0.25
+    let alto
+    if (u < 0.7) {
+      const s = u / 0.7
+      alto = 0.24 - 0.22 * s + Math.sin(Math.PI * s) * 0.2
+    } else {
+      const s = (u - 0.7) / 0.3
+      alto = 0.02 + 0.2 * s + Math.sin(Math.PI * s) * 0.08
+    }
+    bola.position.set(desde * borde * (1 - 2 * u), ALTO_PING + alto, Math.sin(clock.elapsedTime * 1.7) * ancho * 0.25)
+  })
+  const [px, pz] = aMundo(PINGPONG.x, PINGPONG.y)
+  const linea = ALTO_PING + 0.003
+  return (
+    <group position={[px, 0, pz]}>
+      <Pieza color="#1F4E8C" position={[0, ALTO_PING - 0.02, 0]} scale={[largo, 0.04, ancho]} />
+      {[-1, 1].map((lado) => (
+        <group key={lado}>
+          <Pieza color="#FFFFFF" position={[0, linea, lado * (ancho / 2 - 0.015)]} scale={[largo, 0.004, 0.02]}
+            sombra={false} />
+          <Pieza color="#FFFFFF" position={[lado * (largo / 2 - 0.015), linea, 0]} scale={[0.02, 0.004, ancho]}
+            sombra={false} />
+          {/* Patas y travesaño de cada mitad */}
+          {[-1, 1].map((z) => (
+            <Pieza key={z} color="#3A3F4E" position={[lado * (largo / 2 - 0.25), (ALTO_PING - 0.04) / 2, z * (ancho / 2 - 0.12)]}
+              scale={[0.05, ALTO_PING - 0.04, 0.05]} />
+          ))}
+          <Pieza color="#3A3F4E" position={[lado * (largo / 2 - 0.25), 0.2, 0]} scale={[0.04, 0.04, ancho - 0.24]} />
+          <Pieza color="#5C6275" position={[lado * 0.3, ALTO_PING - 0.07, 0]} scale={[0.05, 0.06, ancho - 0.2]} />
+        </group>
+      ))}
+      <Pieza color="#FFFFFF" position={[0, linea, 0]} scale={[largo, 0.004, 0.01]} sombra={false} />
+      {/* Red: malla translúcida, cinta blanca arriba y un poste a cada lado */}
+      <Pieza color="#F4F5FA" extra={{ transparent: true, opacity: 0.55, depthWrite: false }} sombra={false}
+        position={[0, ALTO_PING + 0.075, 0]} scale={[0.008, 0.15, ancho + 0.12]} />
+      <Pieza color="#FFFFFF" position={[0, ALTO_PING + 0.152, 0]} scale={[0.014, 0.012, ancho + 0.12]} sombra={false} />
+      {[-1, 1].map((z) => (
+        <Pieza key={z} color="#23262F" geometria={CILINDRO} position={[0, ALTO_PING + 0.07, z * (ancho / 2 + 0.06)]}
+          scale={[0.012, 0.17, 0.012]} />
+      ))}
+      <group ref={paletas}>
+        {[[-0.55, 0.25, '#D8343F'], [0.6, -0.2, '#23262F']].map(([x, z, color]) => (
+          <group key={x} position={[x, ALTO_PING + 0.008, z]} rotation-y={x * 1.4}>
+            <Pieza color={color} geometria={CILINDRO} scale={[0.075, 0.012, 0.08]} sombra={false} />
+            <Pieza color="#B97612" position={[0.11, 0, 0]} scale={[0.09, 0.016, 0.028]} sombra={false} />
+          </group>
+        ))}
+      </group>
+      <mesh ref={pelota} geometry={BOLA} material={mat('#FFFFFF')} scale={0.028} visible={false} castShadow />
+    </group>
+  )
+}
+
+// Máquinas de la biblioteca, sin marcas: cuerpo de color con una franja arriba, vitrina iluminada con productos de
+// colores en cuatro repisas, panel con pantalla, teclado y monedero, y ranura de salida abajo. Al comprar, el
+// producto avanza en su repisa, cae y aparece en la ranura hasta que lo recogen.
+const ANCHO_MAQ = 0.9
+const ALTO_MAQ = 1.9
+const FONDO_MAQ = 0.8
+const FRENTE = FONDO_MAQ / 2
+const VITRINA = { x1: -0.4, x2: 0.18, y1: 0.52, y2: 1.68, z: 0.06 }
+const REPISAS_MAQ = [0.56, 0.84, 1.12, 1.4]
+const COLUMNAS_MAQ = [-0.33, -0.19, -0.05, 0.09]
+const COLORES_PRODUCTO = {
+  soda: ['#D8343F', '#2A8A68', '#F5B85A', '#8FA8FF', '#C9A9F5', '#FF938A'],
+  papitas: ['#F5B85A', '#E5484D', '#5FD8AC', '#8FA8FF', '#B97612', '#C9A9F5'],
+}
+const FORMA_PRODUCTO = {
+  soda: { geometria: CILINDRO, escala: [0.045, 0.14, 0.045] },
+  papitas: { geometria: CAJA, escala: [0.11, 0.17, 0.05] },
+}
+const ELEGIDO = { fila: 2, columna: 1 }
+const colorProducto = (id, fila, columna) => COLORES_PRODUCTO[id][(fila * 2 + columna) % COLORES_PRODUCTO[id].length]
+
+function Maquina({ maquina, posiciones }) {
+  const soda = maquina.id === 'soda'
+  const cuerpo = soda ? '#244CA5' : '#5A2D7C'
+  const franja = soda ? '#8FA8FF' : '#F5B85A'
+  const { geometria, escala } = FORMA_PRODUCTO[maquina.id]
+  const altoProducto = escala[1]
+  const cae = useRef()
+  const salida = useRef()
+  const brillo = useRef()
+  const productos = useMemo(() => {
+    const { geometria: forma, escala: medida } = FORMA_PRODUCTO[maquina.id]
+    const malla = new InstancedMesh(forma, new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 }),
+      REPISAS_MAQ.length * COLUMNAS_MAQ.length)
+    const matriz = new Matrix4()
+    const color = new Color()
+    REPISAS_MAQ.forEach((y, fila) => COLUMNAS_MAQ.forEach((x, columna) => {
+      const i = fila * COLUMNAS_MAQ.length + columna
+      matriz.makeScale(...medida)
+      matriz.setPosition(x, y + medida[1] / 2 + 0.01, 0.24)
+      malla.setMatrixAt(i, matriz)
+      malla.setColorAt(i, color.set(colorProducto(maquina.id, fila, columna)))
+    }))
+    malla.computeBoundingSphere()
+    return malla
+  }, [maquina.id])
+  const pantalla = useMemo(() => new MeshStandardMaterial({ color: '#1C3E2F', emissive: '#5FD8AC', emissiveIntensity: 0.5 }), [])
+  useEffect(() => () => {
+    productos.material.dispose()
+    productos.dispose()
+    pantalla.dispose()
+  }, [productos, pantalla])
+
+  const colorElegido = colorProducto(maquina.id, ELEGIDO.fila, ELEGIDO.columna)
+  const yElegido = REPISAS_MAQ[ELEGIDO.fila] + altoProducto / 2 + 0.01
+  useFrame(() => {
+    let desde = null
+    const todas = posiciones?.current
+    for (const id in todas) {
+      const p = todas[id]
+      if (p?.uso === maquina.id && p.usoDesde != null) desde = p.usoDesde
+    }
+    const t = desde == null ? -1 : performance.now() - desde
+    // La pantalla brilla mientras procesa la compra
+    if (brillo.current) brillo.current.material.emissiveIntensity = t >= 0 && t < 1800 ? 1.1 + Math.sin(t / 60) * 0.3 : 0.5
+    const producto = cae.current
+    if (producto) {
+      producto.visible = t >= 0 && t < 1750
+      if (producto.visible) {
+        // Primero avanza en la repisa (gira la espiral) y después cae al fondo de la vitrina
+        const avance = Math.min(1, t / 1100)
+        const caida = Math.max(0, (t - 1100) / 650)
+        producto.position.set(COLUMNAS_MAQ[ELEGIDO.columna],
+          Math.max(VITRINA.y1 + altoProducto / 2, yElegido - caida * caida * (yElegido - VITRINA.y1)), 0.24 + avance * 0.08)
+        producto.rotation.z = caida * 1.4
+      }
+    }
+    if (salida.current) salida.current.visible = t >= 1750
+  })
+
+  const [px, pz] = aMundo(maquina.x, maquina.y)
+  const anchoVitrina = VITRINA.x2 - VITRINA.x1
+  const altoVitrina = VITRINA.y2 - VITRINA.y1
+  const cx = (VITRINA.x1 + VITRINA.x2) / 2
+  const cy = (VITRINA.y1 + VITRINA.y2) / 2
+  const hueco = FRENTE - VITRINA.z
+  const panel = (ANCHO_MAQ / 2 + VITRINA.x2) / 2
+  return (
+    <group position={[px, 0, pz]} rotation-y={(maquina.giro * Math.PI) / 2}>
+      {/* Cuerpo armado alrededor del hueco de la vitrina */}
+      <Pieza color={cuerpo} position={[0, ALTO_MAQ / 2, (-FRENTE + VITRINA.z) / 2]}
+        scale={[ANCHO_MAQ, ALTO_MAQ, FRENTE + VITRINA.z]} />
+      <Pieza color={cuerpo} position={[(-ANCHO_MAQ / 2 + VITRINA.x1) / 2, ALTO_MAQ / 2, VITRINA.z + hueco / 2]}
+        scale={[ANCHO_MAQ / 2 + VITRINA.x1, ALTO_MAQ, hueco]} />
+      <Pieza color={cuerpo} position={[panel, ALTO_MAQ / 2, VITRINA.z + hueco / 2]}
+        scale={[ANCHO_MAQ / 2 - VITRINA.x2, ALTO_MAQ, hueco]} />
+      <Pieza color={cuerpo} position={[cx, VITRINA.y1 / 2, VITRINA.z + hueco / 2]} scale={[anchoVitrina, VITRINA.y1, hueco]} />
+      <Pieza color={cuerpo} position={[cx, (VITRINA.y2 + ALTO_MAQ) / 2, VITRINA.z + hueco / 2]}
+        scale={[anchoVitrina, ALTO_MAQ - VITRINA.y2, hueco]} />
+      <Pieza color={franja} position={[0, ALTO_MAQ - 0.09, FRENTE + 0.003]} scale={[ANCHO_MAQ, 0.1, 0.006]} sombra={false} />
+      <Pieza color="#23262F" position={[0, 0.025, 0]} scale={[ANCHO_MAQ + 0.02, 0.05, FONDO_MAQ + 0.02]} sombra={false} />
+      {/* Vitrina: fondo iluminado, repisas, productos y el vidrio */}
+      <Pieza color="#F4F8FF" extra={{ emissive: '#DCE8FF', emissiveIntensity: 0.55 }} sombra={false}
+        position={[cx, cy, VITRINA.z + 0.004]} scale={[anchoVitrina, altoVitrina, 0.008]} />
+      {REPISAS_MAQ.map((y) => (
+        <Pieza key={y} color="#B8C6DA" position={[cx, y, VITRINA.z + hueco / 2]} scale={[anchoVitrina, 0.012, hueco]}
+          sombra={false} />
+      ))}
+      <primitive object={productos} />
+      <mesh ref={cae} geometry={geometria} material={mat(colorElegido)} scale={escala} visible={false} />
+      <Pieza color="#DDEFFF" extra={{ transparent: true, opacity: 0.25, depthWrite: false, roughness: 0.1 }} sombra={false}
+        position={[cx, cy, FRENTE - 0.004]} scale={[anchoVitrina, altoVitrina, 0.006]} />
+      {/* Panel: pantalla, teclado de 3 x 4, monedero y ranura para billetes */}
+      <mesh ref={brillo} geometry={CAJA} material={pantalla} position={[panel, 1.5, FRENTE + 0.004]} scale={[0.16, 0.07, 0.008]} />
+      {[0, 1, 2, 3].flatMap((f) => [-1, 0, 1].map((c) => (
+        <Pieza key={`${f}${c}`} color={f === 3 && c === 1 ? '#5FD8AC' : '#E6E8EF'} sombra={false}
+          position={[panel + c * 0.05, 1.37 - f * 0.05, FRENTE + 0.006]} scale={[0.036, 0.036, 0.012]} />
+      )))}
+      <Pieza color="#1A1D26" position={[panel - 0.03, 1.08, FRENTE + 0.004]} scale={[0.02, 0.07, 0.008]} sombra={false} />
+      <Pieza color="#1A1D26" position={[panel + 0.03, 1.0, FRENTE + 0.004]} scale={[0.1, 0.016, 0.008]} sombra={false} />
+      {/* Ranura de salida con su tapa y el producto que cayó */}
+      <Pieza color="#1A1D26" position={[cx, 0.3, FRENTE + 0.003]} scale={[0.42, 0.16, 0.006]} sombra={false} />
+      <Pieza color="#4A5068" extra={{ transparent: true, opacity: 0.7 }} position={[cx, 0.34, FRENTE + 0.008]}
+        scale={[0.4, 0.07, 0.006]} sombra={false} />
+      <Pieza color={franja} position={[cx, 0.21, FRENTE + 0.02]} scale={[0.44, 0.02, 0.04]} sombra={false} />
+      <group ref={salida} visible={false} position={[cx, 0.27, FRENTE + 0.01]} rotation-z={Math.PI / 2}>
+        <mesh geometry={geometria} material={mat(colorElegido)} scale={escala} />
+      </group>
     </group>
   )
 }

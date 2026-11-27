@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Oficina: máquinas de refrescos y de papitas en la biblioteca (tu monito compra y se va con la lata o la bolsa), futbolito y mesa de ping-pong interactivos (llega un rival libre o se juega solo), mesas redondas de la cafetería con clic, recepcionista que escribe y contesta el teléfono, y alguien disfrazado de tiburón en la fiesta del día libre; los sillones de la biblioteca quedan en L de cara a la cámara, la puerta del refri gira sobre su bisagra y, al acariciar a una mascota, el monito se agacha a su lado.
 - Oficina: con un clic en un mueble, tu monito va a usarlo: la cafetera, el refri (lo abre), un librero, un sillón o una banca, una mascota (la acaricia) o tu escritorio (en uno ajeno solo aparece un aviso).
 - Oficina: los monitos usan el refri (abren y cierran la puerta) y la cafetera, y después se sientan a comer o a tomarse el café; si descansan un buen rato en un sillón o una banca se pueden quedar dormidos, con «Zzz». Las mascotas también toman siestas.
 - Oficina: libros en los estantes de la biblioteca y sillas alrededor de las mesas de la cafetería; los bancos altos quedan detrás de la barra, de cara a la cámara.
