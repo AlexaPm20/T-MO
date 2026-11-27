@@ -664,6 +664,40 @@ class IncidentesYReuniones(ApiTestCase):
         self.assertNotIn(gasto, [g['id'] for g in self.client.get('/api/gastos/?proyecto=1').json()])
         self.assertIn(gasto, [g['id'] for g in self.client.get('/api/gastos/?proyecto=1&archivados=1').json()])
 
+    def test_quien_reporta_adjunta_la_evidencia_que_falto(self):
+        self.entrar(3)  # reportó el incidente 1, que no tiene evidencia
+        r = self.client.post('/api/incidentes/1/evidencia/', {'evidencia': 'https://ejemplo.com/captura.png'})
+        self.assertEqual(r.status_code, 200, r.json())
+        self.assertEqual(r.json()['evidencia'], 'https://ejemplo.com/captura.png')
+        incidente = Incidente.objects.get(pk=1)
+        self.assertEqual((incidente.nombre, incidente.descripcion),
+                         ('Error al subir archivos grandes', 'Falla al adjuntar archivos de más de 10 MB.'))
+
+    def test_solo_quien_reporta_o_el_lider_adjunta_evidencia(self):
+        self.entrar(2)  # es miembro del proyecto, pero no reportó el incidente 1
+        self.assertEqual(self.client.post('/api/incidentes/1/evidencia/',
+                                          {'evidencia': 'https://ejemplo.com/captura.png'}).status_code, 403)
+        self.entrar(1)  # líder del proyecto; el incidente 2 tampoco tiene evidencia
+        r = self.client.post('/api/incidentes/2/evidencia/', {'evidencia': 'https://ejemplo.com/aviso.png'})
+        self.assertEqual(r.status_code, 200, r.json())
+        self.assertEqual(r.json()['evidencia'], 'https://ejemplo.com/aviso.png')
+
+    def test_la_evidencia_solo_se_adjunta_una_vez(self):
+        self.entrar(3)
+        self.assertEqual(self.client.post('/api/incidentes/1/evidencia/',
+                                          {'evidencia': 'https://ejemplo.com/captura.png'}).status_code, 200)
+        r = self.client.post('/api/incidentes/1/evidencia/', {'evidencia': 'https://ejemplo.com/otra.png'})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(r.json()['evidencia'], 'Este incidente ya tiene evidencia.')
+        self.assertEqual(Incidente.objects.get(pk=1).evidencia, 'https://ejemplo.com/captura.png')
+
+    def test_la_evidencia_debe_ser_una_url_valida(self):
+        self.entrar(3)
+        r = self.client.post('/api/incidentes/1/evidencia/', {'evidencia': 'no-es-una-url'})
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('evidencia', r.json())
+        self.assertFalse(Incidente.objects.get(pk=1).evidencia)
+
     def test_reunion_propuesta_y_aprobada(self):
         self.entrar(2)
         r = self.client.post('/api/reuniones/', {'titulo': 'Dudas', 'fecha': '2026-11-03', 'hora': '10:00',

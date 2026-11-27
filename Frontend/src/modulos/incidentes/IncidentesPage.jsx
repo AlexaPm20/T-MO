@@ -1,14 +1,14 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Archive, CheckCircle2, CircleAlert, Layers, Plus, ShieldCheck, Timer } from 'lucide-react'
+import { Archive, CheckCircle2, CircleAlert, Layers, Paperclip, Plus, ShieldCheck, Timer } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 import { useEquipos, useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE_ARCHIVAR, INCIDENTE_ESTADO, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
+import { ACTIVIDADES_DEL_PROYECTO, INCIDENTE_ARCHIVAR, INCIDENTE_ESTADO, INCIDENTE_EVIDENCIA, INCIDENTES, INCIDENTES_DEL_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -89,6 +89,12 @@ export default function IncidentesPage() {
           }))} />
       </BarraFiltros>
 
+      {/* Sin ningún incidente: el vacío grande sobre el fondo, igual que Reportes, Minutas y Archivos */}
+      {!error && !isLoading && !incidentes.length ? (
+        <EstadoContenido icono={ShieldCheck} className="aparece"
+          titulo={archivados ? 'No hay incidentes archivados.' : 'Aún no hay incidentes en este proyecto.'}
+          descripcion={archivados ? 'Los incidentes que se archiven aparecerán aquí.' : 'Reporta uno con el botón Reportar incidente.'} />
+      ) : (
       <div className={`con-detalle${seleccionado && !reportando ? ' abierto' : ''}`}>
       <div className="card columna" aria-busy={isLoading || undefined}>
         {error ? <EstadoContenido error compacto titulo="No se pudieron cargar los incidentes"
@@ -111,10 +117,10 @@ export default function IncidentesPage() {
             </table>
           </div>
         ) : (
+          // Hay incidentes, pero ninguno con este estado: el vacío chico dentro de la tarjeta, como «sin resultados»
           <EstadoContenido compacto icono={ShieldCheck} className="aparece"
-            titulo={archivados ? 'No hay incidentes archivados.' : filtro
-              ? <>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro].toLowerCase()}</b>.</> : 'No hay incidentes reportados en este proyecto.'}
-            descripcion="Reporta uno con el botón Reportar incidente." />
+            titulo={<>No hay incidentes con estado <b className="resalte">{ESTADOS[filtro]?.toLowerCase()}</b>.</>}
+            descripcion="Prueba con otro estado." />
         )}
       </div>
 
@@ -122,6 +128,7 @@ export default function IncidentesPage() {
         <DetalleIncidente key={seleccionado.id} incidente={seleccionado} proyectoId={proyecto.id} esLider={rol === 'lider'} onCerrar={() => setViendo(null)} />
       )}
       </div>
+      )}
       </div>
 
       {reportando && (
@@ -141,6 +148,10 @@ function EtiquetaPrioridad({ prioridad, corta = false }) {
 // Detalle de un incidente: lo que resalta es la evidencia (lo demás ya está en la tabla); el líder cambia su
 // estado y lo archiva (o lo desarchiva)
 function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
+  const { usuario } = useSesion()
+  const [adjuntando, setAdjuntando] = useState(false)
+  // La evidencia solo se adjunta si faltó al reportar; no se reemplaza una existente
+  const puedeAdjuntar = !incidente.evidencia && (incidente.reportado_por === usuario?.id || esLider)
   const cliente = useQueryClient()
   const archivar = useMutation({
     mutationFn: () => api(INCIDENTE_ARCHIVAR(incidente.id), { metodo: 'POST', datos: { archivado: !incidente.archivado } }),
@@ -167,34 +178,99 @@ function DetalleIncidente({ incidente, proyectoId, esLider, onCerrar }) {
   })
 
   return (
-    <Ticket titulo={incidente.nombre} onCerrar={onCerrar}
-      etiquetas={<EtiquetaPrioridad prioridad={incidente.prioridad} />}
-      pie={<>
-        <div className="ticket-estado">
-          Estado
-          {esLider ? (
-            <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}
-              aria-label="Estado del incidente">
-              {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
-            </Selector>
-          ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
-          {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={alternarArchivo} />}
+    <>
+      <Ticket titulo={incidente.nombre} onCerrar={onCerrar}
+        etiquetas={<EtiquetaPrioridad prioridad={incidente.prioridad} />}
+        pie={<>
+          <div className="ticket-estado">
+            Estado
+            {esLider ? (
+              <Selector className="campo chico" value={incidente.estado} disabled={cambiar.isPending} onChange={(e) => cambiar.mutate(e.target.value)}
+                aria-label="Estado del incidente">
+                {Object.entries(ESTADOS).map(([clave, etiqueta]) => <option key={clave} value={clave}>{etiqueta}</option>)}
+              </Selector>
+            ) : <span className={`tag ${CLASE_ESTADO[incidente.estado]}`}>{ESTADOS[incidente.estado]}</span>}
+            {esLider && <BotonArchivar archivado={incidente.archivado} cargando={archivar.isPending} onClick={alternarArchivo} />}
+          </div>
+          {!esLider && <p className="sub nota-lider">El líder del proyecto actualiza el estado.</p>}
+        </>}>
+        <TicketParte titulo="Evidencia">
+          {incidente.evidencia ? <Evidencia url={incidente.evidencia} grande /> : (
+            <div className="row entre">
+              <p className="sub ticket-vacio">No se adjuntó evidencia.</p>
+              {puedeAdjuntar && (
+                <button type="button" className="btn ghost chico" onClick={() => setAdjuntando(true)}>
+                  <Paperclip size={15} /> Adjuntar evidencia
+                </button>
+              )}
+            </div>
+          )}
+        </TicketParte>
+        <TicketParte titulo="Descripción">
+          <p className="ticket-texto">{incidente.descripcion}</p>
+          {incidente.contenido && (
+            <>
+              <h3 className="ticket-sub">Información adicional</h3>
+              <p className="ticket-texto">{incidente.contenido}</p>
+            </>
+          )}
+        </TicketParte>
+      </Ticket>
+      {adjuntando && <FormEvidencia incidente={incidente} proyectoId={proyectoId} onCerrar={() => setAdjuntando(false)} />}
+    </>
+  )
+}
+
+// Adjunta después la evidencia de un incidente reportado sin ella. Nombre y descripción solo se muestran; la API
+// únicamente recibe la evidencia.
+function FormEvidencia({ incidente, proyectoId, onCerrar }) {
+  const cliente = useQueryClient()
+  const [evidencia, setEvidencia] = useState('')
+  const [subiendo, setSubiendo] = useState(false)
+  const revisar = () => ({
+    evidencia: !evidencia.trim() ? 'Adjunta una evidencia: captura, foto, documento o enlace.'
+      : !URL_VALIDA.test(evidencia.trim()) ? 'Escribe un enlace que empiece con http:// o https://.' : '',
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
+
+  const guardar = useMutation({
+    mutationFn: () => api(INCIDENTE_EVIDENCIA(incidente.id), { metodo: 'POST', datos: { evidencia: evidencia.trim() } }),
+    onSuccess: () => {
+      for (const clave of ['incidentes', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
+      aviso('Evidencia adjuntada')
+      onCerrar()
+    },
+    onError: (e) => deApi(e, { evidencia: 'evidencia' }),
+  })
+
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!validar(revisar())) return
+    guardar.mutate()
+  }
+
+  return (
+    <Modal titulo="Adjuntar evidencia" ancho={560} onCerrar={onCerrar}>
+      <form onSubmit={enviar} noValidate {...formulario}>
+        <div className="frm op-form">
+          <label className="w">Nombre del incidente
+            <input value={incidente.nombre} readOnly disabled /></label>
+          <label className="w">Descripción
+            <textarea rows={2} value={incidente.descripcion} readOnly disabled /></label>
         </div>
-        {!esLider && <p className="sub nota-lider">El líder del proyecto actualiza el estado.</p>}
-      </>}>
-      <TicketParte titulo="Evidencia">
-        {incidente.evidencia ? <Evidencia url={incidente.evidencia} grande /> : <p className="sub ticket-vacio">No se adjuntó evidencia.</p>}
-      </TicketParte>
-      <TicketParte titulo="Descripción">
-        <p className="ticket-texto">{incidente.descripcion}</p>
-        {incidente.contenido && (
-          <>
-            <h3 className="ticket-sub">Información adicional</h3>
-            <p className="ticket-texto">{incidente.contenido}</p>
-          </>
-        )}
-      </TicketParte>
-    </Ticket>
+        <div className="frm op-form">
+          <div className="w lbl">Evidencia *
+            <CampoEvidencia valor={evidencia} onCambio={(url) => { setEvidencia(url); limpiar('evidencia') }}
+              onSubiendo={setSubiendo} texto="Elige una captura, foto o documento" invalido={invalido(errores, 'evidencia')} />
+            <ErrorCampo campo="evidencia" errores={errores} /></div>
+        </div>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
+        <div className="acciones">
+          <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={guardar.isPending || subiendo}>{subiendo ? 'Subiendo evidencia…' : guardar.isPending ? 'Guardando…' : 'Adjuntar evidencia'}</button>
+        </div>
+      </form>
+    </Modal>
   )
 }
 

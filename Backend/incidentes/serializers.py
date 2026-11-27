@@ -19,6 +19,11 @@ class IncidenteSerializer(serializers.ModelSerializer):
         return valor
 
 
+class EvidenciaIncidenteSerializer(serializers.Serializer):
+    """Adjunta la evidencia de un incidente que se reportó sin ella."""
+    evidencia = serializers.URLField()
+
+
 class ArchivarSerializer(serializers.Serializer):
     """Archiva (true) o desarchiva (false) un registro."""
     archivado = serializers.BooleanField(default=True)

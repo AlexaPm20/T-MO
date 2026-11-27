@@ -26,6 +26,12 @@ export const INCIDENTE = (id) => `incidentes/${id}/`
 export const INCIDENTE_ESTADO = (id) => `incidentes/${id}/estado/`
 
 /**
+ * POST · Adjunta la evidencia de un incidente que se reportó sin ella; quien lo reportó o un líder del proyecto.
+ * Módulo: Incidentes · Parte: botón «Adjuntar evidencia» del detalle del incidente.
+ */
+export const INCIDENTE_EVIDENCIA = (id) => `incidentes/${id}/evidencia/`
+
+/**
  * POST · Archiva ({ archivado: true }) o desarchiva ({ archivado: false }) un incidente; solo el líder del proyecto.
  * Módulo: Incidentes · Parte: botón de archivar (ícono) del detalle del incidente.
  */

@@ -1,14 +1,14 @@
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from basedatos import procedimientos
 from comun.api import FiltroProyectoMixin, exigir_lider, proyectos_visibles
 
 from .models import Incidente
-from .serializers import ArchivarSerializer, EstadoIncidenteSerializer, IncidenteSerializer
+from .serializers import ArchivarSerializer, EstadoIncidenteSerializer, EvidenciaIncidenteSerializer, IncidenteSerializer
 
 
 class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, mixins.CreateModelMixin,
@@ -55,6 +55,21 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         datos.is_valid(raise_exception=True)
         procedimientos.cambiar_estado_incidente(self.get_object(), request.user, datos.validated_data['estado'])
         return Response(self.get_serializer(self.get_object()).data)
+
+    @extend_schema(request=EvidenciaIncidenteSerializer, responses=IncidenteSerializer)
+    @action(detail=True, methods=['post'])
+    def evidencia(self, request, pk=None):
+        """Adjunta la evidencia de un incidente que se reportó sin ella (quien lo reportó o un líder del proyecto)."""
+        incidente = self.get_object()
+        if incidente.reportado_por_id != request.user.pk and not request.user.es_lider_de(incidente.equipo.proyecto):
+            raise PermissionDenied('Solo quien reportó el incidente o un líder del proyecto puede adjuntar la evidencia.')
+        if incidente.evidencia:
+            raise ValidationError({'evidencia': 'Este incidente ya tiene evidencia.'})
+        datos = EvidenciaIncidenteSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        incidente.evidencia = datos.validated_data['evidencia']
+        incidente.save(update_fields=['evidencia'])
+        return Response(self.get_serializer(incidente).data)
 
     @extend_schema(request=ArchivarSerializer, responses=IncidenteSerializer)
     @action(detail=True, methods=['post'])
