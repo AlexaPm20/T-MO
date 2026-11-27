@@ -1,6 +1,9 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { BoxGeometry, CylinderGeometry, MeshStandardMaterial } from 'three'
+import { BoxGeometry, CylinderGeometry, Euler, Quaternion } from 'three'
+
+import { CAJA, material } from './materiales'
+import { Auricular, Bloque, Lata, Paleta, Papita, Papitas, Platito, Taza } from './Props'
 
 // Personajes articulados de bloques. Cada articulación es un grupo que gira; en cada cuadro se acerca suavemente a
 // la postura pedida, así los cambios (caminar → sentarse) se ven continuos.
@@ -13,14 +16,76 @@ const OJOS = '#2A2230'
 // Cada quien baila a su ritmo y con su propio paso (ver «baila»).
 const ESTILO_BASE = { ritmo: 7, paso: 0 }
 
-// Giro hacia adelante (hacia donde mira el personaje) es negativo en x para piernas y brazos.
-function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
+// Lo que puede llevar en la mano; cada bandera enciende ese objeto en el cuadro.
+const OBJETOS = ['taza', 'platito', 'lata', 'lataI', 'papitas', 'papita', 'paleta', 'auricular', 'plato', 'bocado',
+  'libro']
+
+// Suaviza un tramo 0 → 1
+const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
+
+// Toma una papita de la bolsa (mano izquierda) y la lleva a la boca con la derecha. «fase» son los segundos desde
+// que empezó el bocado: 0–0.6 entra a la bolsa, 0.6–1.1 sube, 1.1–1.6 la come y baja. Fuera de ese tramo no toca nada.
+function comePapita(p, fase) {
+  if (fase > 1.9) return
+  const sube = fase < 0.6 ? 0 : fase < 1.1 ? suave((fase - 0.6) / 0.5) : 1 - suave((fase - 1.3) / 0.6)
+  const entra = fase < 0.6 ? suave(fase / 0.35) : 1 - suave((fase - 0.6) / 0.4)
+  const mano = Math.max(entra, sube)
+  // De la postura que traía a la bolsa (entra) y de la bolsa a la boca (sube)
+  const enBolsa = { brazoD: -0.3, codoD: -1.2, abreD: -0.8 }
+  const enBoca = { brazoD: -0.85, codoD: -2.2, abreD: -0.3 }
+  for (const k of ['brazoD', 'codoD', 'abreD']) {
+    const meta = enBolsa[k] + (enBoca[k] - enBolsa[k]) * sube
+    p[k] += (meta - p[k]) * mano
+  }
+  p.papita = fase > 0.45 && fase < 1.2
+  if (fase > 1.1 && fase < 1.9) p.cabezaX += Math.sin(fase * 28) * 0.03 // mastica
+  else p.cabezaX = p.cabezaX * (1 - sube) - sube * 0.12
+}
+
+// Da un trago de la lata que lleva en la mano izquierda (tr de 0 a 1).
+function tragoIzquierda(p, tr) {
+  p.brazoI = -0.45 - tr * 0.35
+  p.codoI = -1.0 - tr * 1.25
+  p.abreI = 0.12
+  p.cabezaX = -tr * 0.25
+  p.tragoI = tr
+}
+
+// Poses en las que la mano izquierda queda libre para cargar lo que trae («lleva»). Las papitas piden también la
+// derecha para comer, así que solo van donde esa mano no está ocupada.
+const MANO_LIBRE = new Set(['camina', 'pie', 'platica', 'refri', 'sentado', 'pingpong', 'acaricia'])
+const CON_PAPITAS = new Set(['camina', 'pie', 'platica', 'sentado'])
+function llevar(p, lleva, pose, t) {
+  if (lleva === 'lata' && MANO_LIBRE.has(pose)) {
+    p.lataI = true
+    if (pose === 'camina') {
+      p.brazoI = p.brazoI * 0.4 - 0.25
+      p.codoI = -0.85
+    } else if (pose !== 'acaricia') {
+      p.brazoI = Math.min(p.brazoI, -0.3)
+      p.codoI = Math.min(p.codoI, -0.85)
+    }
+    // Un trago cada ocho segundos, también caminando
+    const ciclo = (t % 8) / 8
+    if (pose !== 'acaricia' && pose !== 'pingpong' && ciclo > 0.8) tragoIzquierda(p, Math.sin(((ciclo - 0.8) / 0.2) * Math.PI))
+  } else if (lleva === 'papitas' && CON_PAPITAS.has(pose)) {
+    Object.assign(p, { papitas: true, brazoI: -0.1, codoI: -1.3, abreI: 0.6 })
+    comePapita(p, t % 7)
+  }
+}
+
+// Giro hacia adelante (hacia donde mira el personaje) es negativo en x para piernas y brazos. «abre» gira el brazo de
+// lado (positivo en el izquierdo y negativo en el derecho lo acercan al cuerpo), «tuerce» lo gira sobre el hombro,
+// «giro» voltea el torso y «ladea» inclina la cabeza hacia el hombro izquierdo. «trago» inclina hacia la boca lo que
+// lleva cada mano. «extra» es el estado del motor, por si pide un objeto en particular (taza, plato).
+function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
   const sentado = asiento != null
   const p = {
     piernaI: 0, piernaD: 0, rodillaI: 0, rodillaD: 0, brazoI: 0.04, brazoD: 0.04, codoI: -0.12, codoD: -0.12,
-    abreI: 0.06, abreD: -0.06, cabezaX: 0, cabezaY: 0, alto: 0, inclina: 0, taza: false, libro: false,
-    lata: false, plato: false, bocado: false,
+    abreI: 0.06, abreD: -0.06, tuerceI: 0, tuerceD: 0, cabezaX: 0, cabezaY: 0, ladea: 0, alto: 0, inclina: 0, giro: 0,
+    trago: 0, tragoI: 0,
   }
+  for (const objeto of OBJETOS) p[objeto] = false
   if (sentado) {
     Object.assign(p, { piernaI: -Math.PI / 2, piernaD: -Math.PI / 2, rodillaI: Math.PI / 2, rodillaD: Math.PI / 2,
       brazoI: -0.35, brazoD: -0.35, codoI: -0.7, codoD: -0.7, alto: asiento / ESCALA_PERSONA - CADERA + 0.08 })
@@ -50,7 +115,7 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
       const ciclo = (t % 6) / 6
       const sorbo = ciclo > 0.7 ? Math.sin(((ciclo - 0.7) / 0.3) * Math.PI) : 0
       Object.assign(p, { brazoD: -0.45 - sorbo * 0.35, codoD: -1.0 - sorbo * 1.25, abreD: -0.12, cabezaX: -sorbo * 0.15,
-        cabezaY: sorbo ? 0 : Math.sin(t * 0.4) * 0.3, taza: true })
+        cabezaY: sorbo ? 0 : Math.sin(t * 0.4) * 0.3, taza: true, trago: sorbo })
       break
     }
     case 'lee':
@@ -117,7 +182,7 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
       const ciclo = (t % 5) / 5
       const trago = ciclo > 0.65 ? Math.sin(((ciclo - 0.65) / 0.35) * Math.PI) : 0
       Object.assign(p, { brazoD: -0.45 - trago * 0.35, codoD: -1.0 - trago * 1.25, abreD: -0.12, cabezaX: -trago * 0.25,
-        cabezaY: trago ? 0 : Math.sin(t * 0.5) * 0.3, lata: true })
+        cabezaY: trago ? 0 : Math.sin(t * 0.5) * 0.3, lata: true, trago })
       break
     }
     case 'come': {
@@ -128,12 +193,64 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
         abreD: -0.12, cabezaX: 0.12 - bocado * 0.12 + (bocado ? 0 : Math.sin(t * 9) * 0.02), plato: true, bocado: true })
       break
     }
+    case 'sentado_mesa': {
+      // A la mesa: con taza y platito, o con plato y bocados (según lo que pida el motor, o el estilo de cada quien)
+      const comida = extra?.plato ?? (!extra?.taza && estilo.paso % 2 === 1)
+      if (comida) {
+        const ciclo = (t % 4.5) / 4.5
+        const bocado = ciclo > 0.6 ? Math.sin(((ciclo - 0.6) / 0.4) * Math.PI) : 0
+        Object.assign(p, { brazoI: -0.5, codoI: -0.95, abreI: 0.2, brazoD: -0.45 - bocado * 0.4,
+          codoD: -1.0 - bocado * 1.2, abreD: -0.12, cabezaX: 0.15 - bocado * 0.15, cabezaY: Math.sin(t * 0.3) * 0.1,
+          plato: true, bocado: true })
+      } else {
+        const ciclo = (t % 7) / 7
+        const sorbo = ciclo > 0.72 ? Math.sin(((ciclo - 0.72) / 0.28) * Math.PI) : 0
+        Object.assign(p, { brazoI: -0.5, codoI: -0.95, abreI: 0.25, brazoD: -0.5 - sorbo * 0.3,
+          codoD: -0.95 - sorbo * 1.3, abreD: -0.15, cabezaX: -sorbo * 0.15 + (sorbo ? 0 : Math.sin(t * 0.5) * 0.05),
+          cabezaY: sorbo ? 0 : Math.sin(t * 0.35) * 0.25, taza: true, platito: true, trago: sorbo })
+      }
+      break
+    }
+    case 'snack': {
+      // De pie con la bolsa de papitas: una papita a la boca cada tres segundos
+      Object.assign(p, { brazoI: -0.1, codoI: -1.3, abreI: 0.6, cabezaX: 0.08, cabezaY: Math.sin(t * 0.4) * 0.12,
+        papitas: true })
+      comePapita(p, t % 3)
+      break
+    }
+    case 'telefono': {
+      // Auricular en la mano izquierda junto a la oreja, cabeza ladeada; la derecha acompaña la plática
+      const habla = Math.sin(t * 2.6)
+      Object.assign(p, { brazoI: -2.0, codoI: -2.2, abreI: -0.4, tuerceI: 0.4, ladea: 0.22, auricular: true,
+        cabezaX: 0.05, cabezaY: Math.sin(t * 0.5) * 0.12, brazoD: -0.5 + habla * 0.22,
+        codoD: -1.05 + Math.sin(t * 1.9) * 0.3, abreD: -0.15 + Math.sin(t * 1.3) * 0.08 })
+      break
+    }
+    case 'futbolito': {
+      // Inclinado sobre la mesa, con las manos en las barras: muñecas que giran rápido y vaivén de un lado al otro
+      const munieca = Math.sin(t * 9)
+      const vaiven = Math.sin(t * 2.3)
+      Object.assign(p, { inclina: 0.28, piernaI: -0.12, piernaD: 0.06, rodillaI: 0.25, rodillaD: 0.12, alto: -0.02,
+        brazoI: -0.8 + munieca * 0.12, brazoD: -0.8 - munieca * 0.12, codoI: -0.5, codoD: -0.5,
+        abreI: -0.1 + vaiven * 0.07, abreD: 0.1 + vaiven * 0.07, cabezaX: 0.2, cabezaY: Math.sin(t * 1.7) * 0.12,
+        giro: vaiven * 0.06 })
+      break
+    }
+    case 'pingpong': {
+      // Golpes alternados: de derecha (brazo afuera) y de revés (brazo cruzado), con el torso acompañando
+      const golpe = Math.sin(t * 4.5)
+      Object.assign(p, { piernaI: -0.25, piernaD: 0.1, rodillaI: 0.4, rodillaD: 0.25, alto: -0.04, inclina: 0.15,
+        giro: golpe * 0.3, brazoD: -0.95 - Math.abs(golpe) * 0.15, codoD: -0.8 + golpe * 0.3, abreD: golpe * 0.55,
+        brazoI: -0.6, codoI: -0.9, abreI: 0.15, cabezaX: 0.05, cabezaY: -golpe * 0.25, paleta: true })
+      break
+    }
     case 'acaricia': {
-      // En cuclillas junto a la mascota, la mano va y viene sobre su lomo
+      // Hincado junto a la mascota (rodilla derecha al piso): la mano llega unos 0.35 al frente y va y viene sobre
+      // su lomo; la izquierda descansa en la rodilla.
       const caricia = Math.sin(t * 4)
-      Object.assign(p, { piernaI: -1.2, piernaD: -1.2, rodillaI: 1.9, rodillaD: 1.9, alto: -0.25, inclina: 0.45,
-        brazoD: -1.05 + caricia * 0.15, codoD: -0.2, abreD: -0.05 + caricia * 0.05, brazoI: -0.25, codoI: -0.4,
-        cabezaX: 0.3 })
+      Object.assign(p, { piernaI: -1.0, rodillaI: 1.9, piernaD: -0.25, rodillaD: 1.82, alto: -0.25, inclina: 0.55,
+        brazoD: -0.5 + caricia * 0.12, codoD: -0.15 - caricia * 0.05, abreD: -0.35, brazoI: -0.25, codoI: -0.9,
+        abreI: 0.05, cabezaX: -0.2, cabezaY: -0.1 })
       break
     }
     case 'duerme':
@@ -153,6 +270,8 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE) {
       Object.assign(p, { cabezaY: Math.sin(t * 0.4) * 0.35, brazoI: 0.04 + Math.sin(t * 0.9) * 0.03,
         brazoD: 0.04 - Math.sin(t * 0.9) * 0.03 })
   }
+  // El motor puede pedir un objeto aunque la pose no lo traiga
+  if (extra) for (const objeto of OBJETOS) if (extra[objeto] === true) p[objeto] = true
   p.alto += respira
   return p
 }
@@ -161,54 +280,79 @@ function acercar(obj, eje, meta, factor) {
   obj[eje] += (meta - obj[eje]) * factor
 }
 
-// Todos los bloques comparten una sola caja de 1 x 1 x 1 (escalada) y un material por color: con muchos agentes no
-// se crean cientos de geometrías y materiales iguales.
-const CAJA = new BoxGeometry(1, 1, 1)
-// Lo que llevan en la mano (taza, lata, plato, libro) también se comparte entre todos.
-const TAZA = new CylinderGeometry(0.055, 0.045, 0.11, 10)
-const LATA = new CylinderGeometry(0.045, 0.045, 0.13, 10)
 const PLATO = new CylinderGeometry(0.13, 0.1, 0.025, 14)
 const LIBRO = new BoxGeometry(0.32, 0.24, 0.05)
-const MATERIALES = new Map()
-function material(color) {
-  if (!MATERIALES.has(color)) MATERIALES.set(color, new MeshStandardMaterial({ color }))
-  return MATERIALES.get(color)
+
+// Temporales para nivelar lo que va en la mano (se reutilizan en cada cuadro, sin crear objetos)
+const CADENA = new Quaternion()
+const INCLINA = new Quaternion()
+const ANGULOS = new Euler()
+
+// Mantiene derecho (boca arriba) lo que lleva la mano aunque el brazo gire, y lo inclina hacia la boca al tomar.
+// «lado» es 1 en la mano derecha y -1 en la izquierda.
+function nivelar(nivel, torso, brazo, codo, trago, lado) {
+  CADENA.copy(torso.quaternion).multiply(brazo.quaternion).multiply(codo.quaternion).invert()
+  INCLINA.setFromEuler(ANGULOS.set(-trago * 1.1, 0, lado * trago * 0.6))
+  nivel.quaternion.copy(CADENA).multiply(INCLINA)
 }
 
-function Bloque({ tam, pos, color, rot }) {
-  return <mesh geometry={CAJA} material={material(color)} position={pos} rotation={rot} scale={tam} castShadow />
+// Aspectos especiales para personajes que no son integrantes
+const APARIENCIA_RECEPCION = { piel: '#E8B98C', cabello: '#4A2E25', peinado: 'chongo', lentes: false }
+const SACO = '#2B3550'
+const TIBURON = '#6F8FA8'
+const TIBURON_OSCURO = '#58768E'
+const PANZA = '#EEF2F5'
+
+function aparienciaDe(apariencia, aspecto) {
+  if (aspecto === 'recepcionista') {
+    return { ...APARIENCIA_RECEPCION, ...apariencia, camisa: SACO, pantalon: '#3A3F4F' }
+  }
+  if (aspecto === 'tiburon') {
+    return { piel: '#E8B98C', ...apariencia, camisa: TIBURON, pantalon: TIBURON, mano: TIBURON_OSCURO,
+      zapato: TIBURON_OSCURO, lentes: false }
+  }
+  return apariencia
 }
 
 // «leer» devuelve la posición vigente del motor (postura y asiento); se consulta en cada cuadro, sin redibujar React.
 // «estilo» da el ritmo y el paso de baile de cada quien; «adornos» se dibujan en la cabeza (la nariz del payaso).
-export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, adornos = null, children }) {
+// «lleva» ('papitas' | 'lata') es lo que trae en la mano izquierda, también al caminar; «aspecto» ('recepcionista' |
+// 'tiburon') viste a los personajes que no son integrantes.
+export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, adornos = null, lleva = null, aspecto,
+  children }) {
   const nodos = useRef({})
   const fijar = (nombre) => (nodo) => { nodos.current[nombre] = nodo }
-  const a = apariencia
+  const a = aparienciaDe(apariencia, aspecto)
+  const tiburon = aspecto === 'tiburon'
 
   useFrame(({ clock }, delta) => {
     const n = nodos.current
     if (!n.cuerpo) return
     const actual = leer()
     const pose = actual?.pose ?? 'pie'
-    const p = objetivo(pose, clock.elapsedTime + desfase, actual?.asiento, estilo)
+    const t = clock.elapsedTime + desfase
+    const p = objetivo(pose, t, actual?.asiento, estilo, actual)
+    const carga = lleva ?? actual?.lleva
+    if (carga) llevar(p, carga, pose, t)
     const f = Math.min(1, delta * 10)
     acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
     acercar(n.torso.rotation, 'x', p.inclina, f)
+    acercar(n.torso.rotation, 'y', p.giro, f)
     acercar(n.cabeza.rotation, 'x', p.cabezaX, f)
     acercar(n.cabeza.rotation, 'y', p.cabezaY, f)
+    acercar(n.cabeza.rotation, 'z', p.ladea, f)
     for (const lado of ['I', 'D']) {
       acercar(n[`pierna${lado}`].rotation, 'x', p[`pierna${lado}`], f)
       acercar(n[`rodilla${lado}`].rotation, 'x', p[`rodilla${lado}`], f)
       acercar(n[`brazo${lado}`].rotation, 'x', p[`brazo${lado}`], f)
+      acercar(n[`brazo${lado}`].rotation, 'y', p[`tuerce${lado}`], f)
       acercar(n[`brazo${lado}`].rotation, 'z', p[`abre${lado}`], f)
       acercar(n[`codo${lado}`].rotation, 'x', p[`codo${lado}`], f)
     }
-    n.taza.visible = p.taza
-    n.libro.visible = p.libro
-    n.lata.visible = p.lata
-    n.plato.visible = p.plato
-    n.bocado.visible = p.bocado
+    for (const objeto of OBJETOS) if (n[objeto]) n[objeto].visible = p[objeto]
+    nivelar(n.nivelD, n.torso, n.brazoD, n.codoD, p.trago, 1)
+    nivelar(n.nivelI, n.torso, n.brazoI, n.codoI, p.tragoI, -1)
+    if (n.cola) n.cola.rotation.y = Math.sin(t * (pose === 'baila' ? estilo.ritmo : 2)) * 0.35
   })
 
   const pierna = (lado, x) => (
@@ -216,28 +360,60 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       <Bloque tam={[0.17, 0.32, 0.19]} pos={[0, -0.16, 0]} color={a.pantalon} />
       <group ref={fijar(`rodilla${lado}`)} position={[0, -0.32, 0]}>
         <Bloque tam={[0.16, 0.24, 0.18]} pos={[0, -0.12, 0]} color={a.pantalon} />
-        <Bloque tam={[0.17, 0.06, 0.25]} pos={[0, -0.25, 0.03]} color={ZAPATO} />
+        <Bloque tam={[0.17, 0.06, 0.25]} pos={[0, -0.25, 0.03]} color={a.zapato ?? ZAPATO} />
       </group>
     </group>
   )
   const brazo = (lado, x) => (
     <group ref={fijar(`brazo${lado}`)} position={[x, 1.12, 0]}>
       <Bloque tam={[0.13, 0.28, 0.15]} pos={[0, -0.13, 0]} color={a.camisa} />
+      {tiburon && (
+        // Aleta pectoral del disfraz, hacia afuera del brazo
+        <Bloque tam={[0.05, 0.14, 0.1]} pos={[lado === 'D' ? 0.08 : -0.08, -0.1, -0.03]} color={TIBURON_OSCURO}
+          rot={[0.5, 0, lado === 'D' ? 0.4 : -0.4]} />
+      )}
       <group ref={fijar(`codo${lado}`)} position={[0, -0.27, 0]}>
-        <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={a.piel} />
+        <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={a.mano ?? a.piel} />
+        {/* Lo que va derecho en la mano (nivelado en cada cuadro) */}
+        <group ref={fijar(`nivel${lado}`)} position={[0, -0.22, 0]}>
+          {lado === 'D' ? (
+            <>
+              <group position={[-0.035, -0.04, 0.06]}>
+                <Taza ref={fijar('taza')} asa={1} />
+                <Lata ref={fijar('lata')} />
+              </group>
+              <group position={[-0.02, -0.01, 0.07]}>
+                <Papita ref={fijar('papita')} />
+              </group>
+            </>
+          ) : (
+            <>
+              <group position={[0.035, -0.04, 0.06]}>
+                <Lata ref={fijar('lataI')} color="#2F9E6B" />
+              </group>
+              <group position={[0.04, -0.09, 0.03]}>
+                <Papitas ref={fijar('papitas')} />
+              </group>
+              <group position={[0.03, -0.03, 0.1]}>
+                <Platito ref={fijar('platito')} />
+              </group>
+              <mesh ref={fijar('plato')} geometry={PLATO} material={material('#F4F4F6')} position={[0.03, -0.03, 0.1]}
+                visible={false} castShadow />
+              {/* Auricular sobre la mejilla: audífono en la oreja y bocina hacia la boca */}
+              <group position={[0.04, -0.06, 0.07]} rotation={[-0.9, Math.PI / 2, 0]}>
+                <Auricular ref={fijar('auricular')} />
+              </group>
+            </>
+          )}
+        </group>
         {lado === 'D' && (
           <>
-            <mesh ref={fijar('taza')} geometry={TAZA} material={material('#FFFFFF')} position={[0, -0.26, 0.06]}
-              visible={false} castShadow />
-            <mesh ref={fijar('lata')} geometry={LATA} material={material('#D8343F')} position={[0, -0.26, 0.06]}
-              visible={false} castShadow />
             <mesh ref={fijar('bocado')} geometry={CAJA} material={material('#C98A3E')} position={[0, -0.25, 0.08]}
               scale={[0.07, 0.05, 0.07]} visible={false} />
+            <group position={[0, -0.24, 0.02]}>
+              <Paleta ref={fijar('paleta')} />
+            </group>
           </>
-        )}
-        {lado === 'I' && (
-          <mesh ref={fijar('plato')} geometry={PLATO} material={material('#F4F4F6')} position={[0, -0.26, 0.1]}
-            visible={false} castShadow />
         )}
       </group>
     </group>
@@ -251,6 +427,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       <group ref={fijar('torso')} position={[0, CADERA, 0]}>
         <Bloque tam={[0.46, 0.56, 0.26]} pos={[0, 0.29, 0]} color={a.camisa} />
         <Bloque tam={[0.47, 0.06, 0.27]} pos={[0, 0.02, 0]} color={a.pantalon} />
+        {aspecto === 'recepcionista' && <Saco />}
+        {tiburon && <CuerpoTiburon fijar={fijar} />}
         <group position={[0, -CADERA, 0]}>
           {brazo('I', -0.3)}
           {brazo('D', 0.3)}
@@ -267,7 +445,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
                 <Bloque tam={[0.13, 0.1, 0.015]} pos={[0.085, 0.22, 0.183]} color="#3A3F52" />
               </>
             )}
-            <Cabello peinado={a.peinado} color={a.cabello} />
+            {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
+            {aspecto === 'recepcionista' && a.diadema !== false && <Diadema />}
             {adornos}
           </group>
         </group>
@@ -275,6 +454,78 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       {children}
     </group>
     </group>
+  )
+}
+
+// Recepcionista: saco oscuro con solapas sobre una blusa clara y un botón
+function Saco() {
+  return (
+    <>
+      <Bloque tam={[0.16, 0.3, 0.02]} pos={[0, 0.41, 0.131]} color="#F4F1EA" />
+      <Bloque tam={[0.06, 0.3, 0.025]} pos={[-0.075, 0.4, 0.134]} color="#1F2740" rot={[0, 0, -0.25]} />
+      <Bloque tam={[0.06, 0.3, 0.025]} pos={[0.075, 0.4, 0.134]} color="#1F2740" rot={[0, 0, 0.25]} />
+      <Bloque tam={[0.1, 0.04, 0.03]} pos={[0, 0.54, 0.12]} color="#F4F1EA" />
+      <Bloque tam={[0.03, 0.03, 0.02]} pos={[0, 0.2, 0.135]} color="#C9A44C" />
+    </>
+  )
+}
+
+// Diadema de auriculares con micrófono, para la recepción
+function Diadema() {
+  return (
+    <>
+      <Bloque tam={[0.44, 0.03, 0.05]} pos={[0, 0.48, 0]} color="#2E3140" />
+      <Bloque tam={[0.03, 0.2, 0.05]} pos={[-0.215, 0.37, 0]} color="#2E3140" />
+      <Bloque tam={[0.03, 0.2, 0.05]} pos={[0.215, 0.37, 0]} color="#2E3140" />
+      <Bloque tam={[0.04, 0.1, 0.1]} pos={[-0.215, 0.24, 0]} color="#3A3F4D" />
+      <Bloque tam={[0.04, 0.1, 0.1]} pos={[0.215, 0.24, 0]} color="#3A3F4D" />
+      <Bloque tam={[0.02, 0.02, 0.16]} pos={[-0.205, 0.17, 0.09]} color="#2E3140" rot={[0, 0.35, 0]} />
+      <Bloque tam={[0.04, 0.03, 0.03]} pos={[-0.165, 0.15, 0.17]} color="#E5484D" />
+    </>
+  )
+}
+
+// Disfraz de tiburón: panza blanca, cola que se menea (más al bailar)
+function CuerpoTiburon({ fijar }) {
+  return (
+    <>
+      <Bloque tam={[0.32, 0.44, 0.02]} pos={[0, 0.26, 0.131]} color={PANZA} />
+      <group ref={fijar('cola')} position={[0, 0.06, -0.13]}>
+        <Bloque tam={[0.16, 0.14, 0.18]} pos={[0, 0, -0.08]} color={TIBURON} />
+        <Bloque tam={[0.1, 0.1, 0.14]} pos={[0, 0.02, -0.22]} color={TIBURON} />
+        <Bloque tam={[0.05, 0.22, 0.08]} pos={[0, 0.12, -0.3]} color={TIBURON_OSCURO} rot={[-0.5, 0, 0]} />
+        <Bloque tam={[0.05, 0.14, 0.07]} pos={[0, -0.06, -0.29]} color={TIBURON_OSCURO} rot={[0.6, 0, 0]} />
+      </group>
+    </>
+  )
+}
+
+// Capucha de tiburón: la cara del monito asoma por la boca, con dientes arriba y abajo y ojitos a los lados
+const DIENTES = [-0.14, -0.07, 0, 0.07, 0.14]
+function Capucha() {
+  return (
+    <>
+      <Bloque tam={[0.5, 0.13, 0.52]} pos={[0, 0.445, 0.03]} color={TIBURON} />
+      <Bloque tam={[0.42, 0.08, 0.14]} pos={[0, 0.47, 0.27]} color={TIBURON} />
+      <Bloque tam={[0.06, 0.46, 0.46]} pos={[-0.22, 0.2, 0.01]} color={TIBURON} />
+      <Bloque tam={[0.06, 0.46, 0.46]} pos={[0.22, 0.2, 0.01]} color={TIBURON} />
+      <Bloque tam={[0.5, 0.5, 0.06]} pos={[0, 0.22, -0.2]} color={TIBURON} />
+      <Bloque tam={[0.5, 0.08, 0.38]} pos={[0, 0.0, 0.05]} color={PANZA} />
+      {/* Encía alrededor de la cara */}
+      <Bloque tam={[0.4, 0.025, 0.04]} pos={[0, 0.375, 0.215]} color="#C0485A" />
+      <Bloque tam={[0.4, 0.025, 0.04]} pos={[0, 0.045, 0.215]} color="#C0485A" />
+      {DIENTES.map((x) => (
+        <Bloque key={`a${x}`} tam={[0.04, 0.04, 0.02]} pos={[x, 0.355, 0.225]} color="#FFFFFF" rot={[0, 0, Math.PI / 4]} />
+      ))}
+      {DIENTES.map((x) => (
+        <Bloque key={`b${x}`} tam={[0.04, 0.04, 0.02]} pos={[x, 0.065, 0.225]} color="#FFFFFF" rot={[0, 0, Math.PI / 4]} />
+      ))}
+      <Bloque tam={[0.02, 0.05, 0.05]} pos={[-0.255, 0.4, 0.17]} color={OJOS} />
+      <Bloque tam={[0.02, 0.05, 0.05]} pos={[0.255, 0.4, 0.17]} color={OJOS} />
+      {/* Aleta dorsal sobre la capucha */}
+      <Bloque tam={[0.05, 0.16, 0.2]} pos={[0, 0.56, -0.04]} color={TIBURON_OSCURO} rot={[-0.5, 0, 0]} />
+      <Bloque tam={[0.05, 0.1, 0.1]} pos={[0, 0.65, -0.1]} color={TIBURON_OSCURO} rot={[-0.8, 0, 0]} />
+    </>
   )
 }
 
