@@ -94,7 +94,8 @@
 .proyecto-detalle-resumen { padding: 22px; border-radius: 14px; background: var(--bg) }
 .proyecto-detalle-resumen .proyecto-datos { border: 0; padding: 0; gap: 22px; margin-top: 0 }
 .proyecto-datos.pd-resumen { border: 0; margin: 0; padding: 20px }
-.proyecto-informacion-general { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: start }
+/* Con .proyecto-datos delante para ganarle a «.proyecto-datos > div { display: flex }»: los cuadros se reparten todo el ancho */
+.proyecto-datos > .proyecto-informacion-general, .proyecto-informacion-general { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: stretch; width: 100% }
 .proyecto-informacion-general .proyecto-dato-item { display: flex; align-items: flex-start; gap: 12px; background-color: var(--bg-secondary); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--ln-light) }
 .proyecto-informacion-general .proyecto-dato-item svg { color: var(--p); flex-shrink: 0; margin-top: 2px }
 .proyecto-informacion-general dt { font-size: var(--t-xs); color: var(--mu); font-weight: 500; margin: 0 }
