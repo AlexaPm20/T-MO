@@ -11,6 +11,7 @@ import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
 import Avatar from '../componentes/Avatar'
 import { RanuraCabecera } from '../layout/ranuraCabecera'
+import MenuPerfil from '../layout/MenuPerfil'
 
 // Recursos
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
@@ -120,6 +121,8 @@ export default function ConsolaLayout() {
           </button>
           <b className="titulo-movil"><img src={isotipo} alt="" />Consola de Tmo-T AI</b>
           <div className="ranura-cab" ref={setRanura} />
+          {/* En la consola solo va el menú de la cuenta (perfil, tema y cerrar sesión) */}
+          <nav className="acciones-cabecera" aria-label="Mi cuenta"><MenuPerfil /></nav>
         </header>
         <RanuraCabecera.Provider value={ranura}>
           {/* Al cambiar de sección la página se cruza con la anterior, como en la app (layout/transicionPagina.js) */}

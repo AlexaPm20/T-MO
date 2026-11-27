@@ -5,7 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
-- Menú de la cuenta en la barra superior: el botón del perfil abre un panel como el de notificaciones con la cuenta, «Mi perfil», «Notificaciones», el tema (Claro u Oscuro) y «Cerrar sesión».
+- Menú de la cuenta en la barra superior: el botón del perfil abre un panel como el de notificaciones con la cuenta, «Mi perfil», «Notificaciones», el tema (Claro u Oscuro) y «Cerrar sesión». También aparece en la consola.
 - Las reuniones se pueden dar por terminadas: el líder pulsa «Terminar» en el botón «Reuniones de hoy» de la oficina, los monitos salen de la sala de juntas y la reunión aparece como «Terminada» en la oficina y en el calendario. La API expone `POST api/reuniones/<id>/terminar/` (solo líder, reunión aprobada que ya empezó).
 - Las notificaciones muestran el proyecto del que tratan (corto, con el nombre completo al pasar el cursor) y, al abrir una de otro proyecto, la web cambia a ese proyecto antes de llevarte a ella.
 - Módulo «Archivos» en el menú: todos los archivos y enlaces entregados en las actividades del proyecto activo, con filtros por persona y actividad, búsqueda, vista previa y descarga. La API expone `GET api/entregables/?proyecto=<id>`.
