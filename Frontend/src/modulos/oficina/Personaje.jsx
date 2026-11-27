@@ -9,6 +9,8 @@ import { Auricular, Bloque, Lata, Paleta, Papita, Papitas, Platito, Taza } from 
 // la postura pedida, así los cambios (caminar → sentarse) se ven continuos.
 // Medidas sin escalar: la cadera queda a 0.6 del piso y la cabeza llega a 1.6.
 const ESCALA_PERSONA = 1.25
+// Cuánto más grande es la cabeza que en el modelo original (estilo chibi)
+const CABEZA_CHIBI = 1.4
 const CADERA = 0.6
 const ZAPATO = '#23262F'
 const OJOS = '#2A2230'
@@ -442,10 +444,21 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
           <mesh ref={fijar('libro')} geometry={LIBRO} material={material('#B97612')} position={[0, 0.98, 0.34]}
             rotation-x={-0.9} visible={false} castShadow />
           <group ref={fijar('cabeza')} position={[0, 1.17, 0]}>
-            <Bloque tam={[0.38, 0.36, 0.34]} pos={[0, 0.2, 0]} color={a.piel} />
-            <Bloque tam={[0.055, 0.065, 0.02]} pos={[-0.085, 0.22, 0.171]} color={OJOS} />
-            <Bloque tam={[0.055, 0.065, 0.02]} pos={[0.085, 0.22, 0.171]} color={OJOS} />
-            <Bloque tam={[0.1, 0.02, 0.02]} pos={[0, 0.12, 0.171]} color="#B5655A" />
+          {/* Estilo chibi: la cabeza (con cara, cabello y accesorios) es más grande que el cuerpo */}
+          <group scale={CABEZA_CHIBI}>
+            <Bloque tam={[0.4, 0.38, 0.36]} pos={[0, 0.2, 0]} color={a.piel} suave />
+            {/* Orejas */}
+            <Bloque tam={[0.045, 0.08, 0.06]} pos={[-0.2, 0.17, 0]} color={a.piel} suave />
+            <Bloque tam={[0.045, 0.08, 0.06]} pos={[0.2, 0.17, 0]} color={a.piel} suave />
+            {/* Ojos grandes con un brillo blanco */}
+            <Bloque tam={[0.06, 0.085, 0.02]} pos={[-0.085, 0.21, 0.171]} color={OJOS} />
+            <Bloque tam={[0.06, 0.085, 0.02]} pos={[0.085, 0.21, 0.171]} color={OJOS} />
+            <Bloque tam={[0.02, 0.022, 0.01]} pos={[-0.073, 0.232, 0.182]} color="#FFFFFF" recto />
+            <Bloque tam={[0.02, 0.022, 0.01]} pos={[0.097, 0.232, 0.182]} color="#FFFFFF" recto />
+            {/* Mejillas y sonrisa */}
+            <Bloque tam={[0.05, 0.025, 0.01]} pos={[-0.125, 0.15, 0.172]} color="#F2A3A0" recto />
+            <Bloque tam={[0.05, 0.025, 0.01]} pos={[0.125, 0.15, 0.172]} color="#F2A3A0" recto />
+            <Bloque tam={[0.07, 0.018, 0.02]} pos={[0, 0.125, 0.171]} color="#B5655A" />
             {a.lentes && (
               <>
                 <Bloque tam={[0.13, 0.1, 0.015]} pos={[-0.085, 0.22, 0.183]} color="#3A3F52" />
@@ -455,6 +468,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
             {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
             {aspecto === 'recepcionista' && a.diadema !== false && <Diadema />}
             {adornos}
+          </group>
           </group>
         </group>
       </group>
@@ -537,8 +551,11 @@ function Capucha() {
 }
 
 function Cabello({ peinado, color }) {
-  const tapa = <Bloque tam={[0.4, peinado === 'rapado' ? 0.05 : 0.1, 0.36]} pos={[0, peinado === 'rapado' ? 0.395 : 0.42, 0]} color={color} />
-  const nuca = <Bloque tam={[0.4, 0.22, 0.07]} pos={[0, 0.3, -0.16]} color={color} />
+  // Casco de cabello redondeado sobre la cabeza chibi (deja libre la frente y los ojos) y nuca que cubre la parte de atrás
+  const tapa = peinado === 'rapado'
+    ? <Bloque tam={[0.41, 0.12, 0.37]} pos={[0, 0.36, 0]} color={color} suave />
+    : <Bloque tam={[0.43, 0.2, 0.39]} pos={[0, 0.36, -0.005]} color={color} suave />
+  const nuca = <Bloque tam={[0.41, 0.26, 0.14]} pos={[0, 0.25, -0.13]} color={color} suave />
   switch (peinado) {
     case 'rapado':
       return tapa
@@ -546,9 +563,9 @@ function Cabello({ peinado, color }) {
       return (
         <>
           {tapa}
-          <Bloque tam={[0.42, 0.46, 0.08]} pos={[0, 0.18, -0.17]} color={color} />
-          <Bloque tam={[0.05, 0.32, 0.3]} pos={[-0.2, 0.24, -0.02]} color={color} />
-          <Bloque tam={[0.05, 0.32, 0.3]} pos={[0.2, 0.24, -0.02]} color={color} />
+          <Bloque tam={[0.42, 0.46, 0.08]} pos={[0, 0.18, -0.17]} color={color} suave />
+          <Bloque tam={[0.05, 0.32, 0.3]} pos={[-0.2, 0.24, -0.02]} color={color} suave />
+          <Bloque tam={[0.05, 0.32, 0.3]} pos={[0.2, 0.24, -0.02]} color={color} suave />
         </>
       )
     case 'chongo':
@@ -556,7 +573,7 @@ function Cabello({ peinado, color }) {
         <>
           {tapa}
           {nuca}
-          <Bloque tam={[0.17, 0.15, 0.15]} pos={[0, 0.5, -0.1]} color={color} />
+          <Bloque tam={[0.17, 0.15, 0.15]} pos={[0, 0.5, -0.1]} color={color} suave />
         </>
       )
     case 'cola':
@@ -564,7 +581,7 @@ function Cabello({ peinado, color }) {
         <>
           {tapa}
           {nuca}
-          <Bloque tam={[0.1, 0.28, 0.1]} pos={[0, 0.16, -0.22]} color={color} rot={[0.25, 0, 0]} />
+          <Bloque tam={[0.1, 0.28, 0.1]} pos={[0, 0.16, -0.22]} color={color} rot={[0.25, 0, 0]} suave />
         </>
       )
     default:
@@ -572,7 +589,7 @@ function Cabello({ peinado, color }) {
         <>
           {tapa}
           {nuca}
-          <Bloque tam={[0.38, 0.06, 0.06]} pos={[0, 0.37, 0.16]} color={color} />
+          <Bloque tam={[0.38, 0.06, 0.06]} pos={[0, 0.37, 0.16]} color={color} suave />
         </>
       )
   }

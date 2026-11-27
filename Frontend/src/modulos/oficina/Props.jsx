@@ -1,6 +1,6 @@
 import { CylinderGeometry, MeshStandardMaterial } from 'three'
 
-import { CAJA, material } from './materiales'
+import { CAJA, CAJA_REDONDA, CAJA_SUAVE, material } from './materiales'
 
 // Objetos que los monitos llevan en la mano. Todo se comparte entre personajes (la caja y los materiales de
 // «materiales.js» y unos cuantos cilindros). Ninguno lleva marcas ni logotipos.
@@ -8,8 +8,10 @@ import { CAJA, material } from './materiales'
 // con el eje y hacia arriba.
 const METAL = new MeshStandardMaterial({ color: '#CDD2DA', metalness: 0.6, roughness: 0.35 })
 
-export function Bloque({ tam, pos, color, rot }) {
-  return <mesh geometry={CAJA} material={material(color)} position={pos} rotation={rot} scale={tam} castShadow />
+// Pieza de los monitos y sus objetos: caja con orillas redondeadas; «recto» la deja con esquinas (detalles muy finos) y
+// «suave» la hace casi esfera (la cabeza).
+export function Bloque({ tam, pos, color, rot, recto = false, suave = false }) {
+  return <mesh geometry={recto ? CAJA : suave ? CAJA_SUAVE : CAJA_REDONDA} material={material(color)} position={pos} rotation={rot} scale={tam} castShadow />
 }
 
 // Taza: cuerpo un poco más ancho arriba, café oscuro asomando bajo el borde y asa de tres bloques.
