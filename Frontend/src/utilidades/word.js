@@ -6,25 +6,6 @@ import { ARCHIVOS } from '../modulos/api'
 
 // Plantillas y reportes Word (.docx), que se editan en la página con EditorWord
 
-// El PDF de un Word se imprime con el navegador: mientras dura, la página pasa a tema claro y luego vuelve al que había
-function prepararImpresion() {
-  const html = document.documentElement
-  if ('temaAntesDeImprimir' in html.dataset) return
-  html.dataset.temaAntesDeImprimir = html.dataset.tema ?? ''
-  html.classList.add('sin-transiciones')
-  html.dataset.tema = 'claro'
-}
-
-function terminarImpresion() {
-  const html = document.documentElement
-  if (!('temaAntesDeImprimir' in html.dataset)) return
-  const previo = html.dataset.temaAntesDeImprimir
-  if (previo) html.dataset.tema = previo
-  else delete html.dataset.tema
-  delete html.dataset.temaAntesDeImprimir
-  requestAnimationFrame(() => requestAnimationFrame(() => html.classList.remove('sin-transiciones')))
-}
-
 export const TIPO_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 // URL del archivo; en desarrollo usa el proxy de Vite
@@ -114,36 +95,63 @@ export async function pdfDeWord(documento, nombre) {
     capa.removeAttribute('style')
     capa.append(...copias)
     marco.append(capa)
-    imprimir(marco, width, height, nombre)
+    await imprimir(marco, width, height, nombre)
   } finally {
     editor?.destroy()
     lienzo.remove()
   }
 }
 
-// Imprime solo el contenido dado
-function imprimir(contenido, ancho, alto, nombre) {
-  const caja = document.createElement('div')
-  caja.className = 'impresion-word'
-  caja.append(contenido)
-  const hoja = document.createElement('style')
-  // La hoja real puede medir una fracción de píxel más que su tamaño redondeado; se usa ceil para que nunca
-  // se desborde y el navegador agregue una página en blanco después de cada hoja.
-  hoja.textContent = `@page { size: ${Math.ceil(ancho)}px ${Math.ceil(alto)}px; margin: 0 }`
-  const titulo = document.title
-  const limpiar = () => {
-    caja.remove()
-    hoja.remove()
-    document.body.classList.remove('imprimiendo-word')
-    document.title = titulo
-    terminarImpresion()
-    window.removeEventListener('afterprint', limpiar)
+// Carta vertical a 96 ppp: 8.5 × 11 pulgadas
+const CARTA_ANCHO = 816
+const CARTA_ALTO = 1056
+
+// Imprime las hojas en un iframe invisible: la app no cambia de tema y todas las hojas salen en carta vertical
+async function imprimir(contenido, ancho, alto, nombre) {
+  const marco = document.createElement('iframe')
+  marco.setAttribute('aria-hidden', 'true')
+  marco.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden'
+  document.body.append(marco)
+  const doc = marco.contentDocument
+  // Se copian los estilos de la app para que las hojas de SuperDoc se vean igual
+  const estilos = [...document.querySelectorAll('link[rel="stylesheet"], style')].map((n) => n.outerHTML).join('')
+  const titulo = String(nombre || 'documento').replace(/[<>&"]/g, '')
+  doc.open()
+  doc.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${titulo}</title>${estilos}
+<style>
+  @page { size: letter portrait; margin: 0 }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color: #000 }
+  .hoja-carta { width: ${CARTA_ANCHO}px; height: ${CARTA_ALTO}px; overflow: hidden; break-after: page; position: relative }
+  .hoja-carta:last-child { break-after: auto }
+  .hoja-carta > .contenido-hoja { position: absolute; top: 0; left: 50%; transform-origin: top center }
+</style></head><body></body></html>`)
+  doc.close()
+  // Cada página de SuperDoc va en su propia hoja carta, escalada para caber sin deformarse
+  const escala = Math.min(CARTA_ANCHO / ancho, CARTA_ALTO / alto)
+  const capa = contenido.querySelector('.presentation-editor') ?? contenido
+  for (const pagina of [...capa.children]) {
+    const hoja = doc.createElement('div')
+    hoja.className = 'hoja-carta'
+    const caja = doc.createElement('div')
+    caja.className = 'contenido-hoja'
+    caja.style.width = `${ancho}px`
+    caja.style.transform = `translateX(-50%) scale(${escala})`
+    // Se conservan los contenedores de SuperDoc (sus clases traen los estilos)
+    const envoltura = contenido.cloneNode(false)
+    const capaCopia = capa === contenido ? envoltura : capa.cloneNode(false)
+    if (capaCopia !== envoltura) envoltura.append(capaCopia)
+    capaCopia.append(doc.importNode(pagina, true))
+    caja.append(envoltura)
+    hoja.append(caja)
+    doc.body.append(hoja)
   }
-  document.head.append(hoja)
-  document.body.append(caja)
-  document.body.classList.add('imprimiendo-word')
-  document.title = nombre // el navegador lo propone como nombre del PDF
-  window.addEventListener('afterprint', limpiar)
-  prepararImpresion()
-  window.print()
+  // Espera fuentes e imágenes antes de abrir la impresión
+  await doc.fonts?.ready
+  await Promise.all([...doc.images].map((img) => (img.complete ? null
+    : new Promise((listo) => { img.onload = listo; img.onerror = listo }))))
+  const quitar = () => marco.remove()
+  marco.contentWindow.addEventListener('afterprint', quitar, { once: true })
+  setTimeout(quitar, 60000) // por si el navegador no avisa al terminar
+  marco.contentWindow.focus()
+  marco.contentWindow.print()
 }

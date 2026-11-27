@@ -60,7 +60,6 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
         <>
           {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}><Pencil size={16} /> Editar</button>}
           {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}><Trash2 size={16} /> Eliminar</button>}
-          {r.archivo && <a href={r.archivo} download={`${r.nombre}.docx`} className="btn ghost doc-sin-subrayado"><Download size={16} /> Word</a>}
           <button className="btn sec" onClick={() => onPdf(r)}><Download size={16} /> Descargar PDF</button>
         </>
       )}>

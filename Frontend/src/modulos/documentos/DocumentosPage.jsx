@@ -117,7 +117,7 @@ export default function DocumentosPage({ tipo }) {
   }
   const pdf = async (d) => {
     if (d.archivo) {
-      aviso('Preparando el PDF: elige «Guardar como PDF» al imprimir')
+      aviso('Se abrirá la ventana de impresión: elige «Guardar como PDF»')
       try {
         await pdfDeWord(d.archivo, d.nombre)
       } catch (e) {

@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Documentos: solo se descargan en PDF; el Word se imprime en una ventana aparte, siempre en hoja carta vertical y sin cambiar el tema de la app.
 - Documentos: en la vista de lista y en las tarjetas, el nombre y sus etiquetas tienen más espacio entre sí.
 - Acceso: «Recupera tu contraseña» muestra un solo «Volver a iniciar sesión», los campos de correo dicen solo «Correo» y el panel de la marca se ve azul en modo oscuro.
 - Acceso y Mi perfil: los campos de contraseña tienen un botón de ojo para mostrar u ocultar lo escrito, con teclado y lector de pantalla.
