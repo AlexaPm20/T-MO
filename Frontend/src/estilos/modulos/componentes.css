@@ -109,6 +109,10 @@ select.campo.chico { padding: 6px 10px; width: auto; margin: 0 }
 .login-fila .login-campo { max-width: none }
 .login-form .login-campo .error-campo { margin: -6px 0 8px }
 .login-pie { margin-top: 18px; color: var(--mu); font-size: 14px }
+/* Enlace para recuperar la contraseña: pequeño, alineado a la derecha, bajo el campo de contraseña */
+.login-olvide { align-self: flex-end; margin: -2px 0 2px; font-size: var(--t-sm); font-weight: 600; color: var(--p);
+  text-decoration: none }
+.login-olvide:hover { text-decoration: underline }
 .login-pie a, .enlace { color: var(--p); font-weight: 600; text-decoration: none }
 .enlace { background: none; border: 0; padding: 0; font: inherit; cursor: pointer }
 .enlace:hover, .login-pie a:hover { text-decoration: underline }

@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
+import Recuperar from './auth/Recuperar'
 import Registro from './auth/Registro'
+import Restablecer from './auth/Restablecer'
 import Verificar from './auth/Verificar'
 import Esqueleto from './componentes/Esqueleto'
 import AprendizajeConsola from './consola/AprendizajeConsola'
@@ -75,6 +77,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/recuperar" element={<Recuperar />} />
+      <Route path="/restablecer" element={<Restablecer />} />
       <Route path="/registro" element={<Registro />} />
       <Route path="/verificar" element={<Verificar />} />
       {/* Consola de Tmo-T AI: solo para quien administra el agente */}

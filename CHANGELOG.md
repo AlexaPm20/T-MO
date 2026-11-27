@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Recuperar contraseña desde el inicio de sesión: enlace «¿Olvidaste tu contraseña?», pantalla para pedir el enlace por correo y pantalla para crear una contraseña nueva con el token del mensaje.
 - Menú de la cuenta en la barra superior: el botón del perfil abre un panel como el de notificaciones con la cuenta, «Mi perfil», «Notificaciones», el tema (Claro u Oscuro) y «Cerrar sesión». También aparece en la consola.
 - Las reuniones se pueden dar por terminadas: el líder pulsa «Terminar» en el botón «Reuniones de hoy» de la oficina, los monitos salen de la sala de juntas y la reunión aparece como «Terminada» en la oficina y en el calendario. La API expone `POST api/reuniones/<id>/terminar/` (solo líder, reunión aprobada que ya empezó).
 - Las notificaciones muestran el proyecto del que tratan (corto, con el nombre completo al pasar el cursor) y, al abrir una de otro proyecto, la web cambia a ese proyecto antes de llevarte a ella.

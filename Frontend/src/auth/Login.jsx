@@ -52,6 +52,7 @@ export default function Login() {
         onChange={(e) => { setPassword(e.target.value); limpiar('password') }} placeholder="Contraseña"
         {...invalido(errores, 'password')} />
       <ErrorCampo campo="password" errores={errores} />
+      <Link className="login-olvide" to="/recuperar">¿Olvidaste tu contraseña?</Link>
       <p className="error" role="alert">{errores.general}</p>
       {sinVerificar && <ReenviarVerificacion correo={correo.trim()} />}
       <button className="btn" disabled={enviando}>{enviando ? 'Entrando…' : 'Iniciar sesión'}</button>
