@@ -13,7 +13,8 @@ from incidentes.models import Incidente
 from proyectos.models import Proyecto, ProyectoMiembro
 from reuniones.models import Reunion
 
-from .models import DiaLibre, PeticionAgente
+from .models import Agente, DiaLibre, PeticionAgente
+from .servicio import SIN_SENAL
 
 EN_LINEA = timedelta(minutes=5)
 DURACION_REUNION = timedelta(hours=1)
@@ -50,6 +51,10 @@ def oficina(proyecto):
         .values('reportado_por').annotate(abiertos=Count('id'))
     }
 
+    # Con el Stick encendido (dio señal hace poco), su agente trabaja en el escritorio aunque no use la web
+    con_stick = set(Agente.objects.filter(usuario__in=ids, ultima_conexion__gte=ahora - SIN_SENAL)
+                    .values_list('usuario_id', flat=True))
+
     integrantes = []
     for m in miembros:
         u = m.usuario
@@ -58,6 +63,7 @@ def oficina(proyecto):
             'id': u.pk, 'nombre': u.nombre_pila, 'nombre_completo': u.nombre_completo, 'foto': u.foto, 'rol': m.rol,
             'apariencia': u.apariencia,
             'en_linea': bool(u.ultima_actividad and ahora - u.ultima_actividad <= EN_LINEA),
+            'stick_encendido': u.pk in con_stick,
             'actividades_en_curso': conteo.get('en_curso', 0), 'actividades_vencidas': conteo.get('vencidas', 0),
             'incidentes_abiertos': incidentes.get(u.pk, 0),
         })

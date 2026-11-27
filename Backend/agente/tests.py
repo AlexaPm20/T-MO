@@ -731,6 +731,7 @@ class OficinaVirtual(ToolsTestCase):
         self.assertNotIn('correo', integrantes[MAURICIO])
         self.assertTrue(integrantes[MAURICIO]['en_linea'])
         self.assertFalse(integrantes[ELIAS]['en_linea'])
+        self.assertFalse(integrantes[ELIAS]['stick_encendido'])
 
         diaria = next(x for x in datos['reuniones'] if x['id'] == reunion.pk)
         self.assertEqual(diaria['participantes'], [MAURICIO])
@@ -741,6 +742,18 @@ class OficinaVirtual(ToolsTestCase):
         peticiones = [p['id'] for p in datos['peticiones']]
         self.assertEqual(peticiones, [propia.pk])
         self.assertEqual(datos['peticiones'][0]['tipo'], 'asignar_actividad')
+
+    def test_stick_encendido(self):
+        """Con señal reciente del Stick, el agente cuenta como encendido aunque la persona no use la web."""
+        agente, _ = Agente.objects.get_or_create(usuario_id=LUIS, defaults={
+            'nombre': 'Stick de Luis', 'identificador_dispositivo': 'stick-luis-oficina'})
+        Agente.objects.filter(pk=agente.pk).update(ultima_conexion=timezone.now())
+        self.entrar(ALEXA)
+        integrantes = {i['id']: i for i in self.client.get('/api/agente/oficina/1/').json()['integrantes']}
+        self.assertTrue(integrantes[LUIS]['stick_encendido'])
+        Agente.objects.filter(pk=agente.pk).update(ultima_conexion=timezone.now() - timedelta(minutes=10))
+        integrantes = {i['id']: i for i in self.client.get('/api/agente/oficina/1/').json()['integrantes']}
+        self.assertFalse(integrantes[LUIS]['stick_encendido'])
 
     def test_el_token_anota_la_ultima_actividad_una_vez_por_minuto(self):
         Usuario.objects.filter(pk=ALEXA).update(ultima_actividad=None)
