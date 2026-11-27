@@ -147,7 +147,7 @@ export default function UsuariosEquiposPage() {
           </Selector>
           <Selector className="campo chico" aria-label="Filtrar por área" value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}>
             <option value="">Todas las áreas</option>
-            {areas.map((a) => <option key={a.id} value={a.id}>{a.nombre}</option>)}
+            {areas.map((a) => <option key={a.id} value={a.id} data-color={a.color}>{a.nombre}</option>)}
             <option value="sin">Sin área</option>
           </Selector>
           {esLider && (
@@ -186,7 +186,7 @@ export default function UsuariosEquiposPage() {
                         {p.salida_solicitada && <><br /><span className="tag warn">Pidió salir del proyecto</span></>}</div>
                     </div>
                   </td>
-                  <td>
+                  <td className="celda-selector">
                     {esLider && areas.length ? (
                       <Selector className="campo chico" aria-label={`Área de trabajo de ${p.nombre}`} value={p.funcion ?? ''}
                           disabled={cambiarArea.isPending} onChange={(e) => cambiarArea.mutate({ persona: p, funcion: Number(e.target.value) })}>
@@ -195,7 +195,7 @@ export default function UsuariosEquiposPage() {
                         </Selector>
                     ) : <EtiquetaArea area={areas.find((a) => a.id === p.funcion)} />}
                   </td>
-                  <td>
+                  <td className="celda-selector">
                     {esLider && equipos.length ? (
                       <Selector className="campo chico" aria-label={`Equipo de ${p.nombre}`} value={equipoDe(p.usuario)}
                         disabled={cambiarEquipo.isPending} onChange={(e) => cambiarEquipo.mutate({ persona: p, equipo: Number(e.target.value) || null })}>

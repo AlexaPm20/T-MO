@@ -5,6 +5,8 @@
 .usuarios-rejilla > .card { min-width: 0; min-height: 0 }
 .usuarios-rejilla > :first-child { grid-column: 1; grid-row: 1 / -1 }
 .usuarios-rejilla .tabla.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto }
+/* Área de trabajo y Equipo: la columna toma el ancho del selector más largo y todos lo llenan, así miden lo mismo en cada fila */
+.celda-selector .selector.chico { display: block; width: 100% }
 .usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; align-content: start }
 
 .lista-gestion { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
