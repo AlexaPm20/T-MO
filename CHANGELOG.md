@@ -14,6 +14,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: las laptops quedan al derecho frente a cada monito, cada persona conserva su mismo escritorio al recargar y los agentes pasan más tiempo trabajando en él, con descansos cortos.
 - Documentos, editores y vistas previas en modo oscuro: minutas, reportes, plantillas, editor de campos, Word y PDF se ven oscuros en pantalla; las descargas en PDF y Word siguen saliendo con la hoja blanca original.
 - Conocimiento: el PDF se arma sin hojas en blanco; cada sección empieza en hoja nueva, las tablas largas continúan con el encabezado repetido y ningún título queda solo al pie.
 - Conocimiento: la matriz de confusión del anexo técnico tiene más aire arriba y abajo y celdas más altas; «Volver a T'MO» desde la consola regresa a la página desde la que se entró, y las barras laterales ya no repiten «Cerrar sesión» (sigue en el menú de la cuenta).

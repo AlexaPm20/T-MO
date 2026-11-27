@@ -6,11 +6,10 @@ import { buscarRuta, crearRejilla, largoRuta, puntoEn } from './ruta'
 const PAUSA_MS = 50
 // Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
 const VELOCIDAD = { persona: 4.5, mascota: 6 }
-// Con actividades en curso y en línea, el agente pasa más tiempo en su escritorio; si no tiene nada que hacer,
-// casi siempre anda en las áreas recreativas.
+// Pasan la mayor parte del tiempo en su escritorio; los descansos son cortos
 const DURACION = {
-  ocupado: { trabajo: [40000, 90000], descanso: [12000, 25000] },
-  libre: { trabajo: [6000, 12000], descanso: [20000, 45000] },
+  ocupado: { trabajo: [120000, 240000], descanso: [10000, 20000] },
+  libre: { trabajo: [60000, 120000], descanso: [15000, 30000] },
   mascota: { trabajo: [8000, 18000], descanso: [10000, 25000] },
 }
 // Cuánto tiempo se ve una petición: las ya resueltas, un momento; las que esperan al líder, hasta 15 minutos.

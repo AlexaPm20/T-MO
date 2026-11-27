@@ -23,8 +23,8 @@ const planta = (nombre, x, y, extra = {}) => m(nombre, x, y, { escala: ESCALA_PL
 // Escritorio de cada integrante: (x, y) es la silla, donde se sienta su agente mirando a la computadora.
 const puesto = ({ x, y }) => [
   m('desk', x, y - 2.7, { giro: 2 }),
-  m('computerScreen', x, y - 3.3, { giro: 2, alto: 0.99 }),
-  m('computerKeyboard', x, y - 2, { giro: 2, alto: 0.99 }),
+  m('computerScreen', x, y - 3.3, { giro: 0, alto: 0.99 }),
+  m('computerKeyboard', x, y - 2, { giro: 0, alto: 0.99 }),
   m('chairDesk', x, y, { giro: 2 }),
 ]
 
@@ -54,7 +54,7 @@ const FIJOS = [
   m('benchCushion', 41, 60.5, { giro: 2, alto: ALTO_PATIO }), m('benchCushion', 53, 60.5, { giro: 2, alto: ALTO_PATIO }),
   m('benchCushion', 60.5, 43, { giro: 3, alto: ALTO_PATIO }),
   // Recepción
-  m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { alto: 0.99 }), m('chairDesk', 50, 83),
+  m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
   m('pottedPlant', 42, 97), m('pottedPlant', 58, 97), m('loungeChair', 37, 93, { giro: 1 }), m('loungeChair', 37, 88, { giro: 1 }),
   // Sala de juegos
   m('loungeSofaLong', 76, 93, { giro: 1 }), m('tableCoffee', 80, 93),

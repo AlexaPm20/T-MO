@@ -156,7 +156,9 @@ const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'futbolito']
 // Un agente por integrante, cada uno con su escritorio. Hay 30 lugares; en equipos más grandes se vuelven a usar
 // en orden.
 export function crearAgentes(integrantes = []) {
-  return integrantes.map((persona, indice) => {
+  // Escritorio fijo por persona: se asigna por id (orden estable), no por el orden en que llega la lista
+  const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
+  return ordenados.map((persona, indice) => {
     const escritorio = ESCRITORIOS[indice % ESCRITORIOS.length]
     return {
       id: `persona-${persona.id}`,
