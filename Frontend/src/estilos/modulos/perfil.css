@@ -38,9 +38,6 @@
 
 /* Apariencia */
 .perfil-encabezado .encabezado-acciones { flex: 1; justify-content: flex-end; min-width: 0 }
-.perfil-tema-cabecera { display: flex; align-items: center; gap: 8px; white-space: nowrap }
-.perfil-tema-cabecera .interruptor-tema { flex-wrap: nowrap; gap: 2px; padding: 2px }
-.perfil-tema-cabecera .interruptor-tema .chip { justify-content: center; gap: 5px; padding: 5px 10px; font-size: var(--t-sm); white-space: nowrap }
 
 @media (min-width: 1201px) {
   .perfil-clave .frm { grid-template-columns: repeat(3, minmax(0, 1fr)) }
@@ -75,10 +72,4 @@
   .perfil-tarjeta .perfil-identidad { flex: none; width: 100% }
   .perfil-proyectos button { flex-wrap: wrap; gap: 8px }
   .perfil-avance, .perfil-porcentaje { display: none }
-}
-@media (max-width: 560px) {
-  .perfil-tema-cabecera .interruptor-tema .chip { padding-inline: 8px }
-}
-@media (max-width: 360px) {
-  .perfil-tema-cabecera .interruptor-tema .chip { gap: 4px; padding-inline: 6px }
 }

@@ -13,6 +13,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Reportes y minutas: el botón «Publicar para el equipo» / «Guardar cambios» queda fijo al fondo de la tarjeta, separado por una línea y con ícono; los campos se alinean arriba.
+- Mi perfil ya no muestra el selector de tema en el encabezado: el tema se cambia desde el menú de la cuenta.
 - Detalle de Conocimiento sin scroll de página: en pantalla el reporte llena todo el ancho (el PDF sigue en hojas carta), las gráficas usan el ancho completo con más separación entre secciones y «Recientes» se pagina con flechas mostrando los reportes que caben en el alto, en lugar de «Ver 10 más» con scroll.
 - Los esqueletos de carga de la oficina y del detalle de actividad tienen la forma de la pantalla real (mapa con su lateral; resumen, entrega y comentarios) en lugar del mosaico genérico de tarjetas.
 - Oficina: «Reuniones de hoy» es un botón que despliega la lista (los tableros ocupaban todo el alto por la regla global de `aside`); las mascotas tienen su propia tarjeta encima de «Integrantes», cuya lista es la única con scroll; la ficha del agente muestra el mismo monito 3D de la oficina y la lista usa avatares con su apariencia; de noche la oficina tiene más luz.
