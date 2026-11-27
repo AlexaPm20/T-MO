@@ -16,6 +16,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Interfaz: la información general del detalle del proyecto ocupa todo el ancho; los editores de «Editar proyecto» siguen el modo oscuro; Reportes y Minutas tienen buscador; Archivos alterna entre tarjetas y lista y su tabla llena el alto; el botón «Descargar» de Conocimiento lleva texto y estilo lila; en Integrantes los selectores de área y equipo miden lo mismo en cada fila y el filtro de áreas muestra sus colores.
 - Documentos: el PDF de Word ya no intercala páginas en blanco; la hoja impresa usa el alto real del documento para que cada página ocupe una sola hoja.
 - Oficina: las laptops quedan al derecho frente a cada monito, cada persona conserva su mismo escritorio al recargar y los agentes pasan más tiempo trabajando en él, con descansos cortos.
 - Documentos, editores y vistas previas en modo oscuro: minutas, reportes, plantillas, editor de campos, Word y PDF se ven oscuros en pantalla; las descargas en PDF y Word siguen saliendo con la hoja blanca original.
