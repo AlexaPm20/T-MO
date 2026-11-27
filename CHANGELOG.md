@@ -5,12 +5,15 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Las reuniones se pueden dar por terminadas: el líder pulsa «Terminar» en el botón «Reuniones de hoy» de la oficina, los monitos salen de la sala de juntas y la reunión aparece como «Terminada» en la oficina y en el calendario. La API expone `POST api/reuniones/<id>/terminar/` (solo líder, reunión aprobada que ya empezó).
 - Las notificaciones muestran el proyecto del que tratan (corto, con el nombre completo al pasar el cursor) y, al abrir una de otro proyecto, la web cambia a ese proyecto antes de llevarte a ella.
 - Módulo «Archivos» en el menú: todos los archivos y enlaces entregados en las actividades del proyecto activo, con filtros por persona y actividad, búsqueda, vista previa y descarga. La API expone `GET api/entregables/?proyecto=<id>`.
 - Oficina virtual en vivo: el globo de cada agente muestra «Escuchando…», «Pensando…», «Preparando…» o el resultado de una acción en menos de un segundo, también desde el Stick y el micrófono del navegador. Los eventos viajan por PostgreSQL y SSE en el servicio `tmo-eventos`, separado de gunicorn.
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: «Reuniones de hoy» es un botón que despliega la lista (los tableros ocupaban todo el alto por la regla global de `aside`); las mascotas tienen su propia tarjeta encima de «Integrantes», cuya lista es la única con scroll; la ficha del agente muestra el mismo monito 3D de la oficina y la lista usa avatares con su apariencia; de noche la oficina tiene más luz.
+- Conocimiento: en el panel de descargas, los archivos del análisis tienen el mismo diseño que «Reporte en PDF» y «Datos en CSV».
 - Al reprogramar una reunión y quitar participantes en la misma edición, el aviso de reprogramación ya no les llega a quienes salieron.
 - Detalle de Conocimiento: el encabezado muestra el título del módulo, «Generar reporte» con su menú de periodo y un panel de descargas (PDF, CSV y archivos); «Recientes» carga de 10 en 10 en una columna más ancha y el reporte tiene espacios y cifras alineados.
 - Conocimiento: el periodo se elige en el menú de «Generar reporte» y lo que antes decía «sin IA» ahora dice «automatizado»; lo mismo en las gráficas, los selectores de la consola y los mensajes del agente, donde la vía «Atajo sin IA» pasó a «Atajo automatizado».

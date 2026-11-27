@@ -1,12 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useState } from 'react'
-import { LocateFixed } from 'lucide-react'
+import { CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from 'lucide-react'
 
+import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
-import { AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API } from '../api'
+import {
+  AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API, REUNION_TERMINAR,
+} from '../api'
+import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
 import FichaAgente from './FichaAgente'
-import PixelSprite from './PixelSprite'
+import Avatar from './Avatar'
 import Escena3D from './Escena3D'
 import { crearActores } from './datos'
 import { useMovimiento } from './motor'
@@ -130,31 +134,27 @@ function Plano({ datos, desfase, eventos = {} }) {
         </button>
         <p className="oficina-ayuda">Arrastra para moverte · rueda o pellizco para acercar</p>
 
-        <aside className="oficina-tablero oficina-tablero-reuniones" aria-label="Reuniones de hoy">
-          <h3>Reuniones de hoy</h3>
-          {datos.reuniones.length === 0 ? <p className="sub">Sin reuniones hoy.</p> : datos.reuniones.map((r) => (
-            <div key={r.id} className="oficina-reunion">
-              <b>{hora(r.inicio)}</b>
-              <span>{r.titulo}<small>{r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'} · {r.participantes.length} participantes</small></span>
-            </div>
-          ))}
-        </aside>
-        <aside className="oficina-tablero oficina-tablero-mascotas" aria-label="Mascotas">
-          <h3>Mascotas</h3>
-          {actores.filter((a) => a.tipo === 'mascota').map((actor) => (
-            <BotonLista key={actor.id} actor={actor} estado={estado(actor)} onClick={() => setSeleccionado(actor.id)} />
-          ))}
-        </aside>
+        <TableroReuniones datos={datos} hora={hora} />
       </section>
 
-      <div className="card oficina-lateral">
-        <section>
+      <div className="oficina-lateral">
+        <section className="card oficina-tarjeta" aria-label="Mascotas">
+          <h2>Mascotas</h2>
+          <div className="oficina-mascotas">
+            {actores.filter((a) => a.tipo === 'mascota').map((actor) => (
+              <BotonLista key={actor.id} actor={actor} estado={estado(actor)} onClick={() => setSeleccionado(actor.id)} />
+            ))}
+          </div>
+        </section>
+        <section className="card oficina-tarjeta oficina-integrantes" aria-label="Integrantes">
           <h2>Integrantes <small>{enLinea} de {personas.length} en línea</small></h2>
-          {personas.length === 0 && <p className="sub">Este proyecto todavía no tiene integrantes.</p>}
-          {personas.map((actor) => (
-            <BotonLista key={actor.id} actor={actor} estado={estado(actor)} globo={resumen[actor.id]?.globo}
-              onClick={() => setSeleccionado(actor.id)} />
-          ))}
+          <div className="oficina-lista">
+            {personas.length === 0 && <p className="sub">Este proyecto todavía no tiene integrantes.</p>}
+            {personas.map((actor) => (
+              <BotonLista key={actor.id} actor={actor} estado={estado(actor)} globo={resumen[actor.id]?.globo}
+                onClick={() => setSeleccionado(actor.id)} />
+            ))}
+          </div>
         </section>
       </div>
 
@@ -163,11 +163,59 @@ function Plano({ datos, desfase, eventos = {} }) {
   )
 }
 
+// Botón «Reuniones de hoy» arriba a la izquierda del mapa: despliega la lista y el líder puede terminar cada una
+function TableroReuniones({ datos, hora }) {
+  const [abierto, setAbierto] = useState(false)
+  const { usuario } = useSesion()
+  const cliente = useQueryClient()
+  const esLider = datos.integrantes.some((i) => i.id === usuario?.id && i.rol === 'lider')
+  const terminar = useMutation({
+    mutationFn: (id) => api(REUNION_TERMINAR(id), { metodo: 'POST' }),
+    onSuccess: () => {
+      aviso('Reunión terminada')
+      cliente.invalidateQueries({ queryKey: ['agente', 'oficina', datos.proyecto.id] })
+      cliente.invalidateQueries({ queryKey: ['reuniones'] })
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const ahora = Date.now()
+  const pendientes = datos.reuniones.filter((r) => !r.terminada && Date.parse(r.fin) > ahora).length
+  return (
+    <div className={`oficina-tablero oficina-tablero-reuniones${abierto ? ' abierto' : ''}`}>
+      <button type="button" className="oficina-tablero-boton" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
+        <CalendarClock size={15} aria-hidden="true" /> Reuniones de hoy
+        {pendientes > 0 && <span className="oficina-contador">{pendientes}</span>}
+        <ChevronDown size={14} aria-hidden="true" className="oficina-tablero-flecha" />
+      </button>
+      {abierto && (
+        <div className="oficina-tablero-lista">
+          {datos.reuniones.length === 0 ? <p className="sub">Sin reuniones hoy.</p> : datos.reuniones.map((r) => {
+            const empezo = Date.parse(r.inicio) <= ahora
+            return (
+              <div key={r.id} className={`oficina-reunion${r.terminada ? ' terminada' : ''}`}>
+                <b>{hora(r.inicio)}</b>
+                <span>{r.titulo}<small>{r.modalidad === 'virtual' ? 'Virtual' : 'Presencial'} · {r.participantes.length} participantes</small></span>
+                {r.terminada ? <span className="tag ok">Terminada</span>
+                  : esLider && r.estado === 'aprobada' && empezo && (
+                    <button type="button" className="btn ghost chico" disabled={terminar.isPending}
+                      onClick={() => terminar.mutate(r.id)} title="Marcar que la reunión ya terminó">
+                      <CheckCircle2 size={14} aria-hidden="true" /> Terminar
+                    </button>
+                  )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function BotonLista({ actor, estado, globo, onClick }) {
   const persona = actor.tipo === 'persona'
   return (
     <button type="button" className="oficina-fila" onClick={onClick}>
-      <span className="oficina-fila-avatar"><PixelSprite actor={actor} tamano={18} /></span>
+      <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} /></span>
       <span className="oficina-fila-texto">
         <b>{actor.etiqueta ?? actor.nombre}</b>
         <small>{persona ? (actor.enLinea ? 'En línea' : 'Fuera de línea') : actor.especie} · {estado}</small>

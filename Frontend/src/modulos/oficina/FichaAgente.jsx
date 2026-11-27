@@ -1,5 +1,5 @@
 import Modal from '../../componentes/Modal'
-import PixelSprite from './PixelSprite'
+import Retrato3D from './Retrato3D'
 
 export default function FichaAgente({ actor, estado, onCerrar }) {
   if (!actor) return null
@@ -9,7 +9,7 @@ export default function FichaAgente({ actor, estado, onCerrar }) {
     <Modal titulo={actor.nombre} ancho={480} onCerrar={onCerrar}>
       <div className="oficina-ficha">
         <div className="oficina-ficha-cab">
-          <div className="oficina-ficha-sprite"><PixelSprite actor={actor} tamano={72} /></div>
+          <div className="oficina-ficha-sprite"><Retrato3D actor={actor} estado={estado} /></div>
           <div>
             <p className="oficina-ficha-rol">
               {mascota ? (actor.especie === 'perro' ? 'Perro de la oficina' : 'Gata de la oficina')

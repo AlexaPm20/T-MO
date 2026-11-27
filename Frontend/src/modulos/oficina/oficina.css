@@ -11,10 +11,13 @@
 .oficina-fila-texto .oficina-fila-globo { color: var(--p) }
 .oficina-punto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--deshabilitado) }
 .oficina-punto.en-linea { background: var(--ok) }
-.oficina-reunion { display: flex; gap: 10px; align-items: baseline; padding: 4px 5px; font-size: 12px }
-.oficina-reunion b { color: var(--p); min-width: 44px }
-.oficina-reunion span { display: flex; flex-direction: column; min-width: 0 }
+.oficina-reunion { display: flex; gap: 10px; align-items: center; padding: 6px 5px; font-size: 12px }
+.oficina-reunion + .oficina-reunion { border-top: 1px solid var(--ln) }
+.oficina-reunion b { flex: none; color: var(--p); min-width: 44px }
+.oficina-reunion > span:not(.tag) { display: flex; flex-direction: column; flex: 1; min-width: 0 }
 .oficina-reunion small { font-size: 10px; color: var(--mu) }
+.oficina-reunion .btn, .oficina-reunion .tag { flex: none }
+.oficina-reunion.terminada b, .oficina-reunion.terminada > span:not(.tag) { opacity: .6 }
 .oficina-cifras { display: flex; flex-wrap: wrap; gap: 6px }
 .oficina-cifras span { padding: 6px 10px; border-radius: var(--r-s); background: var(--gris-claro); font-size: 12px }
 .oficina-cifras b { font-size: 15px; margin-right: 2px }
@@ -69,20 +72,34 @@
 .oficina-pildora:hover, .oficina-pildora.activa, .oficina-pildora:focus-visible { background: var(--p); border-color: var(--p); color: #fff }
 .oficina-pildora:hover span, .oficina-pildora.activa span { color: #fff }
 .oficina-pildora:focus-visible { outline: 2px solid var(--p); outline-offset: 2px }
-.oficina-lateral { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; overflow-y: auto;
-  scrollbar-width: thin; padding: 14px }
-.oficina-lateral section { display: flex; flex-direction: column; gap: 4px }
+/* Lateral: tarjeta de mascotas arriba y la de integrantes abajo; solo la lista de integrantes hace scroll */
+.oficina-lateral { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0 }
+.oficina-tarjeta { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; flex: none }
 .oficina-lateral h2 { font-size: 15px; margin: 0 0 2px }
-/* Tableros flotantes dentro del mapa: reuniones arriba a la izquierda y mascotas abajo a la derecha */
+.oficina-mascotas { display: grid; grid-template-columns: 1fr 1fr; gap: 2px }
+.oficina-mascotas > * { min-width: 0 }
+.oficina-integrantes { flex: 1 1 0; min-height: 0 }
+.oficina-lista { display: flex; flex-direction: column; gap: 4px; flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin }
+/* Botón «Reuniones de hoy» arriba a la izquierda del mapa; al pulsarlo despliega la lista */
 .oficina-tablero {
-  position: absolute; z-index: 5; display: flex; flex-direction: column; gap: 2px; width: 230px; max-width: calc(100% - 20px);
-  padding: 8px 10px; border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: var(--sombra-baja);
-  background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(4px);
+  position: absolute; left: 10px; top: 10px; z-index: 5; display: flex; flex-direction: column; max-width: calc(100% - 140px);
+  max-height: calc(100% - 50px); border: 1px solid var(--ln); border-radius: var(--r-s); box-shadow: var(--sombra-baja);
+  background: color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter: blur(4px); overflow: hidden;
 }
-.oficina-tablero h3 { margin: 0 0 2px; font-size: 12px; font-weight: 700; color: var(--p) }
-.oficina-tablero .sub { margin: 0; font-size: 11px }
-.oficina-tablero-reuniones { left: 10px; top: 10px; max-height: 38%; overflow-y: auto; scrollbar-width: thin }
-.oficina-tablero-mascotas { right: 10px; bottom: 10px }
+.oficina-tablero.abierto { width: 300px }
+.oficina-tablero-boton {
+  display: flex; align-items: center; gap: 7px; padding: 7px 10px; border: 0; background: none; color: var(--p);
+  font: 700 12px/1.2 var(--font); cursor: pointer; white-space: nowrap;
+}
+.oficina-tablero-boton:hover { background: var(--p-soft) }
+.oficina-tablero-flecha { margin-left: auto; transition: transform var(--anim-rapida, .15s) ease }
+.oficina-tablero.abierto .oficina-tablero-flecha { transform: rotate(180deg) }
+.oficina-contador {
+  display: grid; place-items: center; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px;
+  background: var(--p); color: #fff; font-size: 10px;
+}
+.oficina-tablero-lista { padding: 2px 8px 6px; border-top: 1px solid var(--ln); overflow-y: auto; scrollbar-width: thin }
+.oficina-tablero .sub { margin: 6px 4px; font-size: 11px }
 .oficina-fila {
   width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 5px; border: 0; border-radius: 6px;
   background: transparent; color: var(--tx); font: inherit; text-align: left; cursor: pointer;
@@ -94,18 +111,20 @@
 .oficina-fila-texto small { font-size: 10px; color: var(--mu); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .oficina-ficha { display: flex; flex-direction: column; gap: 8px }
 .oficina-ficha-cab { display: flex; align-items: center; gap: 14px; padding: 8px; border-radius: var(--r-s); background: var(--hoja) }
-.oficina-ficha-sprite { width: 82px; height: 92px; display: grid; place-items: center; background: var(--card); border-radius: var(--r-s); line-height: 0 }
+.oficina-ficha-sprite { flex: none; width: 110px; height: 130px; background: var(--gris-claro); border-radius: var(--r-s); overflow: hidden }
 .oficina-ficha-rol { margin: 0 0 4px; font-weight: 700; color: var(--p) }
 .oficina-ficha p { margin: 2px 0 }
 @media (max-width: 1000px) {
   .oficina, .oficina-layout { flex: none }
   .oficina-layout { grid-template-columns: 1fr; grid-template-rows: auto }
   .oficina-plano { height: auto; aspect-ratio: 16 / 10; min-height: 440px }
-  .oficina-lateral { height: auto; max-height: none; overflow: visible }
+  .oficina-lateral { height: auto }
+  .oficina-integrantes { flex: none }
+  .oficina-lista { overflow: visible }
 }
 @media (max-width: 640px) {
   .oficina-plano { aspect-ratio: 4 / 5; min-height: 460px }
-  .oficina-tablero { width: 170px; padding: 6px 8px }
+  .oficina-tablero.abierto { width: 240px }
   .oficina-pildora { font-size: 9px; padding: 1px 5px 1px 4px }
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }

@@ -1,64 +1,81 @@
-// Sprites pixel art internos: no hay imágenes externas ni dependencias.
-const PERSONA = [
-  '..hhhhhh..',
-  '.hhhhhhhh.',
-  '.hssssssh.',
-  '.sesssses.',
-  '.ssssssss.',
-  '..ssssss..',
-  '..cccccc..',
-  '.cccccccc.',
-  '.cccccccc.',
-  '..cccccc..',
-  '..c.cc.c..',
-  '..s....s..',
-  '..s....s..',
-  '..kk..kk..',
-]
+// Avatar plano de la lista: el monito 3D visto de frente (cabeza y torso), con su piel, peinado, lentes y camisa.
+// Medidas en centésimas de las del personaje 3D (Personaje.jsx), así se ve igual que en el mapa.
+const OJOS = '#2A2230'
+const SOMBRA = 'rgba(0, 0, 0, .14)'
 
-const GATO = [
-  '..h....h..',
-  '..hh..hh..',
-  '..hhhhhh..',
-  '..heeeeh..',
-  '..hhhhhh..',
-  '..hhhhhh..',
-  '..h.hh.h..',
-  '..hh..hh..',
-]
-
-const PERRO = [
-  '..h....h..',
-  '..hh..hh..',
-  '..hhhhhh..',
-  '..heeeeh..',
-  '..hhhhhh..',
-  '..hhhhhh..',
-  '..hhhhhh..',
-  '..h.hh.h..',
-  '..hh..hh..',
-  '..h....h..',
-]
-
-export default function PixelSprite({ actor, tamano = 28 }) {
-  const mascota = actor?.tipo === 'mascota'
-  const filas = mascota ? (actor.especie === 'perro' ? PERRO : GATO) : PERSONA
-  const ancho = filas[0].length
-  const alto = filas.length
-  const color = actor?.color || '#244CA5'
-  const colores = {
-    h: mascota ? color : '#34303D',
-    s: '#E8B98C',
-    e: '#2A2230',
-    c: color,
-    k: '#252A36',
-  }
+// Bloque con su cara lateral más oscura, para que se lea como volumen
+function Bloque({ x, y, w, h, color, lado = 0.22 }) {
   return (
-    <svg className="pixel-sprite" width={tamano} height={Math.round(tamano * alto / ancho)}
-      viewBox={`0 0 ${ancho} ${alto}`} shapeRendering="crispEdges" aria-hidden="true" focusable="false">
-      {filas.flatMap((fila, y) => fila.split('').map((pixel, x) => (
-        pixel === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={colores[pixel]} />
-      )))}
+    <>
+      <rect x={x} y={y} width={w} height={h} fill={color} />
+      <rect x={x + w * (1 - lado)} y={y} width={w * lado} height={h} fill={SOMBRA} />
+    </>
+  )
+}
+
+function Cabello({ peinado, color }) {
+  const rapado = peinado === 'rapado'
+  return (
+    <>
+      {peinado === 'largo' && <rect x="18" y="12" width="44" height="40" fill={color} />}
+      {peinado === 'chongo' && <Bloque x={31.5} y={-4} w={17} h={15} color={color} />}
+      <Bloque x={20} y={rapado ? 11 : 6} w={40} h={rapado ? 5 : 10} color={color} />
+      {peinado === 'corto' && <rect x="21" y="13" width="38" height="6" fill={color} />}
+      {peinado === 'largo' && (
+        <>
+          <rect x="18" y="13" width="5" height="32" fill={color} />
+          <rect x="57" y="13" width="5" height="32" fill={color} />
+        </>
+      )}
+    </>
+  )
+}
+
+function Persona({ a }) {
+  return (
+    <>
+      {/* brazos y torso */}
+      <Bloque x={3.5} y={58} w={13} h={32} color={a.camisa} />
+      <Bloque x={63.5} y={58} w={13} h={32} color={a.camisa} />
+      <Bloque x={17} y={53} w={46} h={37} color={a.camisa} />
+      {/* cabeza y cara */}
+      <Bloque x={21} y={15} w={38} h={38} color={a.piel} />
+      <rect x="29.25" y="27.75" width="5.5" height="6.5" fill={OJOS} />
+      <rect x="45.25" y="27.75" width="5.5" height="6.5" fill={OJOS} />
+      <rect x="35" y="40" width="10" height="2" fill="#B5655A" />
+      {a.lentes && (
+        <g fill="none" stroke="#3A3F52" strokeWidth="1.6">
+          <rect x="25.5" y="26" width="13" height="10" />
+          <rect x="41.5" y="26" width="13" height="10" />
+        </g>
+      )}
+      <Cabello peinado={a.peinado} color={a.cabello} />
+    </>
+  )
+}
+
+function Mascota({ color, perro }) {
+  return (
+    <>
+      <Bloque x={25} y={24} w={30} h={46} color={color} />
+      <Bloque x={20} y={perro ? 14 : 12} w={7} h={perro ? 12 : 10} color={color} />
+      <Bloque x={53} y={perro ? 14 : 12} w={7} h={perro ? 12 : 10} color={color} />
+      <Bloque x={27} y={22} w={26} h={24} color={color} />
+      <rect x="32" y="29.5" width="4" height="5" fill={OJOS} />
+      <rect x="44" y="29.5" width="4" height="5" fill={OJOS} />
+      <rect x="37.5" y="37" width="5" height="4" fill={OJOS} />
+    </>
+  )
+}
+
+export default function Avatar({ actor, tamano = 28 }) {
+  const mascota = actor?.tipo === 'mascota'
+  const alto = Math.round(tamano * (mascota ? 76 : 96) / 80)
+  return (
+    <svg className="pixel-sprite" width={tamano} height={alto} viewBox={mascota ? '0 0 80 76' : '0 -6 80 96'}
+      shapeRendering="crispEdges" aria-hidden="true" focusable="false">
+      {mascota ? <Mascota color={actor.color} perro={actor.especie === 'perro'} />
+        : <Persona a={actor.apariencia ?? { camisa: actor?.color ?? '#244CA5', piel: '#E8B98C', cabello: '#34303D', peinado: 'corto' }} />}
     </svg>
   )
 }

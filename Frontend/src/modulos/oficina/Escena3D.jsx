@@ -38,13 +38,14 @@ const ILUMINACION = {
     direccional: 2.1, colorDireccional: '#FFFFFF', lamparas: 0, pantallas: 0,
   },
   oscuro: {
-    fondo: '#0E1224', ambiente: 0.18, cielo: '#5B6B9A', suelo: '#1B2238', hemisferio: 0.15,
-    direccional: 0.35, colorDireccional: '#9CB0E0', lamparas: 7, pantallas: 2.2,
+    fondo: '#0E1224', ambiente: 0.7, cielo: '#8E9DCB', suelo: '#323C5C', hemisferio: 0.7,
+    direccional: 0.9, colorDireccional: '#B4C4EC', lamparas: 14, pantallas: 3,
   },
 }
 
 const LUCES_TECHO = [
   [15, 10], [40, 8], [65, 8], [85, 10], [50, 30], [48, 55], [50, 82], [85, 90], [20, 90], [80, 50],
+  [70, 70], [20, 45], [20, 70], [35, 30],
 ]
 
 const COLOR_ESTADO = {
