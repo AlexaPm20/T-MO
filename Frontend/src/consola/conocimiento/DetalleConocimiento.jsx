@@ -93,8 +93,8 @@ export default function DetalleConocimiento() {
     <Encabezado titulo="Conocimiento" sub="Lo que Tmo-T AI aprende de las preguntas que recibe">
       <GenerarReporte generando={analizar.isPending} onGenerar={(d) => analizar.mutate(d)} />
       {extraccion && (
-        <Flotante icono={<Download size={19} />} titulo="Descargas" panelEtiqueta="Descargas del reporte"
-          clasePanel="panel-descargas" abierto={verDescargas} onCambio={setVerDescargas}>
+        <Flotante icono={<><Download size={16} aria-hidden="true" /> Descargar</>} titulo="Descargas del reporte" etiqueta="Descargar"
+          panelEtiqueta="Descargas del reporte" claseBoton="btn sec" clasePanel="panel-descargas" abierto={verDescargas} onCambio={setVerDescargas}>
           {(cerrar) => (
             <>
               <div className="panel-notif-cab">

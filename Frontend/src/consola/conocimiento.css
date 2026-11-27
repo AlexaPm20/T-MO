@@ -7,6 +7,8 @@
 /* Menú de periodo del botón «Generar reporte» (y panel de descargas del detalle) */
 .panel-notif.panel-periodo { width: 260px }
 .panel-notif.panel-descargas { width: 320px }
+/* Botón «Descargar» (lila, como «Plantillas»): queda marcado mientras su panel está abierto */
+.ancla-notif > .btn.sec.active { background: var(--a-soft-fuerte) }
 /* En la barra superior el panel de la campana mide 420px; estos menús conservan su ancho */
 .top .ancla-notif .panel-notif.panel-periodo { width: 260px }
 .top .ancla-notif .panel-notif.panel-descargas { width: 320px }
