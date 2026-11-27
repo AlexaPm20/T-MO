@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -33,6 +33,8 @@ import { Interruptor } from '../../componentes/BarraFiltros'
 
 // La oficina usa Three.js: se descarga solo al abrirla.
 const OficinaAgente = lazy(() => import('../oficina/OficinaAgente'))
+// El modal también usa el monito 3D: se descarga solo al abrirlo.
+const PersonalizarAgente = lazy(() => import('../oficina/PersonalizarAgente'))
 
 const CLAVE_OFICINA = 'tmo-oficina-proyecto'
 
@@ -59,6 +61,7 @@ function VistaAgente({ usuario }) {
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
   const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
+  const [personalizando, setPersonalizando] = useState(false)
   const [editando, setEditando] = useState(null)
   const clave = `tmo.agente.conversacion.${usuario.id}`
   const [chat, setChat] = useState(() => {
@@ -174,6 +177,9 @@ function VistaAgente({ usuario }) {
         </div>
         {vista === 'oficina' && proyectosOficina.length > 0 && (
           <div className="barra-filtros-der agente-barra-oficina">
+            <button type="button" className="btn ghost chico" onClick={() => setPersonalizando(true)}>
+              <Palette size={16} aria-hidden="true" /> Personalizar mi agente
+            </button>
             <Selector className="chico" value={proyectoOficinaId ?? ''} aria-label="Proyecto de la oficina"
               onChange={(e) => elegirOficina(Number(e.target.value))}>
               {proyectosOficina.map((p) => (
@@ -223,6 +229,11 @@ function VistaAgente({ usuario }) {
       {editando && <EditarConversacion conversacion={editando} guardando={tituloChat.isPending}
         onGuardar={(titulo) => tituloChat.mutate({ id: editando.id, titulo })}
         onCerrar={() => { if (!tituloChat.isPending) setEditando(null) }} />}
+      {personalizando && (
+        <Suspense fallback={null}>
+          <PersonalizarAgente onCerrar={() => setPersonalizando(false)} />
+        </Suspense>
+      )}
     </div>
   )
 }

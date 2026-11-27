@@ -4,7 +4,18 @@ from rest_framework.exceptions import APIException
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
+from .apariencia import CABELLOS, CAMISAS, PANTALONES, PEINADOS, PIELES
 from .models import Usuario
+
+
+class AparienciaSerializer(serializers.Serializer):
+    """Apariencia del monito: los mismos valores que acepta la oficina en el frontend."""
+    peinado = serializers.ChoiceField(choices=PEINADOS)
+    piel = serializers.ChoiceField(choices=PIELES)
+    cabello = serializers.ChoiceField(choices=CABELLOS)
+    camisa = serializers.ChoiceField(choices=CAMISAS)
+    pantalon = serializers.ChoiceField(choices=PANTALONES)
+    lentes = serializers.BooleanField()
 
 
 class MembresiaSerializer(serializers.Serializer):
@@ -23,8 +34,8 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'nombre_pila', 'pri_ape', 'seg_ape', 'nombre_completo', 'correo', 'foto', 'estado',
-                  'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'membresias']
-        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password', 'admin_agente']
+                  'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia', 'membresias']
+        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia']
         extra_kwargs = {'correo': {'validators': [UniqueValidator(
             Usuario.objects.all(), lookup='iexact', message='Ya existe un usuario con ese correo.')]}}
 

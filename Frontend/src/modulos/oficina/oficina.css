@@ -114,6 +114,25 @@
 .oficina-ficha-sprite { flex: none; width: 110px; height: 130px; background: var(--gris-claro); border-radius: var(--r-s); overflow: hidden }
 .oficina-ficha-rol { margin: 0 0 4px; font-weight: 700; color: var(--p) }
 .oficina-ficha p { margin: 2px 0 }
+/* Personalización del monito */
+.personalizar-preview { display: flex; align-items: center; gap: 16px }
+.personalizar-monito { flex: none; width: 140px; height: 170px; overflow: hidden; border-radius: var(--r); background: var(--gris-claro) }
+.personalizar-preview .sub { margin: 0; text-align: left }
+.personalizar-grupo { display: flex; flex-direction: column; min-width: 0 }
+.personalizar-etiqueta { margin: 14px 0 6px; color: var(--tx); font-size: var(--t-sm); font-weight: 600 }
+.personalizar-colores { display: flex; flex-wrap: wrap; gap: 8px }
+.personalizar-color { width: 28px; height: 28px; padding: 0; border: 2px solid var(--card); border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--ln); cursor: pointer }
+.personalizar-color[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--p) }
+.personalizar-lentes { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px }
+.personalizar-lentes .personalizar-etiqueta { margin: 0 }
+.personalizar-pie { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px;
+  border-top: 1px solid var(--ln) }
+@media (max-height: 820px) {
+  .personalizar-monito { width: 120px; height: 145px }
+  .personalizar-etiqueta { margin: 10px 0 4px }
+  .personalizar-pie { margin-top: 12px; padding-top: 10px }
+}
 @media (max-width: 1000px) {
   .oficina, .oficina-layout { flex: none }
   .oficina-layout { grid-template-columns: 1fr; grid-template-rows: auto }

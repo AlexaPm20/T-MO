@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Oficina: cada persona personaliza su monito (peinado, color de pelo, piel, camisa, pantalón y lentes); la apariencia se guarda en su cuenta y la ven todos en los proyectos donde aparece.
 - Recuperar contraseña desde el inicio de sesión: enlace «¿Olvidaste tu contraseña?», pantalla para pedir el enlace por correo y pantalla para crear una contraseña nueva con el token del mensaje.
 - Menú de la cuenta en la barra superior: el botón del perfil abre un panel como el de notificaciones con la cuenta, «Mi perfil», «Notificaciones», el tema (Claro u Oscuro) y «Cerrar sesión». También aparece en la consola.
 - Las reuniones se pueden dar por terminadas: el líder pulsa «Terminar» en el botón «Reuniones de hoy» de la oficina, los monitos salen de la sala de juntas y la reunión aparece como «Terminada» en la oficina y en el calendario. La API expone `POST api/reuniones/<id>/terminar/` (solo líder, reunión aprobada que ya empezó).

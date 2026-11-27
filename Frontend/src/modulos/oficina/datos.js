@@ -133,11 +133,11 @@ export const MASCOTAS = [
   },
 ]
 
-const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']
-const PIELES = ['#F1C9A5', '#E0AC80', '#C68A5E', '#8D5A3B']
-const CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
-const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola']
-const PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45']
+export const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']
+export const PIELES = ['#F1C9A5', '#E0AC80', '#C68A5E', '#8D5A3B']
+export const CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
+export const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola']
+export const PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45']
 
 // Apariencia estable por persona: siempre la misma para el mismo usuario.
 export function aparienciaDe(id, color) {
@@ -160,6 +160,7 @@ export function crearAgentes(integrantes = []) {
   const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
   return ordenados.map((persona, indice) => {
     const escritorio = ESCRITORIOS[indice % ESCRITORIOS.length]
+    const color = persona.apariencia?.camisa ?? COLORES[persona.id % COLORES.length]
     return {
       id: `persona-${persona.id}`,
       usuario: persona.id,
@@ -168,8 +169,8 @@ export function crearAgentes(integrantes = []) {
       tipo: 'persona',
       persona: persona.nombre_completo,
       lider: persona.rol === 'lider',
-      color: COLORES[persona.id % COLORES.length],
-      apariencia: aparienciaDe(persona.id, COLORES[persona.id % COLORES.length]),
+      color,
+      apariencia: persona.apariencia ?? aparienciaDe(persona.id, color),
       x: escritorio.x,
       y: escritorio.y,
       favoritas: FAVORITAS.filter((_, i) => (persona.id + i) % 4 !== 0),

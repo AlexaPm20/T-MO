@@ -56,6 +56,7 @@ def oficina(proyecto):
         conteo = actividades.get(u.pk, {})
         integrantes.append({
             'id': u.pk, 'nombre': u.nombre_pila, 'nombre_completo': u.nombre_completo, 'foto': u.foto, 'rol': m.rol,
+            'apariencia': u.apariencia,
             'en_linea': bool(u.ultima_actividad and ahora - u.ultima_actividad <= EN_LINEA),
             'actividades_en_curso': conteo.get('en_curso', 0), 'actividades_vencidas': conteo.get('vencidas', 0),
             'incidentes_abiertos': incidentes.get(u.pk, 0),

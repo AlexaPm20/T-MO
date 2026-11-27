@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { RotateCcw, Save } from 'lucide-react'
+
+import { useSesion } from '../../auth/contexto'
+import { api } from '../../conexion/cliente'
+import { AUTH_APARIENCIA } from '../api'
+import { aviso } from '../../componentes/aviso'
+import { Interruptor } from '../../componentes/BarraFiltros'
+import Modal from '../../componentes/Modal'
+import Retrato3D from './Retrato3D'
+import { aparienciaDe, CABELLOS, COLORES, PANTALONES, PEINADOS, PIELES } from './datos'
+
+const NOMBRES_PEINADO = { corto: 'Corto', largo: 'Largo', chongo: 'Chongo', rapado: 'Rapado', cola: 'Cola' }
+const OPCIONES_LENTES = [{ valor: false, etiqueta: 'No' }, { valor: true, etiqueta: 'Sí' }]
+
+// Modal para elegir la apariencia del monito propio; se ve en todos los proyectos donde aparece la persona.
+export default function PersonalizarAgente({ onCerrar }) {
+  const { usuario } = useSesion()
+  const cliente = useQueryClient()
+  const [borrador, setBorrador] = useState(() => usuario.apariencia
+    ?? aparienciaDe(usuario.id, COLORES[usuario.id % COLORES.length]))
+  const [guardando, setGuardando] = useState(false)
+
+  const cambiar = (campo, valor) => setBorrador((previo) => ({ ...previo, [campo]: valor }))
+
+  const guardar = async (datos) => {
+    if (guardando) return
+    setGuardando(true)
+    try {
+      await api(AUTH_APARIENCIA, { metodo: 'PATCH', datos })
+      aviso('Tu agente se actualizó')
+      cliente.invalidateQueries({ queryKey: ['agente', 'oficina'] })
+      cliente.invalidateQueries({ queryKey: ['yo'] })
+      onCerrar()
+    } catch (e) {
+      aviso(e.message)
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <Modal titulo="Personaliza tu agente" ancho={560} onCerrar={onCerrar}>
+      <div className="personalizar">
+        <div className="personalizar-preview">
+          <div className="personalizar-monito">
+            <Retrato3D actor={{ tipo: 'persona', apariencia: borrador }} estado="" />
+          </div>
+          <p className="sub">Así te verán todos en la oficina de tus proyectos.</p>
+        </div>
+
+        <div className="personalizar-grupo">
+          <span className="personalizar-etiqueta">Peinado</span>
+          <Interruptor etiqueta="Peinado" valor={borrador.peinado}
+            onCambio={(peinado) => cambiar('peinado', peinado)}
+            opciones={PEINADOS.map((valor) => ({ valor, etiqueta: NOMBRES_PEINADO[valor] ?? valor }))} />
+        </div>
+
+        <Muestras etiqueta="Color de pelo" colores={CABELLOS} valor={borrador.cabello}
+          onElegir={(cabello) => cambiar('cabello', cabello)} />
+        <Muestras etiqueta="Piel" colores={PIELES} valor={borrador.piel}
+          onElegir={(piel) => cambiar('piel', piel)} />
+        <Muestras etiqueta="Camisa" colores={COLORES} valor={borrador.camisa}
+          onElegir={(camisa) => cambiar('camisa', camisa)} />
+        <Muestras etiqueta="Pantalón" colores={PANTALONES} valor={borrador.pantalon}
+          onElegir={(pantalon) => cambiar('pantalon', pantalon)} />
+
+        <div className="personalizar-lentes">
+          <span className="personalizar-etiqueta">Lentes</span>
+          <Interruptor etiqueta="Lentes" valor={borrador.lentes}
+            onCambio={(lentes) => cambiar('lentes', lentes)} opciones={OPCIONES_LENTES} />
+        </div>
+
+        <div className="personalizar-pie">
+          <button type="button" className="btn ghost" disabled={guardando} onClick={() => guardar({ apariencia: null })}>
+            <RotateCcw size={16} aria-hidden="true" /> Restablecer
+          </button>
+          <button type="button" className="btn" disabled={guardando} onClick={() => guardar(borrador)}>
+            <Save size={16} aria-hidden="true" /> {guardando ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
+function Muestras({ etiqueta, colores, valor, onElegir }) {
+  return (
+    <div className="personalizar-grupo">
+      <span className="personalizar-etiqueta">{etiqueta}</span>
+      <div className="personalizar-colores" role="group" aria-label={etiqueta}>
+        {colores.map((color, i) => (
+          <button key={color} type="button" className="personalizar-color" style={{ background: color }}
+            aria-label={`${etiqueta} ${i + 1}`} aria-pressed={valor === color} title={color}
+            onClick={() => onElegir(color)} />
+        ))}
+      </div>
+    </div>
+  )
+}

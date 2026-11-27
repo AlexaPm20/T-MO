@@ -25,6 +25,12 @@ export const AUTH_RECUPERAR = 'auth/recuperar/'
 export const AUTH_RESTABLECER = 'auth/restablecer/'
 
 /**
+ * PATCH · Guarda la apariencia elegida para el monito de la oficina; {"apariencia": null} vuelve a la automática.
+ * Módulo: Oficina · Parte: modal «Personaliza tu agente» (modulos/oficina/PersonalizarAgente.jsx).
+ */
+export const AUTH_APARIENCIA = 'auth/yo/apariencia/'
+
+/**
  * POST · Crea una cuenta; con el token de una invitación al mismo correo queda verificada.
  * Módulo: auth · Parte: pantalla «Crear cuenta» (auth/Registro.jsx).
  */

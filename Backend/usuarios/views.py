@@ -19,9 +19,9 @@ from comun.correo import DIAS_INVITACION, DIAS_VERIFICACION, enlace, enviar, fir
 from proyectos.models import Invitacion
 
 from .models import Usuario
-from .serializers import (CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer, PerfilSerializer,
-                          RecuperarSerializer, RegistroSerializer, RestablecerSerializer, UsuarioSerializer,
-                          VerificarSerializer, validar_nueva)
+from .serializers import (AparienciaSerializer, CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer,
+                          PerfilSerializer, RecuperarSerializer, RegistroSerializer, RestablecerSerializer,
+                          UsuarioSerializer, VerificarSerializer, validar_nueva)
 
 SAL_VERIFICAR = 'verificar-correo'
 
@@ -131,6 +131,27 @@ class CambiarPasswordView(APIView):
         request.user.debe_cambiar_password = False
         request.user.save(update_fields=['password', 'debe_cambiar_password'])
         return Response(status=204)
+
+
+class AparienciaView(APIView):
+    """Guarda la apariencia del monito de la persona autenticada; {"apariencia": null} vuelve a la automática."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=AparienciaSerializer, responses={200: inline_serializer('AparienciaRespuesta', {
+        'apariencia': AparienciaSerializer(allow_null=True),
+    })})
+    def patch(self, request):
+        datos = request.data.get('apariencia', request.data) if 'apariencia' in request.data else request.data
+        if datos is None:
+            request.user.apariencia = None
+            request.user.save(update_fields=['apariencia'])
+            return Response({'apariencia': None})
+        apariencia = AparienciaSerializer(data=datos)
+        apariencia.is_valid(raise_exception=True)
+        request.user.apariencia = apariencia.validated_data
+        request.user.save(update_fields=['apariencia'])
+        return Response({'apariencia': request.user.apariencia})
 
 
 class RecuperarPasswordView(APIView):

@@ -1087,6 +1087,47 @@ class Analitica(ApiTestCase):
         return list(PreguntaAgente.objects.exclude(via='inactivo').exclude(mensaje=''))
 
 
+class AparienciaMonito(ApiTestCase):
+    """Apariencia elegida para el monito de la oficina: solo la propia y con valores permitidos."""
+
+    APARIENCIA = {
+        'peinado': 'largo', 'piel': '#E0AC80', 'cabello': '#4A3020',
+        'camisa': '#5A2D7C', 'pantalon': '#3B4A6B', 'lentes': True,
+    }
+
+    def test_guardar_apariencia_valida(self):
+        self.entrar(1)
+        r = self.client.patch('/api/auth/yo/apariencia/', self.APARIENCIA, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['apariencia'], self.APARIENCIA)
+        self.assertEqual(Usuario.objects.get(pk=1).apariencia, self.APARIENCIA)
+        self.assertEqual(self.client.get('/api/auth/yo/').json()['apariencia'], self.APARIENCIA)
+
+    def test_color_fuera_de_la_lista(self):
+        self.entrar(1)
+        datos = {**self.APARIENCIA, 'piel': '#000000'}
+        r = self.client.patch('/api/auth/yo/apariencia/', datos, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('piel', r.json())
+        self.assertIsNone(Usuario.objects.get(pk=1).apariencia)
+
+    def test_restablecer_apariencia(self):
+        self.entrar(1)
+        Usuario.objects.filter(pk=1).update(apariencia=self.APARIENCIA)
+        r = self.client.patch('/api/auth/yo/apariencia/', {'apariencia': None}, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertIsNone(r.json()['apariencia'])
+        self.assertIsNone(Usuario.objects.get(pk=1).apariencia)
+
+    def test_oficina_trae_la_apariencia(self):
+        self.entrar(1)
+        self.client.patch('/api/auth/yo/apariencia/', self.APARIENCIA, format='json')
+        r = self.client.get('/api/agente/oficina/1/')
+        self.assertEqual(r.status_code, 200)
+        integrante = next(i for i in r.json()['integrantes'] if i['id'] == 1)
+        self.assertEqual(integrante['apariencia'], self.APARIENCIA)
+
+
 class Documentacion(ApiTestCase):
     """Pruebas de la documentación Swagger de la API."""
     def test_swagger(self):

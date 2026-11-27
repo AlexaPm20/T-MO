@@ -55,6 +55,8 @@ class Usuario(AbstractBaseUser):
     admin_agente = models.BooleanField(default=False, db_default=False, db_column='adminAgente')
     # Último uso de la web (como máximo se actualiza una vez por minuto); la oficina virtual lo usa para «en línea»
     ultima_actividad = models.DateTimeField(null=True, blank=True, db_column='ultimaActividad')
+    # Apariencia elegida para su monito de la oficina; vacía = la automática (por su id)
+    apariencia = models.JSONField(null=True, blank=True, db_column='apariencia')
 
     objects = UsuarioManager()
 
