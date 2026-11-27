@@ -111,7 +111,9 @@ function imprimir(contenido, ancho, alto, nombre) {
   caja.className = 'impresion-word'
   caja.append(contenido)
   const hoja = document.createElement('style')
-  hoja.textContent = `@page { size: ${Math.round(ancho)}px ${Math.round(alto)}px; margin: 0 }`
+  // La hoja real puede medir una fracción de píxel más que su tamaño redondeado; se usa ceil para que nunca
+  // se desborde y el navegador agregue una página en blanco después de cada hoja.
+  hoja.textContent = `@page { size: ${Math.ceil(ancho)}px ${Math.ceil(alto)}px; margin: 0 }`
   const titulo = document.title
   const limpiar = () => {
     caja.remove()
