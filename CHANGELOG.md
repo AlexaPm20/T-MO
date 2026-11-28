@@ -5,6 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Agente: el chat detecta el hilo diario del Stick, lo abre cuando tiene un turno reciente y refresca la lista y el detalle para que el mensaje aparezca sin recargar.
 - Agente: consultas de solo lectura para calendario y reuniones, detalle de actividad, entregables, archivos del proyecto, personas, áreas y equipos, ficha del proyecto, gastos, reportes recientes, avisos y aprobaciones.
 - Oficina: conversaciones por pareja o grupo con turnos y un solo globo a la vez; quien está solo tararea, silba o canta en vez de “platicar” con la nada.
 - Oficina: salidas escalonadas para que varios agentes no se levanten al mismo tiempo.
