@@ -593,13 +593,14 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     }
     const dx = px - g.position.x
     const dz = pz - g.position.z
-    if (actual.pose === 'camina') {
+    if (actual.pose === 'camina' && !actual.remoto) {
       // Al caminar se sigue la ruta exacta: suavizar en línea recta cortaba las esquinas de las puertas y paredes.
       g.position.x = px
       g.position.z = pz
       g.position.y = base
     } else {
-      const factor = 1 - Math.exp(-delta * 12)
+      // Los monitos remotos llegan en pasos de red; se interpola en cada cuadro para que no se vean a brincos.
+      const factor = 1 - Math.exp(-delta * (actual.remoto ? 18 : 12))
       g.position.x += dx * factor
       g.position.z += dz * factor
       g.position.y += (base - g.position.y) * factor

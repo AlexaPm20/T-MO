@@ -9,7 +9,7 @@ import {
 } from './charlas'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
 
-const PAUSA_MS = 50
+const PAUSA_MS = 33
 // Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
 const VELOCIDAD = { persona: 4.5, mascota: 6 }
 // Con la web abierta o el Stick encendido pasan casi todo el tiempo en su escritorio, con pausas cortas. Fuera de
@@ -663,7 +663,10 @@ function junto(rejilla, mascota, desde) {
 // La escena compartida tiene un director: uno de los navegadores abiertos simula a todos los monitos y publica
 // una instantánea completa; los demás dibujan esa instantánea. Mi propio monito nunca se pisa con la instantánea
 // del servidor y su posición publicada viaja al director, que la mezcla con la de los agentes sin conexión.
-const ESCENA_FRESCA_MS = 20 * 1000
+const ESCENA_FRESCA_MS = 20 * 1000  // instantánea completa para los agentes sin conexión
+const FILA_FRESCA_MS = 6 * 1000  // posición de un dueño en línea; se publica cada 0.4 s
+const SUAVIZADO_ESCENA = 0.16  // segundos: qué tan rápido un monito remoto alcanza su última posición
+const SALTO_ESCENA = 18  // unidades: un cambio mayor es un teletransporte, no un paso de caminata
 
 function fusionarEscena(local, remota) {
   const numero = (valor, anterior) => (Number.isFinite(valor) ? valor : anterior)
@@ -682,6 +685,35 @@ function fusionarEscena(local, remota) {
     celular: Boolean(remota.celular),
     dormido: Boolean(remota.dormido),
   }
+}
+
+function interpolarAngulo(desde, hasta, avance) {
+  if (!Number.isFinite(desde) || !Number.isFinite(hasta)) return hasta ?? desde
+  const vuelta = Math.PI * 2
+  const diferencia = ((hasta - desde + Math.PI) % vuelta + vuelta) % vuelta - Math.PI
+  return desde + diferencia * avance
+}
+
+// Las posiciones centrales llegan varias veces por segundo; en vez de saltar en cada llegada, el monito
+// remoto se acerca a la última posición con una constante corta. Así camina fluido y sigue siendo el mismo
+// dato para todos. Si el cambio es enorme (cambió de actividad, entró a una reunión, volvió a su escritorio),
+// se coloca directo para no atravesar la oficina.
+function posicionRemotaSuave(suaves, actorId, local, remota, avance) {
+  const destino = fusionarEscena(local, remota)
+  const previo = suaves.get(actorId)
+  const salto = previo ? Math.hypot(destino.x - previo.x, destino.y - previo.y) : Infinity
+  const base = !previo || salto > SALTO_ESCENA
+    ? { x: destino.x, y: destino.y, mira: destino.mira, asiento: destino.asiento }
+    : {
+        x: previo.x + (destino.x - previo.x) * avance,
+        y: previo.y + (destino.y - previo.y) * avance,
+        mira: interpolarAngulo(previo.mira, destino.mira, avance),
+        asiento: Number.isFinite(destino.asiento) && Number.isFinite(previo.asiento)
+          ? previo.asiento + (destino.asiento - previo.asiento) * avance
+          : destino.asiento,
+      }
+  suaves.set(actorId, base)
+  return { ...destino, ...base, remoto: true }
 }
 
 // Lo que viaja al servidor; los topes coinciden con los campos de EscenaAgente.
@@ -715,6 +747,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const esEspectadorRef = useRef(esEspectador)
   const ultimaPublicacion = useRef(0)
   const ultimaCompartida = useRef(0)
+  const suavesRemotos = useRef(new Map())
+  const ultimoCuadro = useRef(0)
   // Lo que cada quien lleva en la mano (id → { que, hasta }) y los partidos en curso (juego → partida).
   const llevan = useRef(new Map())
   const partidas = useRef(new Map())
@@ -761,6 +795,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     desvios.current = {}
     ultimaPublicacion.current = 0
     ultimaCompartida.current = 0
+    suavesRemotos.current = new Map()
+    ultimoCuadro.current = 0
     // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
     for (const actor of vigentes.current) {
       if (actor.diaLibre && actor.tipo === 'persona') {
@@ -802,6 +838,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       cuadro = requestAnimationFrame(mover)
       if (document.hidden || ahora - ultimo < PAUSA_MS) return
       ultimo = ahora
+      const delta = ultimoCuadro.current
+        ? Math.min(0.12, Math.max(0, (ahora - ultimoCuadro.current) / 1000))
+        : 0.05
+      ultimoCuadro.current = ahora
+      const avanceRemoto = 1 - Math.exp(-delta / SUAVIZADO_ESCENA)
       const horaServidor = Date.now() + reloj.current
       const lugares = ocupados.current
       const m = contextoDe(refs)
@@ -996,7 +1037,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       const referencia = Number.isFinite(ahoraEscena) ? ahoraEscena : Date.now()
       for (const fila of escena.current?.actores ?? []) {
         const edad = referencia - Date.parse(fila.actualizado)
-        if (Number.isFinite(edad) && edad < ESCENA_FRESCA_MS) mapaEscena.set(fila.usuario, fila)
+        if (Number.isFinite(edad) && edad < FILA_FRESCA_MS) mapaEscena.set(fila.usuario, fila)
       }
       // La instantánea del director es la escena oficial para todos los demás: incluye a los agentes sin
       // conexión y a las mascotas, así que no dependemos de la simulación local de cada navegador.
@@ -1016,25 +1057,34 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         const esMia = !esEspectadorRef.current && actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
           && actor.usuario === miUsuarioRef.current
         if (esMia) {
-          if (publicarRef.current && ahora - ultimaPublicacion.current >= 500) {
+          suavesRemotos.current.delete(actor.id)
+          if (publicarRef.current && ahora - ultimaPublicacion.current >= 400) {
             ultimaPublicacion.current = ahora
             publicarRef.current(posicionPublica(posicion))
           }
           continue
         }
-        if (!soyDirector && centralFresca) {
-          const remota = mapaCentral.get(actor.id)
+        // Quien está en línea manda con su propia fila: llega antes que la instantánea del director y baja
+        // el retraso entre dispositivos. Los desconectados y las mascotas salen de la instantánea completa.
+        if (actor.tipo === 'persona' && actor.usuario && actor.enLinea) {
+          const remota = mapaEscena.get(actor.usuario)
           if (remota) {
-            posiciones.current[actor.id] = fusionarEscena(posicion, remota)
+            posiciones.current[actor.id] = posicionRemotaSuave(
+              suavesRemotos.current, actor.id, posicion, remota, avanceRemoto)
             continue
           }
         }
-        if (actor.tipo === 'persona' && actor.usuario) {
-          const remota = mapaEscena.get(actor.usuario)
-          if (remota) posiciones.current[actor.id] = fusionarEscena(posicion, remota)
+        if (!soyDirector && centralFresca) {
+          const remota = mapaCentral.get(actor.id)
+          if (remota) {
+            posiciones.current[actor.id] = posicionRemotaSuave(
+              suavesRemotos.current, actor.id, posicion, remota, avanceRemoto)
+            continue
+          }
         }
+        suavesRemotos.current.delete(actor.id)
       }
-      if (soyDirector && publicarCompartidaRef.current && ahora - ultimaCompartida.current >= 500) {
+      if (soyDirector && publicarCompartidaRef.current && ahora - ultimaCompartida.current >= 250) {
         ultimaCompartida.current = ahora
         const instantanea = []
         for (const actor of vigentes.current) {

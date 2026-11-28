@@ -66,7 +66,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     }
     setEscena(null)
     cargar()
-    const intervalo = setInterval(cargar, 700)
+    const intervalo = setInterval(cargar, 400)
     return () => {
       vivo = false
       clearInterval(intervalo)
