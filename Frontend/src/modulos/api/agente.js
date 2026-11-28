@@ -94,6 +94,13 @@ export const AGENTE_OFICINA = 'agente/oficina/'
 export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
 
 /**
+ * GET · Posiciones públicas de los monitos del proyecto (cada integrante solo puede escribir la suya).
+ * POST · Publica la posición de mi monito: { x, y, pose, estado, globo, modo, mira, asiento, zona, lleva, celular, dormido }.
+ * Módulo: Oficina · Parte: escena compartida entre navegadores y el Stick mientras están abiertos.
+ */
+export const AGENTE_OFICINA_ESCENA = (id) => `agente/oficina/${id}/escena/`
+
+/**
  * POST · Da el día libre de hoy al proyecto; DELETE lo quita. Solo el líder del proyecto.
  * Módulo: Oficina · Parte: botón «Dar día libre» (AgentePage.jsx).
  */

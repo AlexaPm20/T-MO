@@ -422,3 +422,34 @@ class DiaLibre(models.Model):
         db_table = 'DIA_LIBRE'
         constraints = [models.UniqueConstraint(fields=['proyecto', 'fecha'], name='uq_dia_libre')]
 
+
+class EscenaAgente(models.Model):
+    """Última posición pública de un monito en la escena compartida del proyecto.
+
+    Cada usuario actualiza solo su propia fila. El cliente que tiene la oficina abierta publica su posición y
+    consume las de los demás; si alguien se desconecta, su última posición queda disponible hasta que el cliente
+    decida volver a simularlo localmente.
+    """
+    proyecto = models.ForeignKey('proyectos.Proyecto', models.DB_CASCADE, db_column='proyectoId',
+                                 related_name='escena_agentes')
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, db_column='usuarioId',
+                                related_name='escena_agente')
+    x = models.FloatField()
+    y = models.FloatField()
+    pose = models.CharField(max_length=20, blank=True, default='pie')
+    estado = models.CharField(max_length=80, blank=True, default='')
+    globo = models.CharField(max_length=200, blank=True, null=True)
+    modo = models.CharField(max_length=15, blank=True, default='automatico')
+    mira = models.FloatField(null=True, blank=True)
+    asiento = models.FloatField(null=True, blank=True)
+    zona = models.CharField(max_length=20, blank=True, default='')
+    lleva = models.CharField(max_length=20, blank=True, null=True)
+    celular = models.BooleanField(default=False, db_default=False)
+    dormido = models.BooleanField(default=False, db_default=False)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'ESCENA_AGENTE'
+        constraints = [models.UniqueConstraint(fields=['proyecto', 'usuario'], name='uq_escena_agente')]
+        indexes = [models.Index(fields=['proyecto', 'actualizado'], name='ix_escena_agente_proyecto')]
+

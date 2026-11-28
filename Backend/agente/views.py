@@ -23,9 +23,9 @@ from proyectos.models import Proyecto, ProyectoMiembro
 
 from . import aprendizaje, banco, chat, eventos_oficina, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
-from .models import Agente, DiaLibre, PeticionAgente, PreguntaAgente
-from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer, PeticionSerializer,
-                          ResolverSerializer, RespuestaAgenteSerializer)
+from .models import Agente, DiaLibre, EscenaAgente, PeticionAgente, PreguntaAgente
+from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer,
+                          EscenaAgenteSerializer, PeticionSerializer, ResolverSerializer, RespuestaAgenteSerializer)
 
 
 def _respuesta(resultado):
@@ -273,6 +273,42 @@ class OficinaProyectoView(APIView):
         if etiqueta in request.headers.get('If-None-Match', ''):
             return Response(status=304, headers=cabeceras)
         return Response(datos, headers=cabeceras)
+
+
+class OficinaEscenaView(APIView):
+    """Posiciones públicas de los monitos de un proyecto.
+
+    Cada persona solo escribe su propia fila; la lectura es para integrantes del proyecto. La escena central usa
+    estas filas para que los demás navegadores vean el mismo monito mientras su dueño tiene la oficina abierta.
+    Los agentes sin conexión no se actualizan aquí: su navegador local sigue simulándolos.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def _proyecto(self, request, pk):
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        if not ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=request.user).exists():
+            raise PermissionDenied('No perteneces a ese proyecto.')
+        return proyecto
+
+    def get(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        filas = (EscenaAgente.objects.filter(proyecto=proyecto)
+                 .select_related('usuario').order_by('usuario_id'))
+        return Response({'ahora': timezone.now(), 'actores': EscenaAgenteSerializer(filas, many=True).data},
+                        headers={'Cache-Control': 'private, no-store'})
+
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        datos = request.data if isinstance(request.data, dict) else {}
+        datos = {k: v for k, v in datos.items() if k not in ('usuario', 'usuario_nombre', 'actualizado')}
+        escena = EscenaAgenteSerializer(data=datos)
+        escena.is_valid(raise_exception=True)
+        fila, _ = EscenaAgente.objects.update_or_create(
+            proyecto=proyecto, usuario=request.user, defaults=escena.validated_data)
+        return Response(EscenaAgenteSerializer(fila).data, headers={'Cache-Control': 'private, no-store'})
 
 
 class DiaLibreView(APIView):

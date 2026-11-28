@@ -1,11 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Building2, CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from 'lucide-react'
 
 import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
 import {
-  AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API, REUNION_TERMINAR,
+  AGENTE_OFICINA_ESCENA, AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API,
+  REUNION_TERMINAR,
 } from '../api'
 import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
@@ -28,6 +29,13 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   const { data, error } = useQuery({
     queryKey: ['agente', 'oficina', proyectoId], queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoId)),
     enabled: !!proyectoId, refetchInterval: conectado ? CADA : 3 * 1000, placeholderData: (previo) => previo,
+  })
+
+  // La escena compartida se lee aparte de la oficina: cambia más rápido (posiciones) y no debe reiniciar el
+  // resto de la vista. Cada navegador publica solo su monito y recibe los de los demás.
+  const { data: escena } = useQuery({
+    queryKey: ['agente', 'oficina', 'escena', proyectoId], queryFn: () => api(AGENTE_OFICINA_ESCENA(proyectoId)),
+    enabled: !!proyectoId, refetchInterval: 1500, staleTime: 0, placeholderData: (previo) => previo,
   })
 
   // Eventos en vivo: EventSource con token corto. Si el flujo no está disponible (por ejemplo, sin el servicio
@@ -84,7 +92,8 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     <div className="oficina">
       {error && <div className="card error">{error.message}</div>}
       {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
-        eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}} />
+        eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}}
+        escena={escena} />
         : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
   )
@@ -115,10 +124,15 @@ function conEventos(datos, eventos) {
   })
 }
 
-function Plano({ datos, desfase, eventos = {} }) {
+function Plano({ datos, desfase, eventos = {}, escena = null }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
-  const { posiciones, resumen, ordenar } = useMovimiento(actores, desfase)
   const { usuario } = useSesion()
+  const publicar = useCallback((posicion) => {
+    api(AGENTE_OFICINA_ESCENA(datos.proyecto.id), { metodo: 'POST', datos: posicion }).catch(() => {
+      // Si se cae la red, la escena local sigue moviéndose; el siguiente cuadro reintenta.
+    })
+  }, [datos.proyecto.id])
+  const { posiciones, resumen, ordenar } = useMovimiento(actores, desfase, escena, publicar, usuario?.id)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')

@@ -1,7 +1,7 @@
 from drf_spectacular.utils import inline_serializer
 from rest_framework import serializers
 
-from .models import Agente, PeticionAgente
+from .models import Agente, EscenaAgente, PeticionAgente
 
 
 class AgenteSerializer(serializers.ModelSerializer):
@@ -30,6 +30,28 @@ class AgenteSerializer(serializers.ModelSerializer):
         valor = valor.strip().upper()
         if Agente.objects.filter(identificador_dispositivo=valor).exists():
             raise serializers.ValidationError('Ese dispositivo ya está vinculado a otro usuario.')
+        return valor
+
+
+class EscenaAgenteSerializer(serializers.ModelSerializer):
+    """Posición pública de un monito; el usuario siempre se toma de la sesión, no del cuerpo."""
+
+    usuario_nombre = serializers.CharField(source='usuario.nombre_completo', read_only=True)
+
+    class Meta:
+        model = EscenaAgente
+        fields = ['usuario', 'usuario_nombre', 'x', 'y', 'pose', 'estado', 'globo', 'modo', 'mira', 'asiento',
+                  'zona', 'lleva', 'celular', 'dormido', 'actualizado']
+        read_only_fields = ['usuario', 'usuario_nombre', 'actualizado']
+
+    def validate_x(self, valor):
+        if not 0 <= valor <= 100:
+            raise serializers.ValidationError('La posición x debe estar entre 0 y 100.')
+        return valor
+
+    def validate_y(self, valor):
+        if not 0 <= valor <= 100:
+            raise serializers.ValidationError('La posición y debe estar entre 0 y 100.')
         return valor
 
 
