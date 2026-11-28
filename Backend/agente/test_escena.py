@@ -1,5 +1,11 @@
 """Pruebas de la escena compartida: cada persona publica y los integrantes leen."""
+from datetime import timedelta
+
+from django.utils import timezone
+
 from comun.tests import ApiTestCase
+
+from .models import EscenaProyecto
 
 ELIAS, LUIS, ALEXA, MAURICIO = 1, 2, 3, 4
 
@@ -58,3 +64,75 @@ class OficinaEscena(ApiTestCase):
         anonimo = APIClient()
         self.assertEqual(anonimo.get(self.url).status_code, 401)
         self.assertEqual(anonimo.post(self.url, {'x': 10, 'y': 10}, format='json').status_code, 401)
+
+
+class EscenaCompartida(ApiTestCase):
+    """El director publica una sola instantánea para todos; el préstamo vence si se desconecta."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = '/api/agente/oficina/1/escena/'
+        self.director = f'{self.url}director/'
+        self.posiciones = f'{self.url}director/posiciones/'
+        self.entrar(MAURICIO)
+
+    def test_solo_un_navegador_es_director_y_su_instantanea_la_ven_los_demas(self):
+        r = self.client.post(self.director, {}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()['es_director'])
+        self.assertEqual(r.json()['director'], MAURICIO)
+
+        self.entrar(ELIAS)
+        r = self.client.post(self.director, {}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(r.json()['es_director'])
+        self.assertEqual(r.json()['director'], MAURICIO)
+
+        self.entrar(MAURICIO)
+        r = self.client.post(self.posiciones, {'actores': [
+            {'actor': 'persona-1', 'x': 31, 'y': 42, 'pose': 'camina', 'estado': 'Caminando'},
+            {'actor': 'mascota-luna', 'x': 72.5, 'y': 18.5, 'pose': 'sentado', 'estado': 'Descansando'},
+        ]}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['actores'], 2)
+
+        self.entrar(ELIAS)
+        datos = self.client.get(self.url).json()
+        self.assertEqual(datos['compartida']['director'], MAURICIO)
+        escena = {a['actor']: a for a in datos['compartida']['actores']}
+        self.assertEqual((escena['persona-1']['x'], escena['persona-1']['y']), (31, 42))
+        self.assertEqual(escena['mascota-luna']['pose'], 'sentado')
+
+    def test_un_director_vencido_pierde_el_turno_y_no_puede_publicar(self):
+        self.client.post(self.director, {}, format='json')
+        self.entrar(ELIAS)
+        self.assertFalse(self.client.post(self.director, {}, format='json').json()['es_director'])
+
+        fila = EscenaProyecto.objects.get(proyecto_id=1)
+        fila.latido = timezone.now() - timedelta(seconds=30)
+        fila.save(update_fields=['latido'])
+
+        r = self.client.post(self.director, {}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertTrue(r.json()['es_director'])
+        self.assertEqual(r.json()['director'], ELIAS)
+
+        self.entrar(MAURICIO)
+        r = self.client.post(self.posiciones, {'actores': [
+            {'actor': 'persona-4', 'x': 20, 'y': 20, 'pose': 'pie'},
+        ]}, format='json')
+        self.assertEqual(r.status_code, 409, r.content)
+
+    def test_la_instantanea_descarta_posiciones_invalidas(self):
+        self.client.post(self.director, {}, format='json')
+        r = self.client.post(self.posiciones, {'actores': [
+            {'actor': 'persona-4', 'x': 80, 'y': 90, 'estado': 'x' * 200},
+            {'actor': '', 'x': 10, 'y': 10},
+            {'actor': 'persona-3', 'x': 'no-es-numero', 'y': 20},
+        ]}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['actores'], 1)
+        fila = EscenaProyecto.objects.get(proyecto_id=1)
+        actor = fila.snapshot['actores'][0]
+        self.assertEqual(actor['estado'][:80], 'x' * 80)
+        self.assertEqual((actor['x'], actor['y']), (80, 90))

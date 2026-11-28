@@ -660,10 +660,9 @@ function junto(rejilla, mascota, desde) {
 // Las posiciones viven en un objeto mutable que la escena lee en cada cuadro (sin redibujar React 20 veces por
 // segundo); el resumen (estado, globo y si duerme) sí es estado de React, y solo cambia cuando cambia algo visible.
 //
-// La escena compartida es un intercambio de posiciones, no una simulación central: cada navegador sigue simulando
-// a todos (para que los agentes sin conexión sigan viviendo) y, si el dueño de un monito está en línea, su fila
-// pública manda sobre la simulación local. Mi propio monito nunca se pisa con la fila del servidor. Así cada
-// persona mueve solo el suyo y todos ven lo mismo mientras las oficinas están abiertas.
+// La escena compartida tiene un director: uno de los navegadores abiertos simula a todos los monitos y publica
+// una instantánea completa; los demás dibujan esa instantánea. Mi propio monito nunca se pisa con la instantánea
+// del servidor y su posición publicada viaja al director, que la mezcla con la de los agentes sin conexión.
 const ESCENA_FRESCA_MS = 20 * 1000
 
 function fusionarEscena(local, remota) {
@@ -685,7 +684,22 @@ function fusionarEscena(local, remota) {
   }
 }
 
-export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, publicar = null, miUsuario = null) {
+// Lo que viaja al servidor; los topes coinciden con los campos de EscenaAgente.
+function posicionPublica(posicion) {
+  const enPlano = (valor) => (Number.isFinite(valor) ? Math.min(100, Math.max(0, valor)) : 0)
+  return {
+    x: enPlano(posicion.x), y: enPlano(posicion.y), pose: (posicion.pose || 'pie').slice(0, 20),
+    estado: (posicion.estado || '').slice(0, 80),
+    globo: posicion.globo ? String(posicion.globo).slice(0, 180) : null,
+    modo: (posicion.modo || 'automatico').slice(0, 15),
+    mira: posicion.mira ?? null, asiento: posicion.asiento ?? null, zona: (posicion.zona || '').slice(0, 20),
+    lleva: posicion.lleva ? String(posicion.lleva).slice(0, 20) : null,
+    celular: Boolean(posicion.celular), dormido: Boolean(posicion.dormido),
+  }
+}
+
+export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, publicar = null, miUsuario = null,
+  compartida = null, publicarCompartida = null, esDirector = false) {
   const posiciones = useRef({})
   const desvios = useRef({})
   const [resumen, setResumen] = useState({})
@@ -695,7 +709,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const escena = useRef(escenaRemota)
   const publicarRef = useRef(publicar)
   const miUsuarioRef = useRef(miUsuario)
+  const compartidaRef = useRef(compartida)
+  const publicarCompartidaRef = useRef(publicarCompartida)
+  const esDirectorRef = useRef(esDirector)
   const ultimaPublicacion = useRef(0)
+  const ultimaCompartida = useRef(0)
   // Lo que cada quien lleva en la mano (id → { que, hasta }) y los partidos en curso (juego → partida).
   const llevan = useRef(new Map())
   const partidas = useRef(new Map())
@@ -716,7 +734,10 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     escena.current = escenaRemota
     publicarRef.current = publicar
     miUsuarioRef.current = miUsuario
-  }, [escenaRemota, publicar, miUsuario])
+    compartidaRef.current = compartida
+    publicarCompartidaRef.current = publicarCompartida
+    esDirectorRef.current = esDirector
+  }, [escenaRemota, publicar, miUsuario, compartida, publicarCompartida, esDirector])
 
   useEffect(() => {
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
@@ -737,6 +758,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     posiciones.current = {}
     desvios.current = {}
     ultimaPublicacion.current = 0
+    ultimaCompartida.current = 0
     // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
     for (const actor of vigentes.current) {
       if (actor.diaLibre && actor.tipo === 'persona') {
@@ -964,8 +986,9 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         charlas: charlas.current, ultimaCharla: ultimaCharla.current,
       }, ahora)
 
-      // Escena compartida: la posición publicada del dueño manda si sigue fresca y está en línea. Mi monito
-      // siempre es local; los agentes desconectados conservan su simulación (siguen viviendo en cada navegador).
+      // Escena compartida: el director dibuja a todos y publica una instantánea; los demás usan esa misma
+      // instantánea. Mi monito siempre es local para que responda al instante; el director mezcla mi posición
+      // publicada y la reparte. Así también los agentes sin conexión quedan iguales en todos los dispositivos.
       const mapaEscena = new Map()
       const ahoraEscena = Date.parse(escena.current?.ahora)
       const referencia = Number.isFinite(ahoraEscena) ? ahoraEscena : Date.now()
@@ -973,29 +996,50 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         const edad = referencia - Date.parse(fila.actualizado)
         if (Number.isFinite(edad) && edad < ESCENA_FRESCA_MS) mapaEscena.set(fila.usuario, fila)
       }
+      // La instantánea del director es la escena oficial para todos los demás: incluye a los agentes sin
+      // conexión y a las mascotas, así que no dependemos de la simulación local de cada navegador.
+      const central = compartidaRef.current
+      const latidoCentral = Date.parse(central?.latido)
+      const centralFresca = Number.isFinite(latidoCentral) && referencia - latidoCentral < ESCENA_FRESCA_MS
+      const mapaCentral = new Map()
+      if (centralFresca) {
+        for (const fila of central?.actores ?? []) {
+          if (fila?.actor) mapaCentral.set(fila.actor, fila)
+        }
+      }
+      const soyDirector = Boolean(esDirectorRef.current)
       for (const actor of vigentes.current) {
-        if (actor.tipo !== 'persona' || !actor.usuario) continue
         const posicion = posiciones.current[actor.id]
         if (!posicion) continue
-        if (miUsuarioRef.current && actor.usuario === miUsuarioRef.current) {
-          if (publicarRef.current && ahora - ultimaPublicacion.current >= 1000) {
+        const esMia = actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
+          && actor.usuario === miUsuarioRef.current
+        if (esMia) {
+          if (publicarRef.current && ahora - ultimaPublicacion.current >= 500) {
             ultimaPublicacion.current = ahora
-            const enPlano = (valor) => (Number.isFinite(valor) ? Math.min(100, Math.max(0, valor)) : 0)
-            publicarRef.current({
-              x: enPlano(posicion.x), y: enPlano(posicion.y), pose: (posicion.pose || 'pie').slice(0, 20),
-              estado: (posicion.estado || '').slice(0, 80),
-              globo: posicion.globo ? String(posicion.globo).slice(0, 180) : null,
-              modo: (posicion.modo || 'automatico').slice(0, 15),
-              mira: posicion.mira ?? null, asiento: posicion.asiento ?? null, zona: (posicion.zona || '').slice(0, 20),
-              lleva: posicion.lleva ? String(posicion.lleva).slice(0, 20) : null,
-              celular: Boolean(posicion.celular), dormido: Boolean(posicion.dormido),
-            })
+            publicarRef.current(posicionPublica(posicion))
           }
           continue
         }
-        if (!actor.enLinea) continue
-        const remota = mapaEscena.get(actor.usuario)
-        if (remota) posiciones.current[actor.id] = fusionarEscena(posicion, remota)
+        if (!soyDirector && centralFresca) {
+          const remota = mapaCentral.get(actor.id)
+          if (remota) {
+            posiciones.current[actor.id] = fusionarEscena(posicion, remota)
+            continue
+          }
+        }
+        if (actor.tipo === 'persona' && actor.usuario) {
+          const remota = mapaEscena.get(actor.usuario)
+          if (remota) posiciones.current[actor.id] = fusionarEscena(posicion, remota)
+        }
+      }
+      if (soyDirector && publicarCompartidaRef.current && ahora - ultimaCompartida.current >= 500) {
+        ultimaCompartida.current = ahora
+        const instantanea = []
+        for (const actor of vigentes.current) {
+          const posicion = posiciones.current[actor.id]
+          if (posicion) instantanea.push({ actor: actor.id, ...posicionPublica(posicion) })
+        }
+        publicarCompartidaRef.current(instantanea)
       }
       resumir()
     }

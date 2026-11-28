@@ -101,6 +101,20 @@ export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
 export const AGENTE_OFICINA_ESCENA = (id) => `agente/oficina/${id}/escena/`
 
 /**
+ * POST · Reclama el turno de director de la escena si no hay otro navegador con el préstamo vigente.
+ * Devuelve { director, es_director, latido }.
+ * Módulo: Oficina · Parte: escena compartida; un navegador simula y los demás dibujan su instantánea.
+ */
+export const AGENTE_OFICINA_ESCENA_DIRECTOR = (id) => `agente/oficina/${id}/escena/director/`
+
+/**
+ * POST · Solo el director publica la instantánea completa { actores: [...] } que ven todos los dispositivos.
+ * Módulo: Oficina · Parte: escena compartida.
+ */
+export const AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES = (id) =>
+  `agente/oficina/${id}/escena/director/posiciones/`
+
+/**
  * POST · Da el día libre de hoy al proyecto; DELETE lo quita. Solo el líder del proyecto.
  * Módulo: Oficina · Parte: botón «Dar día libre» (AgentePage.jsx).
  */

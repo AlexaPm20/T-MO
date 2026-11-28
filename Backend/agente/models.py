@@ -426,9 +426,9 @@ class DiaLibre(models.Model):
 class EscenaAgente(models.Model):
     """Última posición pública de un monito en la escena compartida del proyecto.
 
-    Cada usuario actualiza solo su propia fila. El cliente que tiene la oficina abierta publica su posición y
-    consume las de los demás; si alguien se desconecta, su última posición queda disponible hasta que el cliente
-    decida volver a simularlo localmente.
+    Cada usuario actualiza solo su propia fila. Un navegador director mezcla estas posiciones con su simulación
+    de los agentes sin conexión y publica la instantánea completa en EscenaProyecto; los demás dibujan esa misma
+    instantánea. Así cada persona mueve solo su monito y todos ven la misma oficina.
     """
     proyecto = models.ForeignKey('proyectos.Proyecto', models.DB_CASCADE, db_column='proyectoId',
                                  related_name='escena_agentes')
@@ -452,4 +452,23 @@ class EscenaAgente(models.Model):
         db_table = 'ESCENA_AGENTE'
         constraints = [models.UniqueConstraint(fields=['proyecto', 'usuario'], name='uq_escena_agente')]
         indexes = [models.Index(fields=['proyecto', 'actualizado'], name='ix_escena_agente_proyecto')]
+
+
+class EscenaProyecto(models.Model):
+    """Escena completa y autoritativa de un proyecto, publicada por uno de los navegadores abiertos.
+
+    El servidor elige un director con un préstamo corto (`latido`). Ese navegador simula a todos los monitos,
+    mezcla las posiciones que publican los demás dueños y sube una instantánea. Los demás navegadores dibujan esa
+    misma instantánea; si el director se va, otro toma el relevo y la escena continúa.
+    """
+    proyecto = models.OneToOneField('proyectos.Proyecto', models.DB_CASCADE, db_column='proyectoId',
+                                    related_name='escena_oficina')
+    director = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, null=True, blank=True,
+                                 db_column='directorId', related_name='+')
+    latido = models.DateTimeField(null=True, blank=True)
+    snapshot = models.JSONField(null=True, blank=True)
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'ESCENA_PROYECTO'
 

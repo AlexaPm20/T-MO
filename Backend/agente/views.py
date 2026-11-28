@@ -1,11 +1,13 @@
 import hashlib
 import json
+import math
 import time
 
 import psycopg
 from django.conf import settings
 from django.core import signing
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.http import StreamingHttpResponse
 from django.utils import timezone
@@ -23,7 +25,7 @@ from proyectos.models import Proyecto, ProyectoMiembro
 
 from . import aprendizaje, banco, chat, eventos_oficina, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
-from .models import Agente, DiaLibre, EscenaAgente, PeticionAgente, PreguntaAgente
+from .models import Agente, DiaLibre, EscenaAgente, EscenaProyecto, PeticionAgente, PreguntaAgente
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer,
                           EscenaAgenteSerializer, PeticionSerializer, ResolverSerializer, RespuestaAgenteSerializer)
 
@@ -275,12 +277,57 @@ class OficinaProyectoView(APIView):
         return Response(datos, headers=cabeceras)
 
 
+PRESTAMO_ESCENA = 8  # segundos sin latido antes de que otro navegador pueda ser director
+MAX_ACTORES_ESCENA = 80
+
+
+def _texto_escena(dato, nombre, limite):
+    valor = dato.get(nombre)
+    return str(valor)[:limite] if valor is not None else ''
+
+
+def _numero_escena(dato, nombre):
+    valor = dato.get(nombre)
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        numero = float(valor)
+    except (TypeError, ValueError):
+        return None
+    return numero if math.isfinite(numero) else None
+
+
+def _actor_escena(dato):
+    """Normaliza una posición de la instantánea; una fila mala no tumba toda la escena."""
+    if not isinstance(dato, dict):
+        return None
+    actor = str(dato.get('actor') or '')[:80]
+    x = _numero_escena(dato, 'x')
+    y = _numero_escena(dato, 'y')
+    if not actor or x is None or y is None:
+        return None
+    return {
+        'actor': actor,
+        'x': min(100, max(0, x)),
+        'y': min(100, max(0, y)),
+        'pose': _texto_escena(dato, 'pose', 20) or 'pie',
+        'estado': _texto_escena(dato, 'estado', 80),
+        'globo': (_texto_escena(dato, 'globo', 180) or None),
+        'modo': _texto_escena(dato, 'modo', 15) or 'automatico',
+        'mira': _numero_escena(dato, 'mira'),
+        'asiento': _numero_escena(dato, 'asiento'),
+        'zona': _texto_escena(dato, 'zona', 20),
+        'lleva': (_texto_escena(dato, 'lleva', 20) or None),
+        'celular': bool(dato.get('celular')),
+        'dormido': bool(dato.get('dormido')),
+    }
+
+
 class OficinaEscenaView(APIView):
     """Posiciones públicas de los monitos de un proyecto.
 
-    Cada persona solo escribe su propia fila; la lectura es para integrantes del proyecto. La escena central usa
-    estas filas para que los demás navegadores vean el mismo monito mientras su dueño tiene la oficina abierta.
-    Los agentes sin conexión no se actualizan aquí: su navegador local sigue simulándolos.
+    Cada persona solo escribe su propia fila; la lectura es para integrantes del proyecto. La escena completa
+    (la que comparten todos los dispositivos) se publica aparte por un director con préstamo corto.
     """
 
     permission_classes = [IsAuthenticated]
@@ -293,12 +340,25 @@ class OficinaEscenaView(APIView):
             raise PermissionDenied('No perteneces a ese proyecto.')
         return proyecto
 
+    def _compartida(self, proyecto):
+        fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
+        if not fila or not fila.snapshot:
+            return None
+        return {
+            'director': fila.director_id,
+            'latido': fila.latido,
+            'actores': fila.snapshot.get('actores', []),
+        }
+
     def get(self, request, pk):
         proyecto = self._proyecto(request, pk)
         filas = (EscenaAgente.objects.filter(proyecto=proyecto)
                  .select_related('usuario').order_by('usuario_id'))
-        return Response({'ahora': timezone.now(), 'actores': EscenaAgenteSerializer(filas, many=True).data},
-                        headers={'Cache-Control': 'private, no-store'})
+        return Response({
+            'ahora': timezone.now(),
+            'actores': EscenaAgenteSerializer(filas, many=True).data,
+            'compartida': self._compartida(proyecto),
+        }, headers={'Cache-Control': 'private, no-store'})
 
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
@@ -309,6 +369,52 @@ class OficinaEscenaView(APIView):
         fila, _ = EscenaAgente.objects.update_or_create(
             proyecto=proyecto, usuario=request.user, defaults=escena.validated_data)
         return Response(EscenaAgenteSerializer(fila).data, headers={'Cache-Control': 'private, no-store'})
+
+
+class OficinaEscenaDirectorView(OficinaEscenaView):
+    """Reclama el turno de director de la escena si no hay otro navegador con el préstamo vigente."""
+
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        ahora = timezone.now()
+        with transaction.atomic():
+            fila, _ = EscenaProyecto.objects.select_for_update().get_or_create(proyecto=proyecto)
+            vencido = fila.latido is None or (ahora - fila.latido).total_seconds() > PRESTAMO_ESCENA
+            es_director = fila.director_id == request.user.id and not vencido
+            if not es_director and (fila.director_id is None or vencido or fila.director_id == request.user.id):
+                fila.director = request.user
+                fila.latido = ahora
+                fila.save(update_fields=['director', 'latido', 'actualizado'])
+                es_director = True
+        return Response({
+            'director': fila.director_id,
+            'es_director': es_director,
+            'latido': fila.latido,
+        }, headers={'Cache-Control': 'private, no-store'})
+
+
+class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
+    """Publica la instantánea completa de la escena; solo la acepta el director vigente."""
+
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        datos = request.data if isinstance(request.data, dict) else {}
+        crudos = datos.get('actores')
+        if not isinstance(crudos, list):
+            raise ValidationError({'actores': 'Envía una lista de posiciones.'})
+        if len(crudos) > MAX_ACTORES_ESCENA:
+            raise ValidationError({'actores': f'La escena admite hasta {MAX_ACTORES_ESCENA} monitos.'})
+        actores = [normalizado for normalizado in (_actor_escena(dato) for dato in crudos) if normalizado]
+        ahora = timezone.now()
+        with transaction.atomic():
+            fila = EscenaProyecto.objects.select_for_update().filter(proyecto=proyecto).first()
+            if not fila or fila.director_id != request.user.id:
+                return Response({'detail': 'Otro navegador tiene el turno de la escena.'}, status=409)
+            fila.snapshot = {'actores': actores}
+            fila.latido = ahora
+            fila.save(update_fields=['snapshot', 'latido', 'actualizado'])
+        return Response({'ok': True, 'actores': len(actores), 'latido': ahora},
+                        headers={'Cache-Control': 'private, no-store'})
 
 
 class DiaLibreView(APIView):
