@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import { BoxGeometry, CylinderGeometry, Euler, Quaternion, TorusGeometry } from 'three'
 
+import { Audifonos, Bufanda, Gorra, Mochila, Poncho } from './Accesorios'
 import { normalizarApariencia } from './datos'
 
 import { CAJA, material } from './materiales'
@@ -419,6 +420,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
   const prenda = a.prenda ?? 'camisa'
   const tipoPantalon = a.tipo_pantalon ?? 'largo'
   const estiloLentes = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
+  const accesorios = a.accesorios ?? []
+  const conAccesorios = !tiburon && aspecto !== 'recepcionista'
 
   useFrame(({ clock }, delta) => {
     const n = nodos.current
@@ -525,6 +528,9 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
         <Bloque tam={[0.46, 0.56, 0.26]} pos={[0, 0.29, 0]} color={a.camisa} />
         <Bloque tam={[0.47, 0.06, 0.27]} pos={[0, 0.02, 0]} color={a.pantalon} />
         {!tiburon && <Prenda a={a} prenda={prenda} />}
+        {conAccesorios && accesorios.includes('poncho') && <Poncho color={a.camisa} />}
+        {conAccesorios && accesorios.includes('bufanda') && <Bufanda />}
+        {conAccesorios && accesorios.includes('mochila') && <Mochila />}
         {aspecto === 'recepcionista' && <Saco />}
         {tiburon && <CuerpoTiburon fijar={fijar} />}
         <group position={[0, -CADERA, 0]}>
@@ -556,6 +562,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
             <Bloque tam={[0.07, 0.018, 0.02]} pos={[0, 0.125, 0.171]} color="#B5655A" />
             {!tiburon && <Gafas estilo={estiloLentes} />}
             {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
+            {conAccesorios && accesorios.includes('audifonos') && <Audifonos />}
+            {conAccesorios && accesorios.includes('gorra') && <Gorra color={a.camisa} />}
             {aspecto === 'recepcionista' && a.diadema !== false && <Diadema />}
             {adornos}
           </group>

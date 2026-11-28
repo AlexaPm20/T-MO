@@ -4,7 +4,7 @@ from rest_framework.exceptions import APIException
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .apariencia import (CABELLOS, CAMISAS, ESTILOS_LENTES, PANTALONES, PEINADOS, PIELES, PRENDAS,
+from .apariencia import (ACCESORIOS, CABELLOS, CAMISAS, ESTILOS_LENTES, PANTALONES, PEINADOS, PIELES, PRENDAS,
                          TIPOS_PANTALON)
 from .models import Usuario
 
@@ -20,6 +20,7 @@ class AparienciaSerializer(serializers.Serializer):
     prenda = serializers.ChoiceField(choices=PRENDAS, required=False, default='camisa')
     tipo_pantalon = serializers.ChoiceField(choices=TIPOS_PANTALON, required=False, default='largo')
     estilo_lentes = serializers.ChoiceField(choices=ESTILOS_LENTES, required=False)
+    accesorios = serializers.ListField(child=serializers.ChoiceField(choices=ACCESORIOS), required=False, default=list)
 
     def validate(self, attrs):
         # Si una apariencia antigua no trae estilo, se deduce del booleano lentes.

@@ -1127,7 +1127,7 @@ class AparienciaMonito(ApiTestCase):
     APARIENCIA = {
         'peinado': 'largo', 'piel': '#E0AC80', 'cabello': '#4A3020',
         'camisa': '#5A2D7C', 'pantalon': '#3B4A6B', 'lentes': True,
-        'prenda': 'camisa', 'tipo_pantalon': 'largo', 'estilo_lentes': 'cuadrados',
+        'prenda': 'camisa', 'tipo_pantalon': 'largo', 'estilo_lentes': 'cuadrados', 'accesorios': [],
     }
 
     def test_guardar_apariencia_valida(self):
@@ -1146,6 +1146,20 @@ class AparienciaMonito(ApiTestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(r.json()['apariencia'], datos)
         self.assertEqual(Usuario.objects.get(pk=1).apariencia, datos)
+
+    def test_guardar_accesorios_combinados(self):
+        self.entrar(1)
+        datos = {**self.APARIENCIA, 'accesorios': ['audifonos', 'bufanda', 'poncho']}
+        r = self.client.patch('/api/auth/yo/apariencia/', datos, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['apariencia']['accesorios'], ['audifonos', 'bufanda', 'poncho'])
+
+    def test_accesorio_fuera_de_la_lista(self):
+        self.entrar(1)
+        r = self.client.patch('/api/auth/yo/apariencia/', {**self.APARIENCIA, 'accesorios': ['capa']},
+                              format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('accesorios', r.json())
 
     def test_color_fuera_de_la_lista(self):
         self.entrar(1)
@@ -1186,7 +1200,7 @@ class AparienciaMonito(ApiTestCase):
         r = self.client.patch('/api/auth/yo/apariencia/', antigua, format='json')
         self.assertEqual(r.status_code, 200)
         esperada = {**antigua, 'prenda': 'camisa', 'tipo_pantalon': 'largo',
-                    'estilo_lentes': 'cuadrados'}
+                    'estilo_lentes': 'cuadrados', 'accesorios': []}
         self.assertEqual(r.json()['apariencia'], esperada)
         self.assertEqual(Usuario.objects.get(pk=1).apariencia, esperada)
 

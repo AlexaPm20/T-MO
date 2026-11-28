@@ -8,3 +8,4 @@ PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45', '#1F2937', '#7A3E2F', 
 PRENDAS = ['camisa', 'playera', 'sudadera', 'polo']
 TIPOS_PANTALON = ['largo', 'short']
 ESTILOS_LENTES = ['ninguno', 'redondos', 'cuadrados', 'armazon', 'sol', 'deportivos']
+ACCESORIOS = ['audifonos', 'bufanda', 'poncho', 'gorra', 'mochila']

@@ -45,6 +45,7 @@ function Cabello({ peinado, color }) {
 function Persona({ a, dormido = false }) {
   const prenda = a.prenda ?? 'camisa'
   const estilo = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
+  const accesorios = a.accesorios ?? []
   return (
     <>
       {/* brazos y torso */}
@@ -76,7 +77,30 @@ function Persona({ a, dormido = false }) {
         </g>
       )}
       {prenda === 'sudadera' && <rect x="26" y="58" width="28" height="5" fill="rgba(255,255,255,.25)" />}
+      {accesorios.includes('poncho') && <rect x="11" y="53" width="58" height="31" rx="6" fill={a.camisa} opacity="0.9" />}
+      {accesorios.includes('bufanda') && <rect x="29" y="50" width="22" height="6" rx="3" fill="#B97612" />}
+      {accesorios.includes('mochila') && (
+        <g fill="#3A3F52">
+          <rect x="17" y="58" width="5" height="30" />
+          <rect x="58" y="58" width="5" height="30" />
+        </g>
+      )}
       <Cabello peinado={a.peinado} color={a.cabello} />
+      {accesorios.includes('audifonos') && (
+        <g fill="#2E3140">
+          <rect x="18" y="12" width="44" height="5" rx="2" />
+          <rect x="16" y="16" width="5" height="22" />
+          <rect x="59" y="16" width="5" height="22" />
+          <rect x="13" y="30" width="10" height="12" rx="2" />
+          <rect x="57" y="30" width="10" height="12" rx="2" />
+        </g>
+      )}
+      {accesorios.includes('gorra') && (
+        <g fill={a.camisa}>
+          <rect x="18" y="10" width="44" height="11" rx="5" />
+          <rect x="28" y="19" width="38" height="4" />
+        </g>
+      )}
     </>
   )
 }

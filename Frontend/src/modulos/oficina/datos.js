@@ -323,12 +323,13 @@ export const CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
 export const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola', 'pelon', 'flequillo', 'afro', 'trenzas']
 export const PRENDAS = ['camisa', 'playera', 'sudadera', 'polo']
 export const TIPOS_PANTALON = ['largo', 'short']
+export const ACCESORIOS = ['audifonos', 'bufanda', 'poncho', 'gorra', 'mochila']
 export const ESTILOS_LENTES = ['ninguno', 'redondos', 'cuadrados', 'armazon', 'sol', 'deportivos']
 export const PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45', '#1F2937', '#7A3E2F', '#2F5D50', '#6B3F69', '#B07A3A', '#D1C7B8']
 
 export const APARIENCIA_BASE = {
   peinado: 'corto', piel: PIELES[0], cabello: CABELLOS[0], camisa: COLORES[0], pantalon: PANTALONES[0],
-  lentes: false, estilo_lentes: 'ninguno', prenda: 'camisa', tipo_pantalon: 'largo',
+  lentes: false, estilo_lentes: 'ninguno', prenda: 'camisa', tipo_pantalon: 'largo', accesorios: [],
 }
 
 // Rellena los campos nuevos sin romper las apariencias viejas, que solo tenían «lentes» booleano.
@@ -337,6 +338,9 @@ export function normalizarApariencia(apariencia) {
   return {
     ...APARIENCIA_BASE, ...apariencia,
     lentes: estilo !== 'ninguno', estilo_lentes: estilo,
+    accesorios: Array.isArray(apariencia?.accesorios)
+      ? apariencia.accesorios.filter((accesorio) => ACCESORIOS.includes(accesorio))
+      : [],
   }
 }
 
@@ -353,6 +357,7 @@ export function aparienciaDe(id, color) {
     estilo_lentes: n % 3 === 0 ? 'cuadrados' : 'ninguno',
     prenda: 'camisa',
     tipo_pantalon: 'largo',
+    accesorios: [],
   }
 }
 // A dónde le gusta ir a cada quien: todos pasan por la cafetería, el patio, la biblioteca y algún sillón.

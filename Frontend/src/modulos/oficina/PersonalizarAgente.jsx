@@ -10,7 +10,7 @@ import { Interruptor } from '../../componentes/BarraFiltros'
 import Modal from '../../componentes/Modal'
 import Retrato3D from './Retrato3D'
 import {
-  aparienciaDe, CABELLOS, COLORES, ESTILOS_LENTES, normalizarApariencia, PANTALONES, PEINADOS, PIELES, PRENDAS,
+  ACCESORIOS, aparienciaDe, CABELLOS, COLORES, ESTILOS_LENTES, normalizarApariencia, PANTALONES, PEINADOS, PIELES, PRENDAS,
   TIPOS_PANTALON,
 } from './datos'
 
@@ -20,6 +20,8 @@ const NOMBRES_PRENDA = { camisa: 'Camisa', playera: 'Playera', sudadera: 'Sudade
 const NOMBRES_PANTALON = { largo: 'Largo', short: 'Short' }
 const NOMBRES_LENTES = { ninguno: 'Sin lentes', redondos: 'Redondos', cuadrados: 'Cuadrados', armazon: 'Solo armazón',
   sol: 'De sol', deportivos: 'Deportivos' }
+const NOMBRES_ACCESORIO = { audifonos: 'Audífonos', bufanda: 'Bufanda', poncho: 'Poncho', gorra: 'Gorra',
+  mochila: 'Mochila' }
 
 // Modal para elegir la apariencia del monito propio; se ve en todos los proyectos donde aparece la persona.
 export default function PersonalizarAgente({ onCerrar }) {
@@ -30,6 +32,12 @@ export default function PersonalizarAgente({ onCerrar }) {
   const [guardando, setGuardando] = useState(false)
 
   const cambiar = (campo, valor) => setBorrador((previo) => ({ ...previo, [campo]: valor }))
+  const alternarAccesorio = (accesorio) => setBorrador((previo) => {
+    const actuales = previo.accesorios ?? []
+    return { ...previo, accesorios: actuales.includes(accesorio)
+      ? actuales.filter((a) => a !== accesorio)
+      : [...actuales, accesorio] }
+  })
 
   const guardar = async (datos) => {
     if (guardando) return
@@ -91,6 +99,19 @@ export default function PersonalizarAgente({ onCerrar }) {
             valor={borrador.estilo_lentes ?? (borrador.lentes ? 'cuadrados' : 'ninguno')}
             onCambio={(estilo_lentes) => setBorrador((previo) => ({ ...previo, estilo_lentes, lentes: estilo_lentes !== 'ninguno' }))}
             opciones={ESTILOS_LENTES.map((valor) => ({ valor, etiqueta: NOMBRES_LENTES[valor] ?? valor }))} />
+        </div>
+
+        <div className="personalizar-grupo">
+          <span className="personalizar-etiqueta">Accesorios</span>
+          <div className="personalizar-accesorios" role="group" aria-label="Accesorios">
+            {ACCESORIOS.map((accesorio) => (
+              <button key={accesorio} type="button" className="personalizar-accesorio"
+                aria-pressed={(borrador.accesorios ?? []).includes(accesorio)}
+                onClick={() => alternarAccesorio(accesorio)}>
+                {NOMBRES_ACCESORIO[accesorio] ?? accesorio}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="personalizar-pie">

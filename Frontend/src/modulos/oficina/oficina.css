@@ -160,3 +160,8 @@
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }
 }
+.personalizar-accesorios { display: flex; flex-wrap: wrap; gap: 6px }
+.personalizar-accesorio { padding: 6px 11px; border: 1px solid var(--ln); border-radius: 99px; background: var(--card);
+  color: var(--mu); font-size: 12px; font-weight: 600; cursor: pointer }
+.personalizar-accesorio:hover { color: var(--p); border-color: var(--p) }
+.personalizar-accesorio[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: #fff }
