@@ -5,6 +5,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Agente: guías paso a paso revisadas contra la interfaz real para reportes, minutas, actividades, reuniones, invitaciones, retiro de integrantes, incidentes, archivos, áreas, equipos, presupuesto, avisos, perfil, oficina y dispositivo.
+- Agente: las invitaciones solo las puede hacer un líder; el miembro no genera peticiones de invitación y recibe la guía para pedírselo directamente a un líder.
+- Agente: una propuesta de reunión de un miembro ahora crea una reunión en estado «propuesta» visible en Calendario → Reuniones por aprobar, igual que la web.
+- Agente: los incidentes registrados desde el chat pueden quedar sin evidencia y el agente recuerda subirla; el formulario web sigue exigiendo evidencia.
+- Oficina: los globos usan el nombre real de la acción (agendando reunión, registrando incidente, asignando actividad) y no textos genéricos.
+- Oficina: personalización del monito a pantalla completa en teléfono, una columna, controles táctiles y guardado siempre accesible.
 - Oficina: la recepción queda con un solo escritorio con computadora y silla; se conservan el teléfono, el letrero y los sillones, y se retira el mostrador.
 - Oficina: tres familias de color para los estados, sin rojo: azul para trabajo, peticiones y problemas; verde para descanso y biblioteca; ámbar para reunión y día libre. Los estados llevan también su texto.
 - Oficina: si una pregunta llega a más de 20 unidades del escritorio, el agente contesta por teléfono; si está en reunión, permanece en la sala y contesta desde ahí. Si está cerca, corre a su escritorio.

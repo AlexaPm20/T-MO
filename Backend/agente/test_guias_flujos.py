@@ -42,6 +42,7 @@ class GuiasFlujos(SimpleTestCase):
             'me ayudas a crear un reporte': 'reporte',
             'necesito los pasos para crear una minuta': 'minuta',
             'quien puede invitarme': 'invitar',
+            'necesito saber quien puede invitar': 'invitar',
             'que pasos sigo para invitar a alguien': 'invitar',
         }
         for frase, id_ in casos.items():
@@ -66,6 +67,7 @@ class GuiasFlujos(SimpleTestCase):
             'como va el presupuesto',
             'que invitaciones tengo',
             'tengo invitaciones pendientes',
+            'necesito saber quien es el lider',
         ]
         for frase in casos:
             with self.subTest(frase=frase):
@@ -131,6 +133,8 @@ class GuiasFlujos(SimpleTestCase):
         self.assertTrue(calendario['permiso_miembro'])
         self.assertIn('Proponer reunión', calendario['variante_miembro'])
         self.assertIn('Enviar propuesta', calendario['variante_miembro'])
+        self.assertIn('RSVP', calendario['guia'])
+        self.assertIn('No hay opción para cancelarla', calendario['guia'])
 
         aprobar = self.guias['aprobar_reunion']['guia']
         for texto in ('Reuniones por aprobar', 'Aprobar', 'Rechazar', 'Mis propuestas'):

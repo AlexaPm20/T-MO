@@ -1,5 +1,5 @@
-"""Procesa lo que llega del dispositivo: responde consultas, ejecuta las acciones de riesgo bajo y deja las de
-riesgo alto pendientes de que un líder las acepte."""
+"""Procesa lo que llega del dispositivo: responde consultas, ejecuta las acciones permitidas al usuario y rechaza
+las reservadas al líder (las peticiones antiguas de alto riesgo siguen resolviéndose por un líder)."""
 from datetime import datetime, timedelta
 
 from django.db import transaction

@@ -177,11 +177,11 @@ Coincidencia: \b(?:calendario|reunion(?:es)?|reunion|agend\w*)\b
 
 ### Guía
 
-En «{proyecto}», abre **Calendario → Agendar reunión**. Completa **Título**, **Fecha**, **Hora**, **Modalidad** (Presencial o Virtual), **Enlace de la videollamada** si es virtual, **Participantes** y **Notas**. La fecha no puede estar en el pasado. Revisa los datos y pulsa **Agendar reunión**. La reunión queda aprobada y visible en el calendario.
+En «{proyecto}», abre **Calendario → Agendar reunión**. Completa **Título**, **Fecha**, **Hora**, **Modalidad** (Presencial o Virtual), **Enlace de la videollamada** si es virtual, **Participantes** y **Notas**. La fecha no puede estar en el pasado. Revisa los datos y pulsa **Agendar reunión**. La reunión queda aprobada y visible en el calendario. No hay opción para cancelarla ni eliminarla, ni para confirmar asistencia (RSVP).
 
 ### Miembro
 
-En «{proyecto}», abre **Calendario → Proponer reunión**. Completa **Título**, **Fecha**, **Hora**, **Modalidad**, **Enlace de la videollamada** si es virtual, **Participantes** y **Notas**, y pulsa **Enviar propuesta**. Un líder la revisa en **Reuniones por aprobar**; tú puedes seguirla en **Mis propuestas**.
+En «{proyecto}», abre **Calendario → Proponer reunión**. Completa **Título**, **Fecha**, **Hora**, **Modalidad**, **Enlace de la videollamada** si es virtual, **Participantes** y **Notas**, y pulsa **Enviar propuesta**. Un líder la revisa en **Reuniones por aprobar**; tú puedes seguirla en **Mis propuestas**. No hay botón para cancelar la propuesta ni para confirmar asistencia (RSVP).
 
 ## [entregables] Entregar una actividad o anular la entrega
 

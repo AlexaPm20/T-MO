@@ -36,7 +36,8 @@ CONSULTA_DATOS = re.compile(
     r'(?:que|cuales|cuantos|cuantas|cuando|a que hora)\b(?! (?:es|son|significa|significan|pasos)\b)|'
     r'(?:dime|muestrame|listame|ensename)\b(?! (?:como|donde|los pasos|las instrucciones)\b)|'
     r'(?:quiero|quisiera|necesito|ayudame a)\s+(?:ver|consultar|revisar|mostrar|listar)\b(?! (?:como|donde)\b)|'
-    r'(?:quiero|quisiera|necesito)\s+saber\s+(?:que|cuales|cuantos|cuantas|cuando|quien)\b'
+    r'(?:quiero|quisiera|necesito)\s+saber\s+(?:que|cuales|cuantos|cuantas|cuando)\b|'
+    r'(?:quiero|quisiera|necesito)\s+saber\s+quien\s+(?:es|son|esta|estan|tiene|tienen)\b'
     r')'
 )
 
