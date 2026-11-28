@@ -144,7 +144,7 @@ function pendientesDe(actor) {
   const datos = actor.datos
   if (!datos) return null
   // Actividades abiertas (pendientes o en proceso) + incidentes abiertos, como se acordó.
-  const abiertas = datos.actividades_en_curso ?? datos.actividades_vencidas
+  const abiertas = datos.actividades_abiertas ?? datos.actividades_en_curso ?? datos.actividades_vencidas
   const incidentes = datos.incidentes_abiertos
   if (!Number.isFinite(abiertas) && !Number.isFinite(incidentes)) return null
   const total = Math.max(0, (Number(abiertas) || 0) + (Number(incidentes) || 0))

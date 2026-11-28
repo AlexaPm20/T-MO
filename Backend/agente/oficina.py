@@ -41,7 +41,7 @@ def oficina(proyecto):
         fila['responsable']: fila for fila in
         Actividad.objects.filter(proyecto=proyecto, responsable__in=ids).exclude(estado=Actividad.Estado.TERMINADA)
         .values('responsable')
-        .annotate(en_curso=Count('id', filter=Q(estado=Actividad.Estado.EN_PROCESO)),
+        .annotate(abiertas=Count('id'), en_curso=Count('id', filter=Q(estado=Actividad.Estado.EN_PROCESO)),
                   vencidas=Count('id', filter=Q(fecha_limite__lt=hoy)))
     }
     incidentes = {
@@ -64,7 +64,8 @@ def oficina(proyecto):
             'apariencia': u.apariencia,
             'en_linea': bool(u.ultima_actividad and ahora - u.ultima_actividad <= EN_LINEA),
             'stick_encendido': u.pk in con_stick,
-            'actividades_en_curso': conteo.get('en_curso', 0), 'actividades_vencidas': conteo.get('vencidas', 0),
+            'actividades_abiertas': conteo.get('abiertas', 0), 'actividades_en_curso': conteo.get('en_curso', 0),
+            'actividades_vencidas': conteo.get('vencidas', 0),
             'incidentes_abiertos': incidentes.get(u.pk, 0),
         })
 

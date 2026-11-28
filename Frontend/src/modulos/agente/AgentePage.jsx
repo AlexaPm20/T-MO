@@ -75,12 +75,31 @@ function VistaAgente({ usuario }) {
   })
   const listaChats = ['agente-conversaciones', usuario.id]
   const historial = useQuery({
-    queryKey: listaChats, queryFn: () => api(AGENTE_CONVERSACIONES),
+    queryKey: listaChats, queryFn: () => api(AGENTE_CONVERSACIONES), refetchInterval: 3000,
   })
   if (chat === null && !historial.isPending) {
     const id = historial.data?.[0]?.id ?? null
     setChat({ idInicial: id, idActivo: id, vista: 0 })
   }
+  // El Stick guarda sus turnos en un hilo diario «Stick · fecha». Al detectar que ese hilo cambió, lo abrimos y
+  // refrescamos el detalle; así el mensaje aparece sin recargar y sin depender del SSE de la oficina.
+  const ultimaStick = useRef(null)
+  useEffect(() => {
+    const lista = Array.isArray(historial.data) ? historial.data : []
+    const stick = lista.find((c) => (c.titulo ?? '').startsWith('Stick ·'))
+    if (!stick) return
+    const actualizada = Date.parse(stick.actualizada)
+    if (Number.isNaN(actualizada) || ultimaStick.current === stick.actualizada) return
+    ultimaStick.current = stick.actualizada
+    // Al abrir el chat, un hilo viejo no debe robar la conversación; solo los turnos recientes.
+    if (Date.now() - actualizada > 10 * 60 * 1000) return
+    if (chat?.idActivo === stick.id) {
+      cliente.invalidateQueries({ queryKey: ['agente-conversacion', usuario.id, stick.id] })
+      return
+    }
+    cliente.invalidateQueries({ queryKey: ['agente-conversacion', usuario.id, stick.id] })
+    setChat({ idInicial: stick.id, idActivo: stick.id, vista: (chat?.vista ?? 0) + 1 })
+  }, [historial.data, chat, cliente, usuario.id])
   useEffect(() => {
     if (!chat) return
     try {
