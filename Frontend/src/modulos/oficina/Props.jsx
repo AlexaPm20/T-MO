@@ -8,7 +8,7 @@ import { CAJA, CAJA_REDONDA, CAJA_SUAVE, material } from './materiales'
 // con el eje y hacia arriba.
 const METAL = new MeshStandardMaterial({ color: '#CDD2DA', metalness: 0.6, roughness: 0.35 })
 // Los objetos se venían perdiendo en la mano; se agrandan un poco sin cambiar el punto donde se agarran.
-export const ESCALA_PROP = 1.65
+export const ESCALA_PROP = 2.1
 
 // Pieza de los monitos y sus objetos: caja con orillas redondeadas; «recto» la deja con esquinas (detalles muy finos) y
 // «suave» la hace casi esfera (la cabeza).

@@ -293,7 +293,8 @@ function acercar(obj, eje, meta, factor) {
 }
 
 const PLATO = new CylinderGeometry(0.13, 0.1, 0.025, 14)
-const LIBRO = new BoxGeometry(0.32, 0.24, 0.05)
+// Libro en formato vertical, no horizontal.
+const LIBRO = new BoxGeometry(0.24, 0.32, 0.05)
 
 // Temporales para nivelar lo que va en la mano (se reutilizan en cada cuadro, sin crear objetos)
 const CADENA = new Quaternion()
@@ -536,8 +537,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
         <group position={[0, -CADERA, 0]}>
           {brazo('I', -0.3)}
           {brazo('D', 0.3)}
-          <mesh ref={fijar('libro')} geometry={LIBRO} material={material('#B97612')} position={[0, 0.98, 0.34]}
-            scale={ESCALA_PROP} rotation-x={-0.9} visible={false} castShadow />
+          <mesh ref={fijar('libro')} geometry={LIBRO} material={material('#B97612')} position={[0, 0.85, 0.34]}
+            scale={1} rotation-x={0} visible={false} castShadow />
           <group ref={fijar('cabeza')} position={[0, 1.17, 0]}>
           {/* Estilo chibi: la cabeza (con cara, cabello y accesorios) es más grande que el cuerpo */}
           <group scale={CABEZA_CHIBI}>
