@@ -18,13 +18,13 @@ from difflib import SequenceMatcher
 from typing import Callable
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.http import Http404
 from django.utils import timezone
 from django.utils.html import strip_tags
 from rest_framework import exceptions as drf
 
-from actividades.models import Actividad
+from actividades.models import Actividad, Entregable
 from actividades.serializers import ActividadSerializer
 from basedatos import procedimientos
 from basedatos.excepciones import (NoEncontradoError, PermisoDenegadoError, ReglaNegocioError, traducir_errores)
@@ -32,12 +32,13 @@ from basedatos.models import (VistaActividadPorVencer, VistaCargaTrabajo, VistaD
                               VistaGastosPorCategoria, VistaPresupuestoProyecto)
 from comun import correo
 from comun.api import proyectos_liderados, proyectos_visibles
-from documentos.models import Minuta, PlantillaDocumento
+from documentos.models import Minuta, PlantillaDocumento, Reporte
 from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
-from proyectos.models import Equipo, Funcion, Invitacion, Proyecto, ProyectoMiembro
+from proyectos.models import (ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro,
+                               UsuarioEquipo)
 
 from . import eventos_oficina
 from reuniones.models import Reunion
@@ -55,11 +56,17 @@ PRIORIDADES = ['baja', 'media', 'alta', 'urgente']
 ESTADOS_ACTIVIDAD = ['pendiente', 'en_proceso', 'terminada']
 ESTADOS_INCIDENTE = ['abierto', 'en_atencion', 'resuelto']
 MODALIDADES = ['presencial', 'virtual']
+# «terminada» no es un estado guardado de la reunión: es una reunión aprobada con terminada_en.
+ESTADOS_REUNION = ['propuesta', 'aprobada', 'rechazada', 'terminada']
+TIPOS_ENTREGABLE = ['archivo', 'enlace']
+ROLES_PROYECTO = ['lider', 'miembro']
 CANALES = ['aviso', 'correo', 'ambos']
 TODOS = {'todos', 'todo el equipo', 'todo el proyecto', 'el equipo', 'equipo', 'todas', 'todos los integrantes'}
 MAX_OPCIONES = 5
 ESTADO_TEXTO = {'pendiente': 'pendiente', 'en_proceso': 'en proceso', 'terminada': 'terminada',
                 'abierto': 'abierto', 'en_atencion': 'en atención', 'resuelto': 'resuelto'}
+ESTADO_REUNION_TEXTO = {'propuesta': 'propuesta', 'aprobada': 'aprobada', 'rechazada': 'rechazada',
+                        'terminada': 'terminada'}
 # Código → estado HTTP de la respuesta (el cuerpo siempre trae ok y codigo)
 HTTP = {'datos_faltantes': 400, 'ambiguo': 400, 'invalido': 400, 'fecha_pasada': 400, 'ya_asignada': 400,
         'funcion_distinta': 400, 'sin_entregables': 400, 'sin_permiso': 403, 'sin_proyecto': 403, 'no_encontrado': 404,
@@ -1116,6 +1123,559 @@ def consultar_dashboard(usuario, a):
                         'en_proceso': d.en_proceso, 'terminadas': d.terminadas,
                         'carga': [{'usuario': c.usuario, 'activas': c.activas} for c in carga],
                         'por_vencer': por_vencer, 'propuestas_por_aprobar': propuestas})
+
+
+# ===================== Consultas de detalle y de módulos =====================
+
+def _texto_plano(valor, limite=260):
+    """Texto de un campo con HTML a una línea corta para el mensaje del chat."""
+    texto = html.unescape(strip_tags(re.sub(r'<(?:br\b[^>]*|/(?:p|li|div|h[1-6]))>', ' ', valor or '', flags=re.I)))
+    texto = re.sub(r'\s+', ' ', texto).strip()
+    return texto if len(texto) <= limite else texto[:limite - 1].rsplit(' ', 1)[0] + '…'
+
+
+def _booleano(valor):
+    if isinstance(valor, bool):
+        return valor
+    return str(valor).strip().lower() in ('1', 'true', 'si', 'sí', 'yes')
+
+
+def _estado_reunion(reunion):
+    """Estado visible de una reunión: «terminada» si ya la cerró el líder."""
+    if reunion.estado == Reunion.Estado.APROBADA and reunion.terminada_en:
+        return 'terminada'
+    return reunion.estado
+
+
+def _participantes_reunion(reunion):
+    return [p.usuario.nombre_completo for p in reunion.participantes.all()]
+
+
+def _fila_reunion_calendario(reunion):
+    return {'id': reunion.pk, 'titulo': reunion.titulo, 'fecha': reunion.fecha.isoformat(),
+            'hora': hora_texto(reunion.hora), 'modalidad': reunion.modalidad, 'estado': _estado_reunion(reunion),
+            'participantes': _participantes_reunion(reunion), 'enlace': reunion.enlace,
+            'proyecto': reunion.proyecto.nombre, 'terminada': bool(reunion.terminada_en)}
+
+
+def _proyecto_de_lider(usuario, valor, tool, accion):
+    """Proyecto que lidera el usuario: el indicado o el único que lidera. Si no lidera, sin_permiso."""
+    if valor is not None:
+        proyecto = resolver_proyecto(usuario, valor, tool)
+        if not usuario.es_lider_de(proyecto):
+            raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» eres miembro: solo un líder puede {accion}.')
+        return proyecto
+    if not proyectos_liderados(usuario).exists():
+        raise FallaTool('sin_permiso', f'Solo un líder puede {accion}, y no lideras ningún proyecto.')
+    return resolver_proyecto(usuario, None, tool, solo_liderados=True)
+
+
+@tool('consultar_calendario',
+      'Calendario de reuniones de un proyecto o de todos los visibles, con propuestas, aprobadas, rechazadas y '
+      'terminadas en un rango de fechas. Solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; sin indicar, todos los visibles'},
+       'desde': {'type': 'string', 'description': 'AAAA-MM-DD o «hoy», «el viernes»…'},
+       'hasta': {'type': 'string', 'description': 'AAAA-MM-DD o «hoy», «el viernes»…'},
+       'estado': {'type': 'string', 'enum': ESTADOS_REUNION},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_calendario(usuario, a):
+    nombre_tool = 'consultar_calendario'
+    proyectos = proyectos_visibles(usuario)
+    proyecto = None
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    hoy = _hoy()
+    desde = leer_fecha(a['desde'], 'desde') if 'desde' in a else hoy
+    hasta = leer_fecha(a['hasta'], 'hasta') if 'hasta' in a else (desde if 'desde' in a else hoy + timedelta(days=7))
+    if desde > hasta:
+        raise FallaTool('invalido', 'La fecha inicial debe ser anterior o igual a la fecha final.')
+    qs = (Reunion.objects.filter(proyecto__in=proyectos, fecha__range=(desde, hasta))
+          .select_related('proyecto', 'creado_por').prefetch_related('participantes__usuario')
+          .order_by('fecha', 'hora', 'pk'))
+    estado = leer_opcion(a['estado'], ESTADOS_REUNION, nombre_tool, 'estado') if 'estado' in a else None
+    if estado == 'terminada':
+        qs = qs.filter(estado=Reunion.Estado.APROBADA, terminada_en__isnull=False)
+    elif estado == 'aprobada':
+        # Una reunión terminada se muestra como terminada, no como aprobada.
+        qs = qs.filter(estado=Reunion.Estado.APROBADA, terminada_en__isnull=True)
+    elif estado:
+        qs = qs.filter(estado=estado)
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    reuniones = list(qs[:limite])
+    periodo = fecha_texto(desde, hoy) if desde == hasta else f'del {desde:%d/%m} al {hasta:%d/%m}'
+    donde = f'En «{proyecto.nombre}»' if proyecto else 'En tus proyectos'
+    if not total:
+        mensaje = f'{donde} no hay reuniones {periodo}'
+        mensaje += f' en estado {ESTADO_REUNION_TEXTO[estado]}.' if estado else '.'
+    else:
+        detalle = '; '.join(f'«{r.titulo}» {fecha_texto(r.fecha, hoy)} a las {hora_texto(r.hora)} '
+                            f'({ESTADO_REUNION_TEXTO[_estado_reunion(r)]}, {r.modalidad})' for r in reuniones)
+        mensaje = f'{donde} hay {_cantidad(total, "reunión", "reuniones")} {periodo}: {detalle}.'
+        if total > len(reuniones):
+            mensaje += f' Te muestro {len(reuniones)}; acota las fechas o el proyecto para ver las demás.'
+    return ok(mensaje, {'total': total, 'reuniones': [_fila_reunion_calendario(r) for r in reuniones],
+                        'enlaces': [{'texto': 'Ver calendario', 'ruta': '/calendario'}]})
+
+
+@tool('consultar_reunion',
+      'Detalle de una reunión por id o título en un proyecto visible: estado, participantes, notas, enlace, creador '
+      'y si ya terminó. Solo lectura.',
+      {'reunion': {'type': ['integer', 'string'], 'description': 'Id o título de la reunión'},
+       'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; acota la búsqueda'}},
+      requeridos=['reunion'], modifica=False)
+def consultar_reunion(usuario, a):
+    nombre_tool = 'consultar_reunion'
+    proyectos = proyectos_visibles(usuario)
+    proyecto = None
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    qs = (Reunion.objects.filter(proyecto__in=proyectos).select_related('proyecto', 'creado_por')
+          .prefetch_related('participantes__usuario').order_by('-fecha', '-hora', '-pk'))
+    valor = a['reunion']
+    reunion = None
+    if (pk := _entero(valor)) is not None:
+        reunion = qs.filter(pk=pk).first()
+    else:
+        encontradas = _elegir_por_nombre(valor, list(qs), lambda r: [r.titulo])
+        if len(encontradas) > 1:
+            _ambiguo(encontradas, lambda r: r.titulo, 'reunion')
+        reunion = encontradas[0] if encontradas else None
+    if not reunion:
+        raise FallaTool('no_encontrado', que=f'la reunión «{valor}» en tus proyectos')
+    participantes = _participantes_reunion(reunion)
+    estado = reunion.estado
+    cuando = f'{fecha_texto(reunion.fecha)} a las {hora_texto(reunion.hora)}'
+    mensaje = (f'«{reunion.titulo}» de «{reunion.proyecto.nombre}» es {cuando}, {reunion.modalidad}, '
+               f'{ESTADO_REUNION_TEXTO[estado]}. La creó {reunion.creado_por.nombre_completo}')
+    mensaje += f' y participan {lista(participantes)}.' if participantes else ' y no tiene participantes registrados.'
+    if reunion.notas:
+        mensaje += f' Notas: {_texto_plano(reunion.notas)}.'
+    if reunion.enlace:
+        mensaje += f' Enlace: {reunion.enlace}.'
+    if reunion.terminada_en:
+        mensaje += ' Ya se marcó como terminada.'
+    return ok(mensaje, {'id': reunion.pk, 'titulo': reunion.titulo, 'proyecto': reunion.proyecto.nombre,
+                        'fecha': reunion.fecha.isoformat(), 'hora': hora_texto(reunion.hora),
+                        'modalidad': reunion.modalidad, 'estado': estado, 'participantes': participantes,
+                        'notas': reunion.notas, 'enlace': reunion.enlace,
+                        'creador': reunion.creado_por.nombre_completo,
+                        'terminada': bool(reunion.terminada_en),
+                        'terminada_en': reunion.terminada_en.isoformat() if reunion.terminada_en else None})
+
+
+@tool('consultar_actividad',
+      'Detalle de una actividad por id o título: descripción, fechas, prioridad, estado, responsable, área, creador, '
+      'comentarios, entregables y vistas. Solo proyectos visibles; solo lectura.',
+      {'actividad': {'type': ['integer', 'string'], 'description': 'Id o título de la actividad'},
+       'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; acota la búsqueda'}},
+      requeridos=['actividad'], modifica=False)
+def consultar_actividad(usuario, a):
+    nombre_tool = 'consultar_actividad'
+    proyectos = proyectos_visibles(usuario)
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    actividad = resolver_actividad(a['actividad'], proyectos)
+    comentarios = list(actividad.comentarios.select_related('usuario').order_by('fecha_registro', 'pk'))
+    vistas = list(actividad.vistas.select_related('usuario').order_by('-fecha_registro', '-pk'))
+    entregables = list(actividad.entregables.select_related('usuario').order_by('fecha_registro', 'pk'))
+    hoy = _hoy()
+    mensaje = (f'«{actividad.titulo}» de «{actividad.proyecto.nombre}» está {ESTADO_TEXTO[actividad.estado]}, '
+               f'prioridad {actividad.prioridad}, a cargo de {actividad.responsable.nombre_completo} '
+               f'({actividad.funcion.nombre}).')
+    mensaje += (f' Inició {fecha_texto(actividad.fecha_inicio, hoy)} y vence '
+                f'{fecha_texto(actividad.fecha_limite, hoy)}.')
+    if actividad.fecha_terminada:
+        mensaje += f' Terminó {fecha_texto(actividad.fecha_terminada, hoy)}.'
+    if descripcion := _texto_plano(actividad.descripcion):
+        mensaje += f' Descripción: {descripcion}.'
+    if entregables:
+        mensaje += f' Entregables: {lista(e.nombre for e in entregables)}.'
+    if comentarios:
+        mensaje += f' Tiene {_cantidad(len(comentarios), "comentario", "comentarios", False)}.'
+    if vistas:
+        mensaje += f' La han visto {_cantidad(len(vistas), "persona", "personas")}.'
+    return ok(mensaje, {
+        'id': actividad.pk, 'titulo': actividad.titulo, 'descripcion': actividad.descripcion,
+        'fecha_inicio': actividad.fecha_inicio.isoformat(), 'fecha_limite': actividad.fecha_limite.isoformat(),
+        'fecha_registro': actividad.fecha_registro.isoformat(),
+        'fecha_terminada': actividad.fecha_terminada.isoformat() if actividad.fecha_terminada else None,
+        'estado': actividad.estado, 'prioridad': actividad.prioridad,
+        'responsable': actividad.responsable.nombre_completo, 'area': actividad.funcion.nombre,
+        'creador': actividad.creado_por.nombre_completo, 'proyecto': actividad.proyecto.nombre,
+        'comentarios': [{'id': c.pk, 'usuario': c.usuario.nombre_completo, 'contenido': c.contenido,
+                         'fecha_registro': c.fecha_registro.isoformat()} for c in comentarios],
+        'entregables': [{'id': e.pk, 'nombre': e.nombre, 'tipo': e.tipo, 'url': e.url,
+                         'usuario': e.usuario.nombre_completo,
+                         'fecha_registro': e.fecha_registro.isoformat()} for e in entregables],
+        'vistas': len(vistas),
+        'vistos_por': [{'usuario': v.usuario.nombre_completo, 'fecha_registro': v.fecha_registro.isoformat()}
+                       for v in vistas],
+        'enlaces': _enlaces([actividad])})
+
+
+@tool('consultar_entregables',
+      'Archivos y enlaces entregados en actividades, filtrados por proyecto, actividad, persona, tipo o texto. '
+      'Solo proyectos visibles; solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; sin indicar, todos los visibles'},
+       'actividad': {'type': ['integer', 'string'], 'description': 'Id o título de la actividad'},
+       'persona': {'type': ['integer', 'string'], 'description': 'Id o nombre de quien lo subió'},
+       'tipo': {'type': 'string', 'enum': TIPOS_ENTREGABLE},
+       'texto': {'type': 'string', 'description': 'Busca en el nombre o en la actividad'},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_entregables(usuario, a):
+    nombre_tool = 'consultar_entregables'
+    proyectos = proyectos_visibles(usuario)
+    proyecto = None
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    qs = (Entregable.objects.filter(actividad__proyecto__in=proyectos)
+          .select_related('actividad__proyecto', 'usuario').order_by('-fecha_registro', '-pk'))
+    if 'actividad' in a:
+        actividad = resolver_actividad(a['actividad'], [proyecto] if proyecto else proyectos)
+        qs = qs.filter(actividad=actividad)
+    if 'persona' in a:
+        persona = resolver_persona(a['persona'], [proyecto] if proyecto else proyectos, 'persona')
+        qs = qs.filter(usuario=persona)
+    if 'tipo' in a:
+        qs = qs.filter(tipo=leer_opcion(a['tipo'], TIPOS_ENTREGABLE, nombre_tool, 'tipo'))
+    if texto := a.get('texto'):
+        qs = qs.filter(Q(nombre__icontains=texto) | Q(actividad__titulo__icontains=texto))
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    entregables = list(qs[:limite])
+    donde = f'En «{proyecto.nombre}»' if proyecto else 'En tus proyectos'
+    if not total:
+        mensaje = f'{donde} no hay entregables que coincidan con esos filtros.'
+    else:
+        mensaje = (f'{donde} hay {_cantidad(total, "entregable", "entregables", False)}: '
+                   + '; '.join(f'«{e.nombre}» ({e.tipo}, de «{e.actividad.titulo}», {e.usuario.nombre_completo})'
+                               for e in entregables) + '.')
+        if total > len(entregables):
+            mensaje += f' Te muestro {len(entregables)}; acota los filtros para ver los demás.'
+    return ok(mensaje, {'total': total, 'entregables': [
+        {'id': e.pk, 'nombre': e.nombre, 'tipo': e.tipo, 'url': e.url, 'descarga': e.url,
+         'actividad': {'id': e.actividad_id, 'titulo': e.actividad.titulo},
+         'proyecto': e.actividad.proyecto.nombre, 'persona': e.usuario.nombre_completo,
+         'fecha': e.fecha_registro.isoformat(), 'fecha_registro': e.fecha_registro.isoformat()}
+        for e in entregables],
+        'enlaces': [{'texto': 'Ver archivos', 'ruta': '/archivos'}]})
+
+
+@tool('consultar_archivos_proyecto',
+      'Archivos y enlaces adjuntos al proyecto (documentos de referencia), con quién los subió y su URL o descarga. '
+      'Solo proyectos visibles; solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
+       'tipo': {'type': 'string', 'enum': TIPOS_ENTREGABLE},
+       'texto': {'type': 'string', 'description': 'Busca por nombre'},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_archivos_proyecto(usuario, a):
+    nombre_tool = 'consultar_archivos_proyecto'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    qs = (ArchivoProyecto.objects.filter(proyecto=proyecto).select_related('usuario')
+          .order_by('-fecha_registro', '-pk'))
+    if 'tipo' in a:
+        qs = qs.filter(tipo=leer_opcion(a['tipo'], TIPOS_ENTREGABLE, nombre_tool, 'tipo'))
+    if texto := a.get('texto'):
+        qs = qs.filter(nombre__icontains=texto)
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    archivos = list(qs[:limite])
+    if not total:
+        mensaje = f'«{proyecto.nombre}» no tiene archivos ni enlaces que coincidan con esos filtros.'
+    else:
+        mensaje = (f'«{proyecto.nombre}» tiene {_cantidad(total, "archivo o enlace", "archivos y enlaces")}: '
+                   + '; '.join(f'«{archivo.nombre}» ({archivo.tipo}, lo subió {archivo.usuario.nombre_completo})'
+                               for archivo in archivos) + '.')
+        if total > len(archivos):
+            mensaje += f' Te muestro {len(archivos)}; acota los filtros para ver los demás.'
+    return ok(mensaje, {'total': total, 'archivos': [
+        {'id': archivo.pk, 'nombre': archivo.nombre, 'tipo': archivo.tipo, 'url': archivo.url,
+         'descarga': (f'/api/archivos-proyecto/{archivo.pk}/descargar/'
+                      if archivo.tipo == ArchivoProyecto.Tipo.ARCHIVO else archivo.url),
+         'persona': archivo.usuario.nombre_completo, 'fecha': archivo.fecha_registro.isoformat(),
+         'fecha_registro': archivo.fecha_registro.isoformat()} for archivo in archivos]})
+
+
+@tool('consultar_personas',
+      'Integrantes del proyecto con rol, área, equipos, estado y correo visible para integrantes. No muestra cuentas '
+      'de otros proyectos. Solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
+       'persona': {'type': ['integer', 'string'], 'description': 'Id o nombre de una persona'},
+       'rol': {'type': 'string', 'enum': ROLES_PROYECTO}},
+      modifica=False)
+def consultar_personas(usuario, a):
+    nombre_tool = 'consultar_personas'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    qs = (ProyectoMiembro.objects.filter(proyecto=proyecto).select_related('usuario', 'funcion')
+          .prefetch_related('usuario__membresias__equipo').order_by('usuario__nombre_pila', 'usuario__pri_ape', 'pk'))
+    if 'persona' in a:
+        qs = qs.filter(usuario=resolver_persona(a['persona'], [proyecto], 'persona'))
+    if 'rol' in a:
+        qs = qs.filter(rol=leer_opcion(a['rol'], ROLES_PROYECTO, nombre_tool, 'rol'))
+    integrantes = []
+    for miembro in qs:
+        equipos = [m.equipo.nombre for m in miembro.usuario.membresias.all()
+                   if m.equipo.proyecto_id == proyecto.pk]
+        integrantes.append({'id': miembro.usuario_id, 'nombre': miembro.usuario.nombre_completo,
+                            'rol': miembro.get_rol_display(), 'area': miembro.funcion.nombre if miembro.funcion else None,
+                            'equipos': equipos, 'estado': miembro.usuario.estado,
+                            'correo': miembro.usuario.correo,
+                            'fecha_registro': miembro.fecha_registro.isoformat()})
+    if not integrantes:
+        mensaje = f'«{proyecto.nombre}» no tiene integrantes que coincidan con ese filtro.'
+    else:
+        mensaje = (f'En «{proyecto.nombre}» participan {_cantidad(len(integrantes), "persona", "personas")}: '
+                   + '; '.join(f'{p["nombre"]} ({p["rol"]}, {p["area"] or "sin área"})' for p in integrantes[:20]) + '.')
+        if len(integrantes) > 20:
+            mensaje += ' Se muestran las primeras 20.'
+    return ok(mensaje, {'total': len(integrantes), 'integrantes': integrantes[:20]})
+
+
+@tool('consultar_organizacion',
+      'Áreas y equipos del proyecto con sus integrantes y conteos. Solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre'}},
+      modifica=False)
+def consultar_organizacion(usuario, a):
+    nombre_tool = 'consultar_organizacion'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    areas = list(Funcion.objects.filter(proyecto=proyecto).prefetch_related('miembros__usuario')
+                 .annotate(num_actividades=Count('actividades', distinct=True)).order_by('nombre', 'pk'))
+    equipos = list(Equipo.objects.filter(proyecto=proyecto).prefetch_related('integrantes__usuario')
+                   .order_by('nombre', 'pk'))
+    filas_areas = [{'id': area.pk, 'nombre': area.nombre, 'color': area.color,
+                    'integrantes': [m.usuario.nombre_completo for m in area.miembros.all()],
+                    'total_integrantes': len(area.miembros.all()), 'actividades': area.num_actividades}
+                   for area in areas]
+    filas_equipos = [{'id': equipo.pk, 'nombre': equipo.nombre,
+                      'integrantes': [m.usuario.nombre_completo for m in equipo.integrantes.all()],
+                      'total_integrantes': len(equipo.integrantes.all())} for equipo in equipos]
+    mensaje = (f'«{proyecto.nombre}» tiene {_cantidad(len(areas), "área", "áreas")} y '
+               f'{_cantidad(len(equipos), "equipo", "equipos", False)}.')
+    if filas_areas:
+        mensaje += ' Áreas: ' + '; '.join(
+            f'{area["nombre"]} ({area["total_integrantes"]} integrantes, {area["actividades"]} actividades)'
+            for area in filas_areas) + '.'
+    if filas_equipos:
+        mensaje += ' Equipos: ' + '; '.join(
+            f'{equipo["nombre"]} ({equipo["total_integrantes"]}: {lista(equipo["integrantes"])})'
+            for equipo in filas_equipos) + '.'
+    return ok(mensaje, {'areas': filas_areas, 'equipos': filas_equipos,
+                        'total_areas': len(areas), 'total_equipos': len(equipos)})
+
+
+@tool('consultar_ficha_proyecto',
+      'Ficha visible del proyecto: estado, prioridad, fechas, presupuesto total, rol del usuario, cantidad de '
+      'integrantes y equipos. Solo lectura; no se puede editar.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre'}},
+      modifica=False)
+def consultar_ficha_proyecto(usuario, a):
+    nombre_tool = 'consultar_ficha_proyecto'
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool)
+    integrantes = ProyectoMiembro.objects.filter(proyecto=proyecto).count()
+    equipos = Equipo.objects.filter(proyecto=proyecto).count()
+    rol = 'lider' if usuario.es_lider_de(proyecto) else 'miembro'
+    fin = f' y termina {fecha_texto(proyecto.fecha_fin)}' if proyecto.fecha_fin else ''
+    mensaje = (f'«{proyecto.nombre}» está {proyecto.estado}, prioridad {proyecto.prioridad}; empieza '
+               f'{fecha_texto(proyecto.fecha_inicio)}{fin}. Presupuesto total: ${proyecto.presupuesto:,.2f}. '
+               f'Eres {rol}. Tiene {_cantidad(integrantes, "integrante", "integrantes")} y '
+               f'{_cantidad(equipos, "equipo", "equipos", False)}.')
+    return ok(mensaje, {'id': proyecto.pk, 'nombre': proyecto.nombre, 'estado': proyecto.estado,
+                        'prioridad': proyecto.prioridad, 'fecha_inicio': proyecto.fecha_inicio.isoformat(),
+                        'fecha_fin': proyecto.fecha_fin.isoformat() if proyecto.fecha_fin else None,
+                        'presupuesto': float(proyecto.presupuesto), 'rol': rol,
+                        'integrantes': integrantes, 'equipos': equipos, 'archivado': proyecto.archivado})
+
+
+@tool('consultar_gastos',
+      'Gastos del proyecto con concepto, monto, categoría, fecha, evidencia y estado. Solo un líder del proyecto; '
+      'por defecto no muestra los archivados. Solo lectura.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre'},
+       'incluir_archivados': {'type': 'boolean', 'description': 'Incluye los gastos archivados'},
+       'categoria': {'type': 'string'}, 'texto': {'type': 'string', 'description': 'Busca en concepto o detalle'},
+       'desde': {'type': 'string', 'description': 'Fecha inicial del gasto (AAAA-MM-DD)'},
+       'hasta': {'type': 'string', 'description': 'Fecha final del gasto (AAAA-MM-DD)'},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 50}},
+      modifica=False, roles='lider')
+def consultar_gastos(usuario, a):
+    nombre_tool = 'consultar_gastos'
+    proyecto = _proyecto_de_lider(usuario, a.get('proyecto'), nombre_tool, 'consultar los gastos')
+    qs = Gasto.objects.filter(proyecto=proyecto).select_related('usuario').order_by('-fecha_gasto', '-pk')
+    incluir_archivados = _booleano(a.get('incluir_archivados'))
+    if not incluir_archivados:
+        qs = qs.filter(archivado=False)
+    if categoria := a.get('categoria'):
+        qs = qs.filter(categoria__iexact=categoria)
+    if texto := a.get('texto'):
+        qs = qs.filter(Q(concepto__icontains=texto) | Q(detalles__icontains=texto))
+    desde = leer_fecha(a['desde'], 'desde') if 'desde' in a else None
+    hasta = leer_fecha(a['hasta'], 'hasta') if 'hasta' in a else None
+    if desde and hasta and desde > hasta:
+        raise FallaTool('invalido', 'La fecha inicial debe ser anterior o igual a la fecha final.')
+    if desde:
+        qs = qs.filter(fecha_gasto__gte=desde)
+    if hasta:
+        qs = qs.filter(fecha_gasto__lte=hasta)
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 50)
+    gastos = list(qs[:limite])
+    if not total:
+        mensaje = f'«{proyecto.nombre}» no tiene gastos que coincidan con esos filtros.'
+    else:
+        suma = sum(gasto.monto for gasto in gastos)
+        mensaje = (f'«{proyecto.nombre}» tiene {_cantidad(total, "gasto", "gastos", False)}'
+                   + (' (incluidos los archivados)' if incluir_archivados else '')
+                   + f'; estos suman ${suma:,.2f}: '
+                   + '; '.join(f'«{g.concepto}» ${g.monto:,.2f} ({g.categoria}, {g.fecha_gasto:%d/%m}'
+                               f'{", archivado" if g.archivado else ""})' for g in gastos) + '.')
+        if total > len(gastos):
+            mensaje += f' Te muestro {len(gastos)}; acota los filtros para ver los demás.'
+    return ok(mensaje, {'total': total, 'gastos': [
+        {'id': gasto.pk, 'concepto': gasto.concepto, 'monto': float(gasto.monto), 'categoria': gasto.categoria,
+         'fecha': gasto.fecha_gasto.isoformat(), 'fecha_gasto': gasto.fecha_gasto.isoformat(),
+         'evidencia': gasto.evidencia, 'estado': 'archivado' if gasto.archivado else 'activo',
+         'usuario': gasto.usuario.nombre_completo, 'detalles': gasto.detalles} for gasto in gastos]})
+
+
+@tool('consultar_reportes_recientes',
+      'Reportes del proyecto o de todos los visibles registrados en los últimos días (7 por defecto). Solo lectura; '
+      'no crea reportes ni lista plantillas.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre; sin indicar, todos los visibles'},
+       'dias': {'type': 'integer', 'minimum': 1, 'maximum': 90},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_reportes_recientes(usuario, a):
+    nombre_tool = 'consultar_reportes_recientes'
+    proyectos = proyectos_visibles(usuario)
+    proyecto = None
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    dias = min(max(_entero(a.get('dias')) or 7, 1), 90)
+    desde = timezone.now() - timedelta(days=dias)
+    qs = (Reporte.objects.filter(equipo__proyecto__in=proyectos, fecha_registro__gte=desde)
+          .select_related('equipo__proyecto', 'creado_por').order_by('-fecha_registro', '-pk'))
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    reportes = list(qs[:limite])
+    donde = f'En «{proyecto.nombre}»' if proyecto else 'En tus proyectos'
+    if not total:
+        mensaje = f'{donde} no hay reportes de los últimos {dias} días.'
+    else:
+        mensaje = (f'{donde} hay {_cantidad(total, "reporte", "reportes", False)} de los últimos {dias} días: '
+                   + '; '.join(f'«{r.nombre}» ({r.equipo.nombre}, {r.creado_por.nombre_completo}, '
+                               f'{fecha_texto(r.fecha_registro.date())})' for r in reportes) + '.')
+        if total > len(reportes):
+            mensaje += f' Te muestro {len(reportes)}; acota el proyecto o los días para ver los demás.'
+    return ok(mensaje, {'total': total, 'reportes': [
+        {'id': reporte.pk, 'nombre': reporte.nombre, 'descripcion': reporte.descripcion,
+         'proyecto': reporte.equipo.proyecto.nombre, 'equipo': reporte.equipo.nombre,
+         'autor': reporte.creado_por.nombre_completo, 'fecha_registro': reporte.fecha_registro.isoformat(),
+         'archivo': reporte.archivo} for reporte in reportes],
+        'enlaces': [{'texto': 'Ver reportes', 'ruta': '/reportes'}]})
+
+
+@tool('consultar_avisos',
+      'Avisos propios con filtros de leídos, no leídos, tipo y límite. Solo lectura: no marca nada como leído.',
+      {'leida': {'type': 'boolean', 'description': 'true para leídos; false para no leídos; omitir para todos'},
+       'tipo': {'type': 'string', 'enum': list(Notificacion.Tipo.values)},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False)
+def consultar_avisos(usuario, a):
+    nombre_tool = 'consultar_avisos'
+    qs = avisos_visibles(usuario).order_by('-fecha_registro', '-pk')
+    if 'leida' in a:
+        qs = qs.filter(leida=_booleano(a['leida']))
+    if 'tipo' in a:
+        qs = qs.filter(tipo=leer_opcion(a['tipo'], list(Notificacion.Tipo.values), nombre_tool, 'tipo'))
+    total = qs.count()
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    avisos = list(qs[:limite])
+    if not total:
+        mensaje = 'No tienes avisos que coincidan con ese filtro.'
+    else:
+        mensaje = (f'Tienes {_cantidad(total, "aviso", "avisos", False)}: '
+                   + '; '.join(f'«{n.mensaje}» ({n.get_tipo_display()}, '
+                               f'{"leído" if n.leida else "sin leer"})' for n in avisos) + '.')
+        if total > len(avisos):
+            mensaje += f' Te muestro {len(avisos)}; ajusta el límite o el filtro para ver los demás.'
+    return ok(mensaje, {'total': total, 'avisos': [
+        {'id': aviso.pk, 'mensaje': aviso.mensaje, 'tipo': aviso.tipo, 'leida': aviso.leida,
+         'fecha_registro': aviso.fecha_registro.isoformat(), 'enlace': aviso.enlace,
+         'proyecto': aviso.proyecto.nombre if aviso.proyecto else None} for aviso in avisos]})
+
+
+@tool('consultar_aprobaciones',
+      'Solo líder: peticiones pendientes de sus proyectos y reuniones en estado propuesta, con quién las pidió, qué '
+      'pide, cuándo y un resumen. Solo lectura: no aprueba ni rechaza.',
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Id o nombre de un proyecto que lidera'},
+       'limite': {'type': 'integer', 'minimum': 1, 'maximum': 20}},
+      modifica=False, roles='lider')
+def consultar_aprobaciones(usuario, a):
+    nombre_tool = 'consultar_aprobaciones'
+    proyectos = proyectos_liderados(usuario)
+    if not proyectos.exists():
+        raise FallaTool('sin_permiso', 'Solo un líder puede consultar las aprobaciones, y no lideras ningún proyecto.')
+    if 'proyecto' in a:
+        proyecto = resolver_proyecto(usuario, a['proyecto'], nombre_tool)
+        if not usuario.es_lider_de(proyecto):
+            raise FallaTool('sin_permiso', f'En «{proyecto.nombre}» eres miembro: solo su líder puede consultar '
+                                            'las aprobaciones.')
+        proyectos = proyectos.filter(pk=proyecto.pk)
+    limite = min(_entero(a.get('limite')) or 10, 20)
+    ids_proyectos = set(proyectos.values_list('pk', flat=True))
+    # El proyecto de la petición sale de su actividad, su reunión o sus parámetros: no basta con que quien la pidió
+    # participe en uno de los proyectos liderados (podría pertenecer a varios y la petición ser de otro).
+    peticiones_de_proyectos = []
+    for peticion in (PeticionAgente.objects.filter(estado=PeticionAgente.Estado.PENDIENTE)
+                     .select_related('usuario', 'actividad__proyecto', 'reunion__proyecto')
+                     .prefetch_related('usuario__participaciones__proyecto')
+                     .order_by('-fecha_registro', '-pk')):
+        proyecto_peticion = proyecto_de_peticion(peticion)
+        if proyecto_peticion is None:
+            # Sin actividad, reunión ni parámetros: solo se puede ubicar si la persona pertenece a un único
+            # proyecto de los liderados. Si participa en varios, no se adivina.
+            participaciones = [pm.proyecto for pm in peticion.usuario.participaciones.all()
+                                if pm.proyecto_id in ids_proyectos]
+            if len(participaciones) == 1:
+                proyecto_peticion = participaciones[0]
+        if proyecto_peticion is not None and proyecto_peticion.pk in ids_proyectos:
+            peticiones_de_proyectos.append((peticion, proyecto_peticion))
+    reuniones_qs = (Reunion.objects.filter(estado=Reunion.Estado.PROPUESTA, proyecto__in=proyectos)
+                    .select_related('proyecto', 'creado_por').order_by('fecha', 'hora', 'pk'))
+    total_peticiones, total_reuniones = len(peticiones_de_proyectos), reuniones_qs.count()
+    peticiones = [{'id': peticion.pk, 'quien': peticion.usuario.nombre_completo,
+                   'que': peticion.get_tipo_display(), 'cuando': peticion.fecha_registro.isoformat(),
+                   'resumen': peticion.comando, 'proyecto': proyecto_peticion.nombre}
+                  for peticion, proyecto_peticion in peticiones_de_proyectos[:limite]]
+    reuniones = [{'id': reunion.pk, 'quien': reunion.creado_por.nombre_completo, 'que': 'Reunión propuesta',
+                  'cuando': f'{reunion.fecha.isoformat()} {hora_texto(reunion.hora)}',
+                  'resumen': f'«{reunion.titulo}» ({reunion.modalidad})'
+                             + (f': {_texto_plano(reunion.notas)}' if reunion.notas else ''),
+                  'proyecto': reunion.proyecto.nombre} for reunion in reuniones_qs[:limite]]
+    total = total_peticiones + total_reuniones
+    if not total:
+        mensaje = 'No hay aprobaciones pendientes en tus proyectos.'
+    else:
+        partes = []
+        if total_peticiones:
+            partes.append(f'{_cantidad(total_peticiones, "petición pendiente", "peticiones pendientes")}: '
+                          + '; '.join(f'«{p["resumen"]}» de {p["quien"]}' for p in peticiones) + '.')
+        if total_reuniones:
+            partes.append(f'{_cantidad(total_reuniones, "reunión propuesta", "reuniones propuestas")}: '
+                          + '; '.join(f'«{r["resumen"]}» de {r["quien"]}' for r in reuniones) + '.')
+        mensaje = 'Tienes ' + ' '.join(partes)
+        if total > len(peticiones) + len(reuniones):
+            mensaje += ' Se muestran las primeras de cada tipo.'
+    return ok(mensaje, {'total': total, 'total_peticiones': total_peticiones,
+                        'total_reuniones': total_reuniones, 'peticiones': peticiones, 'reuniones': reuniones})
 
 
 @tool('consultar_banco_memoria', 'Conocimiento fijo del agente, automatizado: campos y preguntas de cada intención, preguntas '

@@ -295,6 +295,63 @@ export const FRASES_SOCIALES = {
   enojo: ['Eso no me gustó.', 'Oye, con calma.', 'No es justo.', 'Luego lo hablamos.', 'Mmm, mejor ya.'],
 }
 
+// Guiones de charla por zona. Cada secuencia tiene 3–5 líneas y se reparte por turnos entre quienes participan:
+// habla uno, contesta el otro y, si hay tres, sigue el tercero. Son locales: no ejecutan IA ni consultan al servidor.
+export const CONVERSACIONES = {
+  general: [
+    ['¿Ya viste lo del reporte?', 'Sí, casi lo termino.', 'Avísame si necesitas una mano.', 'Va, gracias.'],
+    ['Oye, ¿tienes un minuto?', 'Claro, dime.', 'Es sobre la junta de la tarde.', 'Ah, sí. Yo llevo los datos.', 'Perfecto, nos vemos ahí.'],
+    ['¿Cómo va todo?', 'Bien, un poco saturado.', 'Te entiendo. Vamos por un café.', 'Me parece.'],
+    ['¿Nos sentamos un rato?', 'Suena bien.', 'Yo invito.', 'Jaja, va.'],
+  ],
+  cafeteria: [
+    ['¿Otro café?', 'Sí, por favor. Este se enfrió.', 'Te lo cambio.', 'Gracias, qué amable.'],
+    ['¿Probaste lo nuevo de la cafetería?', 'Todavía no. ¿Está bueno?', 'Sí, se antoja algo dulce.', 'Entonces lo pruebo.'],
+    ['Esta mesa está libre.', 'Perfecto, me siento.', '¿Cómo va tu día?', 'Bien, con mucho trabajo.'],
+    ['¿Ya viste el menú?', 'Sí, creo que voy por lo de siempre.', 'Yo también.', 'Entonces pedimos juntos.'],
+  ],
+  lectura: [
+    ['Este libro está bueno.', '¿De qué trata?', 'De cómo organizar mejor el trabajo.', 'Ah, me interesa.', 'Te lo presto al terminar.'],
+    ['Necesito revisar esto.', '¿Te ayudo?', 'Sí, mira estos datos.', 'Mmm, ya veo el problema.'],
+    ['Shh, estoy leyendo.', 'Perdón, no te interrumpo.', 'Luego lo comentamos.', 'Va.'],
+    ['¿Encontraste lo que buscabas?', 'Casi, me falta una sección.', 'Puedo buscarla contigo.', 'Gracias.'],
+  ],
+  // Las zonas del patio se llaman «recreativa» en el plano y «patio» en las frases sociales.
+  recreativa: [
+    ['Qué buen día.', 'Sí, hace falta una pausa.', '¿Vamos por un refresco?', 'Va, vamos.'],
+    ['¿Ya viste la fuente?', 'Se ve tranquila hoy.', 'Mejor nos sentamos un rato.', 'De acuerdo.'],
+    ['¿Todo bien?', 'Sí, solo estirando las piernas.', 'Te acompaño.', 'Gracias.'],
+    ['Hace falta una pausa.', 'Totalmente.', '¿Cinco minutos?', 'Cinco minutos.'],
+  ],
+  juegos: [
+    ['¡Va, otra!', 'Ese tiro no cuenta.', 'Jaja, sí cuenta.', '¡Revancha!'],
+    ['¿Jugamos?', 'Claro, elige lado.', 'Yo empiezo.', 'Va, pero sin trampas.'],
+    ['Casi, casi.', 'Te faltó poco.', 'La próxima es mía.', 'Eso veremos.'],
+    ['¿Quién va ganando?', 'Vamos empatados.', 'Entonces esto se define ahora.', '¡Vamos!'],
+  ],
+  recepcion: [
+    ['Buenos días, ¿en qué te ayudo?', 'Vengo a dejar un documento.', 'Perfecto, lo recibo.', 'Gracias.'],
+    ['¿Ya llegó el paquete?', 'Sí, está en recepción.', 'Ah, qué bien.', 'Te lo paso en un momento.'],
+    ['¿Tienes una pluma?', 'Sí, toma.', 'Gracias, solo era para firmar.', 'De nada.'],
+  ],
+  fiesta: [
+    ['¡Qué buena fiesta!', '¡Sí! ¿Ya bailaste?', 'Todavía no, ¿me acompañas?', '¡Va!'],
+    ['¿Probaste los bocadillos?', 'Sí, están buenísimos.', 'Yo voy por más.', 'Tráeme uno.'],
+    ['¿Ya viste al payaso?', 'Jaja, sí, hace malabares.', 'Qué bueno está esto.', '¡Vamos a bailar!'],
+    ['¿Todo bien?', '¡Mejor que nunca!', 'Así me gusta.', '¡Salud!'],
+  ],
+}
+
+// Murmullos de quien está solo: tararea, silba o canta bajito. Son globos cortos y musicales, nunca una charla.
+export const SONIDOS_SOLO = [
+  '♪ Mmm, mmm… ♪', '♪ Fiu, fiu… ♪', '♪ La, la, la… ♪', '♪ Tan, tan… ♪', '♪ Mmm, qué día… ♪',
+  '♪ Do, re, mi… ♪', '♪ Tararará… ♪', '♪ Mmm… ♪',
+]
+
+// Gancho opcional para una IA ocasional: si algún día se conecta «generar», puede devolver UNA línea para una
+// conversación. Por defecto está apagado y el motor nunca llama al backend: todo sale de CONVERSACIONES.
+export const CHARLA_IA = { probabilidad: 0.06, generar: null }
+
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
 // Primero el área de la izquierda (3 x 6) y después la de la derecha (3 x 4).
 const ESCRITORIOS = [

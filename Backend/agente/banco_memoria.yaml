@@ -2,7 +2,7 @@
 # Las tools toman de aquí las preguntas por dato faltante y los textos de error; las respuestas fijas se devuelven
 # tal cual. Si cambias una pregunta o una respuesta, súbele la versión.
 # Los «atajos» y las «dinamicas» alimentan las sugerencias en tiempo real del chat y se atienden sin modelo.
-version: 3
+version: 4
 agente: Tmo-T AI
 
 reglas:
@@ -17,9 +17,13 @@ valores:
   prioridad: [baja, media, alta, urgente]
   estado_actividad: [pendiente, en_proceso, terminada]
   estado_incidente: [abierto, en_atencion, resuelto]
+  estado_reunion: [propuesta, aprobada, rechazada, terminada]
+  estado_gasto: [activo, archivado]
   modalidad: [presencial, virtual]
   canal_aviso: [aviso, correo, ambos]
   tipo_plantilla: [reporte, minuta]
+  tipo_entregable: [archivo, enlace]
+  rol_proyecto: [lider, miembro]
   periodo: [hoy, semana, mes, mes_pasado, todo]
   recurso_datos: [proyectos, actividades, incidentes, minutas, reportes, gastos]
 
@@ -73,6 +77,202 @@ intenciones:
       desde: {pregunta: '¿Desde qué día?'}
       hasta: {pregunta: '¿Hasta qué día?'}
     frases: ['¿Tengo reuniones hoy?', '¿Cuándo es la próxima reunión?']
+
+  consultar_calendario:
+    tool: consultar_calendario
+    descripcion: Reuniones del proyecto o de todos los visibles en un rango, incluidas propuestas, aprobadas, rechazadas y terminadas.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      desde: {pregunta: '¿Desde qué día?'}
+      hasta: {pregunta: '¿Hasta qué día?'}
+      estado: {pregunta: '¿Qué estado: propuesta, aprobada, rechazada o terminada?', valores: estado_reunion}
+      limite: {pregunta: '¿Cuántas reuniones quieres ver?'}
+    frases:
+      - ¿Qué reuniones hay en el calendario?
+      - Muéstrame el calendario
+      - ¿Qué reuniones hay esta semana?
+      - ¿Hay reuniones propuestas?
+      - ¿Qué reuniones hay del proyecto?
+
+  consultar_reunion:
+    tool: consultar_reunion
+    descripcion: 'Detalle de una reunión por id o título: estado, participantes, notas, enlace, creador y si terminó.'
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      reunion: {pregunta: '¿Cuál reunión?'}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases:
+      - ¿Cómo quedó la reunión de seguimiento?
+      - Dame el detalle de la reunión
+      - ¿Quiénes participan en la reunión?
+      - ¿Qué notas tiene la reunión?
+
+  consultar_actividad:
+    tool: consultar_actividad
+    descripcion: Detalle de una actividad por id o título, con descripción, fechas, prioridad, estado, responsable, área, creador, comentarios, entregables y vistas.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios:
+      actividad: {pregunta: '¿Cuál actividad?'}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases:
+      - Dame el detalle de la actividad
+      - ¿Qué comentarios tiene la actividad?
+      - ¿Qué entregables tiene la actividad?
+      - ¿Cuándo termina la actividad?
+
+  consultar_entregables:
+    tool: consultar_entregables
+    descripcion: Archivos y enlaces entregados en actividades, filtrados por proyecto, actividad, persona, tipo o texto.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      actividad: {pregunta: '¿De cuál actividad?'}
+      persona: {pregunta: '¿De quién quieres ver los entregables?'}
+      tipo: {pregunta: '¿Archivos o enlaces?', valores: tipo_entregable}
+      texto: {pregunta: '¿Qué nombre o actividad buscas?'}
+      limite: {pregunta: '¿Cuántos entregables quieres ver?'}
+    frases:
+      - ¿Qué entregables hay?
+      - ¿Qué archivos entregó Mauricio?
+      - ¿Qué enlaces hay en las actividades?
+      - ¿Qué archivos se entregaron esta semana?
+
+  consultar_archivos_proyecto:
+    tool: consultar_archivos_proyecto
+    descripcion: Archivos y enlaces adjuntos al proyecto, con quién los subió y su URL o descarga.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      tipo: {pregunta: '¿Archivos o enlaces?', valores: tipo_entregable}
+      texto: {pregunta: '¿Qué archivo buscas?'}
+      limite: {pregunta: '¿Cuántos archivos quieres ver?'}
+    frases:
+      - ¿Qué archivos tiene el proyecto?
+      - Muéstrame los archivos del proyecto
+      - ¿Qué enlaces hay en el proyecto?
+      - ¿Quién subió el contrato?
+
+  consultar_personas:
+    tool: consultar_personas
+    descripcion: Integrantes del proyecto con rol, área, equipos, estado y correo visible para integrantes.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      persona: {pregunta: '¿De quién quieres ver los datos?'}
+      rol: {pregunta: '¿Líder o miembro?', valores: rol_proyecto}
+    frases:
+      - ¿Quiénes son los integrantes del proyecto?
+      - ¿Qué equipo tiene cada persona?
+      - ¿Cuál es el correo de Luis?
+      - ¿Quién lidera el proyecto?
+
+  consultar_organizacion:
+    tool: consultar_organizacion
+    descripcion: Áreas y equipos del proyecto con integrantes y conteos.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases:
+      - ¿Cómo está organizado el proyecto?
+      - ¿Qué áreas tiene el proyecto?
+      - ¿Qué equipos hay en el proyecto?
+      - ¿Cuántos integrantes tiene cada área?
+
+  consultar_ficha_proyecto:
+    tool: consultar_ficha_proyecto
+    descripcion: Ficha visible del proyecto con estado, prioridad, fechas, presupuesto total, rol, integrantes y equipos.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+    frases:
+      - Dame la ficha del proyecto
+      - ¿Cuál es el presupuesto total del proyecto?
+      - ¿Cuándo empieza y termina el proyecto?
+      - ¿Cuál es mi rol en el proyecto?
+
+  consultar_gastos:
+    tool: consultar_gastos
+    descripcion: Gastos del proyecto con concepto, monto, categoría, fecha, evidencia y estado; incluye archivados si se piden. Solo líder.
+    modifica: false
+    roles: [lider]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      incluir_archivados: {pregunta: '¿Incluyo los gastos archivados?'}
+      categoria: {pregunta: '¿De qué categoría?'}
+      texto: {pregunta: '¿Qué gasto buscas?'}
+      desde: {pregunta: '¿Desde qué fecha?'}
+      hasta: {pregunta: '¿Hasta qué fecha?'}
+      limite: {pregunta: '¿Cuántos gastos quieres ver?'}
+    frases:
+      - ¿Qué gastos hay?
+      - Muéstrame los gastos del proyecto
+      - ¿Cuánto se ha gastado y en qué?
+      - ¿Qué gastos están archivados?
+
+  consultar_reportes_recientes:
+    tool: consultar_reportes_recientes
+    descripcion: Reportes del proyecto o de todos los visibles registrados en los últimos días; no crea reportes ni lista plantillas.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      dias: {pregunta: '¿De cuántos días atrás?'}
+      limite: {pregunta: '¿Cuántos reportes quieres ver?'}
+    frases:
+      - ¿Qué reportes recientes hay?
+      - ¿Qué reportes se subieron esta semana?
+      - ¿Hay reportes nuevos?
+      - Muéstrame los últimos reportes
+
+  consultar_avisos:
+    tool: consultar_avisos
+    descripcion: Avisos propios con filtros de leídos, no leídos, tipo y límite, sin marcarlos como leídos.
+    modifica: false
+    roles: [lider, miembro]
+    obligatorios: {}
+    opcionales:
+      leida: {pregunta: '¿Quieres los leídos o los no leídos?'}
+      tipo: {pregunta: '¿De qué tipo de aviso?'}
+      limite: {pregunta: '¿Cuántos avisos quieres ver?'}
+    frases:
+      - Muéstrame todos mis avisos
+      - ¿Qué avisos leídos tengo?
+      - ¿Qué avisos no leídos tengo?
+      - ¿Qué notificaciones de reunión tengo?
+
+  consultar_aprobaciones:
+    tool: consultar_aprobaciones
+    descripcion: Peticiones pendientes de los proyectos que lidera y reuniones propuestas, con quién, qué, cuándo y resumen; no aprueba ni rechaza.
+    modifica: false
+    roles: [lider]
+    obligatorios: {}
+    opcionales:
+      proyecto: {pregunta: '¿De cuál proyecto?'}
+      limite: {pregunta: '¿Cuántas quieres ver?'}
+    frases:
+      - ¿Qué tengo por aprobar?
+      - ¿Qué propuestas hay pendientes?
+      - ¿Qué peticiones esperan mi aprobación?
+      - ¿Qué reuniones están propuestas?
 
   leer_avisos:
     tool: leer_avisos
@@ -322,6 +522,18 @@ permisos:
   reportar_incidentes: {lider: si, miembro: si}
   cambiar_estado_de_incidentes: {lider: si, miembro: 'no'}
   consultar_presupuesto: {lider: si, miembro: 'no'}
+  consultar_gastos: {lider: si, miembro: 'no'}
+  consultar_aprobaciones: {lider: si, miembro: 'no'}
+  consultar_calendario: {lider: si, miembro: si}
+  consultar_reunion: {lider: si, miembro: si}
+  consultar_actividad: {lider: si, miembro: si}
+  consultar_entregables: {lider: si, miembro: si}
+  consultar_archivos_proyecto: {lider: si, miembro: si}
+  consultar_personas: {lider: si, miembro: si}
+  consultar_organizacion: {lider: si, miembro: si}
+  consultar_ficha_proyecto: {lider: si, miembro: si}
+  consultar_reportes_recientes: {lider: si, miembro: si}
+  consultar_avisos: {lider: si, miembro: si}
   consultar_dashboard: {lider: proyecto completo, miembro: solo sus actividades}
   apoyo_cognitivo: {lider: si, miembro: si}
 
@@ -408,6 +620,15 @@ atajos:
     texto: 'Márcalos como leídos'
     frases: ['marcalos como leidos', 'marca mis avisos como leidos', 'ya los lei', 'marca todo como leido']
     tool: marcar_avisos_leidos
+  - id: entregables
+    texto: '¿Qué entregables hay?'
+    frases: ['que entregables hay', 'entregables', 'que archivos se entregaron', 'archivos entregados']
+    tool: consultar_entregables
+  - id: aprobaciones
+    texto: '¿Qué tengo por aprobar?'
+    frases: ['que tengo por aprobar', 'que hay por aprobar', 'aprobaciones pendientes', 'que propuestas hay pendientes']
+    tool: consultar_aprobaciones
+    roles: [lider]
   - id: avance
     texto: '¿En qué va el proyecto?'
     frases: ['en que va el proyecto', 'avance del proyecto', 'como va el proyecto', 'dashboard', 'mi avance', 'como voy']

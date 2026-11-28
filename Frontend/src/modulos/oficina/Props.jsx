@@ -106,3 +106,21 @@ export function Auricular({ ref }) {
     </group>
   )
 }
+
+// Teléfono de bolsillo con la pantalla encendida (la lista de pendientes). Se sujeta con la mano derecha y se
+// nivela como la taza o la lata; el motor lo enciende al caminar y al revisar pendientes.
+export function Celular({ ref }) {
+  return (
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
+      <Bloque tam={[0.078, 0.15, 0.014]} pos={[0, 0, 0]} color="#20242C" />
+      <Bloque tam={[0.07, 0.138, 0.004]} pos={[0, 0, -0.009]} color="#39414F" recto />
+      <Bloque tam={[0.018, 0.018, 0.002]} pos={[0.02, 0.052, -0.012]} color="#11151C" recto />
+      <Bloque tam={[0.064, 0.124, 0.003]} pos={[0, 0.002, 0.009]} color="#8FD3F4" recto />
+      <Bloque tam={[0.03, 0.008, 0.002]} pos={[0, 0.055, 0.012]} color="#EAF6FC" recto />
+      <Bloque tam={[0.048, 0.007, 0.002]} pos={[0, 0.036, 0.012]} color="#3C6E8F" recto />
+      <Bloque tam={[0.04, 0.006, 0.002]} pos={[-0.004, 0.018, 0.012]} color="#3C6E8F" recto />
+      <Bloque tam={[0.036, 0.006, 0.002]} pos={[-0.006, 0.002, 0.012]} color="#3C6E8F" recto />
+      <Bloque tam={[0.022, 0.006, 0.002]} pos={[0, -0.06, 0.012]} color="#DDE5EA" recto />
+    </group>
+  )
+}

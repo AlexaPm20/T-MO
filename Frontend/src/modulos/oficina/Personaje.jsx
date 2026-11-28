@@ -6,7 +6,7 @@ import { Audifonos, Bufanda, Gorra, GorroChistoso, GorroCumple, GorroNavidad, Mo
 import { normalizarApariencia } from './datos'
 
 import { CAJA, material } from './materiales'
-import { Auricular, Bloque, ESCALA_PROP, Lata, Paleta, Papita, Papitas, Platito, Taza } from './Props'
+import { Auricular, Bloque, Celular, ESCALA_PROP, Lata, Paleta, Papita, Papitas, Platito, Taza } from './Props'
 
 // Personajes articulados de bloques. Cada articulación es un grupo que gira; en cada cuadro se acerca suavemente a
 // la postura pedida, así los cambios (caminar → sentarse) se ven continuos.
@@ -23,7 +23,7 @@ const ESTILO_BASE = { ritmo: 7, paso: 0 }
 
 // Lo que puede llevar en la mano; cada bandera enciende ese objeto en el cuadro.
 const OBJETOS = ['taza', 'platito', 'lata', 'lataI', 'papitas', 'papita', 'paleta', 'auricular', 'plato', 'bocado',
-  'libro']
+  'libro', 'celular']
 
 // Suaviza un tramo 0 → 1
 const suave = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x))
@@ -54,6 +54,16 @@ function tragoIzquierda(p, tr) {
   p.abreI = 0.12
   p.cabezaX = -tr * 0.25
   p.tragoI = tr
+}
+
+// Camina mirando el teléfono: conserva el vaivén de las piernas de «camina» y sube el teléfono al pecho, con la
+// cabeza inclinada hacia la pantalla. El motor enciende «celular» solo durante una parte del trayecto.
+function mirandoCelular(p, t) {
+  const scroll = Math.sin(t * 2.3) * 0.03
+  Object.assign(p, {
+    brazoD: -0.5 + scroll * 0.4, codoD: -1.25, abreD: -0.1, tuerceD: -0.2,
+    cabezaX: 0.4 + scroll * 0.5, cabezaY: 0, inclina: Math.max(p.inclina, 0.08), celular: true,
+  })
 }
 
 // Poses en las que la mano izquierda queda libre para cargar lo que trae («lleva»). Las papitas piden también la
@@ -229,6 +239,14 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
       Object.assign(p, { brazoI: -2.0, codoI: -2.2, abreI: -0.4, tuerceI: 0.4, ladea: 0.22, auricular: true,
         cabezaX: 0.05, cabezaY: Math.sin(t * 0.5) * 0.12, brazoD: -0.5 + habla * 0.22,
         codoD: -1.05 + Math.sin(t * 1.9) * 0.3, abreD: -0.15 + Math.sin(t * 1.3) * 0.08 })
+      break
+    }
+    case 'celular': {
+      // De pie o sentado, con el teléfono en la mano derecha y la mirada en la pantalla; el pulgar recorre la lista.
+      const scroll = Math.sin(t * 2.4) * 0.035
+      Object.assign(p, { brazoD: -0.52 + scroll * 0.4, codoD: -1.28, abreD: -0.1, tuerceD: -0.2,
+        brazoI: -0.24, codoI: -0.6, abreI: 0.06, cabezaX: 0.36 + scroll * 0.5,
+        cabezaY: Math.sin(t * 0.3) * 0.04, inclina: 0.06, celular: true })
       break
     }
     case 'futbolito': {
@@ -432,8 +450,10 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     const pose = actual?.pose ?? 'pie'
     const t = clock.elapsedTime + desfase
     const p = objetivo(pose, t, actual?.asiento, estilo, actual)
+    const mirandoCelularAhora = Boolean(actual?.celular) && pose === 'camina'
+    if (mirandoCelularAhora) mirandoCelular(p, t)
     const carga = lleva ?? actual?.lleva
-    if (carga) llevar(p, carga, pose, t)
+    if (carga && !mirandoCelularAhora) llevar(p, carga, pose, t)
     const f = Math.min(1, delta * 10)
     acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
     acercar(n.torso.rotation, 'x', p.inclina, f)
@@ -486,6 +506,9 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
               </group>
               <group position={[-0.02, -0.01, 0.07]}>
                 <Papita ref={fijar('papita')} />
+              </group>
+              <group position={[-0.012, -0.02, 0.085]} rotation-y={Math.PI}>
+                <Celular ref={fijar('celular')} />
               </group>
             </>
           ) : (
