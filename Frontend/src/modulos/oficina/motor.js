@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
   LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
 } from './datos'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
@@ -228,6 +228,16 @@ function destino(actor, semilla, ocupados, anterior) {
   const puntos = DESTINOS[zona] ?? DESTINOS.recreativa
   const inicio = Math.floor(azar(semilla, 5) * puntos.length)
   if (actor.tipo === 'mascota') {
+    // Las mascotas duermen sobre un sillón, banca o ventana libre; si no hay, se echan en el piso.
+    const inicioDormidero = Math.floor(azar(semilla, 61) * DORMIDEROS_MASCOTA.length)
+    for (let i = 0; i < DORMIDEROS_MASCOTA.length; i++) {
+      const indice = (inicioDormidero + i) % DORMIDEROS_MASCOTA.length
+      const punto = DORMIDEROS_MASCOTA[indice]
+      const clave = `mascota:${indice}`
+      if (ocupados.has(clave)) continue
+      return { zona: punto.zona, clave, x: punto.x, y: punto.y, asiento: punto.asiento,
+               pose: 'pie', mira: MIRA.frente, siesta: true }
+    }
     const punto = puntos[inicio]
     return { zona, x: punto.x + (azar(semilla, 7) - 0.5) * 3, y: punto.y + 1.5 + azar(semilla, 9) * 1.5, pose: 'pie',
              siesta: true }

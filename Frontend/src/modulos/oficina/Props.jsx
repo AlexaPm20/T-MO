@@ -7,6 +7,8 @@ import { CAJA, CAJA_REDONDA, CAJA_SUAVE, material } from './materiales'
 // Medidas sin escalar (el personaje se dibuja a 1.25): el origen de cada objeto es el punto donde lo toma la mano,
 // con el eje y hacia arriba.
 const METAL = new MeshStandardMaterial({ color: '#CDD2DA', metalness: 0.6, roughness: 0.35 })
+// Los objetos se venían perdiendo en la mano; se agrandan un poco sin cambiar el punto donde se agarran.
+export const ESCALA_PROP = 1.35
 
 // Pieza de los monitos y sus objetos: caja con orillas redondeadas; «recto» la deja con esquinas (detalles muy finos) y
 // «suave» la hace casi esfera (la cabeza).
@@ -28,7 +30,7 @@ const DISCO = new CylinderGeometry(1, 1, 1, 14)
 
 export function Taza({ ref, asa = 1, color = '#F5F2EC' }) {
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
       <mesh geometry={CUERPO_TAZA} material={material(color)} position={[0, 0.03, 0]} castShadow />
       <mesh geometry={CAFE} material={material('#3B2416')} position={[0, 0.0725, 0]} />
       <Bloque tam={[0.03, 0.012, 0.016]} pos={[asa * 0.053, 0.055, 0]} color={color} />
@@ -40,12 +42,12 @@ export function Taza({ ref, asa = 1, color = '#F5F2EC' }) {
 
 // Platito para la taza, plano en la otra mano
 export function Platito({ ref }) {
-  return <mesh ref={ref} geometry={PLATITO} material={material('#ECE8E1')} visible={false} castShadow />
+  return <mesh ref={ref} geometry={PLATITO} material={material('#ECE8E1')} visible={false} scale={ESCALA_PROP} castShadow />
 }
 
 export function Lata({ ref, color = '#D8343F' }) {
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
       <mesh geometry={CUERPO_LATA} material={material(color)} position={[0, 0.02, 0]} castShadow />
       <mesh geometry={FRANJA_LATA} material={material('#F7F4EE')} position={[0, 0.025, 0]} />
       <mesh geometry={TAPA_LATA} material={METAL} position={[0, 0.0745, 0]} />
@@ -58,7 +60,7 @@ export function Lata({ ref, color = '#D8343F' }) {
 // Bolsa de papitas: almohadilla de colores vivos, con las orillas prensadas, abierta arriba y papitas asomando.
 export function Papitas({ ref, color = '#F28C28' }) {
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
       <Bloque tam={[0.13, 0.15, 0.05]} pos={[0, 0.05, 0]} color={color} />
       <Bloque tam={[0.11, 0.11, 0.068]} pos={[0, 0.05, 0]} color={color} />
       <Bloque tam={[0.136, 0.018, 0.02]} pos={[0, -0.03, 0]} color="#C9651A" />
@@ -75,7 +77,7 @@ export function Papitas({ ref, color = '#F28C28' }) {
 // Una papita sola, la que va de la bolsa a la boca
 export function Papita({ ref }) {
   return (
-    <mesh ref={ref} geometry={CAJA} material={material('#F4C542')} scale={[0.04, 0.032, 0.008]} rotation-z={0.4}
+    <mesh ref={ref} geometry={CAJA} material={material('#F4C542')} scale={[0.04 * ESCALA_PROP, 0.032 * ESCALA_PROP, 0.008 * ESCALA_PROP]} rotation-z={0.4}
       visible={false} />
   )
 }
@@ -84,7 +86,7 @@ export function Papita({ ref }) {
 // el mango saliendo de la mano.
 export function Paleta({ ref }) {
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
       <Bloque tam={[0.026, 0.08, 0.022]} pos={[0, -0.035, 0]} color="#C08A4E" />
       <group position={[0, -0.145, 0]} rotation-z={Math.PI / 2}>
         <mesh geometry={CARA_PALETA} material={material('#D8343F')} position={[0, 0.004, 0]} castShadow />
@@ -97,7 +99,7 @@ export function Paleta({ ref }) {
 // Auricular de teléfono: barra con el audífono arriba y la bocina abajo, salientes hacia la cara (eje +z).
 export function Auricular({ ref }) {
   return (
-    <group ref={ref} visible={false}>
+    <group ref={ref} visible={false} scale={[ESCALA_PROP, ESCALA_PROP, ESCALA_PROP]}>
       <Bloque tam={[0.036, 0.21, 0.034]} pos={[0, 0, 0]} color="#30343F" />
       <Bloque tam={[0.05, 0.045, 0.05]} pos={[0, 0.1, 0.022]} color="#3A3F4D" />
       <Bloque tam={[0.05, 0.045, 0.05]} pos={[0, -0.1, 0.022]} color="#3A3F4D" />

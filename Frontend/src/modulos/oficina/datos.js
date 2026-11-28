@@ -41,8 +41,8 @@ const hacia = (desde, a) => Math.atan2(a[0] - desde[0], a[1] - desde[1])
 // Altura del asiento (en metros de la escena) de cada mueble.
 export const ALTO_SILLA = 0.55
 const ALTO_BANCO = 1.0
-const ALTO_SOFA = 0.5
-const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al personaje (ver ALTO_PATIO)
+export const ALTO_SOFA = 0.5
+export const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al personaje (ver ALTO_PATIO)
 export const ALTO_JUNTAS = 0.5
 export const ALTO_PATIO = 0.25
 export const FUENTE = [50, 42]
@@ -60,9 +60,9 @@ export const MODULOS_BARRA = [13.5, 18, 22.5]
 export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
-// La cafetera queda en el hueco libre que dejó el módulo izquierdo de la barra.
-export const CAFETERA_LUGAR = [9, 3.6]
-export const CAFETERA = { x: 9, y: 8.4, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+// La cafetera queda en la orilla derecha de la barra; se usa de frente, desde el pasillo.
+export const CAFETERA_LUGAR = [24.5, 12]
+export const CAFETERA = { x: 24.5, y: 14.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
 export const BANCAS_PATIO = [
   { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
@@ -304,11 +304,41 @@ export const MASCOTAS = [
   },
 ]
 
+// Dormideros de las mascotas sobre muebles. La altura es la del asiento, para que el cuerpo quede encima del cojín.
+export const DORMIDEROS_MASCOTA = [
+  { zona: 'lectura', x: 41, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
+  { zona: 'lectura', x: 45, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
+  { zona: 'lectura', x: 35.5, y: 15, asiento: ALTO_SOFA },
+  { zona: 'lectura', x: 35.5, y: 19.5, asiento: ALTO_SOFA },
+  { zona: 'ventana', x: 76, y: 91, asiento: ALTO_SOFA },
+  { zona: 'ventana', x: 76, y: 95, asiento: ALTO_SOFA },
+  { zona: 'sillones', x: 37, y: 88, asiento: ALTO_SOFA },
+  { zona: 'sillones', x: 37, y: 93, asiento: ALTO_SOFA },
+  ...BANCAS_PATIO.map((b) => ({ zona: 'recreativa', x: b.x, y: b.y, asiento: ALTO_BANCA })),
+]
+
 export const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']
 export const PIELES = ['#F1C9A5', '#E0AC80', '#C68A5E', '#8D5A3B']
 export const CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
-export const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola']
+export const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola', 'pelon', 'flequillo', 'afro', 'trenzas']
+export const PRENDAS = ['camisa', 'playera', 'sudadera', 'polo']
+export const TIPOS_PANTALON = ['largo', 'short']
+export const ESTILOS_LENTES = ['ninguno', 'redondos', 'cuadrados', 'sol', 'deportivos']
 export const PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45']
+
+export const APARIENCIA_BASE = {
+  peinado: 'corto', piel: PIELES[0], cabello: CABELLOS[0], camisa: COLORES[0], pantalon: PANTALONES[0],
+  lentes: false, estilo_lentes: 'ninguno', prenda: 'camisa', tipo_pantalon: 'largo',
+}
+
+// Rellena los campos nuevos sin romper las apariencias viejas, que solo tenían «lentes» booleano.
+export function normalizarApariencia(apariencia) {
+  const estilo = apariencia?.estilo_lentes ?? (apariencia?.lentes ? 'cuadrados' : 'ninguno')
+  return {
+    ...APARIENCIA_BASE, ...apariencia,
+    lentes: estilo !== 'ninguno', estilo_lentes: estilo,
+  }
+}
 
 // Apariencia estable por persona: siempre la misma para el mismo usuario.
 export function aparienciaDe(id, color) {
@@ -320,6 +350,9 @@ export function aparienciaDe(id, color) {
     peinado: PEINADOS[(n * 5) % PEINADOS.length],
     pantalon: PANTALONES[(n * 11) % PANTALONES.length],
     lentes: n % 3 === 0,
+    estilo_lentes: n % 3 === 0 ? 'cuadrados' : 'ninguno',
+    prenda: 'camisa',
+    tipo_pantalon: 'largo',
   }
 }
 // A dónde le gusta ir a cada quien: todos pasan por la cafetería, el patio, la biblioteca y algún sillón.
@@ -343,7 +376,7 @@ export function crearAgentes(integrantes = []) {
       persona: persona.nombre_completo,
       lider: persona.rol === 'lider',
       color,
-      apariencia: persona.apariencia ?? aparienciaDe(persona.id, color),
+      apariencia: normalizarApariencia(persona.apariencia ?? aparienciaDe(persona.id, color)),
       x: escritorio.x,
       y: escritorio.y,
       favoritas: FAVORITAS.filter((zona, i) => SIEMPRE.includes(zona) || (persona.id + i) % 3 !== 0),

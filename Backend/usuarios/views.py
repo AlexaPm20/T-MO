@@ -148,7 +148,11 @@ class AparienciaView(APIView):
             request.user.apariencia = None
             request.user.save(update_fields=['apariencia'])
             return Response({'apariencia': None})
-        apariencia = AparienciaSerializer(data=datos)
+        # Se combina antes de validar para que un PATCH parcial conserve lo guardado y para que los valores por
+        # defecto de los campos nuevos solo se apliquen cuando todavía no hay uno elegido.
+        anterior = request.user.apariencia if isinstance(request.user.apariencia, dict) else {}
+        combinados = {**anterior, **datos} if isinstance(datos, dict) else datos
+        apariencia = AparienciaSerializer(data=combinados)
         apariencia.is_valid(raise_exception=True)
         request.user.apariencia = apariencia.validated_data
         request.user.save(update_fields=['apariencia'])

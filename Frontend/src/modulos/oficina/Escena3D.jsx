@@ -586,9 +586,10 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     const actual = leer()
     if (!g || !actual) return
     const [px, pz] = aMundo(actual.x, actual.y)
+    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (mascota && actual.asiento != null ? actual.asiento : 0)
     if (!listo.current) {
       listo.current = true
-      g.position.set(px, enPatio(actual) ? ALTO_PATIO : 0, pz)
+      g.position.set(px, base, pz)
       if (actual.mira != null) g.rotation.y = actual.mira
       return
     }
@@ -598,12 +599,12 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
       // Al caminar se sigue la ruta exacta: suavizar en línea recta cortaba las esquinas de las puertas y paredes.
       g.position.x = px
       g.position.z = pz
-      g.position.y = enPatio(actual) ? ALTO_PATIO : 0
+      g.position.y = base
     } else {
       const factor = 1 - Math.exp(-delta * 12)
       g.position.x += dx * factor
       g.position.z += dz * factor
-      g.position.y += ((enPatio(actual) ? ALTO_PATIO : 0) - g.position.y) * factor
+      g.position.y += (base - g.position.y) * factor
     }
     const meta = Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : actual.mira
     if (meta != null) {

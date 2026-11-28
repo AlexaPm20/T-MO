@@ -1127,6 +1127,7 @@ class AparienciaMonito(ApiTestCase):
     APARIENCIA = {
         'peinado': 'largo', 'piel': '#E0AC80', 'cabello': '#4A3020',
         'camisa': '#5A2D7C', 'pantalon': '#3B4A6B', 'lentes': True,
+        'prenda': 'camisa', 'tipo_pantalon': 'largo', 'estilo_lentes': 'cuadrados',
     }
 
     def test_guardar_apariencia_valida(self):
@@ -1137,6 +1138,15 @@ class AparienciaMonito(ApiTestCase):
         self.assertEqual(Usuario.objects.get(pk=1).apariencia, self.APARIENCIA)
         self.assertEqual(self.client.get('/api/auth/yo/').json()['apariencia'], self.APARIENCIA)
 
+    def test_guardar_las_nuevas_opciones(self):
+        self.entrar(1)
+        datos = {**self.APARIENCIA, 'peinado': 'pelon', 'prenda': 'sudadera',
+                 'tipo_pantalon': 'short', 'estilo_lentes': 'sol'}
+        r = self.client.patch('/api/auth/yo/apariencia/', datos, format='json')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['apariencia'], datos)
+        self.assertEqual(Usuario.objects.get(pk=1).apariencia, datos)
+
     def test_color_fuera_de_la_lista(self):
         self.entrar(1)
         datos = {**self.APARIENCIA, 'piel': '#000000'}
@@ -1144,6 +1154,41 @@ class AparienciaMonito(ApiTestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn('piel', r.json())
         self.assertIsNone(Usuario.objects.get(pk=1).apariencia)
+
+    def test_nuevas_opciones_fuera_de_la_lista(self):
+        self.entrar(1)
+        invalidos = {'peinado': 'calvo', 'prenda': 'abrigo', 'tipo_pantalon': 'capri',
+                     'estilo_lentes': 'monoculo'}
+        for campo, valor in invalidos.items():
+            with self.subTest(campo=campo):
+                r = self.client.patch('/api/auth/yo/apariencia/', {**self.APARIENCIA, campo: valor},
+                                      format='json')
+                self.assertEqual(r.status_code, 400)
+                self.assertIn(campo, r.json())
+                self.assertIsNone(Usuario.objects.get(pk=1).apariencia)
+
+    def test_patch_parcial_conserva_lo_guardado(self):
+        self.entrar(1)
+        guardada = {**self.APARIENCIA, 'peinado': 'pelon', 'prenda': 'sudadera',
+                    'tipo_pantalon': 'short', 'estilo_lentes': 'sol'}
+        r = self.client.patch('/api/auth/yo/apariencia/', guardada, format='json')
+        self.assertEqual(r.status_code, 200)
+        r = self.client.patch('/api/auth/yo/apariencia/', {'camisa': '#244CA5'}, format='json')
+        self.assertEqual(r.status_code, 200)
+        esperada = {**guardada, 'camisa': '#244CA5'}
+        self.assertEqual(r.json()['apariencia'], esperada)
+        self.assertEqual(Usuario.objects.get(pk=1).apariencia, esperada)
+
+    def test_json_antiguo_recibe_los_valores_por_defecto(self):
+        self.entrar(1)
+        antigua = {campo: self.APARIENCIA[campo] for campo in
+                   ('peinado', 'piel', 'cabello', 'camisa', 'pantalon', 'lentes')}
+        r = self.client.patch('/api/auth/yo/apariencia/', antigua, format='json')
+        self.assertEqual(r.status_code, 200)
+        esperada = {**antigua, 'prenda': 'camisa', 'tipo_pantalon': 'largo',
+                    'estilo_lentes': 'cuadrados'}
+        self.assertEqual(r.json()['apariencia'], esperada)
+        self.assertEqual(Usuario.objects.get(pk=1).apariencia, esperada)
 
     def test_restablecer_apariencia(self):
         self.entrar(1)

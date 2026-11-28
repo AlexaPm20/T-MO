@@ -9,17 +9,24 @@ import { aviso } from '../../componentes/aviso'
 import { Interruptor } from '../../componentes/BarraFiltros'
 import Modal from '../../componentes/Modal'
 import Retrato3D from './Retrato3D'
-import { aparienciaDe, CABELLOS, COLORES, PANTALONES, PEINADOS, PIELES } from './datos'
+import {
+  aparienciaDe, CABELLOS, COLORES, ESTILOS_LENTES, normalizarApariencia, PANTALONES, PEINADOS, PIELES, PRENDAS,
+  TIPOS_PANTALON,
+} from './datos'
 
-const NOMBRES_PEINADO = { corto: 'Corto', largo: 'Largo', chongo: 'Chongo', rapado: 'Rapado', cola: 'Cola' }
-const OPCIONES_LENTES = [{ valor: false, etiqueta: 'No' }, { valor: true, etiqueta: 'Sí' }]
+const NOMBRES_PEINADO = { corto: 'Corto', largo: 'Largo', chongo: 'Chongo', rapado: 'Rapado', cola: 'Cola',
+  pelon: 'Pelón', flequillo: 'Flequillo', afro: 'Afro', trenzas: 'Trenzas' }
+const NOMBRES_PRENDA = { camisa: 'Camisa', playera: 'Playera', sudadera: 'Sudadera', polo: 'Polo' }
+const NOMBRES_PANTALON = { largo: 'Largo', short: 'Short' }
+const NOMBRES_LENTES = { ninguno: 'Sin lentes', redondos: 'Redondos', cuadrados: 'Cuadrados', sol: 'De sol',
+  deportivos: 'Deportivos' }
 
 // Modal para elegir la apariencia del monito propio; se ve en todos los proyectos donde aparece la persona.
 export default function PersonalizarAgente({ onCerrar }) {
   const { usuario } = useSesion()
   const cliente = useQueryClient()
-  const [borrador, setBorrador] = useState(() => usuario.apariencia
-    ?? aparienciaDe(usuario.id, COLORES[usuario.id % COLORES.length]))
+  const [borrador, setBorrador] = useState(() => normalizarApariencia(
+    usuario.apariencia ?? aparienciaDe(usuario.id, COLORES[usuario.id % COLORES.length])))
   const [guardando, setGuardando] = useState(false)
 
   const cambiar = (campo, valor) => setBorrador((previo) => ({ ...previo, [campo]: valor }))
@@ -52,7 +59,7 @@ export default function PersonalizarAgente({ onCerrar }) {
 
         <div className="personalizar-grupo">
           <span className="personalizar-etiqueta">Peinado</span>
-          <Interruptor etiqueta="Peinado" valor={borrador.peinado}
+          <Interruptor className="personalizar-opciones" etiqueta="Peinado" valor={borrador.peinado}
             onCambio={(peinado) => cambiar('peinado', peinado)}
             opciones={PEINADOS.map((valor) => ({ valor, etiqueta: NOMBRES_PEINADO[valor] ?? valor }))} />
         </div>
@@ -61,15 +68,29 @@ export default function PersonalizarAgente({ onCerrar }) {
           onElegir={(cabello) => cambiar('cabello', cabello)} />
         <Muestras etiqueta="Piel" colores={PIELES} valor={borrador.piel}
           onElegir={(piel) => cambiar('piel', piel)} />
-        <Muestras etiqueta="Camisa" colores={COLORES} valor={borrador.camisa}
+        <div className="personalizar-grupo">
+          <span className="personalizar-etiqueta">Prenda</span>
+          <Interruptor className="personalizar-opciones" etiqueta="Prenda" valor={borrador.prenda}
+            onCambio={(prenda) => cambiar('prenda', prenda)}
+            opciones={PRENDAS.map((valor) => ({ valor, etiqueta: NOMBRES_PRENDA[valor] ?? valor }))} />
+        </div>
+        <Muestras etiqueta="Color de prenda" colores={COLORES} valor={borrador.camisa}
           onElegir={(camisa) => cambiar('camisa', camisa)} />
-        <Muestras etiqueta="Pantalón" colores={PANTALONES} valor={borrador.pantalon}
+        <div className="personalizar-grupo">
+          <span className="personalizar-etiqueta">Parte inferior</span>
+          <Interruptor className="personalizar-opciones" etiqueta="Parte inferior" valor={borrador.tipo_pantalon}
+            onCambio={(tipo_pantalon) => cambiar('tipo_pantalon', tipo_pantalon)}
+            opciones={TIPOS_PANTALON.map((valor) => ({ valor, etiqueta: NOMBRES_PANTALON[valor] ?? valor }))} />
+        </div>
+        <Muestras etiqueta="Color de pantalón" colores={PANTALONES} valor={borrador.pantalon}
           onElegir={(pantalon) => cambiar('pantalon', pantalon)} />
 
         <div className="personalizar-lentes">
           <span className="personalizar-etiqueta">Lentes</span>
-          <Interruptor etiqueta="Lentes" valor={borrador.lentes}
-            onCambio={(lentes) => cambiar('lentes', lentes)} opciones={OPCIONES_LENTES} />
+          <Interruptor className="personalizar-opciones" etiqueta="Lentes"
+            valor={borrador.estilo_lentes ?? (borrador.lentes ? 'cuadrados' : 'ninguno')}
+            onCambio={(estilo_lentes) => setBorrador((previo) => ({ ...previo, estilo_lentes, lentes: estilo_lentes !== 'ninguno' }))}
+            opciones={ESTILOS_LENTES.map((valor) => ({ valor, etiqueta: NOMBRES_LENTES[valor] ?? valor }))} />
         </div>
 
         <div className="personalizar-pie">

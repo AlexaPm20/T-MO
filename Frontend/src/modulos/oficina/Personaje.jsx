@@ -1,9 +1,11 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { BoxGeometry, CylinderGeometry, Euler, Quaternion } from 'three'
+import { BoxGeometry, CylinderGeometry, Euler, Quaternion, TorusGeometry } from 'three'
+
+import { normalizarApariencia } from './datos'
 
 import { CAJA, material } from './materiales'
-import { Auricular, Bloque, Lata, Paleta, Papita, Papitas, Platito, Taza } from './Props'
+import { Auricular, Bloque, ESCALA_PROP, Lata, Paleta, Papita, Papitas, Platito, Taza } from './Props'
 
 // Personajes articulados de bloques. Cada articulación es un grupo que gira; en cada cuadro se acerca suavemente a
 // la postura pedida, así los cambios (caminar → sentarse) se ven continuos.
@@ -323,6 +325,72 @@ function aparienciaDe(apariencia, aspecto) {
   return apariencia
 }
 
+// Prendas: la base del torso cambia de forma y detalles, no solo de color.
+function Prenda({ a, prenda }) {
+  const color = a.camisa
+  if (prenda === 'sudadera') {
+    return (
+      <>
+        <Bloque tam={[0.3, 0.13, 0.06]} pos={[0, 0.57, -0.11]} color={color} suave />
+        <Bloque tam={[0.23, 0.02, 0.02]} pos={[0, 0.5, 0.14]} color={color} />
+        <Bloque tam={[0.2, 0.13, 0.02]} pos={[0, 0.18, 0.145]} color={color} />
+        <Bloque tam={[0.025, 0.17, 0.015]} pos={[-0.045, 0.33, 0.15]} color="#E8E2D8" />
+        <Bloque tam={[0.025, 0.17, 0.015]} pos={[0.045, 0.33, 0.15]} color="#E8E2D8" />
+      </>
+    )
+  }
+  if (prenda === 'playera') {
+    return <Bloque tam={[0.18, 0.035, 0.02]} pos={[0, 0.51, 0.135]} color={color} recto />
+  }
+  return (
+    <>
+      <Bloque tam={[0.14, 0.055, 0.025]} pos={[-0.09, 0.52, 0.14]} color={color} rot={[0, 0, -0.3]} />
+      <Bloque tam={[0.14, 0.055, 0.025]} pos={[0.09, 0.52, 0.14]} color={color} rot={[0, 0, 0.3]} />
+      <Bloque tam={[0.018, 0.32, 0.018]} pos={[0, 0.32, 0.145]} color="#E8E2D8" />
+      {[0.44, 0.34, 0.24].map((y) => <Bloque key={y} tam={[0.035, 0.025, 0.022]} pos={[0, y, 0.152]} color="#3A3F52" recto />)}
+      {prenda === 'polo' && <Bloque tam={[0.12, 0.04, 0.02]} pos={[0, 0.5, 0.148]} color={color} />}
+    </>
+  )
+}
+
+// Los lentes tienen estilos; «lentes» viejo se normaliza a cuadrados.
+const ARO_LENTE = new TorusGeometry(0.055, 0.008, 6, 14)
+function Gafas({ estilo }) {
+  if (estilo === 'ninguno') return null
+  if (estilo === 'redondos') {
+    return (
+      <>
+        <mesh geometry={ARO_LENTE} material={material('#3A3F52')} position={[-0.085, 0.21, 0.183]} />
+        <mesh geometry={ARO_LENTE} material={material('#3A3F52')} position={[0.085, 0.21, 0.183]} />
+        <Bloque tam={[0.035, 0.012, 0.015]} pos={[0, 0.22, 0.183]} color="#3A3F52" recto />
+      </>
+    )
+  }
+  if (estilo === 'sol') {
+    return (
+      <>
+        <Bloque tam={[0.14, 0.095, 0.018]} pos={[-0.085, 0.22, 0.183]} color="#20242C" />
+        <Bloque tam={[0.14, 0.095, 0.018]} pos={[0.085, 0.22, 0.183]} color="#20242C" />
+        <Bloque tam={[0.04, 0.012, 0.016]} pos={[0, 0.22, 0.184]} color="#3A3F52" recto />
+      </>
+    )
+  }
+  if (estilo === 'deportivos') {
+    return (
+      <>
+        <Bloque tam={[0.3, 0.075, 0.018]} pos={[0, 0.22, 0.183]} color="#20242C" />
+        <Bloque tam={[0.34, 0.018, 0.016]} pos={[0, 0.26, 0.184]} color="#3A3F52" recto />
+      </>
+    )
+  }
+  return (
+    <>
+      <Bloque tam={[0.13, 0.1, 0.015]} pos={[-0.085, 0.22, 0.183]} color="#3A3F52" />
+      <Bloque tam={[0.13, 0.1, 0.015]} pos={[0.085, 0.22, 0.183]} color="#3A3F52" />
+    </>
+  )
+}
+
 // «leer» devuelve la posición vigente del motor (postura y asiento); se consulta en cada cuadro, sin redibujar React.
 // «estilo» da el ritmo y el paso de baile de cada quien; «adornos» se dibujan en la cabeza (la nariz del payaso).
 // «lleva» ('papitas' | 'lata') es lo que trae en la mano izquierda, también al caminar; «aspecto» ('recepcionista' |
@@ -331,8 +399,11 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
   children }) {
   const nodos = useRef({})
   const fijar = (nombre) => (nodo) => { nodos.current[nombre] = nodo }
-  const a = aparienciaDe(apariencia, aspecto)
+  const a = normalizarApariencia(aparienciaDe(apariencia, aspecto))
   const tiburon = aspecto === 'tiburon'
+  const prenda = a.prenda ?? 'camisa'
+  const tipoPantalon = a.tipo_pantalon ?? 'largo'
+  const estiloLentes = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
 
   useFrame(({ clock }, delta) => {
     const n = nodos.current
@@ -359,6 +430,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       acercar(n[`codo${lado}`].rotation, 'x', p[`codo${lado}`], f)
     }
     for (const objeto of OBJETOS) if (n[objeto]) n[objeto].visible = p[objeto]
+    if (n.ojos) n.ojos.visible = pose !== 'duerme'
+    if (n.ojosCerrados) n.ojosCerrados.visible = pose === 'duerme'
     nivelar(n.nivelD, n.torso, n.brazoD, n.codoD, p.trago, 1)
     nivelar(n.nivelI, n.torso, n.brazoI, n.codoI, p.tragoI, -1)
     if (n.cola) n.cola.rotation.y = Math.sin(t * (pose === 'baila' ? estilo.ritmo : 2)) * 0.35
@@ -368,7 +441,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     <group ref={fijar(`pierna${lado}`)} position={[x, CADERA, 0]}>
       <Bloque tam={[0.17, 0.32, 0.19]} pos={[0, -0.16, 0]} color={a.pantalon} />
       <group ref={fijar(`rodilla${lado}`)} position={[0, -0.32, 0]}>
-        <Bloque tam={[0.16, 0.24, 0.18]} pos={[0, -0.12, 0]} color={a.pantalon} />
+        <Bloque tam={[0.16, 0.24, 0.18]} pos={[0, -0.12, 0]} color={tipoPantalon === 'short' ? a.piel : a.pantalon} />
         <Bloque tam={[0.17, 0.06, 0.25]} pos={[0, -0.25, 0.03]} color={a.zapato ?? ZAPATO} />
       </group>
     </group>
@@ -382,7 +455,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
           rot={[0.5, 0, lado === 'D' ? 0.4 : -0.4]} />
       )}
       <group ref={fijar(`codo${lado}`)} position={[0, -0.27, 0]}>
-        <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={a.mano ?? a.piel} />
+        <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={prenda === 'sudadera' || prenda === 'camisa' ? a.camisa : (a.mano ?? a.piel)} />
         {/* Lo que va derecho en la mano (nivelado en cada cuadro) */}
         <group ref={fijar(`nivel${lado}`)} position={[0, -0.22, 0]}>
           {lado === 'D' ? (
@@ -407,7 +480,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
                 <Platito ref={fijar('platito')} />
               </group>
               <mesh ref={fijar('plato')} geometry={PLATO} material={material('#F4F4F6')} position={[0.03, -0.03, 0.1]}
-                visible={false} castShadow />
+                scale={ESCALA_PROP} visible={false} castShadow />
               {/* Auricular sobre la mejilla: audífono en la oreja y bocina hacia la boca */}
               <group position={[0.04, -0.06, 0.07]} rotation={[-0.9, Math.PI / 2, 0]}>
                 <Auricular ref={fijar('auricular')} />
@@ -418,7 +491,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
         {lado === 'D' && (
           <>
             <mesh ref={fijar('bocado')} geometry={CAJA} material={material('#C98A3E')} position={[0, -0.25, 0.08]}
-              scale={[0.07, 0.05, 0.07]} visible={false} />
+              scale={[0.07 * ESCALA_PROP, 0.05 * ESCALA_PROP, 0.07 * ESCALA_PROP]} visible={false} />
             <group position={[0, -0.24, 0.02]}>
               <Paleta ref={fijar('paleta')} />
             </group>
@@ -436,13 +509,14 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       <group ref={fijar('torso')} position={[0, CADERA, 0]}>
         <Bloque tam={[0.46, 0.56, 0.26]} pos={[0, 0.29, 0]} color={a.camisa} />
         <Bloque tam={[0.47, 0.06, 0.27]} pos={[0, 0.02, 0]} color={a.pantalon} />
+        {!tiburon && <Prenda a={a} prenda={prenda} />}
         {aspecto === 'recepcionista' && <Saco />}
         {tiburon && <CuerpoTiburon fijar={fijar} />}
         <group position={[0, -CADERA, 0]}>
           {brazo('I', -0.3)}
           {brazo('D', 0.3)}
           <mesh ref={fijar('libro')} geometry={LIBRO} material={material('#B97612')} position={[0, 0.98, 0.34]}
-            rotation-x={-0.9} visible={false} castShadow />
+            scale={ESCALA_PROP} rotation-x={-0.9} visible={false} castShadow />
           <group ref={fijar('cabeza')} position={[0, 1.17, 0]}>
           {/* Estilo chibi: la cabeza (con cara, cabello y accesorios) es más grande que el cuerpo */}
           <group scale={CABEZA_CHIBI}>
@@ -450,21 +524,22 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
             {/* Orejas */}
             <Bloque tam={[0.045, 0.08, 0.06]} pos={[-0.2, 0.17, 0]} color={a.piel} suave />
             <Bloque tam={[0.045, 0.08, 0.06]} pos={[0.2, 0.17, 0]} color={a.piel} suave />
-            {/* Ojos grandes con un brillo blanco */}
-            <Bloque tam={[0.06, 0.085, 0.02]} pos={[-0.085, 0.21, 0.171]} color={OJOS} />
-            <Bloque tam={[0.06, 0.085, 0.02]} pos={[0.085, 0.21, 0.171]} color={OJOS} />
-            <Bloque tam={[0.02, 0.022, 0.01]} pos={[-0.073, 0.232, 0.182]} color="#FFFFFF" recto />
-            <Bloque tam={[0.02, 0.022, 0.01]} pos={[0.097, 0.232, 0.182]} color="#FFFFFF" recto />
+            {/* Ojos grandes con un brillo blanco; al dormir se cambian por párpados cerrados */}
+            <group ref={fijar('ojos')}>
+              <Bloque tam={[0.06, 0.085, 0.02]} pos={[-0.085, 0.21, 0.171]} color={OJOS} />
+              <Bloque tam={[0.06, 0.085, 0.02]} pos={[0.085, 0.21, 0.171]} color={OJOS} />
+              <Bloque tam={[0.02, 0.022, 0.01]} pos={[-0.073, 0.232, 0.182]} color="#FFFFFF" recto />
+              <Bloque tam={[0.02, 0.022, 0.01]} pos={[0.097, 0.232, 0.182]} color="#FFFFFF" recto />
+            </group>
+            <group ref={fijar('ojosCerrados')} visible={false}>
+              <Bloque tam={[0.075, 0.014, 0.02]} pos={[-0.085, 0.21, 0.172]} color={OJOS} />
+              <Bloque tam={[0.075, 0.014, 0.02]} pos={[0.085, 0.21, 0.172]} color={OJOS} />
+            </group>
             {/* Mejillas y sonrisa */}
             <Bloque tam={[0.05, 0.025, 0.01]} pos={[-0.125, 0.15, 0.172]} color="#F2A3A0" recto />
             <Bloque tam={[0.05, 0.025, 0.01]} pos={[0.125, 0.15, 0.172]} color="#F2A3A0" recto />
             <Bloque tam={[0.07, 0.018, 0.02]} pos={[0, 0.125, 0.171]} color="#B5655A" />
-            {a.lentes && (
-              <>
-                <Bloque tam={[0.13, 0.1, 0.015]} pos={[-0.085, 0.22, 0.183]} color="#3A3F52" />
-                <Bloque tam={[0.13, 0.1, 0.015]} pos={[0.085, 0.22, 0.183]} color="#3A3F52" />
-              </>
-            )}
+            {!tiburon && <Gafas estilo={estiloLentes} />}
             {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
             {aspecto === 'recepcionista' && a.diadema !== false && <Diadema />}
             {adornos}
@@ -559,6 +634,35 @@ function Cabello({ peinado, color }) {
   switch (peinado) {
     case 'rapado':
       return tapa
+    case 'pelon':
+      return null
+    case 'flequillo':
+      return (
+        <>
+          {tapa}
+          {nuca}
+          <Bloque tam={[0.34, 0.07, 0.08]} pos={[0, 0.4, 0.17]} color={color} suave />
+        </>
+      )
+    case 'afro':
+      return (
+        <>
+          {tapa}
+          {nuca}
+          <Bloque tam={[0.5, 0.24, 0.4]} pos={[0, 0.4, -0.02]} color={color} suave />
+          <Bloque tam={[0.1, 0.28, 0.14]} pos={[-0.24, 0.32, -0.02]} color={color} suave />
+          <Bloque tam={[0.1, 0.28, 0.14]} pos={[0.24, 0.32, -0.02]} color={color} suave />
+        </>
+      )
+    case 'trenzas':
+      return (
+        <>
+          {tapa}
+          {nuca}
+          <Bloque tam={[0.08, 0.34, 0.1]} pos={[-0.21, 0.16, -0.06]} color={color} suave />
+          <Bloque tam={[0.08, 0.34, 0.1]} pos={[0.21, 0.16, -0.06]} color={color} suave />
+        </>
+      )
     case 'largo':
       return (
         <>
@@ -602,6 +706,8 @@ export function Mascota({ color, especie, leer, desfase = 0, children }) {
   const patas = [useRef(), useRef(), useRef(), useRef()]
   const cola = useRef()
   const cabeza = useRef()
+  const ojos = useRef()
+  const ojosCerrados = useRef()
   const perro = especie === 'perro'
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime + desfase
@@ -627,6 +733,8 @@ export function Mascota({ color, especie, leer, desfase = 0, children }) {
       acercar(cabeza.current.rotation, 'y', giro, f)
       acercar(cabeza.current.rotation, 'x', dormida ? 0.4 : feliz ? -0.25 : 0, f)
     }
+    if (ojos.current) ojos.current.visible = !dormida
+    if (ojosCerrados.current) ojosCerrados.current.visible = dormida
   })
   const oscuro = '#2A2230'
   return (
@@ -634,8 +742,14 @@ export function Mascota({ color, especie, leer, desfase = 0, children }) {
       <Bloque tam={[0.3, 0.24, 0.52]} pos={[0, 0.34, 0]} color={color} />
       <group ref={cabeza} position={[0, 0.48, 0.3]}>
         <Bloque tam={[0.26, 0.24, 0.24]} pos={[0, 0, 0.04]} color={color} />
-        <Bloque tam={[0.04, 0.05, 0.02]} pos={[-0.06, 0.03, 0.17]} color={oscuro} />
-        <Bloque tam={[0.04, 0.05, 0.02]} pos={[0.06, 0.03, 0.17]} color={oscuro} />
+        <group ref={ojos}>
+          <Bloque tam={[0.04, 0.05, 0.02]} pos={[-0.06, 0.03, 0.17]} color={oscuro} />
+          <Bloque tam={[0.04, 0.05, 0.02]} pos={[0.06, 0.03, 0.17]} color={oscuro} />
+        </group>
+        <group ref={ojosCerrados} visible={false}>
+          <Bloque tam={[0.05, 0.012, 0.02]} pos={[-0.06, 0.03, 0.18]} color={oscuro} />
+          <Bloque tam={[0.05, 0.012, 0.02]} pos={[0.06, 0.03, 0.18]} color={oscuro} />
+        </group>
         <Bloque tam={[0.05, 0.04, 0.03]} pos={[0, -0.04, 0.18]} color={oscuro} />
         <Bloque tam={[0.07, perro ? 0.12 : 0.1, 0.05]} pos={[-0.09, 0.15, 0]} color={color} rot={perro ? [0, 0, 0.4] : [0, 0, 0]} />
         <Bloque tam={[0.07, perro ? 0.12 : 0.1, 0.05]} pos={[0.09, 0.15, 0]} color={color} rot={perro ? [0, 0, -0.4] : [0, 0, 0]} />

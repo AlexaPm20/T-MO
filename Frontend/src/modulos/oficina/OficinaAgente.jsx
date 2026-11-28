@@ -236,7 +236,7 @@ function BotonLista({ actor, estado, globo, onClick }) {
   const persona = actor.tipo === 'persona'
   return (
     <button type="button" className="oficina-fila" onClick={onClick}>
-      <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} /></span>
+      <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} dormido={estado === 'Dormido'} /></span>
       <span className="oficina-fila-texto">
         <b>{actor.etiqueta ?? actor.nombre}</b>
         <small>{persona ? `${presencia(actor)} · ${estado}` : estado}</small>
