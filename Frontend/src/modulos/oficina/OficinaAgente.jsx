@@ -35,7 +35,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   // resto de la vista. Cada navegador publica solo su monito y recibe los de los demás.
   const { data: escena } = useQuery({
     queryKey: ['agente', 'oficina', 'escena', proyectoId], queryFn: () => api(AGENTE_OFICINA_ESCENA(proyectoId)),
-    enabled: !!proyectoId, refetchInterval: 1500, staleTime: 0, placeholderData: (previo) => previo,
+    enabled: !!proyectoId, refetchInterval: 1500, staleTime: 0,
   })
 
   // Eventos en vivo: EventSource con token corto. Si el flujo no está disponible (por ejemplo, sin el servicio

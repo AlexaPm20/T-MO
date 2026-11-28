@@ -980,8 +980,9 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         if (miUsuarioRef.current && actor.usuario === miUsuarioRef.current) {
           if (publicarRef.current && ahora - ultimaPublicacion.current >= 1000) {
             ultimaPublicacion.current = ahora
+            const enPlano = (valor) => (Number.isFinite(valor) ? Math.min(100, Math.max(0, valor)) : 0)
             publicarRef.current({
-              x: posicion.x, y: posicion.y, pose: (posicion.pose || 'pie').slice(0, 20),
+              x: enPlano(posicion.x), y: enPlano(posicion.y), pose: (posicion.pose || 'pie').slice(0, 20),
               estado: (posicion.estado || '').slice(0, 80),
               globo: posicion.globo ? String(posicion.globo).slice(0, 180) : null,
               modo: (posicion.modo || 'automatico').slice(0, 15),
