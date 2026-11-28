@@ -14,7 +14,7 @@ export default function Retrato3D({ actor, estado, grande = false }) {
   const mascota = actor.tipo === 'mascota'
   const leer = () => ({ pose: POSES[estado] ?? 'pie' })
   // Centro y acercamiento: la persona mide unos 2 de alto y la mascota menos de 1
-  const centro = mascota ? 0.38 : 1.05
+  const centro = mascota ? 0.45 : 1.25
   const zoom = grande ? (mascota ? 210 : 190) : (mascota ? 120 : 56)
   return (
     <Canvas orthographic dpr={[1, 2]} gl={{ alpha: true }} aria-hidden="true"
@@ -23,6 +23,7 @@ export default function Retrato3D({ actor, estado, grande = false }) {
       <ambientLight intensity={1.1} />
       <hemisphereLight color="#FFFFFF" groundColor="#B8BCCB" intensity={0.5} />
       <directionalLight position={[3, 6, 5]} intensity={1.8} />
+      {grande && <AjustarEncuadre />}
       {grande && <ControlesRetrato target={centro} />}
       <group rotation-y={-0.15}>
         {mascota
@@ -31,6 +32,17 @@ export default function Retrato3D({ actor, estado, grande = false }) {
       </group>
     </Canvas>
   )
+}
+
+// Ajusta el zoom al alto real del recuadro para que nunca se corte la cabeza ni el gorro.
+function AjustarEncuadre() {
+  const { camera, size } = useThree()
+  useEffect(() => {
+    if (!camera.isOrthographicCamera) return
+    camera.zoom = Math.max(150, size.height / 3.7)
+    camera.updateProjectionMatrix()
+  }, [camera, size.height])
+  return null
 }
 
 // Permite arrastrar el retrato para ver la espalda sin salir del modal; la rueda no hace zoom.
