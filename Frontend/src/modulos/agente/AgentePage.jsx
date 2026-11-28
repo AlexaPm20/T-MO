@@ -24,6 +24,7 @@ import { confirmar } from '../../componentes/confirmar'
 import { PeticionPendiente, useEsLider } from './comun'
 import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 import Conversacion from './Conversacion'
+import PersonalizarAgente from '../oficina/PersonalizarAgente'
 import { MiDispositivo } from './Dispositivo'
 import Esqueleto from '../../componentes/Esqueleto'
 import { invalido, useErrores } from '../../utilidades/validacion'
@@ -33,8 +34,6 @@ import { Interruptor } from '../../componentes/BarraFiltros'
 
 // La oficina usa Three.js: se descarga solo al abrirla.
 const OficinaAgente = lazy(() => import('../oficina/OficinaAgente'))
-// El modal también usa el monito 3D: se descarga solo al abrirlo.
-const PersonalizarAgente = lazy(() => import('../oficina/PersonalizarAgente'))
 
 const CLAVE_OFICINA = 'tmo-oficina-proyecto'
 
@@ -284,11 +283,7 @@ function VistaAgente({ usuario }) {
       {editando && <EditarConversacion conversacion={editando} guardando={tituloChat.isPending}
         onGuardar={(titulo) => tituloChat.mutate({ id: editando.id, titulo })}
         onCerrar={() => { if (!tituloChat.isPending) setEditando(null) }} />}
-      {personalizando && (
-        <Suspense fallback={null}>
-          <PersonalizarAgente onCerrar={() => setPersonalizando(false)} />
-        </Suspense>
-      )}
+      {personalizando && <PersonalizarAgente onCerrar={() => setPersonalizando(false)} />}
     </div>
   )
 }
