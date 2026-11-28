@@ -155,10 +155,13 @@ function obligacion(actor, ahora, ocupados) {
       const destino = silla
         ? { x: silla.x, y: silla.y, pose: 'sentado', mira: silla.mira, asiento: ALTO_JUNTAS, zona: 'juntas', clave: claveSilla }
         : { x: 80, y: 24, pose: 'pie', mira: MIRA.frente, zona: 'juntas' }
+      // Solo el primer participante muestra el globo; los demás conservan su nombre y su estado en la lista.
+      const muestraGlobo = r.participantes?.[0] === actor.usuario
       return {
         clave: `reunion:${r.id}`,
         destino,
-        estado: r.virtual ? 'En reunión virtual' : 'En reunión', globo: `En reunión: ${r.titulo}`,
+        estado: r.virtual ? 'En reunión virtual' : 'En reunión',
+        globo: muestraGlobo ? `En reunión: ${r.titulo}` : undefined,
       }
     }
   }
