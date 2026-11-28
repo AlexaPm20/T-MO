@@ -4,34 +4,35 @@
 // Coordenadas en un plano lógico de 0 a 100 (x hacia la derecha, y hacia el frente).
 // La escena 3D las convierte a metros (ver plano.js).
 export const ZONAS = [
-  { id: 'cafeteria', nombre: 'Cafetería', color: '#B97612', piso: 'baldosa', x: 2, y: 2, w: 28, h: 24 },
-  { id: 'lectura', nombre: 'Biblioteca', color: '#5A2D7C', piso: 'madera', x: 32, y: 2, w: 28, h: 24 },
+  { id: 'cafeteria', nombre: 'Cafetería', color: '#B97612', piso: 'baldosa', x: 2, y: 2, w: 26, h: 28 },
+  { id: 'lectura', nombre: 'Biblioteca', color: '#5A2D7C', piso: 'madera', x: 32, y: 2, w: 26, h: 24 },
   { id: 'juntas', nombre: 'Sala de juntas', color: '#244CA5', piso: 'madera', x: 62, y: 2, w: 36, h: 24 },
-  { id: 'trabajo', nombre: 'Área de trabajo', color: '#244CA5', piso: 'madera', x: 2, y: 30, w: 28, h: 68 },
-  { id: 'estudio', nombre: 'Área de trabajo', color: '#244CA5', piso: 'alfombra', x: 68, y: 30, w: 30, h: 44 },
-  // El patio ocupa casi todo el pasillo central (el doble que antes); queda un paso libre de cada lado
-  { id: 'patio', nombre: 'Patio', color: '#2A8A68', piso: 'pasto', x: 34, y: 31, w: 32, h: 45 },
-  { id: 'recepcion', nombre: 'Recepción', color: '#244CA5', piso: 'baldosa', x: 34, y: 80, w: 32, h: 18 },
-  { id: 'juegos', nombre: 'Sala de juegos', color: '#2A8A68', piso: 'baldosa', x: 70, y: 78, w: 28, h: 20 },
+  { id: 'trabajo', nombre: 'Área de trabajo', color: '#244CA5', piso: 'madera', x: 2, y: 34, w: 26, h: 64 },
+  { id: 'estudio', nombre: 'Área de trabajo', color: '#244CA5', piso: 'alfombra', x: 68, y: 34, w: 30, h: 40 },
+  // El patio queda entre pasillos de 4 unidades por lado.
+  { id: 'patio', nombre: 'Patio', color: '#2A8A68', piso: 'pasto', x: 32, y: 31, w: 32, h: 45 },
+  { id: 'recepcion', nombre: 'Recepción', color: '#244CA5', piso: 'baldosa', x: 32, y: 80, w: 32, h: 18 },
+  { id: 'juegos', nombre: 'Sala de juegos', color: '#2A8A68', piso: 'baldosa', x: 68, y: 80, w: 30, h: 18 },
 ]
 
-// Muros: tramos de (x1, y1) a (x2, y2). Los del fondo son sólidos; los del frente, de vidrio.
+// Muros: solo el perímetro y la entrada principal. Las divisiones interiores se abren para dejar pasillos de 4
+// unidades entre zonas; el piso y los muebles siguen marcando cada área.
 export const MUROS = [
   { tipo: 'solido', x1: 0, y1: 0, x2: 100, y2: 0 },
   { tipo: 'solido', x1: 0, y1: 0, x2: 0, y2: 100 },
-  { tipo: 'solido', x1: 31, y1: 0, x2: 31, y2: 26 },
-  { tipo: 'solido', x1: 0, y1: 28, x2: 10, y2: 28 },
-  { tipo: 'solido', x1: 20, y1: 28, x2: 31, y2: 28 },
-  { tipo: 'vidrio', x1: 61, y1: 0, x2: 61, y2: 12 },
-  { tipo: 'vidrio', x1: 61, y1: 20, x2: 61, y2: 28 },
-  { tipo: 'vidrio', x1: 61, y1: 28, x2: 100, y2: 28 },
   { tipo: 'vidrio', x1: 100, y1: 0, x2: 100, y2: 100 },
   { tipo: 'vidrio', x1: 0, y1: 100, x2: 44, y2: 100 },
   { tipo: 'vidrio', x1: 56, y1: 100, x2: 100, y2: 100 },
 ]
 
+// Límites del patio para las rutas: fuera de él se rodea por el pasillo.
+export const PATIO_LIMITES = [32, 31, 64, 76]
+// El margen chico deja libres los pasillos de 4 unidades al rodear el patio.
+export const OBSTACULO_PATIO = [[32, 31, 64, 76, 0.3]]
+
 // Dentro del patio (para rodearlo con el pasillo en vez de cruzarlo).
-export const enPatio = ({ x, y }) => x > 34 && x < 66 && y > 31 && y < 76
+export const enPatio = ({ x, y }) => x > PATIO_LIMITES[0] && x < PATIO_LIMITES[2]
+  && y > PATIO_LIMITES[1] && y < PATIO_LIMITES[3]
 
 // Hacia dónde mira un personaje (giro sobre el eje vertical): «frente» es hacia la cámara (+y del plano).
 export const MIRA = { frente: 0, der: Math.PI / 2, atras: Math.PI, izq: -Math.PI / 2 }
@@ -56,7 +57,8 @@ export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
   { x, y: y + SEPARA_SILLA, giro: 2, mira: MIRA.atras },
 ])
 // Bancos altos detrás de la barra (del lado lejano a la cámara): quien se sienta ahí mira hacia la cámara.
-export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 9 }))
+// Los bancos van al frente de la barra; así queda libre el pasillo de servicio de la cafetera.
+export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 14.8 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 7.8, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
 export const CAFETERA = { x: 15.5, y: 7.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
@@ -64,14 +66,14 @@ export const CAFETERA = { x: 15.5, y: 7.6, pose: 'sirve', mira: MIRA.atras, uso:
 export const BANCAS_PATIO = [
   { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
   { x: 59.5, y: 42, giro: 3, mira: MIRA.izq },
-  { x: 64, y: 57, giro: 3, mira: MIRA.izq },
+  { x: 62, y: 57, giro: 3, mira: MIRA.izq },
   { x: 44, y: 74.5, giro: 2, mira: MIRA.atras },
   { x: 56, y: 74.5, giro: 2, mira: MIRA.atras },
 ]
 // Libreros de la biblioteca (centro de su base); se camina hasta su frente para buscar un libro.
 export const LIBREROS = [
   ...[35, 41, 47, 53].map((x) => ({ x, y: 1.5, modelo: 'bookcaseClosedWide' })),
-  { x: 58, y: 1.5, modelo: 'bookcaseOpen' },
+  { x: 56, y: 1.5, modelo: 'bookcaseOpen' },
 ]
 const ANTE_LIBRERO = LIBREROS.map(({ x }) => ({ x, y: 5.5, pose: 'lee', mira: MIRA.atras }))
 // Sillones de la biblioteca en L, de cara a la cámara: el sillón largo de espaldas a los libreros y dos individuales
@@ -199,8 +201,8 @@ export const SILLAS_JUNTAS = [
 ]
 
 // Lugares de las macetas (los mismos puntos que usa Muebles.jsx)
-export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [28, 32], [96, 32], [67.5, 78]]
-export const MACETAS_CHICAS = [[34, 23.5], [59.5, 14]]
+export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [96, 32]]
+export const MACETAS_CHICAS = [[34, 23.5]]
 
 // Respaldo de un asiento: bloquea la parte de atrás, pero deja libre el asiento y su frente para llegar a él.
 const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
@@ -213,6 +215,7 @@ const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
 
 // Sillas y sillones: respaldos (no el asiento) para no cerrar el paso a quien va a sentarse.
 const RESPALDOS = [
+  ...BANCOS_BARRA.map((b) => respaldo({ ...b, mira: MIRA.frente }, 1.5, 0.8)),
   ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),
   ...SILLONES_LECTURA.map((s) => respaldo({ ...s, mira: MIRA.der }, 2.1, 1.2)),
   ...BANCAS_PATIO.map((b) => respaldo(b, 3.4, 1.0)),
@@ -227,19 +230,12 @@ const RESPALDOS = [
 // Plantas del patio: árboles, arbustos y flores (los mismos puntos que dibuja Muebles.jsx).
 const PLANTAS = [
   [38, 34.5, 2.8], [62.5, 34.5, 2.4], [37.5, 72, 2.4], [62.5, 72, 2.4],
-  [44.5, 33, 1.1], [55.5, 33, 1.1], [35.5, 44, 1.1], [64.5, 47, 1.1], [64.5, 74.5, 1.1],
+  [44.5, 33, 1.1], [55.5, 33, 1.1], [35.5, 44, 1.1], [62.5, 47, 1.1], [62.5, 74.5, 1.1],
   [35.5, 61.5, 1.1], [50, 74.5, 1.1],
   [47, 52.5, 0.7], [53, 52.5, 0.7], [48, 34, 0.7], [52, 34, 0.7], [35.5, 67, 0.7],
-  [64.5, 52, 0.7], [43, 69, 0.7], [64.5, 62.5, 0.7], [41.5, 38, 0.7], [58.5, 38, 0.7],
-  [35.5, 50, 0.7], [36, 38, 0.9], [64.5, 39, 0.8],
+  [62.5, 52, 0.7], [43, 69, 0.7], [62.5, 62.5, 0.7], [41.5, 38, 0.7], [58.5, 38, 0.7],
+  [35.5, 50, 0.7], [36, 38, 0.9], [62.5, 39, 0.8],
 ].map(([x, y, r]) => [x - r, y - r, x + r, y + r])
-
-// Cerco lógico del patio: solo se entra por las puertas de arriba y abajo; el pasillo de los lados queda libre.
-const CERCO_PATIO = [
-  [34, 30.5, 44, 31.2], [56, 30.5, 66, 31.2],
-  [34, 76.4, 44, 77.1], [56, 76.4, 66, 77.1],
-  [33.4, 31, 34.2, 76], [65.8, 31, 66.6, 76],
-]
 
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
@@ -248,7 +244,7 @@ export const OBSTACULOS = [
   [7, 11, 24.5, 13], [5.8, 17.8, 12.2, 24.2], [18.8, 17.8, 25.2, 24.2], // barra y mesas
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa
   // de centro, lámpara y máquinas
-  [32, 0.5, 60, 3.5],
+  [32, 0.5, 56, 3.5],
   [SOFA_LECTURA.x - 4.1, SOFA_LECTURA.y - 1.7, SOFA_LECTURA.x + 4.1, SOFA_LECTURA.y - 0.5],
   [SILLONES_LECTURA[0].x - 1.8, SILLONES_LECTURA[0].y - 2, SILLONES_LECTURA[0].x - 0.6, SILLONES_LECTURA[1].y + 2],
   [MESA_LECTURA[0] - 2.9, MESA_LECTURA[1] - 1.7, MESA_LECTURA[0] + 2.9, MESA_LECTURA[1] + 1.7], [49, 9, 50, 10],
@@ -266,7 +262,6 @@ export const OBSTACULOS = [
   ...MACETAS_CHICAS.map(([x, y]) => [x - 0.8, y - 0.8, x + 0.8, y + 0.8]),
   ...RESPALDOS,
   ...PLANTAS,
-  ...CERCO_PATIO,
 ]
 
 // Lo que se agrega en el día libre: bocinas y mesa de bocadillos (el payaso y el tiburón caminan: no son obstáculos).
@@ -292,7 +287,7 @@ export const GLOBOS = {
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
 // Primero el área de la izquierda (3 x 6) y después la de la derecha (3 x 4).
 const ESCRITORIOS = [
-  ...Array.from({ length: 18 }, (_, i) => ({ x: 7 + (i % 3) * 9, y: 39 + Math.floor(i / 3) * 10.5 })),
+  ...Array.from({ length: 18 }, (_, i) => ({ x: 6 + (i % 3) * 8.5, y: 39 + Math.floor(i / 3) * 10.5 })),
   ...Array.from({ length: 12 }, (_, i) => ({ x: 74 + (i % 3) * 9, y: 39 + Math.floor(i / 3) * 10 })),
 ]
 

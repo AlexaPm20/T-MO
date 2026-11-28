@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
-  LUGARES_MAQUINA, MIRA, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
+  LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
 } from './datos'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
 
@@ -459,7 +459,7 @@ export function useMovimiento(actores, desfaseReloj = 0) {
       normal: crearRejilla(personas),
       fiesta: crearRejilla(personas, OBSTACULOS_FIESTA),
       // Bloquea el interior del patio: los trayectos entre zonas externas lo rodean por el pasillo.
-      sinPatio: crearRejilla(personas, [[34, 31, 66, 76]]),
+      sinPatio: crearRejilla(personas, OBSTACULO_PATIO),
     }
     ocupados.current = new Map()
     llevan.current = new Map()

@@ -60,7 +60,7 @@ const FIJOS = [
   k('couch_pillows', SOFA_LECTURA.x, SOFA_LECTURA.y, KK.sofa, { giro: SOFA_LECTURA.giro }),
   ...SILLONES_LECTURA.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
   k('table_low', ...MESA_LECTURA, KK.mesaBaja),
-  k('lamp_standing', 49.5, 9.5, KK.lampara), k('cactus_small_A', 34, 23.5, KK.cactusChico), k('cactus_small_A', 59.5, 14, KK.cactusChico),
+  k('lamp_standing', 49.5, 9.5, KK.lampara), k('cactus_small_A', 34, 23.5, KK.cactusChico),
   // Sala de juntas
   ...SILLAS_JUNTAS.map((s) => k('chair_B', s.x, s.y, KK.silla, { giro: s.giro })),
   m('cabinetTelevision', 80, 1.6), m('televisionModern', 80, 1.6, { alto: 0.81 }),
@@ -70,12 +70,12 @@ const FIJOS = [
   // Patio (el doble de grande): árboles en las esquinas, arbustos, flores y bancas alrededor de la fuente
   m('tree_oak', 38, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 62.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
   m('tree_oak', 37.5, 72, { escala: 2.2, alto: ALTO_PATIO }),
-  ...[[44.5, 33], [55.5, 33], [35.5, 44], [64.5, 47], [64.5, 74.5], [35.5, 61.5], [50, 74.5]]
+  ...[[44.5, 33], [55.5, 33], [35.5, 44], [62.5, 47], [62.5, 74.5], [35.5, 61.5], [50, 74.5]]
     .map(([x, y]) => planta('plant_bushLarge', x, y)),
   ...[[47, 52.5, 'flower_yellowA'], [53, 52.5, 'flower_purpleA'], [48, 34, 'flower_redA'], [52, 34, 'flower_yellowA'],
-    [35.5, 67, 'flower_purpleA'], [64.5, 52, 'flower_redA'], [43, 69, 'flower_redA'], [64.5, 62.5, 'flower_yellowA'],
+    [35.5, 67, 'flower_purpleA'], [62.5, 52, 'flower_redA'], [43, 69, 'flower_redA'], [62.5, 62.5, 'flower_yellowA'],
     [41.5, 38, 'flower_yellowA'], [58.5, 38, 'flower_purpleA'], [35.5, 50, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
-  planta('rock_smallA', 64.5, 39), planta('plant_bush', 36, 38),
+  planta('rock_smallA', 62.5, 39), planta('plant_bush', 36, 38),
   ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción
   m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
@@ -84,7 +84,7 @@ const FIJOS = [
   k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
   maceta(96, 80),
   // Plantas en las esquinas
-  maceta(4, 95), maceta(28, 32), maceta(96, 32), maceta(67.5, 78),
+  maceta(4, 95), maceta(96, 32),
 ]
 
 // Partes (geometría, material y matriz relativa a la base centrada) de cada modelo del GLB.

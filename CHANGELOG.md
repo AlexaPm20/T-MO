@@ -21,6 +21,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: pasillos de 4 unidades entre todas las zonas, cafetería más amplia con los bancos al frente de la barra, atajo del área derecha a la biblioteca/soda y sin la planta de la entrada de juntas.
+- Oficina: los monitos siguen la ruta exacta al caminar para no cortar esquinas de paredes y se esquivan en pasillos de dos carriles.
 - Oficina: los agentes y NPC rodean el patio por el pasillo, respetan sillas, bancas, plantas y escritorios, y ya no comparten sillas de juntas ni bancas de la fiesta.
 - Oficina: los monitos se esquivan con un desvío lateral persistente que se cierra suavemente al dejar de chocar.
 - Oficina: la recepcionista toma pausas, el payaso y el tiburón cambian de lugar en la fiesta, los monitos se hacen a un lado al cruzarse y nadie atraviesa las macetas.

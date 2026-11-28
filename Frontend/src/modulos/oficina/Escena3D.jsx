@@ -5,8 +5,8 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
 import {
-  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, FUTBOLITO, LIBREROS, LUGARES_MAQUINA, MAQUINAS, MESAS_CAFE, MIRA, MUROS, PINGPONG,
-  RECEPCIONISTA, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, FUTBOLITO, LIBREROS, LUGARES_MAQUINA, MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO,
+  PINGPONG, RECEPCIONISTA, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
@@ -88,7 +88,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
   // Los escritorios solo cambian si cambia el equipo.
   const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y }) => ({ x, y })), [actores])
   // La recepcionista no cruza el patio: usa la rejilla que lo rodea.
-  const rejillaRecepcion = useMemo(() => crearRejilla(puestos, [[34, 31, 66, 76]]), [puestos])
+  const rejillaRecepcion = useMemo(() => crearRejilla(puestos, OBSTACULO_PATIO), [puestos])
 
   // Sin la oficina a la vista (se desplazó la página), el lienzo deja de dibujar.
   useEffect(() => {
@@ -594,10 +594,17 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     }
     const dx = px - g.position.x
     const dz = pz - g.position.z
-    const factor = 1 - Math.exp(-delta * 12)
-    g.position.x += dx * factor
-    g.position.z += dz * factor
-    g.position.y += ((enPatio(actual) ? ALTO_PATIO : 0) - g.position.y) * factor
+    if (actual.pose === 'camina') {
+      // Al caminar se sigue la ruta exacta: suavizar en línea recta cortaba las esquinas de las puertas y paredes.
+      g.position.x = px
+      g.position.z = pz
+      g.position.y = enPatio(actual) ? ALTO_PATIO : 0
+    } else {
+      const factor = 1 - Math.exp(-delta * 12)
+      g.position.x += dx * factor
+      g.position.z += dz * factor
+      g.position.y += ((enPatio(actual) ? ALTO_PATIO : 0) - g.position.y) * factor
+    }
     const meta = Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : actual.mira
     if (meta != null) {
       const giro = Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
