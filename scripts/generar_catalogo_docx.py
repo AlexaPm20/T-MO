@@ -1188,24 +1188,28 @@ def _tabla_marca(doc, portada: dict[str, Any]) -> None:
     elif portada["marca"] == PORTADA_REFERENCIA["marca"]:
         lineas_marca = ["Teammates", "Multi Organizational"]
 
-    # Monograma: una aproximación tipográfica de la marca, sin depender de imágenes externas.
+    # Logo de la marca cuando el asset está disponible; si no, un monograma tipográfico de respaldo.
     logo = tabla.cell(0, 0)
     _sombrear_celda(logo, MARINO)
     logo.text = ""
-    p = logo.paragraphs[0]
-    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p.paragraph_format.space_before = Pt(3)
-    p.paragraph_format.space_after = Pt(0)
-    p.paragraph_format.line_spacing = 0.85
-    run = p.add_run(lineas_marca[0][0].upper() if lineas_marca and lineas_marca[0] else "T")
-    _set_run(run, fuente=FUENTE_TITULO, tamano=28, negrita=True, color=BLANCO)
-    p2 = logo.add_paragraph()
-    p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    p2.paragraph_format.space_before = Pt(0)
-    p2.paragraph_format.space_after = Pt(3)
-    p2.paragraph_format.line_spacing = 0.8
-    run = p2.add_run("✓")
-    _set_run(run, fuente=FUENTE_CUERPO, tamano=9, negrita=True, color=AZUL_CLARO)
+    logo_p = logo.paragraphs[0]
+    logo_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    logo_p.paragraph_format.space_before = Pt(3)
+    logo_p.paragraph_format.space_after = Pt(3)
+    logo_p.paragraph_format.line_spacing = 0.85
+    ruta_logo = Path(__file__).resolve().parent / 'assets' / 'logo-teammates.png'
+    if ruta_logo.exists():
+        logo_p.add_run().add_picture(str(ruta_logo), width=Inches(0.62))
+    else:
+        run = logo_p.add_run(lineas_marca[0][0].upper() if lineas_marca and lineas_marca[0] else "T")
+        _set_run(run, fuente=FUENTE_TITULO, tamano=28, negrita=True, color=BLANCO)
+        p2 = logo.add_paragraph()
+        p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p2.paragraph_format.space_before = Pt(0)
+        p2.paragraph_format.space_after = Pt(3)
+        p2.paragraph_format.line_spacing = 0.8
+        run = p2.add_run("✓")
+        _set_run(run, fuente=FUENTE_CUERPO, tamano=9, negrita=True, color=AZUL_CLARO)
 
     marca = tabla.cell(0, 1)
     _margenes_celda(marca, arriba=0, izquierda=140, abajo=0, derecha=0)
