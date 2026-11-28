@@ -48,17 +48,21 @@ export const ALTO_PATIO = 0.25
 export const FUENTE = [50, 42]
 
 // Mesas redondas de la cafetería (centro) y dos sillas enfrentadas en cada una, viendo a la mesa.
-export const MESAS_CAFE = [[9, 21], [22, 21]]
+export const MESAS_CAFE = [[9, 24], [22, 24]]
 const SEPARA_SILLA = 4.4
 export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
   { x: x - SEPARA_SILLA, y, giro: 1, mira: MIRA.der },
   { x: x + SEPARA_SILLA, y, giro: 3, mira: MIRA.izq },
 ])
 // Bancos altos del lado de la barra opuesto a la cámara; quien se sienta ahí mira hacia la barra.
-export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 9 }))
+// Tres módulos de barra, sin el extremo izquierdo; el hueco queda junto al refrigerador.
+export const MODULOS_BARRA = [13.5, 18, 22.5]
+export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
-export const REFRI = { x: 5.6, y: 7.8, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
-export const CAFETERA = { x: 15.5, y: 7.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
+// La cafetera queda en el hueco libre que dejó el módulo izquierdo de la barra.
+export const CAFETERA_LUGAR = [9, 3.6]
+export const CAFETERA = { x: 9, y: 8.4, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
 export const BANCAS_PATIO = [
   { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
@@ -72,7 +76,7 @@ export const LIBREROS = [
   ...[35, 41, 47, 53].map((x) => ({ x, y: 1.5, modelo: 'bookcaseClosedWide' })),
   { x: 56, y: 1.5, modelo: 'bookcaseOpen' },
 ]
-const ANTE_LIBRERO = LIBREROS.map(({ x }) => ({ x, y: 5.5, pose: 'lee', mira: MIRA.atras }))
+const ANTE_LIBRERO = LIBREROS.map(({ x }) => ({ x, y: 6.5, pose: 'lee', mira: MIRA.atras }))
 // Sillones de la biblioteca en L, de cara a la cámara: el sillón largo de espaldas a los libreros y dos individuales
 // de espaldas al muro izquierdo. «giro» orienta el mueble (en cuartos de vuelta) y los asientos miran hacia afuera.
 export const SOFA_LECTURA = { x: 43, y: 10.5, giro: 0 }
@@ -213,11 +217,9 @@ const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
 // Sillas y sillones: respaldos para que nadie pase por detrás. Las sillas de los escritorios, que no están aquí,
 // se bloquean completas en ruta.js salvo el asiento propio al iniciar o terminar una ruta.
 const RESPALDOS = [
-  ...BANCOS_BARRA.map((b) => respaldo({ ...b, mira: MIRA.frente }, 1.5, 0.8)),
   ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),
   ...SILLONES_LECTURA.map((s) => respaldo({ ...s, mira: MIRA.der }, 2.1, 1.2)),
   ...BANCAS_PATIO.map((b) => respaldo(b, 3.4, 1.0)),
-  ...SILLAS_JUNTAS.map((s) => respaldo(s, 1.7, 1.1)),
   ...[41, 45].map((x) => respaldo({ x, y: SOFA_LECTURA.y, mira: MIRA.frente }, 2.1, 1.2)),
   ...[76].flatMap((x) => [respaldo({ x, y: 91, mira: MIRA.der }, 2.1, 1.2),
     respaldo({ x, y: 95, mira: MIRA.der }, 2.1, 1.2)]),
@@ -239,7 +241,7 @@ const PLANTAS = [
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
   [2, 1, 8, 6], [9, 1, 27, 6], // refrigerador y gabinetes de la cafetería
-  [7, 11, 24.5, 13], [5.8, 17.8, 12.2, 24.2], [18.8, 17.8, 25.2, 24.2], // barra y mesas
+  [11.3, 11, 24.5, 13], [5.8, 20.8, 12.2, 27.2], [18.8, 20.8, 25.2, 27.2], // barra y mesas
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa
   // de centro, lámpara y máquinas
   [32, 0.5, 56, 3.5],
@@ -285,8 +287,8 @@ export const GLOBOS = {
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
 // Primero el área de la izquierda (3 x 6) y después la de la derecha (3 x 4).
 const ESCRITORIOS = [
-  ...Array.from({ length: 18 }, (_, i) => ({ x: 6 + (i % 3) * 8.5, y: 39 + Math.floor(i / 3) * 10.5 })),
-  ...Array.from({ length: 12 }, (_, i) => ({ x: 74 + (i % 3) * 9, y: 39 + Math.floor(i / 3) * 10 })),
+  ...Array.from({ length: 18 }, (_, i) => ({ x: 6 + (i % 3) * 8.5, y: 44 + Math.floor(i / 3) * 9 })),
+  ...Array.from({ length: 12 }, (_, i) => ({ x: 74 + (i % 3) * 9, y: 44 + Math.floor(i / 3) * 9 })),
 ]
 
 export const MASCOTAS = [

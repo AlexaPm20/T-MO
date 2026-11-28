@@ -7,8 +7,8 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA, PINGPONG, SILLAS_CAFE,
-  SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
+  MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -24,7 +24,6 @@ const ESCALA_PLANTA = 3
 const ALTO_PATIO = 0.25
 const COLOR_COJIN = '#7083C2'
 const REFRI_LUGAR = [5, 3.5]
-const CAFETERA_LUGAR = [15.5, 3.6]
 
 // Colocación de un modelo con su base centrada en (x, y) del plano: «giro» en cuartos de vuelta, «alto» lo sube.
 const m = (nombre, x, y, extra = {}) => ({ nombre, x, y, giro: 0, escala: ESCALA_MUEBLE, alto: 0, ...extra })
@@ -50,9 +49,9 @@ const FIJOS = [
   m('kitchenFridgeLarge', ...REFRI_LUGAR),
   ...[11, 15.5, 20, 24.5].map((x) => m('kitchenCabinet', x, 3.5)),
   m('kitchenCoffeeMachine', ...CAFETERA_LUGAR, { alto: 1.09 }),
-  ...[9, 13.5, 18, 22.5].map((x) => m('kitchenBar', x, 12)),
+  ...MODULOS_BARRA.map((x) => m('kitchenBar', x, 12)),
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
-  m('tableRound', 9, 21), m('tableRound', 22, 21),
+  ...MESAS_CAFE.map(([x, y]) => m('tableRound', x, y)),
   ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
   // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),

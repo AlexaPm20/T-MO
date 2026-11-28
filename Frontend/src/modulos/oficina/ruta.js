@@ -1,6 +1,6 @@
 // Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
 // obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
-import { MUROS, OBSTACULOS } from './datos'
+import { BANCOS_BARRA, MUROS, OBSTACULOS } from './datos'
 
 const LADO = 100
 const HOLGURA = 0.9 // medio cuerpo del personaje
@@ -17,6 +17,9 @@ function marcarRect(rejilla, x1, y1, x2, y2, holgura = HOLGURA) {
 // Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella y deja libre el asiento y el pasillo.
 export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 1.8]
 
+// Los bancos de la barra se marcan solo en su fila para dejar el pasillo de atrás libre.
+const rectBancoBarra = ({ x, y }) => [x - 0.6, y, x + 0.6, y]
+
 // La silla ocupa su espacio: nadie más pasa por el asiento. Al iniciar o terminar una ruta se libera solo la
 // zona del asiento propio (ver rejillaDeRuta), para que su dueño pueda entrar y salir.
 const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
@@ -27,6 +30,8 @@ export function crearRejilla(puestos = [], extras = []) {
   for (const m of MUROS) marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2))
   for (const r of OBSTACULOS) marcarRect(rejilla, ...r)
   for (const r of extras) marcarRect(rejilla, ...r)
+  // Los bancos altos ocupan su fila; el pasillo de atrás queda libre para llegar a los demás.
+  for (const b of BANCOS_BARRA) marcarRect(rejilla, ...rectBancoBarra(b), 0)
   for (const p of puestos) {
     marcarRect(rejilla, ...rectEscritorio(p), HOLGURA_PUESTO)
     marcarRect(rejilla, ...rectAsiento(p), HOLGURA_PUESTO)
@@ -41,13 +46,14 @@ export const estaLibre = (rejilla, x, y) => libre(rejilla, Math.round(x), Math.r
 
 // Al empezar o terminar en un asiento, se libera solo su zona inmediata: así el dueño entra y sale, pero la
 // ruta no atraviesa las sillas de los demás.
-const RADIO_DESPEJE = 1
+const RADIO_DESPEJE = 1.5
 function rejillaDeRuta(rejilla, desde, hasta) {
   let copia = null
   for (const p of [desde, hasta]) {
     const cx = Math.round(p.x)
     const cy = Math.round(p.y)
-    if (libre(rejilla, cx, cy)) continue
+    // El destino siempre tiene un pequeño acceso libre; el origen solo si está dentro de un asiento.
+    if (p !== hasta && libre(rejilla, cx, cy)) continue
     if (!copia) copia = new Uint8Array(rejilla)
     for (let y = Math.max(0, Math.floor(p.y - RADIO_DESPEJE)); y <= Math.min(LADO - 1, Math.ceil(p.y + RADIO_DESPEJE)); y++) {
       for (let x = Math.max(0, Math.floor(p.x - RADIO_DESPEJE)); x <= Math.min(LADO - 1, Math.ceil(p.x + RADIO_DESPEJE)); x++) {
@@ -95,6 +101,14 @@ function hayVista(rejilla, a, b) {
     if (e2 > -dy) { error -= dy; x += sx }
     if (e2 < dx) { error += dx; y += sy }
   }
+}
+
+// Revisa que una ruta simplificada no haya dejado ningún tramo escondido entre muebles.
+function tramosVisibles(rejilla, ruta) {
+  for (let i = 1; i < ruta.length; i++) {
+    if (!hayVista(rejilla, ruta[i - 1], ruta[i])) return false
+  }
+  return true
 }
 
 // Montículo binario mínimo para la lista abierta de A*, en arreglos paralelos (sin crear objetos por nodo).
@@ -214,7 +228,9 @@ export function buscarRuta(rejilla, desde, hasta) {
     ruta.push(puntos[siguiente])
     i = siguiente
   }
-  return ruta
+  if (tramosVisibles(mapa, ruta)) return ruta
+  // Si la simplificación falló, se usa el camino crudo del A*; sus celdas consecutivas sí son seguras.
+  return puntos
 }
 
 export function largoRuta(ruta) {
