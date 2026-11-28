@@ -5,7 +5,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
 import {
-  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, CAFETERA_LUGAR, FUTBOLITO, LIBREROS, LUGARES_MAQUINA, MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO,
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, CAFETERA_LUGAR, FUTBOLITO, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO,
   PINGPONG, RECEPCIONISTA, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
@@ -656,9 +656,11 @@ const entreS = ([a, b]) => a + Math.random() * (b - a)
 // regresa. Mientras no está, el teléfono suena y nadie contesta.
 const LUGARES_RECEPCION = [
   { x: RECEPCIONISTA.x, y: RECEPCIONISTA.y, pose: 'teclea', mira: RECEPCIONISTA.mira, asiento: ALTO_SILLA, estancia: [60000, 120000] },
-  { ...LUGARES_MAQUINA.soda, estancia: [6000, 9000] },
-  { ...LUGARES_MAQUINA.papitas, estancia: [6000, 9000] },
-  { x: 60, y: 93, pose: 'pie', mira: MIRA.frente, estancia: [10000, 18000] },
+  // Solo se mueve dentro de recepción: no cruza el patio ni la fuente.
+  { x: 40, y: 91, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
+  { x: 46, y: 93, pose: 'pie', mira: MIRA.der, estancia: [8000, 15000] },
+  { x: 58, y: 91, pose: 'pie', mira: MIRA.izq, estancia: [8000, 15000] },
+  { x: 60, y: 93, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
 ]
 function Recepcionista({ ancla, rejilla }) {
   const estado = useRef({ pose: 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira })

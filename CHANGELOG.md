@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: la recepcionista solo se pasea dentro de recepción, sin cruzar el patio ni la fuente.
 - Oficina: una sola burbuja de «En reunión» por reunión, sin repetirla sobre todos los participantes.
 - Oficina: accesorios combinables (audífonos, bufanda, poncho, gorra y mochila).
 - Oficina: más colores de pantalón y lente «solo armazón».
