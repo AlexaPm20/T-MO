@@ -1125,8 +1125,8 @@ class AparienciaMonito(ApiTestCase):
     """Apariencia elegida para el monito de la oficina: solo la propia y con valores permitidos."""
 
     APARIENCIA = {
-        'peinado': 'largo', 'piel': '#E0AC80', 'cabello': '#4A3020',
-        'camisa': '#5A2D7C', 'pantalon': '#3B4A6B', 'lentes': True,
+        'peinado': 'largo', 'piel': '#D9A47C', 'cabello': '#4A3026',
+        'camisa': '#1F3A5F', 'pantalon': '#2E3A4F', 'lentes': True,
         'prenda': 'camisa', 'tipo_pantalon': 'largo', 'estilo_lentes': 'cuadrados', 'accesorios': [],
     }
 
@@ -1149,17 +1149,35 @@ class AparienciaMonito(ApiTestCase):
 
     def test_guardar_accesorios_combinados(self):
         self.entrar(1)
-        datos = {**self.APARIENCIA, 'accesorios': ['audifonos', 'bufanda', 'poncho']}
-        r = self.client.patch('/api/auth/yo/apariencia/', datos, format='json')
-        self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.json()['apariencia']['accesorios'], ['audifonos', 'bufanda', 'poncho'])
+        combinaciones = [
+            ['audifonos', 'bufanda', 'mochila'],
+            ['navidad', 'mochila'],
+        ]
+        for accesorios in combinaciones:
+            with self.subTest(accesorios=accesorios):
+                datos = {**self.APARIENCIA, 'accesorios': accesorios}
+                r = self.client.patch('/api/auth/yo/apariencia/', datos, format='json')
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual(r.json()['apariencia']['accesorios'], accesorios)
+                self.assertEqual(Usuario.objects.get(pk=1).apariencia['accesorios'], accesorios)
+
+    def test_no_permite_dos_accesorios_de_cabeza(self):
+        self.entrar(1)
+        r = self.client.patch('/api/auth/yo/apariencia/',
+                              {**self.APARIENCIA, 'accesorios': ['audifonos', 'navidad']}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('accesorios', r.json())
 
     def test_accesorio_fuera_de_la_lista(self):
         self.entrar(1)
-        r = self.client.patch('/api/auth/yo/apariencia/', {**self.APARIENCIA, 'accesorios': ['capa']},
-                              format='json')
-        self.assertEqual(r.status_code, 400)
-        self.assertIn('accesorios', r.json())
+        # «poncho» se retiró y «capa» nunca estuvo en la lista.
+        for accesorio in ('poncho', 'capa'):
+            with self.subTest(accesorio=accesorio):
+                r = self.client.patch('/api/auth/yo/apariencia/', {**self.APARIENCIA, 'accesorios': [accesorio]},
+                                      format='json')
+                self.assertEqual(r.status_code, 400)
+                self.assertIn('accesorios', r.json())
+                self.assertIsNone(Usuario.objects.get(pk=1).apariencia)
 
     def test_color_fuera_de_la_lista(self):
         self.entrar(1)
@@ -1187,9 +1205,9 @@ class AparienciaMonito(ApiTestCase):
                     'tipo_pantalon': 'short', 'estilo_lentes': 'sol'}
         r = self.client.patch('/api/auth/yo/apariencia/', guardada, format='json')
         self.assertEqual(r.status_code, 200)
-        r = self.client.patch('/api/auth/yo/apariencia/', {'camisa': '#244CA5'}, format='json')
+        r = self.client.patch('/api/auth/yo/apariencia/', {'camisa': '#6E2A2A'}, format='json')
         self.assertEqual(r.status_code, 200)
-        esperada = {**guardada, 'camisa': '#244CA5'}
+        esperada = {**guardada, 'camisa': '#6E2A2A'}
         self.assertEqual(r.json()['apariencia'], esperada)
         self.assertEqual(Usuario.objects.get(pk=1).apariencia, esperada)
 

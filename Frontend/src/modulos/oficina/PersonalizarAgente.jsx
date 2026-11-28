@@ -6,11 +6,10 @@ import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
 import { AUTH_APARIENCIA } from '../api'
 import { aviso } from '../../componentes/aviso'
-import { Interruptor } from '../../componentes/BarraFiltros'
 import Modal from '../../componentes/Modal'
 import Retrato3D from './Retrato3D'
 import {
-  ACCESORIOS, aparienciaDe, CABELLOS, COLORES, ESTILOS_LENTES, normalizarApariencia, PANTALONES, PEINADOS, PIELES, PRENDAS,
+  ACCESORIOS_CABEZA, ACCESORIOS_EXTRA, aparienciaDe, CABELLOS, COLORES, ESTILOS_LENTES, normalizarApariencia, PANTALONES, PEINADOS, PIELES, PRENDAS,
   TIPOS_PANTALON,
 } from './datos'
 
@@ -20,8 +19,9 @@ const NOMBRES_PRENDA = { camisa: 'Camisa', playera: 'Playera', sudadera: 'Sudade
 const NOMBRES_PANTALON = { largo: 'Largo', short: 'Short' }
 const NOMBRES_LENTES = { ninguno: 'Sin lentes', redondos: 'Redondos', cuadrados: 'Cuadrados', armazon: 'Solo armazón',
   sol: 'De sol', deportivos: 'Deportivos' }
-const NOMBRES_ACCESORIO = { audifonos: 'Audífonos', bufanda: 'Bufanda', poncho: 'Poncho', gorra: 'Gorra',
-  mochila: 'Mochila' }
+const NOMBRES_ACCESORIO = { audifonos: 'Audífonos', bufanda: 'Bufanda', gorra: 'Gorra', navidad: 'Navideño',
+  cumpleanos: 'Cumpleaños', chistoso: 'Chistoso', mochila: 'Mochila' }
+const CABEZAS = new Set(ACCESORIOS_CABEZA)
 
 // Modal para elegir la apariencia del monito propio; se ve en todos los proyectos donde aparece la persona.
 export default function PersonalizarAgente({ onCerrar }) {
@@ -32,15 +32,20 @@ export default function PersonalizarAgente({ onCerrar }) {
   const [guardando, setGuardando] = useState(false)
 
   const cambiar = (campo, valor) => setBorrador((previo) => ({ ...previo, [campo]: valor }))
-  const alternarAccesorio = (accesorio) => setBorrador((previo) => {
+  const elegirCabeza = (valor) => setBorrador((previo) => ({
+    ...previo,
+    accesorios: [
+      ...(previo.accesorios ?? []).filter((a) => !CABEZAS.has(a)),
+      ...(valor === 'ninguno' ? [] : [valor]),
+    ],
+  }))
+  const alternarExtra = (accesorio) => setBorrador((previo) => {
     const actuales = previo.accesorios ?? []
-    const quitando = actuales.includes(accesorio)
-    let siguientes = quitando ? actuales.filter((a) => a !== accesorio) : [...actuales, accesorio]
-    if (!quitando && (accesorio === 'audifonos' || accesorio === 'gorra')) {
-      siguientes = siguientes.filter((a) => a !== (accesorio === 'audifonos' ? 'gorra' : 'audifonos'))
-    }
-    return { ...previo, accesorios: siguientes }
+    return { ...previo, accesorios: actuales.includes(accesorio)
+      ? actuales.filter((a) => a !== accesorio)
+      : [...actuales, accesorio] }
   })
+  const cabeza = (borrador.accesorios ?? []).find((a) => CABEZAS.has(a)) ?? 'ninguno'
 
   const guardar = async (datos) => {
     if (guardando) return
@@ -73,7 +78,7 @@ export default function PersonalizarAgente({ onCerrar }) {
             <div className="personalizar-columna">
               <div className="personalizar-grupo">
                 <span className="personalizar-etiqueta">Peinado</span>
-                <Interruptor className="personalizar-opciones" etiqueta="Peinado" valor={borrador.peinado}
+                <OpcionesBoton etiqueta="Peinado" valor={borrador.peinado}
                   onCambio={(peinado) => cambiar('peinado', peinado)}
                   opciones={PEINADOS.map((valor) => ({ valor, etiqueta: NOMBRES_PEINADO[valor] ?? valor }))} />
               </div>
@@ -84,7 +89,7 @@ export default function PersonalizarAgente({ onCerrar }) {
                 onElegir={(piel) => cambiar('piel', piel)} />
               <div className="personalizar-grupo">
                 <span className="personalizar-etiqueta">Prenda</span>
-                <Interruptor className="personalizar-opciones" etiqueta="Prenda" valor={borrador.prenda}
+                <OpcionesBoton etiqueta="Prenda" valor={borrador.prenda}
                   onCambio={(prenda) => cambiar('prenda', prenda)}
                   opciones={PRENDAS.map((valor) => ({ valor, etiqueta: NOMBRES_PRENDA[valor] ?? valor }))} />
               </div>
@@ -95,7 +100,7 @@ export default function PersonalizarAgente({ onCerrar }) {
             <div className="personalizar-columna">
               <div className="personalizar-grupo">
                 <span className="personalizar-etiqueta">Parte inferior</span>
-                <Interruptor className="personalizar-opciones" etiqueta="Parte inferior" valor={borrador.tipo_pantalon}
+                <OpcionesBoton etiqueta="Parte inferior" valor={borrador.tipo_pantalon}
                   onCambio={(tipo_pantalon) => cambiar('tipo_pantalon', tipo_pantalon)}
                   opciones={TIPOS_PANTALON.map((valor) => ({ valor, etiqueta: NOMBRES_PANTALON[valor] ?? valor }))} />
               </div>
@@ -104,19 +109,24 @@ export default function PersonalizarAgente({ onCerrar }) {
 
               <div className="personalizar-grupo">
                 <span className="personalizar-etiqueta">Lentes</span>
-                <Interruptor className="personalizar-opciones" etiqueta="Lentes"
+                <OpcionesBoton etiqueta="Lentes"
                   valor={borrador.estilo_lentes ?? (borrador.lentes ? 'cuadrados' : 'ninguno')}
                   onCambio={(estilo_lentes) => setBorrador((previo) => ({ ...previo, estilo_lentes, lentes: estilo_lentes !== 'ninguno' }))}
                   opciones={ESTILOS_LENTES.map((valor) => ({ valor, etiqueta: NOMBRES_LENTES[valor] ?? valor }))} />
               </div>
 
               <div className="personalizar-grupo">
-                <span className="personalizar-etiqueta">Accesorios</span>
-                <div className="personalizar-accesorios" role="group" aria-label="Accesorios">
-                  {ACCESORIOS.map((accesorio) => (
+                <span className="personalizar-etiqueta">Cabeza</span>
+                <OpcionesBoton etiqueta="Accesorio de cabeza" valor={cabeza} onCambio={elegirCabeza}
+                  opciones={[{ valor: 'ninguno', etiqueta: 'Ninguno' }, ...ACCESORIOS_CABEZA.map((valor) => ({ valor, etiqueta: NOMBRES_ACCESORIO[valor] ?? valor }))]} />
+              </div>
+              <div className="personalizar-grupo">
+                <span className="personalizar-etiqueta">Extras</span>
+                <div className="personalizar-accesorios" role="group" aria-label="Accesorios extra">
+                  {ACCESORIOS_EXTRA.map((accesorio) => (
                     <button key={accesorio} type="button" className="personalizar-accesorio"
                       aria-pressed={(borrador.accesorios ?? []).includes(accesorio)}
-                      onClick={() => alternarAccesorio(accesorio)}>
+                      onClick={() => alternarExtra(accesorio)}>
                       {NOMBRES_ACCESORIO[accesorio] ?? accesorio}
                     </button>
                   ))}
@@ -136,6 +146,19 @@ export default function PersonalizarAgente({ onCerrar }) {
         </div>
       </div>
     </Modal>
+  )
+}
+
+function OpcionesBoton({ etiqueta, valor, opciones, onCambio }) {
+  return (
+    <div className="personalizar-botones" role="group" aria-label={etiqueta}>
+      {opciones.map((opcion) => (
+        <button key={opcion.valor} type="button" className="personalizar-boton"
+          aria-pressed={valor === opcion.valor} onClick={() => onCambio(opcion.valor)}>
+          {opcion.etiqueta}
+        </button>
+      ))}
+    </div>
   )
 }
 

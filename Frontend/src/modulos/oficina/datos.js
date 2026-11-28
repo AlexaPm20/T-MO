@@ -60,9 +60,9 @@ export const MODULOS_BARRA = [13.5, 18, 22.5]
 export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
-// La cafetera queda centrada en el módulo derecho de la barra; se usa de frente, desde el pasillo.
-export const CAFETERA_LUGAR = [22.5, 12]
-export const CAFETERA = { x: 22.5, y: 14.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+// La cafetera queda en el módulo derecho de la barra trasera; se usa de frente, desde el pasillo.
+export const CAFETERA_LUGAR = [22.5, 3.6]
+export const CAFETERA = { x: 22.5, y: 8.4, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
 export const BANCAS_PATIO = [
   { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
@@ -317,15 +317,17 @@ export const DORMIDEROS_MASCOTA = [
   ...BANCAS_PATIO.map((b, i) => ({ zona: 'recreativa', clave: `banca:${i}`, x: b.x, y: b.y, asiento: ALTO_BANCA })),
 ]
 
-export const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']
-export const PIELES = ['#F1C9A5', '#E0AC80', '#C68A5E', '#8D5A3B']
-export const CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
+export const COLORES = ['#1F3A5F', '#6E2A2A', '#2F4F3E', '#A68A64', '#3B3B3B', '#5A3E5E']
+export const PIELES = ['#F1C9A5', '#D9A47C', '#B97A55', '#8B5A3C', '#6A422C', '#4B2E22']
+export const CABELLOS = ['#1C1B20', '#2E211C', '#4A3026', '#6B4A32', '#8A6A4A', '#7A7A76']
 export const PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola', 'pelon', 'flequillo', 'afro', 'trenzas']
 export const PRENDAS = ['camisa', 'playera', 'sudadera', 'polo']
 export const TIPOS_PANTALON = ['largo', 'short']
-export const ACCESORIOS = ['audifonos', 'bufanda', 'poncho', 'gorra', 'mochila']
+export const ACCESORIOS_CABEZA = ['audifonos', 'gorra', 'navidad', 'cumpleanos', 'chistoso']
+export const ACCESORIOS_EXTRA = ['bufanda', 'mochila']
+export const ACCESORIOS = [...ACCESORIOS_CABEZA, ...ACCESORIOS_EXTRA]
 export const ESTILOS_LENTES = ['ninguno', 'redondos', 'cuadrados', 'armazon', 'sol', 'deportivos']
-export const PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45', '#1F2937', '#7A3E2F', '#2F5D50', '#6B3F69', '#B07A3A', '#D1C7B8']
+export const PANTALONES = ['#1F2933', '#2E3A4F', '#4B4A45', '#6B5847', '#7A6A4F', '#35473D']
 
 export const APARIENCIA_BASE = {
   peinado: 'corto', piel: PIELES[0], cabello: CABELLOS[0], camisa: COLORES[0], pantalon: PANTALONES[0],
@@ -333,17 +335,23 @@ export const APARIENCIA_BASE = {
 }
 
 // Rellena los campos nuevos sin romper las apariencias viejas, que solo tenían «lentes» booleano.
+const colorEnPaleta = (valor, paleta) => (paleta.includes(valor) ? valor : paleta[0])
+
 export function normalizarApariencia(apariencia) {
   const estilo = apariencia?.estilo_lentes ?? (apariencia?.lentes ? 'cuadrados' : 'ninguno')
+  const lista = Array.isArray(apariencia?.accesorios)
+    ? apariencia.accesorios.filter((accesorio) => ACCESORIOS.includes(accesorio))
+    : []
+  const cabeza = lista.find((a) => ACCESORIOS_CABEZA.includes(a))
+  const extras = lista.filter((a) => ACCESORIOS_EXTRA.includes(a))
   return {
     ...APARIENCIA_BASE, ...apariencia,
+    camisa: colorEnPaleta(apariencia?.camisa, COLORES),
+    pantalon: colorEnPaleta(apariencia?.pantalon, PANTALONES),
+    piel: colorEnPaleta(apariencia?.piel, PIELES),
+    cabello: colorEnPaleta(apariencia?.cabello, CABELLOS),
     lentes: estilo !== 'ninguno', estilo_lentes: estilo,
-    accesorios: (() => {
-      const lista = Array.isArray(apariencia?.accesorios)
-        ? apariencia.accesorios.filter((accesorio) => ACCESORIOS.includes(accesorio))
-        : []
-      return lista.includes('audifonos') ? lista.filter((a) => a !== 'gorra') : lista
-    })(),
+    accesorios: cabeza ? [cabeza, ...extras] : extras,
   }
 }
 

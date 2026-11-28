@@ -21,11 +21,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: cafetera en el módulo derecho de la barra trasera.
+- Oficina: personalización con 6 colores básicos por paleta, botones en lugar de interruptores, gorros nuevos y sin poncho.
+- Oficina: luces nocturnas elevadas y suavizadas para no quemar la cara de los monitos.
 - Oficina: el modal de personalización muestra el monito grande, girable y con todas las opciones en dos columnas sin scroll.
-- Oficina: el poncho se ve como prenda larga y audífonos/gorra son excluyentes.
 - Oficina: la recepcionista solo se pasea dentro de recepción, sin cruzar el patio ni la fuente.
 - Oficina: una sola burbuja de «En reunión» por reunión, sin repetirla sobre todos los participantes.
-- Oficina: accesorios combinables (audífonos, bufanda, poncho, gorra y mochila).
+- Oficina: accesorios combinables, con un solo elemento de cabeza y bufanda/mochila como extras.
 - Oficina: más colores de pantalón y lente «solo armazón».
 - Oficina: mascotas y personas comparten la misma reserva física de sillones, ventanas y bancas; nadie se sienta sobre una mascota.
 - Oficina: cafetera centrada en el módulo derecho de la barra, con acceso directo desde el pasillo.

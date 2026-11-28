@@ -46,8 +46,7 @@ function Persona({ a, dormido = false }) {
   const prenda = a.prenda ?? 'camisa'
   const estilo = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
   const accesorios = a.accesorios ?? []
-  const audifonos = accesorios.includes('audifonos')
-  const gorra = accesorios.includes('gorra') && !audifonos
+  const cabeza = accesorios.find((a) => ['audifonos', 'gorra', 'navidad', 'cumpleanos', 'chistoso'].includes(a))
   return (
     <>
       {/* brazos y torso */}
@@ -79,7 +78,6 @@ function Persona({ a, dormido = false }) {
         </g>
       )}
       {prenda === 'sudadera' && <rect x="26" y="58" width="28" height="5" fill="rgba(255,255,255,.25)" />}
-      {accesorios.includes('poncho') && <rect x="11" y="53" width="58" height="31" rx="6" fill={a.camisa} opacity="0.9" />}
       {accesorios.includes('bufanda') && <rect x="29" y="50" width="22" height="6" rx="3" fill="#B97612" />}
       {accesorios.includes('mochila') && (
         <g fill="#3A3F52">
@@ -88,7 +86,7 @@ function Persona({ a, dormido = false }) {
         </g>
       )}
       <Cabello peinado={a.peinado} color={a.cabello} />
-      {audifonos && (
+      {cabeza === 'audifonos' && (
         <g fill="#2E3140">
           <rect x="18" y="12" width="44" height="5" rx="2" />
           <rect x="16" y="16" width="5" height="22" />
@@ -97,10 +95,32 @@ function Persona({ a, dormido = false }) {
           <rect x="57" y="30" width="10" height="12" rx="2" />
         </g>
       )}
-      {gorra && (
+      {cabeza === 'gorra' && (
         <g fill={a.camisa}>
           <rect x="18" y="10" width="44" height="11" rx="5" />
           <rect x="28" y="19" width="38" height="4" />
+        </g>
+      )}
+      {cabeza === 'navidad' && (
+        <g>
+          <rect x="16" y="14" width="48" height="6" rx="3" fill="#F4F1EA" />
+          <path d="M20 14 L39 -2 L58 14 Z" fill="#7E2424" />
+          <circle cx="52" cy="6" r="5" fill="#F4F1EA" />
+        </g>
+      )}
+      {cabeza === 'cumpleanos' && (
+        <g>
+          <path d="M22 15 L39 -4 L56 15 Z" fill="#C9A44C" />
+          <path d="M28 8 L50 8 L45 15 L33 15 Z" fill="#E8E2D8" />
+          <circle cx="39" cy="-5" r="5" fill="#6E2A2A" />
+        </g>
+      )}
+      {cabeza === 'chistoso' && (
+        <g>
+          <rect x="17" y="10" width="46" height="10" rx="4" fill="#2F4F3E" />
+          <rect x="37" y="0" width="4" height="11" fill="#3B3B3B" />
+          <rect x="22" y="-3" width="34" height="4" rx="2" fill="#6E2A2A" transform="rotate(20 39 1)" />
+          <circle cx="39" cy="-1" r="3" fill="#C9A44C" />
         </g>
       )}
     </>

@@ -189,3 +189,9 @@
   .dlg-personalizar .personalizar-monito { flex: none; height: 320px }
   .personalizar-opciones-panel { margin-top: 8px }
 }
+/* Opciones de personalización como botones compactos, sin pista de interruptor */
+.personalizar-botones { display: flex; flex-wrap: wrap; gap: 5px }
+.personalizar-boton { padding: 4px 8px; border: 1px solid var(--ln); border-radius: 7px; background: var(--card);
+  color: var(--mu); font-size: 11.5px; font-weight: 600; line-height: 1.25; cursor: pointer }
+.personalizar-boton:hover { border-color: var(--p); color: var(--p) }
+.personalizar-boton[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: #fff }

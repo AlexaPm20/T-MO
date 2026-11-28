@@ -1,11 +1,13 @@
 """Opciones del monito de la oficina: deben coincidir con Frontend/src/modulos/oficina/datos.js."""
 
 PEINADOS = ['corto', 'largo', 'chongo', 'rapado', 'cola', 'pelon', 'flequillo', 'afro', 'trenzas']
-PIELES = ['#F1C9A5', '#E0AC80', '#C68A5E', '#8D5A3B']
-CABELLOS = ['#2B2230', '#4A3020', '#6B4226', '#A0703C', '#1E1E24']
-CAMISAS = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']
-PANTALONES = ['#2B3040', '#3B4A6B', '#5A5F6E', '#6B5A45', '#1F2937', '#7A3E2F', '#2F5D50', '#6B3F69', '#B07A3A', '#D1C7B8']
+# Seis tonos básicos y apagados por paleta.
+PIELES = ['#F1C9A5', '#D9A47C', '#B97A55', '#8B5A3C', '#6A422C', '#4B2E22']
+CABELLOS = ['#1C1B20', '#2E211C', '#4A3026', '#6B4A32', '#8A6A4A', '#7A7A76']
+CAMISAS = ['#1F3A5F', '#6E2A2A', '#2F4F3E', '#A68A64', '#3B3B3B', '#5A3E5E']
+PANTALONES = ['#1F2933', '#2E3A4F', '#4B4A45', '#6B5847', '#7A6A4F', '#35473D']
 PRENDAS = ['camisa', 'playera', 'sudadera', 'polo']
 TIPOS_PANTALON = ['largo', 'short']
 ESTILOS_LENTES = ['ninguno', 'redondos', 'cuadrados', 'armazon', 'sol', 'deportivos']
-ACCESORIOS = ['audifonos', 'bufanda', 'poncho', 'gorra', 'mochila']
+ACCESORIOS_CABEZA = ['audifonos', 'gorra', 'navidad', 'cumpleanos', 'chistoso']
+ACCESORIOS = ['audifonos', 'bufanda', 'mochila', 'gorra', 'navidad', 'cumpleanos', 'chistoso']

@@ -45,8 +45,10 @@ const ILUMINACION = {
     direccional: 2.1, colorDireccional: '#FFF3E2', lamparas: 0, pantallas: 0,
   },
   oscuro: {
-    fondo: '#0E1224', ambiente: 0.7, cielo: '#8E9DCB', suelo: '#323C5C', hemisferio: 0.7,
-    direccional: 0.9, colorDireccional: '#B4C4EC', lamparas: 14, pantallas: 3,
+    // De noche las lámparas y pantallas son suaves para no quemar los rostros; el ambiente y el hemisférico
+    // suben un poco para que la oficina siga bien iluminada.
+    fondo: '#0E1224', ambiente: 0.82, cielo: '#8E9DCB', suelo: '#323C5C', hemisferio: 0.8,
+    direccional: 0.9, colorDireccional: '#B4C4EC', lamparas: 5.5, pantallas: 1.35,
   },
 }
 
@@ -474,11 +476,12 @@ function Luces({ tema, puestos }) {
   const sinMovimiento = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
   const puntosPantalla = useMemo(() => puestos.map(({ x, y }) => {
     const [px, pz] = aMundo(x, y - 3.3)
-    return [px, 1.05, pz]
+    return [px, 1.45, pz]
   }), [puestos])
   const puntosTecho = useMemo(() => LUCES_TECHO.map(([x, y]) => {
     const [px, pz] = aMundo(x, y)
-    return [px, 2.15, pz]
+    // Por encima de la cabeza de los monitos para que la luz no les dé de frente.
+    return [px, 3.4, pz]
   }), [])
 
   useFrame((_, delta) => {
@@ -501,11 +504,11 @@ function Luces({ tema, puestos }) {
         shadow-camera-top={24} shadow-camera-bottom={-24} shadow-bias={-0.0005} />
       {puntosTecho.map(([x, y, z], i) => (
         <pointLight key={`techo-${i}`} ref={(nodo) => { lamparas.current[i] = nodo }}
-          position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={18} decay={2} />
+          position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={23} decay={2} />
       ))}
       {puntosPantalla.map(([x, y, z], i) => (
         <pointLight key={`pantalla-${i}`} ref={(nodo) => { pantallas.current[i] = nodo }}
-          position={[x, y, z]} color="#9CCBEE" intensity={inicial.pantallas} distance={4} decay={2} />
+          position={[x, y, z]} color="#9CCBEE" intensity={inicial.pantallas} distance={4.5} decay={2} />
       ))}
     </>
   )

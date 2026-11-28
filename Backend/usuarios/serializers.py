@@ -4,8 +4,8 @@ from rest_framework.exceptions import APIException
 from rest_framework.validators import UniqueValidator
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
-from .apariencia import (ACCESORIOS, CABELLOS, CAMISAS, ESTILOS_LENTES, PANTALONES, PEINADOS, PIELES, PRENDAS,
-                         TIPOS_PANTALON)
+from .apariencia import (ACCESORIOS, ACCESORIOS_CABEZA, CABELLOS, CAMISAS, ESTILOS_LENTES, PANTALONES, PEINADOS,
+                         PIELES, PRENDAS, TIPOS_PANTALON)
 from .models import Usuario
 
 
@@ -26,6 +26,9 @@ class AparienciaSerializer(serializers.Serializer):
         # Si una apariencia antigua no trae estilo, se deduce del booleano lentes.
         if 'estilo_lentes' not in attrs:
             attrs['estilo_lentes'] = 'cuadrados' if attrs.get('lentes') else 'ninguno'
+        cabezas = [a for a in attrs.get('accesorios', []) if a in ACCESORIOS_CABEZA]
+        if len(cabezas) > 1:
+            raise serializers.ValidationError({'accesorios': 'Solo se puede usar un accesorio de cabeza a la vez.'})
         return attrs
 
 
