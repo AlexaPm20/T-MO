@@ -338,9 +338,12 @@ export function normalizarApariencia(apariencia) {
   return {
     ...APARIENCIA_BASE, ...apariencia,
     lentes: estilo !== 'ninguno', estilo_lentes: estilo,
-    accesorios: Array.isArray(apariencia?.accesorios)
-      ? apariencia.accesorios.filter((accesorio) => ACCESORIOS.includes(accesorio))
-      : [],
+    accesorios: (() => {
+      const lista = Array.isArray(apariencia?.accesorios)
+        ? apariencia.accesorios.filter((accesorio) => ACCESORIOS.includes(accesorio))
+        : []
+      return lista.includes('audifonos') ? lista.filter((a) => a !== 'gorra') : lista
+    })(),
   }
 }
 

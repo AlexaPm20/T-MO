@@ -46,6 +46,8 @@ function Persona({ a, dormido = false }) {
   const prenda = a.prenda ?? 'camisa'
   const estilo = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
   const accesorios = a.accesorios ?? []
+  const audifonos = accesorios.includes('audifonos')
+  const gorra = accesorios.includes('gorra') && !audifonos
   return (
     <>
       {/* brazos y torso */}
@@ -86,7 +88,7 @@ function Persona({ a, dormido = false }) {
         </g>
       )}
       <Cabello peinado={a.peinado} color={a.cabello} />
-      {accesorios.includes('audifonos') && (
+      {audifonos && (
         <g fill="#2E3140">
           <rect x="18" y="12" width="44" height="5" rx="2" />
           <rect x="16" y="16" width="5" height="22" />
@@ -95,7 +97,7 @@ function Persona({ a, dormido = false }) {
           <rect x="57" y="30" width="10" height="12" rx="2" />
         </g>
       )}
-      {accesorios.includes('gorra') && (
+      {gorra && (
         <g fill={a.camisa}>
           <rect x="18" y="10" width="44" height="11" rx="5" />
           <rect x="28" y="19" width="38" height="4" />

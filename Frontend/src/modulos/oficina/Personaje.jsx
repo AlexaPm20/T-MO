@@ -422,6 +422,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
   const estiloLentes = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
   const accesorios = a.accesorios ?? []
   const conAccesorios = !tiburon && aspecto !== 'recepcionista'
+  const audifonos = accesorios.includes('audifonos')
+  const gorra = accesorios.includes('gorra') && !audifonos
 
   useFrame(({ clock }, delta) => {
     const n = nodos.current
@@ -562,8 +564,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
             <Bloque tam={[0.07, 0.018, 0.02]} pos={[0, 0.125, 0.171]} color="#B5655A" />
             {!tiburon && <Gafas estilo={estiloLentes} />}
             {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
-            {conAccesorios && accesorios.includes('audifonos') && <Audifonos />}
-            {conAccesorios && accesorios.includes('gorra') && <Gorra color={a.camisa} />}
+            {conAccesorios && audifonos && <Audifonos />}
+            {conAccesorios && gorra && <Gorra color={a.camisa} />}
             {aspecto === 'recepcionista' && a.diadema !== false && <Diadema />}
             {adornos}
           </group>

@@ -41,14 +41,17 @@ export function Bufanda({ color = '#B97612' }) {
   )
 }
 
-// Poncho corto sobre los hombros, con dos caídas laterales.
+// Poncho largo sobre el torso, con caída de vestido, capa trasera y orilla clara.
 export function Poncho({ color = '#5A2D7C' }) {
   return (
     <group>
-      <Bloque tam={[0.58, 0.14, 0.34]} pos={[0, 0.48, 0]} color={color} suave />
-      <Bloque tam={[0.12, 0.34, 0.3]} pos={[-0.25, 0.32, 0]} color={color} rot={[0, 0, -0.18]} suave />
-      <Bloque tam={[0.12, 0.34, 0.3]} pos={[0.25, 0.32, 0]} color={color} rot={[0, 0, 0.18]} suave />
-      <Bloque tam={[0.3, 0.025, 0.02]} pos={[0, 0.4, 0.18]} color="#E8E2D8" recto />
+      <Bloque tam={[0.64, 0.16, 0.42]} pos={[0, 0.51, 0]} color={color} suave />
+      <Bloque tam={[0.54, 0.4, 0.035]} pos={[0, 0.3, 0.15]} color={color} suave />
+      <Bloque tam={[0.58, 0.055, 0.045]} pos={[0, 0.09, 0.155]} color="#E8E2D8" recto />
+      <Bloque tam={[0.14, 0.45, 0.34]} pos={[-0.25, 0.28, 0]} color={color} rot={[0, 0, -0.14]} suave />
+      <Bloque tam={[0.14, 0.45, 0.34]} pos={[0.25, 0.28, 0]} color={color} rot={[0, 0, 0.14]} suave />
+      <Bloque tam={[0.5, 0.4, 0.035]} pos={[0, 0.28, -0.15]} color={color} suave />
+      <Bloque tam={[0.22, 0.035, 0.02]} pos={[0, 0.55, 0.19]} color="#E8E2D8" recto />
     </group>
   )
 }
