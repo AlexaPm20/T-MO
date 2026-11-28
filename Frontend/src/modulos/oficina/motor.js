@@ -981,10 +981,13 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           if (publicarRef.current && ahora - ultimaPublicacion.current >= 1000) {
             ultimaPublicacion.current = ahora
             publicarRef.current({
-              x: posicion.x, y: posicion.y, pose: posicion.pose || 'pie', estado: posicion.estado || '',
-              globo: posicion.globo ?? null, modo: posicion.modo || 'automatico',
-              mira: posicion.mira ?? null, asiento: posicion.asiento ?? null, zona: posicion.zona ?? '',
-              lleva: posicion.lleva ?? null, celular: Boolean(posicion.celular), dormido: Boolean(posicion.dormido),
+              x: posicion.x, y: posicion.y, pose: (posicion.pose || 'pie').slice(0, 20),
+              estado: (posicion.estado || '').slice(0, 80),
+              globo: posicion.globo ? String(posicion.globo).slice(0, 180) : null,
+              modo: (posicion.modo || 'automatico').slice(0, 15),
+              mira: posicion.mira ?? null, asiento: posicion.asiento ?? null, zona: (posicion.zona || '').slice(0, 20),
+              lleva: posicion.lleva ? String(posicion.lleva).slice(0, 20) : null,
+              celular: Boolean(posicion.celular), dormido: Boolean(posicion.dormido),
             })
           }
           continue
