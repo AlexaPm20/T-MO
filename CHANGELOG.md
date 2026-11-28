@@ -23,7 +23,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ### Cambios
 - Oficina: mascotas y personas comparten la misma reserva física de sillones, ventanas y bancas; nadie se sienta sobre una mascota.
 - Oficina: cafetera centrada en el módulo derecho de la barra, con acceso directo desde el pasillo.
-- Oficina: ojos cerrados al dormir, mascotas que duermen sobre sillones y bancas, objetos de mano más grandes y nuevas opciones de apariencia (pelón, lentes, prendas y short).
+- Oficina: ojos cerrados al dormir, mascotas que duermen sobre sillones y bancas, objetos de mano más grandes y visibles, y nuevas opciones de apariencia (pelón, lentes, prendas y short).
 - Oficina: barra con 3 módulos y 3 bancos, mesas redondas en y=24, escritorios más separados de la cafetería y más juntos entre filas; cafetera reubicada al hueco izquierdo de la barra.
 - Oficina: accesos de ruta a cafetera, refri, bancos y asientos; la simplificación ya no deja tramos finales cruzando muebles.
 - Oficina: las mesas redondas tienen dos sillas enfrentadas, los bancos de la barra quedan en el lado opuesto y las sillas de los escritorios ya no se atraviesan al caminar.
