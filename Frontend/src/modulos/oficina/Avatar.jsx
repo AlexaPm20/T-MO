@@ -66,7 +66,7 @@ function Persona({ a, dormido = false }) {
       )}
       <rect x="35" y="40" width="10" height="2" fill="#B5655A" />
       {!dormido && estilo !== 'ninguno' && (
-        <g fill={estilo === 'sol' || estilo === 'deportivos' ? '#20242C' : 'none'} stroke="#3A3F52" strokeWidth="1.6">
+        <g fill={estilo === 'sol' || estilo === 'deportivos' || estilo === 'cuadrados' ? '#20242C' : 'none'} stroke="#3A3F52" strokeWidth="1.6">
           {estilo === 'deportivos' ? <rect x="23" y="28" width="34" height="7" rx="2" /> : (
             <>
               <rect x="25.5" y="26" width="13" height="10" rx={estilo === 'redondos' ? 5 : 0} />

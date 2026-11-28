@@ -18,8 +18,8 @@ const NOMBRES_PEINADO = { corto: 'Corto', largo: 'Largo', chongo: 'Chongo', rapa
   pelon: 'Pelón', flequillo: 'Flequillo', afro: 'Afro', trenzas: 'Trenzas' }
 const NOMBRES_PRENDA = { camisa: 'Camisa', playera: 'Playera', sudadera: 'Sudadera', polo: 'Polo' }
 const NOMBRES_PANTALON = { largo: 'Largo', short: 'Short' }
-const NOMBRES_LENTES = { ninguno: 'Sin lentes', redondos: 'Redondos', cuadrados: 'Cuadrados', sol: 'De sol',
-  deportivos: 'Deportivos' }
+const NOMBRES_LENTES = { ninguno: 'Sin lentes', redondos: 'Redondos', cuadrados: 'Cuadrados', armazon: 'Solo armazón',
+  sol: 'De sol', deportivos: 'Deportivos' }
 
 // Modal para elegir la apariencia del monito propio; se ve en todos los proyectos donde aparece la persona.
 export default function PersonalizarAgente({ onCerrar }) {

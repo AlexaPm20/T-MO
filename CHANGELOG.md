@@ -21,6 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: más colores de pantalón y lente «solo armazón».
 - Oficina: mascotas y personas comparten la misma reserva física de sillones, ventanas y bancas; nadie se sienta sobre una mascota.
 - Oficina: cafetera centrada en el módulo derecho de la barra, con acceso directo desde el pasillo.
 - Oficina: ojos cerrados al dormir, mascotas que duermen sobre sillones y bancas, objetos de mano más grandes y visibles, y nuevas opciones de apariencia (pelón, lentes, prendas y short).

@@ -383,6 +383,21 @@ function Gafas({ estilo }) {
       </>
     )
   }
+  if (estilo === 'armazon') {
+    return (
+      <>
+        {[-0.085, 0.085].map((x) => (
+          <group key={x}>
+            <Bloque tam={[0.13, 0.008, 0.012]} pos={[x, 0.26, 0.183]} color="#3A3F52" recto />
+            <Bloque tam={[0.13, 0.008, 0.012]} pos={[x, 0.16, 0.183]} color="#3A3F52" recto />
+            <Bloque tam={[0.008, 0.1, 0.012]} pos={[x - 0.061, 0.21, 0.183]} color="#3A3F52" recto />
+            <Bloque tam={[0.008, 0.1, 0.012]} pos={[x + 0.061, 0.21, 0.183]} color="#3A3F52" recto />
+          </group>
+        ))}
+        <Bloque tam={[0.035, 0.008, 0.012]} pos={[0, 0.22, 0.183]} color="#3A3F52" recto />
+      </>
+    )
+  }
   return (
     <>
       <Bloque tam={[0.13, 0.1, 0.015]} pos={[-0.085, 0.22, 0.183]} color="#3A3F52" />
