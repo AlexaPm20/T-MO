@@ -967,8 +967,10 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       // Escena compartida: la posición publicada del dueño manda si sigue fresca y está en línea. Mi monito
       // siempre es local; los agentes desconectados conservan su simulación (siguen viviendo en cada navegador).
       const mapaEscena = new Map()
+      const ahoraEscena = Date.parse(escena.current?.ahora)
+      const referencia = Number.isFinite(ahoraEscena) ? ahoraEscena : Date.now()
       for (const fila of escena.current?.actores ?? []) {
-        const edad = Date.now() - Date.parse(fila.actualizado)
+        const edad = referencia - Date.parse(fila.actualizado)
         if (Number.isFinite(edad) && edad < ESCENA_FRESCA_MS) mapaEscena.set(fila.usuario, fila)
       }
       for (const actor of vigentes.current) {
