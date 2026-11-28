@@ -21,7 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
-- Oficina: cafetera centrada en la barra de atrás, con acceso directo desde el pasillo.
+- Oficina: cafetera centrada en el módulo derecho de la barra, con acceso directo desde el pasillo.
 - Oficina: ojos cerrados al dormir, mascotas que duermen sobre sillones y bancas, objetos de mano más grandes y nuevas opciones de apariencia (pelón, lentes, prendas y short).
 - Oficina: barra con 3 módulos y 3 bancos, mesas redondas en y=24, escritorios más separados de la cafetería y más juntos entre filas; cafetera reubicada al hueco izquierdo de la barra.
 - Oficina: accesos de ruta a cafetera, refri, bancos y asientos; la simplificación ya no deja tramos finales cruzando muebles.
