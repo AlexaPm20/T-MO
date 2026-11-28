@@ -212,7 +212,8 @@ function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null,
   const hora = (texto) => new Date(texto).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
   // Mi monito (el de la cuenta con la que entré): con un clic en un mueble va a usarlo
   const miId = usuario ? `persona-${usuario.id}` : null
-  const mio = personas.some((a) => a.id === miId)
+  // Si otra pestaña/dispositivo de la misma cuenta está dirigiendo, esta vista es solo espectadora.
+  const mio = !esEspectador && personas.some((a) => a.id === miId)
   const alMueble = (mueble) => {
     if (!mio) return
     let orden = mueble
