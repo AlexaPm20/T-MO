@@ -53,12 +53,10 @@ const SEPARA_SILLA = 4.4
 export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
   { x: x - SEPARA_SILLA, y, giro: 1, mira: MIRA.der },
   { x: x + SEPARA_SILLA, y, giro: 3, mira: MIRA.izq },
-  { x, y: y - SEPARA_SILLA, giro: 0, mira: MIRA.frente },
-  { x, y: y + SEPARA_SILLA, giro: 2, mira: MIRA.atras },
 ])
 // Bancos altos detrás de la barra (del lado lejano a la cámara): quien se sienta ahí mira hacia la cámara.
-// Los bancos van al frente de la barra; así queda libre el pasillo de servicio de la cafetera.
-export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 14.8 }))
+// Los bancos van del lado de la barra opuesto a la cámara, mirando hacia ella.
+export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 7.8, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
 export const CAFETERA = { x: 15.5, y: 7.6, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
