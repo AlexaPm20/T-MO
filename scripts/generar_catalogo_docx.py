@@ -325,7 +325,7 @@ def normalizar_tool(item: Any) -> dict[str, Any]:
 
 
 def normalizar_atajo(item: Any, indice: int = 0) -> dict[str, Any]:
-    datos = dicc(item)
+    datos = dicc(item) if not isinstance(item, str) else {"texto": item}
     ident = texto(primero(datos, "id", "nombre", defecto=f"atajo_{indice + 1}"))
     frases = lista(primero(datos, "frases", "ejemplos", "phrases", defecto=[]))
     texto_atajo = texto(primero(datos, "texto", "titulo", "label", defecto="")) or ident.replace("_", " ")
@@ -336,7 +336,9 @@ def normalizar_atajo(item: Any, indice: int = 0) -> dict[str, Any]:
         "tool": texto(primero(datos, "tool", "herramienta", defecto="")),
         "argumentos": primero(datos, "argumentos", "args", defecto=None),
         "roles": primero(datos, "roles", "rol", defecto=""),
-        "estado": texto(primero(datos, "estado", defecto="")) or "Actual",
+        "estado": texto(primero(datos, "estado", defecto="")) or (
+            "Nuevo" if booleano(datos.get("nuevo"), False) else "Actual"
+        ),
         "crudo": datos,
     }
 
@@ -357,7 +359,7 @@ def normalizar_dinamica(item: Any, ident: str = "") -> dict[str, Any]:
 
 
 def normalizar_guia(item: Any, indice: int = 0) -> dict[str, Any]:
-    datos = dicc(item)
+    datos = dicc(item) if not isinstance(item, str) else {"guia": item}
     ident = texto(primero(datos, "id", "nombre", defecto=f"guia_{indice + 1}"))
     titulo = texto(primero(datos, "titulo", "title", "nombre", defecto="")) or ident.replace("_", " ").capitalize()
     guia = primero(datos, "guia", "texto", "contenido", "respuesta", defecto="")
@@ -377,7 +379,7 @@ def normalizar_guia(item: Any, indice: int = 0) -> dict[str, Any]:
 
 
 def normalizar_aprendida(item: Any, indice: int = 0) -> dict[str, Any]:
-    datos = dicc(item)
+    datos = dicc(item) if not isinstance(item, str) else {"frase": item}
     activa = booleano(primero(datos, "activa", "activo", "active", defecto=True), True)
     return {
         "id": primero(datos, "id", defecto=indice + 1),
@@ -418,9 +420,13 @@ def _herramientas_normalizadas(valor: Any) -> list[dict[str, Any]]:
             for sub in item["tools"]:
                 if isinstance(sub, dict) and rama and not primero(sub, "rama", "area", "categoria", defecto=""):
                     sub = {**sub, "rama": rama}
-                salida.append(normalizar_tool(sub))
+                normalizada = normalizar_tool(sub)
+                if normalizada["nombre"] or normalizada["etiqueta"]:
+                    salida.append(normalizada)
         else:
-            salida.append(normalizar_tool(item))
+            normalizada = normalizar_tool(item)
+            if normalizada["nombre"] or normalizada["etiqueta"]:
+                salida.append(normalizada)
     return salida
 
 
@@ -488,6 +494,7 @@ def preparar_contexto(datos: dict[str, Any], ruta_json: Path) -> dict[str, Any]:
         limites = [normalizar_limite({"titulo": k, "detalle": v}) for k, v in limites_raw.items()]
     else:
         limites = [normalizar_limite(l) for l in lista(limites_raw)]
+    limites = [l for l in limites if l.get("titulo") or l.get("detalle")]
     if not limites:
         limites = [normalizar_limite(l) for l in LIMITES_POR_DEFECTO]
     resumen = dicc(primero(datos, "resumen", "summary", defecto={}))
@@ -1175,6 +1182,12 @@ def _tabla_marca(doc, portada: dict[str, Any]) -> None:
         _margenes_celda(celda, arriba=0, izquierda=0, abajo=0, derecha=0)
         celda.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
 
+    lineas_marca = [l.strip() for l in portada["marca"].splitlines() if l.strip()]
+    if not lineas_marca:
+        lineas_marca = ["Teammates", "Multi Organizational"]
+    elif portada["marca"] == PORTADA_REFERENCIA["marca"]:
+        lineas_marca = ["Teammates", "Multi Organizational"]
+
     # Monograma: una aproximación tipográfica de la marca, sin depender de imágenes externas.
     logo = tabla.cell(0, 0)
     _sombrear_celda(logo, MARINO)
@@ -1184,7 +1197,7 @@ def _tabla_marca(doc, portada: dict[str, Any]) -> None:
     p.paragraph_format.space_before = Pt(3)
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.line_spacing = 0.85
-    run = p.add_run("T")
+    run = p.add_run(lineas_marca[0][0].upper() if lineas_marca and lineas_marca[0] else "T")
     _set_run(run, fuente=FUENTE_TITULO, tamano=28, negrita=True, color=BLANCO)
     p2 = logo.add_paragraph()
     p2.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -1201,14 +1214,15 @@ def _tabla_marca(doc, portada: dict[str, Any]) -> None:
     p.paragraph_format.space_before = Pt(0)
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.line_spacing = 1.0
-    run = p.add_run("Teammates")
+    run = p.add_run(lineas_marca[0])
     _set_run(run, fuente=FUENTE_CUERPO, tamano=15, negrita=True, color=MARINO)
-    p2 = marca.add_paragraph()
-    p2.paragraph_format.space_before = Pt(0)
-    p2.paragraph_format.space_after = Pt(0)
-    p2.paragraph_format.line_spacing = 1.0
-    run = p2.add_run("Multi Organizational")
-    _set_run(run, fuente=FUENTE_CUERPO, tamano=12, negrita=True, color=AZUL)
+    if len(lineas_marca) > 1 or portada["marca"] == PORTADA_REFERENCIA["marca"]:
+        p2 = marca.add_paragraph()
+        p2.paragraph_format.space_before = Pt(0)
+        p2.paragraph_format.space_after = Pt(0)
+        p2.paragraph_format.line_spacing = 1.0
+        run = p2.add_run(lineas_marca[1] if len(lineas_marca) > 1 else "Multi Organizational")
+        _set_run(run, fuente=FUENTE_CUERPO, tamano=12, negrita=True, color=AZUL)
 
     grupo = tabla.cell(0, 2)
     _sombrear_celda(grupo, MARINO)
@@ -1300,8 +1314,10 @@ def agregar_portada(doc, ctx: dict[str, Any]) -> None:
     linea = agregar_parrafo(doc, "", antes=6, despues=0, interlineado=1.0)
     _borde_parrafo(linea, "bottom", BORDE, 6, 1)
 
-    agregar_parrafo(doc, portada["antetitulo"], estilo="Tmo Antetítulo", antes=110, despues=0)
-    agregar_parrafo(doc, portada["titulo"], estilo="Tmo Portada Título", antes=0, despues=0)
+    agregar_parrafo(doc, portada["antetitulo"], estilo="Tmo Antetítulo", antes=110, despues=0,
+                    interlineado=1.0)
+    agregar_parrafo(doc, portada["titulo"], estilo="Tmo Portada Título", antes=0, despues=0,
+                    interlineado=0.95)
 
     divisor = agregar_parrafo(doc, "", antes=0, despues=25, interlineado=1.0)
     divisor.paragraph_format.right_indent = Inches(5.0)
@@ -1582,7 +1598,7 @@ def seccion_tabla_maestra(doc, ctx: dict[str, Any]) -> None:
             _sombrear_celda(fila_tabla.cells[4], MORADO_SUAVE)
     agregar_parrafo(
         doc, f"Total: {len(filas)} filas de catálogo. Las herramientas se agrupan por rama; los atajos que no "
-             "duplican una herramienta y las guías se listan al final.",
+             "duplican una herramienta, las guías y los límites se listan al final.",
         tamano=9, color=GRIS, cursiva=True, antes=4, despues=4,
     )
 

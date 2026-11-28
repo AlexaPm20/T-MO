@@ -2,7 +2,7 @@
 # Las tools toman de aquí las preguntas por dato faltante y los textos de error; las respuestas fijas se devuelven
 # tal cual. Si cambias una pregunta o una respuesta, súbele la versión.
 # Los «atajos» y las «dinamicas» alimentan las sugerencias en tiempo real del chat y se atienden sin modelo.
-version: 2
+version: 3
 agente: Tmo-T AI
 
 reglas:
@@ -86,7 +86,7 @@ intenciones:
   marcar_avisos_leidos:
     tool: marcar_avisos_leidos
     descripcion: Marca como leídos los avisos indicados o todos; normalmente después de leerlos («¿Los marco como leídos?»).
-    modifica: false
+    modifica: true
     roles: [lider, miembro]
     obligatorios: {}
     opcionales:
@@ -133,9 +133,9 @@ intenciones:
 
   asignar_actividad:
     tool: preparar_asignar_actividad
-    descripcion: Crea una actividad con un solo responsable o reasigna una existente. El miembro solo puede proponerla.
+    descripcion: Crea una actividad con un solo responsable o reasigna una existente. Solo un líder del proyecto.
     modifica: true
-    roles: [lider, miembro_propone]
+    roles: [lider]
     obligatorios:
       proyecto: {pregunta: '¿De cuál proyecto?'}
       titulo: {pregunta: '¿Cómo se llama la actividad?'}
@@ -308,12 +308,12 @@ preguntas_frecuentes:
       miembro: >-
         Puedo darte tu resumen de pendientes, consultar actividades, vencimientos, reuniones, reportes, minutas y el
         avance del proyecto; cambiar el estado de tus actividades, registrar incidentes, enviar avisos urgentes en una
-        emergencia, y proponer reuniones o asignaciones para que el líder las apruebe.
+        emergencia, y proponer reuniones para que el líder las apruebe.
 
 permisos:
   resumen_inicio: {lider: si, miembro: si}
   consultar_actividades_y_vencimientos: {lider: si, miembro: si}
-  asignar_actividades: {lider: si, miembro: puede proponer}
+  asignar_actividades: {lider: si, miembro: 'no'}
   actualizar_estado_de_sus_actividades: {lider: si, miembro: si}
   enviar_avisos_y_correos_urgentes: {lider: si, miembro: 'si, en emergencias (va como urgente con copia al líder)'}
   agendar_reuniones: {lider: si, miembro: solo proponer}
@@ -334,7 +334,7 @@ errores:
   datos_faltantes: Me falta un dato para continuar.
   ambiguo: '¿Te refieres a {opciones}?'
   sin_permiso: Esa acción solo la puede hacer un líder del proyecto.
-  sin_permiso_propuesta: Esa acción solo la puede hacer un líder del proyecto. ¿Quieres que la proponga para su aprobación?
+  sin_permiso_propuesta: Esa acción solo la puede hacer un líder del proyecto.
   proyecto_no_indicado: ¿De cuál proyecto?
   ya_asignada: Esa actividad ya tiene responsable. ¿Deseas reasignarla?
   funcion_distinta: '{persona} es de {funcion_persona} y la actividad es de {funcion}. ¿Quieres continuar?'
@@ -515,18 +515,19 @@ atajos:
     frases: ['que es una propuesta', 'por que quedo como propuesta', 'que significa propuesta']
     contiene: true
     respuesta: >-
-      Cuando un miembro pide algo que solo puede hacer el líder, como asignar una actividad o agendar una reunión,
-      queda como propuesta en «Por aprobar». Se ejecuta cuando un líder la aprueba.
+      Cuando un miembro pide algo que solo puede hacer el líder, como agendar una reunión, la propone y queda pendiente
+      de aprobación en el calendario. Un líder la revisa y la aprueba o la rechaza; al aprobarla se avisa a los
+      participantes.
     respuesta_voz: >-
-      Cuando un miembro pide algo que solo puede hacer el líder, queda como propuesta. Un líder la revisa y la aprueba
-      o la rechaza; te avisaremos del resultado.
+      Cuando un miembro pide algo que solo puede hacer el líder, como agendar una reunión, la propone. Un líder la
+      revisa y la aprueba o la rechaza; te avisaremos del resultado.
   - id: como_aprobar
     texto: '¿Cómo apruebo una propuesta?'
     frases: ['como apruebo una propuesta', 'como apruebo', 'donde apruebo', 'como rechazo una propuesta']
     contiene: true
     respuesta:
-      lider: 'En la pantalla del agente, en «Por aprobar», revisa cada propuesta y elige Aprobar o Rechazar. Al aprobarla se ejecuta.'
-      miembro: 'Las propuestas las aprueba o rechaza un líder del proyecto en «Por aprobar». Te avisaremos del resultado.'
+      lider: 'En el calendario, en «Reuniones por aprobar», revisa cada propuesta y elige Aprobar o Rechazar; las demás propuestas están en la pantalla del agente, en «Por aprobar».'
+      miembro: 'Las propuestas las aprueba o rechaza un líder del proyecto en el calendario, en «Reuniones por aprobar», o en «Por aprobar». Te avisaremos del resultado.'
     respuesta_voz:
       lider: 'Un líder del proyecto revisa cada propuesta y la aprueba o la rechaza. Al aprobarla se ejecuta.'
       miembro: 'Un líder del proyecto revisa las propuestas y las aprueba o rechaza. Te avisaremos del resultado.'

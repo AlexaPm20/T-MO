@@ -5,9 +5,40 @@ from pathlib import Path
 
 
 ARCHIVO = Path(__file__).with_name('instructions.md')
-PIDE_PASOS = re.compile(r'^(?:por favor )?(?:como|donde|quien puede|que pasos|que es|para que (?:sirve|se usa)|dime como|explicame como)\b')
+# Preguntas que piden una explicación o pasos, no un dato. Se aceptan formas naturales además de «cómo».
+PIDE_GUIA = re.compile(
+    r'^(?:por favor )?(?:'
+    r'como|de que (?:forma|manera)|'
+    r'donde|en donde|'
+    r'quien (?:puede|pueden|debe|deben|tiene permiso|tienen permiso)|'
+    r'que pasos|que es|que son|que significa|que significan|'
+    r'para que (?:sirve|sirven|se usa|se usan)|'
+    r'dime (?:como|donde|los pasos|las instrucciones)|'
+    r'explicame|'
+    r'dame (?:los pasos|las instrucciones|una guia)|'
+    r'ayudame (?:a|con)|(?:me )?ayudas (?:a|con)|me puedes ayudar (?:a|con)|'
+    r'(?:quiero|quisiera|necesito) (?:saber|aprender|entender|conocer|hacer|crear|invitar|reportar|registrar|'
+    r'subir|adjuntar|enviar|eliminar|editar|cambiar|configurar|personalizar|vincular|desvincular|programar|'
+    r'agendar|proponer|aprobar|rechazar|retirar|quitar|salir|comentar|descargar|archivar|marcar|terminar|'
+    r'anular|reenviar|cancelar|ver como|pedir|solicitar|agregar|sumar)|'
+    r'(?:quiero|quisiera|necesito) (?:ayuda|una guia|los pasos|las instrucciones)|'
+    r'(?:me )?(?:puedes|podrias) (?:decir|explicar|dar|darme)|'
+    r'podrias (?:decirme|explicarme|darme)|'
+    r'(?:quiero|quisiera|necesito) que me (?:explicas|expliques|digas|cuentes|informes)|'
+    r'que me (?:explicas|expliques|digas|cuentes)'
+    r')\b'
+)
 ACLARA_PREGUNTA = re.compile(r'^(?:yo )?no (?:pedi|pregunte|dije|solicite)\b.*?\b(?:yo )?(?:pregunte|quiero saber)\s+(.+)$')
 PIDE_ESTADO = re.compile(r'^como (?:va|vamos|quedo|esta)\b')
+# Consultas de datos que empiezan como una pregunta abierta. No deben responderse con una guía manual.
+CONSULTA_DATOS = re.compile(
+    r'^(?:'
+    r'(?:que|cuales|cuantos|cuantas|cuando|a que hora)\b(?! (?:es|son|significa|significan|pasos)\b)|'
+    r'(?:dime|muestrame|listame|ensename)\b(?! (?:como|donde|los pasos|las instrucciones)\b)|'
+    r'(?:quiero|quisiera|necesito|ayudame a)\s+(?:ver|consultar|revisar|mostrar|listar)\b(?! (?:como|donde)\b)|'
+    r'(?:quiero|quisiera|necesito)\s+saber\s+(?:que|cuales|cuantos|cuantas|cuando|quien)\b'
+    r')'
+)
 
 
 @dataclass(frozen=True)
@@ -38,7 +69,7 @@ def repositorio():
 def buscar(normal):
     if aclaracion := ACLARA_PREGUNTA.match(normal):
         normal = aclaracion[1]
-    if not PIDE_PASOS.search(normal) or PIDE_ESTADO.search(normal):
+    if (not PIDE_GUIA.search(normal) or PIDE_ESTADO.search(normal) or CONSULTA_DATOS.search(normal)):
         return None
     return next((tema for tema in repositorio()[1] if tema.patron.search(normal)), None)
 

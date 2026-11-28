@@ -49,22 +49,25 @@ def riesgo_de(resultado, usuario):
     - Consultas: sin riesgo, se responden al momento.
     - Agendar reunión: riesgo bajo. Si quien pide es líder del proyecto la reunión nace aprobada; si es miembro
       nace como propuesta y la aprueba un líder desde el calendario, igual que al proponerla en la web.
-    - Asignar actividad: riesgo bajo para un líder del proyecto (ya puede reasignar); alto para un miembro, porque
-      cambia el trabajo de otra persona: queda pendiente hasta que un líder la acepte o la deniegue.
+    - Asignar actividad: solo un líder del proyecto la ejecuta; el miembro recibe un rechazo claro antes de crear
+      una petición (decisión del usuario: las actividades no se proponen).
     """
-    if resultado.tipo == interprete.ASIGNAR_ACTIVIDAD and not usuario.es_lider_de(resultado.actividad.proyecto):
-        return PeticionAgente.Riesgo.ALTO
     return PeticionAgente.Riesgo.BAJO
 
 
 def procesar(agente, texto):
     """Interpreta el comando del usuario del dispositivo. Las consultas se responden al momento, las acciones de
     riesgo bajo se ejecutan con los permisos de quien pide y las de riesgo alto quedan pendientes de un líder.
-    Si no se entendió, no se guarda petición."""
+    Si no se entendió, no se guarda petición. Las actividades reservadas al líder se rechazan sin crear petición."""
     usuario = agente.usuario
     resultado = interprete.interpretar(texto, usuario)
     if not resultado.tipo:
         return {'respuesta': resultado.respuesta, 'peticion': None}
+    if (resultado.tipo == interprete.ASIGNAR_ACTIVIDAD and resultado.actividad is not None
+            and not usuario.es_lider_de(resultado.actividad.proyecto)):
+        proyecto = resultado.actividad.proyecto
+        return {'respuesta': f'Solo un líder de «{proyecto.nombre}» puede asignar o reasignar actividades; '
+                              'tu rol ahí es de miembro.', 'peticion': None}
     comun = {'comando': texto.strip(), 'accion': resultado.accion, 'tipo': resultado.tipo, 'usuario': usuario,
              'agente': agente, 'actividad': resultado.actividad}
     if resultado.tipo == interprete.CONSULTAR:
@@ -95,9 +98,18 @@ def procesar(agente, texto):
 @transaction.atomic
 def resolver(peticion, lider, aprobar, respuesta=''):
     """Acepta o deniega la petición de alto riesgo; al aceptarla ejecuta la acción con los permisos del líder."""
-    lidera = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(lider), usuario_id=peticion.usuario_id)
-    if not lidera.exists():
-        raise PermissionDenied('Solo un líder de un proyecto de quien hizo la petición puede resolverla.')
+    # Si la petición dice a qué proyecto afecta (reunión, actividad o parámetros), solo lo resuelve quien lo lidera.
+    # Liderar otro proyecto de la misma persona no basta.
+    proyecto = tools.proyecto_de_peticion(peticion)
+    if proyecto is not None:
+        if not lider.es_lider_de(proyecto):
+            raise PermissionDenied(f'Solo un líder de «{proyecto.nombre}» puede resolver esta petición.')
+    else:
+        # Peticiones antiguas sin proyecto en sus datos: se conserva la validación por participación.
+        lidera = ProyectoMiembro.objects.filter(proyecto__in=proyectos_liderados(lider),
+                                                usuario_id=peticion.usuario_id)
+        if not lidera.exists():
+            raise PermissionDenied('Solo un líder de un proyecto de quien hizo la petición puede resolverla.')
     if aprobar and peticion.estado == PeticionAgente.Estado.PENDIENTE:
         respuesta = respuesta or _ejecutar(peticion, lider)
     procedimientos.resolver_peticion(peticion, lider, aprobar, respuesta or None)

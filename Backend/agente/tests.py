@@ -15,7 +15,7 @@ from comun.tests import PASSWORD, ApiTestCase
 from documentos.models import Minuta, PlantillaDocumento, Reporte
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
-from proyectos.models import Proyecto, ProyectoMiembro
+from proyectos.models import Invitacion, Proyecto, ProyectoMiembro
 from reuniones.models import Reunion, UsuarioReunion
 from usuarios.models import Usuario
 
@@ -78,6 +78,10 @@ class Catalogo(ToolsTestCase):
         reunion = next(t for t in r.json()['tools'] if t['function']['name'] == 'preparar_reunion')
         self.assertEqual(reunion['type'], 'function')
         self.assertIn('modalidad', reunion['function']['parameters']['properties'])
+        minutas = next(t for t in r.json()['tools'] if t['function']['name'] == 'consultar_minutas_pendientes')
+        self.assertIn('periodo', minutas['function']['parameters']['properties'])
+        self.assertEqual(minutas['function']['parameters']['properties']['periodo']['enum'],
+                         ['hoy', 'semana', 'mes', 'mes_pasado', 'todo'])
 
     def test_requiere_sesion(self):
         self.assertEqual(self.client.get('/api/agente/tools/').status_code, 401)
@@ -121,6 +125,32 @@ class BancoMemoria(ToolsTestCase):
         self.assertEqual(c['datos']['permisos']['consultar_presupuesto']['miembro'], 'no')
         estado, c = self.tool('consultar_banco_memoria', intencion='volar')
         self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+    def test_rol_del_proyecto_consultado_y_no_el_global(self):
+        # Luis lidera el 3 y es miembro del 1: la respuesta debe usar el rol del proyecto consultado.
+        ProyectoMiembro.objects.filter(proyecto_id=3, usuario_id=LUIS).update(rol='lider')
+        self.entrar(LUIS)
+        miembro = self.tool('consultar_banco_memoria', proyecto=1, palabras='¿qué puedes hacer?')[1]
+        faq_miembro = next(x for x in miembro['datos']['coincidencias'] if x['tipo'] == 'faq')
+        self.assertIn('proponer reuniones', faq_miembro['respuesta_fija'])
+        self.assertNotIn('asignar actividades', faq_miembro['respuesta_fija'])
+        lider = self.tool('consultar_banco_memoria', proyecto=3, palabras='¿qué puedes hacer?')[1]
+        faq_lider = next(x for x in lider['datos']['coincidencias'] if x['tipo'] == 'faq')
+        self.assertIn('asignar actividades', faq_lider['respuesta_fija'])
+        # Sin proyecto y con roles mezclados tampoco se usa es_lider global: responde como miembro.
+        sin_proyecto = self.tool('consultar_banco_memoria', palabras='¿qué puedes hacer?')[1]
+        faq_general = next(x for x in sin_proyecto['datos']['coincidencias'] if x['tipo'] == 'faq')
+        self.assertIn('proponer reuniones', faq_general['respuesta_fija'])
+        self.assertNotIn('asignar actividades', faq_general['respuesta_fija'])
+
+    def test_banco_de_actividades_solo_para_lideres(self):
+        datos = banco.banco()
+        self.assertEqual(datos['intenciones']['asignar_actividad']['roles'], ['lider'])
+        self.assertEqual(datos['permisos']['asignar_actividades']['miembro'], 'no')
+        ayuda = next(f for f in datos['preguntas_frecuentes'] if f['intencion'] == 'ayuda')
+        self.assertNotIn('asignaciones', ayuda['respuesta_fija']['miembro'])
+        self.assertNotIn('asignar actividades', ayuda['respuesta_fija']['miembro'])
+        self.assertTrue(datos['intenciones']['marcar_avisos_leidos']['modifica'])
 
 
 class Resumen(ToolsTestCase):
@@ -215,6 +245,24 @@ class Reuniones(ToolsTestCase):
         self.assertEqual((estado, c['codigo']), (400, 'invalido'))
 
 
+class MinutasPendientes(ToolsTestCase):
+    def test_periodo_filtra_las_reuniones_sin_minuta(self):
+        hoy = timezone.localdate()
+        fin_mes_pasado = hoy.replace(day=1) - timedelta(days=1)
+        actual = Reunion.objects.create(titulo='Minuta pendiente de hoy', fecha=hoy, hora='10:00',
+                                        modalidad='presencial', proyecto_id=1, creado_por_id=ELIAS)
+        anterior = Reunion.objects.create(titulo='Minuta pendiente del mes pasado', fecha=fin_mes_pasado,
+                                          hora='10:00', modalidad='presencial', proyecto_id=1,
+                                          creado_por_id=ELIAS)
+        self.entrar(ELIAS)
+        c = self.tool('consultar_minutas_pendientes', periodo='mes_pasado')[1]
+        self.assertIn(anterior.titulo, c['mensaje'])
+        self.assertNotIn(actual.titulo, c['mensaje'])
+        c = self.tool('consultar_minutas_pendientes', periodo='hoy')[1]
+        self.assertIn(actual.titulo, c['mensaje'])
+        self.assertNotIn(anterior.titulo, c['mensaje'])
+
+
 class Avisos(ToolsTestCase):
     def test_leer_y_marcar(self):
         n = Notificacion.objects.create(usuario_id=MAURICIO, tipo='aviso', mensaje='La entrega venció')
@@ -260,6 +308,19 @@ class Busquedas(ToolsTestCase):
         self.entrar(MAURICIO)
         estado, c = self.tool('buscar_miembro', nombre='Zacarías')
         self.assertEqual((estado, c['codigo']), (404, 'no_encontrado'))
+
+    def test_invitacion_pendiente_a_un_proyecto_no_aceptado(self):
+        # Mauricio no pertenece al proyecto 2: la invitación se resuelve desde su correo, no desde sus proyectos.
+        invitacion = Invitacion.objects.create(correo='mauricio@ut-tijuana.edu.mx', proyecto_id=2,
+                                               invitado_por_id=ELIAS)
+        self.entrar(MAURICIO)
+        for proyecto in (2, 'Sitio web'):
+            with self.subTest(proyecto=proyecto):
+                estado, c = self.tool('listar_mis_invitaciones', proyecto=proyecto)
+                self.assertEqual(estado, 200, c)
+                self.assertEqual(c['datos']['total'], 1)
+                self.assertEqual(c['datos']['invitaciones'][0]['id'], invitacion.pk)
+                self.assertIn('Sitio web', c['mensaje'])
 
 
 class PresupuestoYDashboard(ToolsTestCase):
@@ -363,6 +424,7 @@ class AsignarActividad(ToolsTestCase):
                 self.assertEqual(c['mensaje'], 'Solo un líder puede crear, asignar o reasignar actividades, y no '
                                                'lideras ningún proyecto.')
                 self.assertNotIn('accion', c)
+                self.assertNotIn('propuesta', c['mensaje'])
         self.assertFalse(AccionAgente.objects.exists())
         self.assertEqual(PeticionAgente.objects.count(), peticiones)
         self.assertFalse(Actividad.objects.filter(titulo='Documentar API').exists())
@@ -490,12 +552,48 @@ class AgendarReunion(ToolsTestCase):
         self.assertEqual((reunion.titulo, reunion.participantes.count()), ('Reunión de equipo', 4))
 
     def test_miembro_propone(self):
+        pendientes = PeticionAgente.objects.filter(estado=PeticionAgente.Estado.PENDIENTE).count()
         self.entrar(MAURICIO)
         c = self.preparada('preparar_reunion', fecha=self.manana(), hora='10:00', modalidad='presencial',
                            participantes=['Alexa'], titulo='Revisión del tablero')
         self.assertIn('Quedará pendiente hasta que el líder la apruebe', c['mensaje'])
         self.assertTrue(c['accion']['propuesta'])
-        self.assertEqual(self.confirmar(c)[1]['datos']['estado'], 'propuesta')
+        estado, confirmada = self.confirmar(c)
+        self.assertEqual((estado, confirmada['datos']['estado']), (200, 'propuesta'))
+        # Queda una reunión real en el calendario, no una petición pendiente que no se ve allí.
+        reunion = Reunion.objects.get(pk=confirmada['datos']['reunion'])
+        self.assertEqual((reunion.estado, reunion.creado_por_id), ('propuesta', MAURICIO))
+        self.assertEqual(PeticionAgente.objects.filter(estado=PeticionAgente.Estado.PENDIENTE).count(), pendientes)
+        peticion = PeticionAgente.objects.filter(tipo=PeticionAgente.Tipo.AGENDAR_REUNION,
+                                                 estado=PeticionAgente.Estado.EJECUTADA).latest('pk')
+        self.assertEqual(peticion.reunion_id, reunion.pk)
+        # El líder la ve en Calendario → Reuniones por aprobar.
+        self.entrar(ELIAS)
+        visibles = {r['id'] for r in self.client.get('/api/reuniones/?estado=propuesta&proyecto=1').json()}
+        self.assertIn(reunion.pk, visibles)
+
+    def test_lider_de_otro_proyecto_no_aprueba_la_reunion(self):
+        # Luis lidera «Manual de usuario» (3) pero es miembro de «App de inventario» (1): no puede aprobar
+        # una propuesta de una reunión del proyecto 1.
+        ProyectoMiembro.objects.filter(proyecto_id=3, usuario_id=LUIS).update(rol='lider')
+        peticion = PeticionAgente.objects.create(
+            comando='Agenda una reunión propuesta por Alexa', accion='preparar_reunion',
+            tipo=PeticionAgente.Tipo.AGENDAR_REUNION, estado=PeticionAgente.Estado.PENDIENTE,
+            riesgo=PeticionAgente.Riesgo.ALTO, usuario_id=ALEXA, canal=PeticionAgente.Canal.WEB,
+            parametros={'proyecto': 1, 'titulo': 'Propuesta de Alexa', 'fecha': self.manana(), 'hora': '11:00',
+                        'modalidad': 'virtual', 'participantes': [ALEXA]})
+        self.entrar(LUIS)
+        r = self.client.post(f'/api/peticiones/{peticion.pk}/resolver/', {'aprobar': True}, format='json')
+        self.assertEqual(r.status_code, 403, r.content)
+        peticion.refresh_from_db()
+        self.assertEqual(peticion.estado, PeticionAgente.Estado.PENDIENTE)
+        self.assertFalse(Reunion.objects.filter(titulo='Propuesta de Alexa').exists())
+        # Un líder del proyecto sí puede aprobarla.
+        self.entrar(ELIAS)
+        r = self.client.post(f'/api/peticiones/{peticion.pk}/resolver/', {'aprobar': True}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        peticion.refresh_from_db()
+        self.assertEqual((peticion.estado, peticion.reunion.estado), ('aprobada', 'aprobada'))
 
     def test_faltan_hora_y_modalidad(self):
         self.entrar(MAURICIO)
@@ -542,6 +640,13 @@ class RegistrarIncidente(ToolsTestCase):
         self.assertEqual(estado, 200)
         incidente = Incidente.objects.get(pk=c['datos']['incidente'])
         self.assertEqual((incidente.reportado_por_id, incidente.nombre), (MAURICIO, 'El servidor no responde'))
+        # El agente lo registra sin evidencia (la web sí la exige) y le recuerda subirla después.
+        self.assertIsNone(incidente.evidencia)
+        self.assertIn('Falta subir la evidencia', c['mensaje'])
+        self.assertIn('web', c['mensaje'])
+        self.assertTrue(Notificacion.objects.filter(
+            usuario_id=MAURICIO, tipo=Notificacion.Tipo.INCIDENTE,
+            mensaje__startswith='Falta subir la evidencia').exists())
 
     def test_alta_pregunta_si_avisa_al_lider(self):
         self.entrar(MAURICIO)
@@ -1534,7 +1639,9 @@ class Sugerencias(ToolsTestCase):
             self.assertEqual(self.chat('¡Gracias!')['respuesta'], 'Con gusto. Aquí estoy si necesitas algo más.')
             como = self.chat('¿Cómo apruebo una propuesta?')['respuesta']
         ia.assert_not_called()
-        self.assertIn('las aprueba o rechaza un líder', como)
+        # La guía de la web y la respuesta fija del banco lo explican con palabras distintas.
+        self.assertIn('líder', como)
+        self.assertIn('rechaz', como.lower())
 
     def test_crear_documento_ya_no_va_a_la_ia(self):
         self.entrar(MAURICIO)
@@ -2262,7 +2369,7 @@ class EnsenarDesdeConsola(AprendizajeTestCase):
         todas = [t for r in ramas for t in r['tools']]
         vistas = [t['nombre'] for t in todas]
         self.assertEqual(len(vistas), len(set(vistas)))
-        for interna in ('confirmar_accion', 'cancelar_accion', 'consultar_banco_memoria'):
+        for interna in ('confirmar_accion', 'cancelar_accion', 'consultar_banco_memoria', 'marcar_avisos_leidos'):
             self.assertNotIn(interna, vistas)
         self.assertIn('resumen_inicio', vistas)
         for t in todas:
@@ -2323,6 +2430,7 @@ class EnsenarDesdeConsola(AprendizajeTestCase):
         self.ensenar('preparar_estado_actividad', 400, estado='terminada')
         self.ensenar('confirmar_accion', 400)
         self.ensenar('consultar_banco_memoria', 400)
+        self.ensenar('marcar_avisos_leidos', 400)  # escribe directo: no se enseña sin auditoría
         self.ensenar('no_existe', 400)
         r = self.client.post(f'/api/agente/consola/registro/{self.pregunta}/ensenar/',
                              {'tool': 'consultar_actividades', 'argumentos': ['x']}, format='json')

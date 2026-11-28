@@ -827,21 +827,23 @@ class AgenteDispositivo(ApiTestCase):
         self.assertIn('Puedes pedirme', r['respuesta'])
         self.assertEqual(PeticionAgente.objects.count(), antes)
 
-    def test_asignar_queda_pendiente_y_al_aprobar_se_reasigna(self):
-        # Un miembro que reasigna trabajo de otra persona: alto riesgo, espera al líder
+    def test_asignar_de_miembro_se_rechaza_sin_peticion(self):
+        # Decisión del usuario: las actividades son solo de líderes; el miembro no deja una propuesta.
+        antes = PeticionAgente.objects.count()
         r = self.decir('Asigna plantillas de minuta a Luis')
-        self.assertEqual((r['peticion']['estado'], r['peticion']['actividad'], r['peticion']['riesgo']),
-                         ('pendiente', 6, 'alto'))
-        self.assertIn('alto riesgo', r['respuesta'])
+        self.assertIsNone(r['peticion'])
+        self.assertIn('Solo un líder de «App de inventario» puede asignar o reasignar actividades', r['respuesta'])
+        self.assertIn('miembro', r['respuesta'])
+        self.assertNotIn('alto riesgo', r['respuesta'])
+        self.assertEqual(PeticionAgente.objects.count(), antes)
         self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 4)
-        r = self.aprobar(r['peticion']['id'])
-        self.assertEqual(r.json()['respuesta'], 'Se asignó «Plantillas de minuta» a Luis Morales.')
-        self.assertEqual(Actividad.objects.get(pk=6).responsable_id, 2)
 
     def test_al_aprobar_avisa_al_dispositivo(self):
-        peticion = self.decir('Asigna a Luis la actividad plantillas de minuta')['peticion']
-        self.assertEqual(peticion['actividad'], 6)
-        self.aprobar(peticion['id'])
+        # Petición pendiente antigua: al aprobarla se ejecuta y el dispositivo de quien la pidió recibe el aviso.
+        peticion = PeticionAgente.objects.create(
+            comando='Asigna plantillas de minuta a Luis', tipo='asignar_actividad', accion='reasignar_actividad',
+            riesgo='alto', estado='pendiente', usuario_id=4, agente_id=2, actividad_id=6)
+        self.aprobar(peticion.pk)
         avisos = self.esp.post('/api/dispositivo/conexion/').json()['avisos']
         self.assertIn('Se asignó «Plantillas de minuta» a Luis Morales.', [a['mensaje'] for a in avisos])
         self.assertEqual(self.esp.post('/api/dispositivo/conexion/').json()['avisos'], [])

@@ -123,6 +123,20 @@ const ETIQUETA_EVENTO = {
   problema_tecnico: 'Problema técnico', ejecutado: 'Trabajando', cancelado: 'Trabajando', error: 'Problema técnico',
 }
 
+// El globo de la oficina debe decir la acción real, no «Preparando…»: se usa el nombre de la tool que publica el
+// servidor. El resultado puede ser más específico (reunión agendada, incidente registrado…).
+const ACCION_EVENTO = {
+  preparar_reunion: { trabajando: 'Agendando reunión…', hecho: 'Reunión agendada' },
+  preparar_incidente: { trabajando: 'Registrando incidente…', hecho: 'Incidente registrado' },
+  preparar_asignar_actividad: { trabajando: 'Asignando actividad…', hecho: 'Actividad asignada' },
+  preparar_estado_actividad: { trabajando: 'Actualizando actividad…', hecho: 'Actividad actualizada' },
+  preparar_aviso: { trabajando: 'Enviando aviso…', hecho: 'Aviso enviado' },
+  preparar_estado_incidente: { trabajando: 'Actualizando incidente…', hecho: 'Incidente actualizado' },
+  consultar_minutas_pendientes: { trabajando: 'Revisando minutas pendientes…', hecho: 'Minutas revisadas' },
+  consultar_reportes_recientes: { trabajando: 'Consultando reportes recientes…', hecho: 'Reportes revisados' },
+  consultar_banco_memoria: { trabajando: 'Consultando la biblioteca…', hecho: 'Consulta terminada' },
+}
+
 // Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
 function obligacion(actor, ahora, ocupados, posicion) {
   const evento = actor.evento
@@ -150,12 +164,16 @@ function obligacion(actor, ahora, ocupados, posicion) {
         ? { x: posicion?.x ?? actor.x, y: posicion?.y ?? actor.y, pose: 'telefono',
             mira: posicion?.mira ?? MIRA.frente, asiento: posicion?.asiento, zona: posicion?.zona ?? null }
         : { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null }
-      const etiqueta = ETIQUETA_EVENTO[evento.estado] ?? 'Trabajando'
+      const accion = ACCION_EVENTO[evento.tipo]
+      const esFallo = ['error', 'sin_internet', 'problema_tecnico'].includes(evento.estado)
+      const etiqueta = esFallo ? ETIQUETA_EVENTO[evento.estado] : (accion
+        ? (evento.estado === 'ejecutado' ? accion.hecho : accion.trabajando)
+        : (ETIQUETA_EVENTO[evento.estado] ?? 'Trabajando'))
       return {
         clave: `evento:${evento.estado}:${evento.momento}`,
         destino,
         estado: enReunion ? `${etiqueta} desde la reunión` : usaTelefono ? `${etiqueta} por teléfono` : etiqueta,
-        globo: evento.texto || etiqueta || 'Trabajando…',
+        globo: esFallo ? (evento.texto || etiqueta) : (accion ? etiqueta : (evento.texto || etiqueta || 'Trabajando…')),
       }
     }
   }

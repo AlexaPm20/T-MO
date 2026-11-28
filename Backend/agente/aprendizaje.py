@@ -37,8 +37,9 @@ from .puente import AgenteInactivo, IANoDisponible
 
 registro = logging.getLogger(__name__)
 
-# Tools que nunca se aprenden: responden a un «sí» / «no»
-NO_APRENDIBLES = {'confirmar_accion', 'cancelar_accion'}
+# Tools que nunca se aprenden: responden a un «sí» / «no» o escriben directo sin pasar por confirmación.
+# «marcar_avisos_leidos» se excluye para que una frase aprendida no marque avisos sin auditoría.
+NO_APRENDIBLES = {'confirmar_accion', 'cancelar_accion', 'marcar_avisos_leidos'}
 # El resumen de inicio se llama solo al abrir el chat: no se aprende de un like, pero sí se puede enseñar en la consola
 SOLO_CONSOLA = {'resumen_inicio'}
 MAX_VARIANTES = 5
@@ -154,8 +155,7 @@ RAMAS = {
     'Avisos': ['leer_avisos'],
     'Resumen y ayuda': ['resumen_inicio'],
     AUTOMATIZAR: ['preparar_asignar_actividad', 'preparar_estado_actividad', 'preparar_reunion', 'preparar_aviso',
-                  'preparar_incidente', 'preparar_estado_incidente',
-                  'marcar_avisos_leidos'],
+                  'preparar_incidente', 'preparar_estado_incidente'],
     OTRAS: [],
 }
 # Tools internas del agente o que responden a un «sí» / «no»: no se enseñan

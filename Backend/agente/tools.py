@@ -37,7 +37,7 @@ from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
-from proyectos.models import Equipo, Funcion, Invitacion, ProyectoMiembro
+from proyectos.models import Equipo, Funcion, Invitacion, Proyecto, ProyectoMiembro
 
 from . import eventos_oficina
 from reuniones.models import Reunion
@@ -249,7 +249,7 @@ def _accion(usuario, accion_id):
 
 def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
     """Ejecuta la acción preparada (con el «sí» del usuario) y la deja registrada como petición al agente.
-    Si quien confirma no puede ejecutarla (miembro que propone), queda pendiente de que un líder la apruebe."""
+    Si la acción requiere la aprobación de un líder, queda pendiente de que la resuelva."""
     accion = _accion(usuario, accion_id)
     herramienta = TOOLS[accion.tool]
     parametros = {k: v for k, v in accion.parametros.items() if k != '_propuesta'}
@@ -286,11 +286,44 @@ def confirmar(usuario, accion_id, canal=PeticionAgente.Canal.WEB, agente=None):
     return ok(resultado['mensaje'], datos)
 
 
+def proyecto_de_peticion(peticion):
+    """Proyecto al que afecta una petición, para que solo lo resuelva quien lo lidera."""
+    if peticion.reunion_id:
+        return peticion.reunion.proyecto
+    if peticion.actividad_id:
+        return peticion.actividad.proyecto
+    parametros = peticion.parametros or {}
+    for clave in ('proyecto', 'proyecto_id'):
+        try:
+            proyecto = Proyecto.objects.filter(pk=int(parametros[clave])).first()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if proyecto:
+            return proyecto
+    for clave, modelo in (('actividad', Actividad), ('reunion', Reunion), ('incidente', Incidente)):
+        try:
+            objeto = modelo.objects.filter(pk=int(parametros[clave])).first()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if objeto is None:
+            continue
+        proyecto = getattr(objeto, 'proyecto', None)
+        if proyecto is None and getattr(objeto, 'equipo', None) is not None:
+            proyecto = objeto.equipo.proyecto
+        if proyecto is None and getattr(objeto, 'actividad', None) is not None:
+            proyecto = objeto.actividad.proyecto
+        if proyecto is not None:
+            return proyecto
+    return None
+
+
 def ejecutar_peticion(peticion, lider):
     """Ejecuta una propuesta aprobada con los permisos del líder que la aprueba (ver servicio.resolver)."""
     herramienta = TOOLS.get(peticion.accion)
     if not herramienta or not herramienta.ejecutar:
         raise drf.ValidationError({'detail': 'No se puede ejecutar esta petición; recházala.'})
+    if (proyecto := proyecto_de_peticion(peticion)) is not None and not lider.es_lider_de(proyecto):
+        raise drf.PermissionDenied(f'Solo un líder de «{proyecto.nombre}» puede aprobar esta petición.')
     try:
         resultado = herramienta.ejecutar(lider, peticion.parametros)
     except FallaTool as falla:
@@ -910,11 +943,24 @@ def buscar_actividad(usuario, a):
 
 
 @tool('listar_mis_invitaciones', 'Invitaciones pendientes recibidas por la cuenta del usuario.',
-      {'proyecto': {'type': ['integer', 'string']}})
+      {'proyecto': {'type': ['integer', 'string'], 'description': 'Proyecto de la invitación; puede no ser uno al que ya pertenezca'}})
 def listar_mis_invitaciones(usuario, a):
-    qs = Invitacion.objects.filter(correo=usuario.correo, estado=Invitacion.Estado.PENDIENTE)
+    # La invitación puede ser a un proyecto al que todavía no pertenece: se resuelve desde la propia invitación,
+    # no desde proyectos_visibles (resolver_proyecto exigiría pertenecer y la ocultaría).
+    qs = (Invitacion.objects.filter(correo__iexact=usuario.correo, estado=Invitacion.Estado.PENDIENTE)
+          .select_related('proyecto'))
     if 'proyecto' in a:
-        qs = qs.filter(proyecto=resolver_proyecto(usuario, a['proyecto'], 'listar_mis_invitaciones'))
+        valor = a['proyecto']
+        if (pk := _entero(valor)) is not None:
+            qs = qs.filter(proyecto_id=pk)
+        else:
+            proyectos = list({invitacion.proyecto_id: invitacion.proyecto for invitacion in qs}.values())
+            encontrados = _elegir_por_nombre(valor, proyectos, lambda p: [p.nombre])
+            if not encontrados:
+                raise FallaTool('no_encontrado', que=f'una invitación pendiente al proyecto «{valor}»')
+            if len(encontrados) > 1:
+                _ambiguo(encontrados, lambda p: p.nombre, 'proyecto')
+            qs = qs.filter(proyecto=encontrados[0])
     total = qs.count()
     if not total:
         return ok('No tienes invitaciones pendientes.', {'total': 0, 'invitaciones': []})
@@ -1073,12 +1119,23 @@ def consultar_dashboard(usuario, a):
 
 
 @tool('consultar_banco_memoria', 'Conocimiento fijo del agente, automatizado: campos y preguntas de cada intención, preguntas '
-      'frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección.',
+      'frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección. '
+      'Indica el proyecto cuando la respuesta dependa del rol.',
       {'intencion': {'type': 'string'}, 'palabras': {'type': 'string'},
-       'seccion': {'type': 'string', 'enum': banco.SECCIONES}})
+       'seccion': {'type': 'string', 'enum': banco.SECCIONES},
+       'proyecto': {'type': ['integer', 'string'], 'description': 'Proyecto cuyo rol se usa para la respuesta'}})
 def consultar_banco_memoria(usuario, a):
-    resultado = banco.consultar(a.get('intencion'), a.get('palabras'), a.get('seccion'),
-                                'lider' if usuario.es_lider else 'miembro')
+    # El rol es por proyecto: no se usa es_lider global (podría liderar uno y ser miembro en el consultado).
+    proyecto = resolver_proyecto(usuario, a.get('proyecto'), 'consultar_banco_memoria', obligatorio=False)
+    if proyecto is not None:
+        rol = 'lider' if usuario.es_lider_de(proyecto) else 'miembro'
+    else:
+        # Sin proyecto, solo se responde como líder si lidera todos sus proyectos abiertos; si hay mezcla,
+        # se usa la respuesta de miembro para no conceder permisos que no tiene en alguno de ellos.
+        roles = set(ProyectoMiembro.objects.filter(usuario=usuario, proyecto__in=proyectos_abiertos(usuario))
+                    .values_list('rol', flat=True))
+        rol = 'lider' if roles == {'lider'} else 'miembro'
+    resultado = banco.consultar(a.get('intencion'), a.get('palabras'), a.get('seccion'), rol)
     if resultado is None:
         raise FallaTool('no_encontrado', que='eso en el banco de memoria',
                         datos={'intenciones': list(banco.banco()['intenciones'])})
@@ -1172,11 +1229,9 @@ def preparar_asignar_actividad(usuario, a):
             raise FallaTool('ya_asignada', datos={'responsable_actual': actividad.responsable.nombre_completo,
                                                   'campo_para_continuar': 'reasignar'})
         _revisar_funcion(a, persona, proyecto, actividad.funcion)
-        propuesta = not usuario.es_lider_de(proyecto)
         resumen = (f'Voy a reasignar «{actividad.titulo}» de {actividad.responsable.nombre_completo} a '
-                   f'{persona.nombre_completo}.' + _cierre_propuesta(propuesta, '¿La reasigno?'))
-        return Preparacion(resumen, {'modo': 'reasignar', 'actividad': actividad.pk, 'responsable': persona.pk},
-                           propuesta)
+                   f'{persona.nombre_completo}. ¿La reasigno?')
+        return Preparacion(resumen, {'modo': 'reasignar', 'actividad': actividad.pk, 'responsable': persona.pk})
 
     # Solo un líder crea actividades: las opciones son únicamente los proyectos que lidera
     proyecto = resolver_proyecto(usuario, a.get('proyecto'), nombre_tool, solo_liderados=True)
@@ -1206,18 +1261,10 @@ def preparar_asignar_actividad(usuario, a):
              'fecha_limite': limite, 'prioridad': prioridad, 'responsable': persona.pk, 'proyecto': proyecto.pk,
              'funcion': funcion.pk}
     _validar(ActividadSerializer, datos)
-    propuesta = not usuario.es_lider_de(proyecto)
     resumen = (f'Voy a crear la actividad «{datos["titulo"]}» en «{proyecto.nombre}», asignada a {persona.nombre_completo}, '
-               f'del {inicio:%d/%m} al {limite:%d/%m}, prioridad {prioridad}, función {funcion.nombre}.'
-               + _cierre_propuesta(propuesta, '¿La asigno?'))
+               f'del {inicio:%d/%m} al {limite:%d/%m}, prioridad {prioridad}, función {funcion.nombre}. ¿La asigno?')
     return Preparacion(resumen, {'modo': 'crear', **datos, 'fecha_inicio': inicio.isoformat(),
-                                 'fecha_limite': limite.isoformat()}, propuesta)
-
-
-def _cierre_propuesta(propuesta, pregunta):
-    if propuesta:
-        return ' Como solo el líder puede hacerlo, quedará como propuesta hasta que la apruebe. ¿La propongo?'
-    return f' {pregunta}'
+                                 'fecha_limite': limite.isoformat()})
 
 
 @ejecutor('preparar_asignar_actividad')
@@ -1596,8 +1643,12 @@ def ejecutar_incidente(usuario, p):
         incidente = serializer.save(reportado_por=usuario)
     if not incidente.evidencia:
         _recordar_evidencia(incidente, usuario)
+    # El incidente se registra sin evidencia (la web sí la exige); el agente debe recordar que falta subirla.
+    falta_evidencia = '' if incidente.evidencia else _texto(
+        ' Falta subir la evidencia; puedes hacerlo desde la web.',
+        ' Falta subir la evidencia; te dejaré un recordatorio.')
     mensaje = _texto('Incidente registrado; el líder ya fue avisado en la aplicación.',
-                     'Incidente registrado; el líder ya fue avisado.')
+                     'Incidente registrado; el líder ya fue avisado.') + falta_evidencia
     if p.get('avisar_lider'):
         lideres = Usuario.objects.filter(participaciones__proyecto=incidente.equipo.proyecto,
                                          participaciones__rol='lider').exclude(pk=usuario.pk)
@@ -1614,7 +1665,7 @@ def ejecutar_incidente(usuario, p):
             'Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
             'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso en la aplicación.',
             'Incidente registrado y el líder fue avisado por correo.' if enviados and all(enviados) else
-            'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso.')
+            'Incidente registrado. No pude enviar el correo al líder, pero ya tiene el aviso.') + falta_evidencia
     return {'mensaje': mensaje, 'actividad': incidente.actividad, 'datos': {'incidente': incidente.pk}}
 
 
