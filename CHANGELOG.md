@@ -21,7 +21,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
-- Oficina: cafetera en el módulo derecho de la barra trasera, con un ajuste fino hacia la derecha.
+- Oficina: cafetera en el módulo derecho de la barra trasera, con ajuste fino a la derecha y al fondo; retrato de personalización con más espacio para gorros.
 - Oficina: personalización con 6 colores básicos por paleta, botones uniformes en lugar de interruptores, gorros nuevos y sin poncho.
 - Oficina: luces nocturnas elevadas y suavizadas para no quemar la cara de los monitos.
 - Oficina: el modal de personalización muestra el monito grande, girable y con todas las opciones en dos columnas sin scroll.

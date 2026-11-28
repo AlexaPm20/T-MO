@@ -15,7 +15,7 @@ export default function Retrato3D({ actor, estado, grande = false }) {
   const leer = () => ({ pose: POSES[estado] ?? 'pie' })
   // Centro y acercamiento: la persona mide unos 2 de alto y la mascota menos de 1
   const centro = mascota ? 0.38 : 1.05
-  const zoom = grande ? (mascota ? 230 : 225) : (mascota ? 120 : 56)
+  const zoom = grande ? (mascota ? 210 : 190) : (mascota ? 120 : 56)
   return (
     <Canvas orthographic dpr={[1, 2]} gl={{ alpha: true }} aria-hidden="true"
       camera={{ position: [2.4, centro + 1.4, 4], zoom, near: -50, far: 50 }}
