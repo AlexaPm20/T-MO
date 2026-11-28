@@ -376,15 +376,19 @@ class OficinaEscenaDirectorView(OficinaEscenaView):
 
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
+        datos = request.data if isinstance(request.data, dict) else {}
+        sesion = str(datos.get('sesion') or '')[:64]
         ahora = timezone.now()
         with transaction.atomic():
             fila, _ = EscenaProyecto.objects.select_for_update().get_or_create(proyecto=proyecto)
             vencido = fila.latido is None or (ahora - fila.latido).total_seconds() > PRESTAMO_ESCENA
-            es_director = fila.director_id == request.user.id and not vencido
-            if not es_director and (fila.director_id is None or vencido or fila.director_id == request.user.id):
+            es_director = fila.director_id == request.user.id and fila.director_sesion == sesion and not vencido
+            misma_sesion = fila.director_id == request.user.id and fila.director_sesion == sesion
+            if not es_director and (fila.director_id is None or vencido or misma_sesion):
                 fila.director = request.user
+                fila.director_sesion = sesion
                 fila.latido = ahora
-                fila.save(update_fields=['director', 'latido', 'actualizado'])
+                fila.save(update_fields=['director', 'director_sesion', 'latido', 'actualizado'])
                 es_director = True
         return Response({
             'director': fila.director_id,
@@ -399,6 +403,7 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
+        sesion = str(datos.get('sesion') or '')[:64]
         crudos = datos.get('actores')
         if not isinstance(crudos, list):
             raise ValidationError({'actores': 'Envía una lista de posiciones.'})
@@ -408,7 +413,7 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
         ahora = timezone.now()
         with transaction.atomic():
             fila = EscenaProyecto.objects.select_for_update().filter(proyecto=proyecto).first()
-            if not fila or fila.director_id != request.user.id:
+            if not fila or fila.director_id != request.user.id or fila.director_sesion != sesion:
                 return Response({'detail': 'Otro navegador tiene el turno de la escena.'}, status=409)
             fila.snapshot = {'actores': actores}
             fila.latido = ahora

@@ -699,7 +699,7 @@ function posicionPublica(posicion) {
 }
 
 export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, publicar = null, miUsuario = null,
-  compartida = null, publicarCompartida = null, esDirector = false) {
+  compartida = null, publicarCompartida = null, esDirector = false, esEspectador = false) {
   const posiciones = useRef({})
   const desvios = useRef({})
   const [resumen, setResumen] = useState({})
@@ -712,6 +712,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const compartidaRef = useRef(compartida)
   const publicarCompartidaRef = useRef(publicarCompartida)
   const esDirectorRef = useRef(esDirector)
+  const esEspectadorRef = useRef(esEspectador)
   const ultimaPublicacion = useRef(0)
   const ultimaCompartida = useRef(0)
   // Lo que cada quien lleva en la mano (id → { que, hasta }) y los partidos en curso (juego → partida).
@@ -737,7 +738,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     compartidaRef.current = compartida
     publicarCompartidaRef.current = publicarCompartida
     esDirectorRef.current = esDirector
-  }, [escenaRemota, publicar, miUsuario, compartida, publicarCompartida, esDirector])
+    esEspectadorRef.current = esEspectador
+  }, [escenaRemota, publicar, miUsuario, compartida, publicarCompartida, esDirector, esEspectador])
 
   useEffect(() => {
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
@@ -1011,7 +1013,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       for (const actor of vigentes.current) {
         const posicion = posiciones.current[actor.id]
         if (!posicion) continue
-        const esMia = actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
+        const esMia = !esEspectadorRef.current && actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
           && actor.usuario === miUsuarioRef.current
         if (esMia) {
           if (publicarRef.current && ahora - ultimaPublicacion.current >= 500) {

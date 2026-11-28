@@ -27,6 +27,15 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   const [conectado, setConectado] = useState(false)
   const { usuario } = useSesion()
   const [esDirector, setEsDirector] = useState(false)
+  // Identifica esta pestaña/dispositivo, no solo la cuenta: si la misma persona abre dos dispositivos, solo
+  // uno puede ser director y el otro dibuja la instantánea compartida.
+  const [sesion] = useState(() => {
+    try {
+      return crypto.randomUUID()
+    } catch {
+      return `escena-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    }
+  })
 
   const { data, error } = useQuery({
     queryKey: ['agente', 'oficina', proyectoId], queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoId)),
@@ -74,7 +83,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     let vivo = true
     const reclamar = async () => {
       try {
-        const r = await api(AGENTE_OFICINA_ESCENA_DIRECTOR(proyectoId), { metodo: 'POST' })
+        const r = await api(AGENTE_OFICINA_ESCENA_DIRECTOR(proyectoId), { metodo: 'POST', datos: { sesion } })
         if (vivo) setEsDirector(Boolean(r.es_director) && Number(r.director) === Number(usuario.id))
       } catch {
         if (vivo) setEsDirector(false)
@@ -87,7 +96,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       vivo = false
       clearInterval(intervalo)
     }
-  }, [proyectoId, usuario?.id])
+  }, [proyectoId, usuario?.id, sesion])
 
   // Eventos en vivo: EventSource con token corto. Si el flujo no está disponible (por ejemplo, sin el servicio
   // tmo-eventos en desarrollo), la consulta de respaldo baja a 3 s y la oficina sigue funcionando.
@@ -144,7 +153,8 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       {error && <div className="card error">{error.message}</div>}
       {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
         eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}}
-        escena={escena} compartida={escena?.compartida} esDirector={esDirector} />
+        escena={escena} compartida={escena?.compartida} esDirector={esDirector} sesion={sesion}
+        esEspectador={Boolean(usuario?.id && !esDirector && escena?.compartida?.director === usuario.id)} />
         : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
   )
@@ -175,7 +185,8 @@ function conEventos(datos, eventos) {
   })
 }
 
-function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null, esDirector = false }) {
+function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null, esDirector = false, sesion = '',
+  esEspectador = false }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { usuario } = useSesion()
   const publicar = useCallback((posicion) => {
@@ -185,13 +196,13 @@ function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null,
   }, [datos.proyecto.id])
   const publicarCompartida = useCallback((actores) => {
     api(AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES(datos.proyecto.id), {
-      metodo: 'POST', datos: { actores },
+      metodo: 'POST', datos: { sesion, actores },
     }).catch(() => {
       // Si otro navegador tomó el turno, el siguiente reclamo del director lo corrige.
     })
-  }, [datos.proyecto.id])
+  }, [datos.proyecto.id, sesion])
   const { posiciones, resumen, ordenar } = useMovimiento(
-    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector)
+    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector, esEspectador)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')

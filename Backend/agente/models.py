@@ -465,6 +465,8 @@ class EscenaProyecto(models.Model):
                                     related_name='escena_oficina')
     director = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_CASCADE, null=True, blank=True,
                                  db_column='directorId', related_name='+')
+    # Identifica la pestaña/dispositivo exacto: dos dispositivos con la misma cuenta no deben dirigir a la vez.
+    director_sesion = models.CharField(max_length=64, blank=True, default='', db_column='directorSesion')
     latido = models.DateTimeField(null=True, blank=True)
     snapshot = models.JSONField(null=True, blank=True)
     actualizado = models.DateTimeField(auto_now=True)

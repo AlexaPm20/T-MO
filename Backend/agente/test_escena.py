@@ -77,19 +77,19 @@ class EscenaCompartida(ApiTestCase):
         self.entrar(MAURICIO)
 
     def test_solo_un_navegador_es_director_y_su_instantanea_la_ven_los_demas(self):
-        r = self.client.post(self.director, {}, format='json')
+        r = self.client.post(self.director, {'sesion': 'm1'}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(r.json()['es_director'])
         self.assertEqual(r.json()['director'], MAURICIO)
 
         self.entrar(ELIAS)
-        r = self.client.post(self.director, {}, format='json')
+        r = self.client.post(self.director, {'sesion': 'e1'}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertFalse(r.json()['es_director'])
         self.assertEqual(r.json()['director'], MAURICIO)
 
         self.entrar(MAURICIO)
-        r = self.client.post(self.posiciones, {'actores': [
+        r = self.client.post(self.posiciones, {'sesion': 'm1', 'actores': [
             {'actor': 'persona-1', 'x': 31, 'y': 42, 'pose': 'camina', 'estado': 'Caminando'},
             {'actor': 'mascota-luna', 'x': 72.5, 'y': 18.5, 'pose': 'sentado', 'estado': 'Descansando'},
         ]}, format='json')
@@ -104,28 +104,42 @@ class EscenaCompartida(ApiTestCase):
         self.assertEqual(escena['mascota-luna']['pose'], 'sentado')
 
     def test_un_director_vencido_pierde_el_turno_y_no_puede_publicar(self):
-        self.client.post(self.director, {}, format='json')
+        self.client.post(self.director, {'sesion': 'm1'}, format='json')
         self.entrar(ELIAS)
-        self.assertFalse(self.client.post(self.director, {}, format='json').json()['es_director'])
+        self.assertFalse(self.client.post(self.director, {'sesion': 'e1'}, format='json').json()['es_director'])
 
         fila = EscenaProyecto.objects.get(proyecto_id=1)
         fila.latido = timezone.now() - timedelta(seconds=30)
         fila.save(update_fields=['latido'])
 
-        r = self.client.post(self.director, {}, format='json')
+        r = self.client.post(self.director, {'sesion': 'e1'}, format='json')
         self.assertEqual(r.status_code, 200, r.content)
         self.assertTrue(r.json()['es_director'])
         self.assertEqual(r.json()['director'], ELIAS)
 
         self.entrar(MAURICIO)
-        r = self.client.post(self.posiciones, {'actores': [
+        r = self.client.post(self.posiciones, {'sesion': 'm1', 'actores': [
             {'actor': 'persona-4', 'x': 20, 'y': 20, 'pose': 'pie'},
         ]}, format='json')
         self.assertEqual(r.status_code, 409, r.content)
 
+    def test_dos_dispositivos_de_la_misma_cuenta_no_dirigen_a_la_vez(self):
+        r = self.client.post(self.director, {'sesion': 'telefono'}, format='json')
+        self.assertTrue(r.json()['es_director'])
+        r = self.client.post(self.director, {'sesion': 'laptop'}, format='json')
+        self.assertFalse(r.json()['es_director'])
+        r = self.client.post(self.posiciones, {'sesion': 'laptop', 'actores': [
+            {'actor': 'persona-4', 'x': 10, 'y': 10, 'pose': 'pie'},
+        ]}, format='json')
+        self.assertEqual(r.status_code, 409, r.content)
+        r = self.client.post(self.posiciones, {'sesion': 'telefono', 'actores': [
+            {'actor': 'persona-4', 'x': 10, 'y': 10, 'pose': 'pie'},
+        ]}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+
     def test_la_instantanea_descarta_posiciones_invalidas(self):
-        self.client.post(self.director, {}, format='json')
-        r = self.client.post(self.posiciones, {'actores': [
+        self.client.post(self.director, {'sesion': 'm1'}, format='json')
+        r = self.client.post(self.posiciones, {'sesion': 'm1', 'actores': [
             {'actor': 'persona-4', 'x': 80, 'y': 90, 'estado': 'x' * 200},
             {'actor': '', 'x': 10, 'y': 10},
             {'actor': 'persona-3', 'x': 'no-es-numero', 'y': 20},
