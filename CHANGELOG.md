@@ -5,7 +5,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
-- Oficina: la recepción queda con un solo escritorio con computadora y silla; se conserva el teléfono y se retiran el mostrador, el letrero y los sillones.
+- Oficina: la recepción queda con un solo escritorio con computadora y silla; se conservan el teléfono, el letrero y los sillones, y se retira el mostrador.
 - Oficina: tres familias de color para los estados, sin rojo: azul para trabajo, peticiones y problemas; verde para descanso y biblioteca; ámbar para reunión y día libre. Los estados llevan también su texto.
 - Oficina: si una pregunta llega a más de 20 unidades del escritorio, el agente contesta por teléfono; si está en reunión, permanece en la sala y contesta desde ahí. Si está cerca, corre a su escritorio.
 - Oficina: durante una búsqueda en la biblioteca el agente va a los libreros y consulta el banco de conocimiento real; el chat sigue funcionando aunque el agente esté lejos.

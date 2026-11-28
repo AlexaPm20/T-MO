@@ -80,7 +80,7 @@ const MUESTRA_PENDIENTE = 15 * 60 * 1000
 
 const ESTADOS = {
   cafeteria: 'Tomando café', lectura: 'Leyendo', recreativa: 'Descansando', fiesta: 'De fiesta',
-  juegos: 'Viendo el partido', ventana: 'Descansando', recepcion: 'Platicando',
+  juegos: 'Viendo el partido', ventana: 'Descansando', sillones: 'Descansando', recepcion: 'Platicando',
   antojo: 'Comiendo algo',
 }
 const ESTADO_POSE = {

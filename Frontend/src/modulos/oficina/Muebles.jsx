@@ -1,8 +1,8 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import { memo, useEffect, useMemo, useRef } from 'react'
 import {
-  BoxGeometry, Box3, CanvasTexture, Color, CylinderGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Quaternion,
-  SphereGeometry, SRGBColorSpace, Vector3,
+  BoxGeometry, Box3, CanvasTexture, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial,
+  Quaternion, SphereGeometry, SRGBColorSpace, Vector3,
 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
@@ -76,9 +76,10 @@ const FIJOS = [
     [41.5, 38, 'flower_yellowA'], [58.5, 38, 'flower_purpleA'], [35.5, 50, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
   planta('rock_smallA', 62.5, 39), planta('plant_bush', 36, 38),
   ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
-  // Recepción
-  m('desk', 50, 82.3, { giro: 2 }), m('computerScreen', 50, 81.7, { giro: 0, alto: 0.99 }),
-  m('computerKeyboard', 50, 83, { giro: 0, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 2 }),
+  // Recepción: un escritorio normal, teléfono a mano y los sillones y el letrero de siempre
+  m('desk', 50, 87.7, { giro: 2 }), m('computerScreen', 50, 87.2, { giro: 2, alto: 0.99 }),
+  m('computerKeyboard', 50, 86.7, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 2 }),
+  k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
   // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
   k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
   maceta(96, 80),
@@ -427,6 +428,13 @@ function Letrero({ x, y }) {
         <meshStandardMaterial attach="material-4" map={textura} />
         <meshStandardMaterial attach="material-5" color="#161A4B" />
       </mesh>
+      {/* Las dos caras del letrero llevan la textura, así el texto se lee desde cualquier ángulo de la cámara */}
+      {[0.065, -0.065].map((z) => (
+        <mesh key={z} position={[0, 1.55, z]}>
+          <planeGeometry args={[3.05, 0.92]} />
+          <meshBasicMaterial map={textura} side={DoubleSide} toneMapped={false} />
+        </mesh>
+      ))}
       {[-1.2, 1.2].map((dx) => (
         <mesh key={dx} position={[dx, 0.52, 0]} castShadow>
           <boxGeometry args={[0.1, 1.05, 0.1]} />

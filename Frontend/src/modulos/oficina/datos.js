@@ -110,7 +110,7 @@ export const JUEGOS = {
 
 // Recepción: la recepcionista (no es integrante) se sienta en su escritorio, de cara a la cámara; el teléfono queda a mano.
 export const RECEPCIONISTA = { x: 50, y: 85, mira: MIRA.frente }
-export const TELEFONO_RECEPCION = [52.2, 82.3]
+export const TELEFONO_RECEPCION = [52.2, 87.4]
 
 const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true,
   sillon: true, clave: `banca:${i}` })
@@ -154,6 +154,11 @@ export const DESTINOS = {
     { x: 76, y: 95, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
     { x: 96.5, y: 96, pose: 'pie', mira: MIRA.der },
     { x: 83.5, y: 97.5, pose: 'pie', mira: MIRA.frente },
+  ],
+  // Sillones de la recepción
+  sillones: [
+    { x: 37, y: 88, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
+    { x: 37, y: 93, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
   ],
   recepcion: [
     { x: 41, y: 91, pose: 'platica', mira: MIRA.der },
@@ -246,7 +251,7 @@ export const OBSTACULOS = [
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
   [46, 38, 54, 46], [37, 33.5, 39, 35.5], [61.5, 33.5, 63.5, 35.5], [36.5, 71, 38.5, 73], // fuente y troncos
-  [46.8, 80.9, 53.2, 83.1], // escritorio de recepción
+  [46.8, 86.2, 53.2, 88.7], [44.7, 80.5, 55.3, 81.5], // escritorio y letrero de recepción
   // Sala de juegos: futbolito, mesa de ping-pong y respaldo del sillón largo
   [FUTBOLITO.x - 3.2, FUTBOLITO.y - 1.8, FUTBOLITO.x + 3.2, FUTBOLITO.y + 1.8],
   [PINGPONG.x - PINGPONG.largo / 2, PINGPONG.y - PINGPONG.ancho / 2, PINGPONG.x + PINGPONG.largo / 2,
@@ -318,6 +323,8 @@ export const DORMIDEROS_MASCOTA = [
   { zona: 'lectura', clave: 'lectura:3', x: 35.5, y: 19.5, asiento: ALTO_SOFA },
   { zona: 'ventana', clave: 'ventana:0', x: 76, y: 91, asiento: ALTO_SOFA },
   { zona: 'ventana', clave: 'ventana:1', x: 76, y: 95, asiento: ALTO_SOFA },
+  { zona: 'sillones', clave: 'sillones:0', x: 37, y: 88, asiento: ALTO_SOFA },
+  { zona: 'sillones', clave: 'sillones:1', x: 37, y: 93, asiento: ALTO_SOFA },
   ...BANCAS_PATIO.map((b, i) => ({ zona: 'recreativa', clave: `banca:${i}`, x: b.x, y: b.y, asiento: ALTO_BANCA })),
 ]
 
@@ -375,8 +382,8 @@ export function aparienciaDe(id, color) {
     accesorios: [],
   }
 }
-// A dónde le gusta ir a cada quien: todos pasan por la cafetería, el patio, la biblioteca y el sillón de la ventana.
-const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'juegos', 'recepcion']
+// A dónde le gusta ir a cada quien: todos pasan por la cafetería, el patio, la biblioteca, algún sillón y la recepción.
+const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'sillones', 'juegos', 'recepcion']
 const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 
 // Un agente por integrante, cada uno con su escritorio. Hay 30 lugares; en equipos más grandes se vuelven a usar

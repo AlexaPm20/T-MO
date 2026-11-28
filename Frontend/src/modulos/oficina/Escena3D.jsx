@@ -357,7 +357,7 @@ const MUEBLES_CLIC = [
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
   caja('juego', FUTBOLITO.x, FUTBOLITO.y, 6.4, 3.8, 1.15, { datos: { juego: 'futbolito' } }),
   caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
-  caja('sillon', 76, 93, 7.1, 8.5, 0.95),
+  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95), caja('sillon', 76, 93, 7.1, 8.5, 0.95),
   ...BANCAS_PATIO.map((b) => (b.giro % 2
     ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
     : caja('sillon', b.x, b.y, 3.6, 1.9, 0.8, { base: ALTO_PATIO }))),
