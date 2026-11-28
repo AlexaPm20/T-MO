@@ -78,7 +78,7 @@ const FIJOS = [
   ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción: un escritorio normal, teléfono a mano y los sillones y el letrero de siempre
   m('desk', 50, 87.7, { giro: 2 }), m('computerScreen', 50, 87.2, { giro: 2, alto: 0.99 }),
-  m('computerKeyboard', 50, 86.7, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 2 }),
+  m('computerKeyboard', 50, 86.7, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 0 }),
   k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
   // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
   k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
