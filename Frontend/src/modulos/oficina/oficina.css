@@ -160,11 +160,6 @@
   .oficina-zona-etiqueta { font-size: 8px }
   .oficina-lateral h2 { font-size: 14px }
 }
-.personalizar-accesorios { display: flex; flex-wrap: wrap; gap: 6px }
-.personalizar-accesorio { padding: 6px 11px; border: 1px solid var(--ln); border-radius: 99px; background: var(--card);
-  color: var(--mu); font-size: 12px; font-weight: 600; cursor: pointer }
-.personalizar-accesorio:hover { color: var(--p); border-color: var(--p) }
-.personalizar-accesorio[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: #fff }
 /* Personalización en dos columnas: retrato grande a la izquierda y opciones compactas a la derecha */
 .dlg-personalizar { max-height: calc(100vh - 28px) }
 .dlg-personalizar .dlg-cuerpo { overflow: hidden; padding-bottom: 10px }
@@ -190,8 +185,9 @@
   .personalizar-opciones-panel { margin-top: 8px }
 }
 /* Opciones de personalización como botones compactos, sin pista de interruptor */
-.personalizar-botones { display: flex; flex-wrap: wrap; gap: 5px }
-.personalizar-boton { padding: 4px 8px; border: 1px solid var(--ln); border-radius: 7px; background: var(--card);
-  color: var(--mu); font-size: 11.5px; font-weight: 600; line-height: 1.25; cursor: pointer }
+.personalizar-botones { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: 5px }
+.personalizar-boton { width: 112px; min-height: 30px; padding: 4px 10px; border: 1px solid var(--ln); border-radius: 99px;
+  background: var(--card); color: var(--mu); font-size: 11.5px; font-weight: 600; line-height: 1.2; text-align: center;
+  white-space: nowrap; cursor: pointer }
 .personalizar-boton:hover { border-color: var(--p); color: var(--p) }
 .personalizar-boton[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: #fff }

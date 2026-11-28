@@ -122,9 +122,9 @@ export default function PersonalizarAgente({ onCerrar }) {
               </div>
               <div className="personalizar-grupo">
                 <span className="personalizar-etiqueta">Extras</span>
-                <div className="personalizar-accesorios" role="group" aria-label="Accesorios extra">
+                <div className="personalizar-botones" role="group" aria-label="Accesorios extra">
                   {ACCESORIOS_EXTRA.map((accesorio) => (
-                    <button key={accesorio} type="button" className="personalizar-accesorio"
+                    <button key={accesorio} type="button" className="personalizar-boton"
                       aria-pressed={(borrador.accesorios ?? []).includes(accesorio)}
                       onClick={() => alternarExtra(accesorio)}>
                       {NOMBRES_ACCESORIO[accesorio] ?? accesorio}

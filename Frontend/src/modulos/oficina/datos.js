@@ -61,8 +61,8 @@ export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
 // La cafetera queda en el módulo derecho de la barra trasera; se usa de frente, desde el pasillo.
-export const CAFETERA_LUGAR = [22.5, 3.6]
-export const CAFETERA = { x: 22.5, y: 8.4, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+export const CAFETERA_LUGAR = [22.7, 3.6]
+export const CAFETERA = { x: 22.7, y: 8.4, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
 export const BANCAS_PATIO = [
   { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
