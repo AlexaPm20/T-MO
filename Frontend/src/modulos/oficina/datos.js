@@ -47,15 +47,14 @@ export const ALTO_JUNTAS = 0.5
 export const ALTO_PATIO = 0.25
 export const FUENTE = [50, 42]
 
-// Mesas redondas de la cafetería (centro) y las cuatro sillas de cada una, a su alrededor y viendo a la mesa.
+// Mesas redondas de la cafetería (centro) y dos sillas enfrentadas en cada una, viendo a la mesa.
 export const MESAS_CAFE = [[9, 21], [22, 21]]
 const SEPARA_SILLA = 4.4
 export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
   { x: x - SEPARA_SILLA, y, giro: 1, mira: MIRA.der },
   { x: x + SEPARA_SILLA, y, giro: 3, mira: MIRA.izq },
 ])
-// Bancos altos detrás de la barra (del lado lejano a la cámara): quien se sienta ahí mira hacia la cámara.
-// Los bancos van del lado de la barra opuesto a la cámara, mirando hacia ella.
+// Bancos altos del lado de la barra opuesto a la cámara; quien se sienta ahí mira hacia la barra.
 export const BANCOS_BARRA = [9, 13.5, 18, 22.5].map((x) => ({ x, y: 9 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 5.6, y: 7.8, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
@@ -211,7 +210,8 @@ const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
   return [cx - ancho / 2, cy - fondo / 2, cx + ancho / 2, cy + fondo / 2]
 }
 
-// Sillas y sillones: respaldos (no el asiento) para no cerrar el paso a quien va a sentarse.
+// Sillas y sillones: respaldos para que nadie pase por detrás. Las sillas de los escritorios, que no están aquí,
+// se bloquean completas en ruta.js salvo el asiento propio al iniciar o terminar una ruta.
 const RESPALDOS = [
   ...BANCOS_BARRA.map((b) => respaldo({ ...b, mira: MIRA.frente }, 1.5, 0.8)),
   ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),

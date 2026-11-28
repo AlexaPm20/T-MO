@@ -17,9 +17,9 @@ function marcarRect(rejilla, x1, y1, x2, y2, holgura = HOLGURA) {
 // Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella y deja libre el asiento y el pasillo.
 export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 1.8]
 
-// La silla del escritorio también estorba a quien pasa por el pasillo. Se bloquea su respaldo (lado del pasillo),
-// pero se deja libre el asiento para que su dueño pueda entrar y salir.
-const rectSillaPuesto = ({ x, y }) => [x - 0.9, y + 1.5, x + 0.9, y + 2.4]
+// La silla ocupa su espacio: nadie más pasa por el asiento. Al iniciar o terminar una ruta se libera solo la
+// zona del asiento propio (ver rejillaDeRuta), para que su dueño pueda entrar y salir.
+const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
 
 // «extras» son obstáculos temporales, como la decoración del día libre.
 export function crearRejilla(puestos = [], extras = []) {
@@ -29,7 +29,7 @@ export function crearRejilla(puestos = [], extras = []) {
   for (const r of extras) marcarRect(rejilla, ...r)
   for (const p of puestos) {
     marcarRect(rejilla, ...rectEscritorio(p), HOLGURA_PUESTO)
-    marcarRect(rejilla, ...rectSillaPuesto(p), HOLGURA_PUESTO)
+    marcarRect(rejilla, ...rectAsiento(p), HOLGURA_PUESTO)
   }
   return rejilla
 }
@@ -38,6 +38,25 @@ const celda = (v) => Math.max(0, Math.min(LADO - 1, Math.round(v)))
 const libre = (rejilla, x, y) => x >= 0 && y >= 0 && x < LADO && y < LADO && !rejilla[y * LADO + x]
 // ¿Se puede estar parado en ese punto del plano (sin muro ni mueble)?
 export const estaLibre = (rejilla, x, y) => libre(rejilla, Math.round(x), Math.round(y))
+
+// Al empezar o terminar en un asiento, se libera solo su zona inmediata: así el dueño entra y sale, pero la
+// ruta no atraviesa las sillas de los demás.
+const RADIO_DESPEJE = 1
+function rejillaDeRuta(rejilla, desde, hasta) {
+  let copia = null
+  for (const p of [desde, hasta]) {
+    const cx = Math.round(p.x)
+    const cy = Math.round(p.y)
+    if (libre(rejilla, cx, cy)) continue
+    if (!copia) copia = new Uint8Array(rejilla)
+    for (let y = Math.max(0, Math.floor(p.y - RADIO_DESPEJE)); y <= Math.min(LADO - 1, Math.ceil(p.y + RADIO_DESPEJE)); y++) {
+      for (let x = Math.max(0, Math.floor(p.x - RADIO_DESPEJE)); x <= Math.min(LADO - 1, Math.ceil(p.x + RADIO_DESPEJE)); x++) {
+        copia[y * LADO + x] = 0
+      }
+    }
+  }
+  return copia || rejilla
+}
 
 // Si el punto cae dentro de un obstáculo (un asiento junto a la mesa), se usa la celda libre más cercana para la
 // búsqueda; el último tramo llega igual al punto exacto.
@@ -70,6 +89,9 @@ function hayVista(rejilla, a, b) {
     if (!libre(rejilla, x, y)) return false
     if (x === x1 && y === y1) return true
     const e2 = 2 * error
+    // Si el trazo avanza en diagonal, revisa también las dos celdas de los lados: no debe colarse por
+    // la esquina entre dos muebles.
+    if (e2 > -dy && e2 < dx && (!libre(rejilla, x + sx, y) || !libre(rejilla, x, y + sy))) return false
     if (e2 > -dy) { error -= dy; x += sx }
     if (e2 < dx) { error += dx; y += sy }
   }
@@ -124,9 +146,11 @@ const VECINOS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2
 
 // Devuelve los puntos del camino de «desde» a «hasta» (incluidos). Sin camino posible, va en línea recta.
 export function buscarRuta(rejilla, desde, hasta) {
-  if (!rejilla || hayVista(rejilla, desde, hasta)) return [desde, hasta]
-  const [sx, sy] = celdaLibre(rejilla, desde.x, desde.y)
-  const [gx, gy] = celdaLibre(rejilla, hasta.x, hasta.y)
+  if (!rejilla) return [desde, hasta]
+  const mapa = rejillaDeRuta(rejilla, desde, hasta)
+  if (hayVista(mapa, desde, hasta)) return [desde, hasta]
+  const [sx, sy] = celdaLibre(mapa, desde.x, desde.y)
+  const [gx, gy] = celdaLibre(mapa, hasta.x, hasta.y)
   const inicio = sy * LADO + sx
   let meta = gy * LADO + gx
   const costo = new Float32Array(LADO * LADO).fill(Infinity)
@@ -145,8 +169,8 @@ export function buscarRuta(rejilla, desde, hasta) {
     for (const [dx, dy, paso] of VECINOS) {
       const nx = x + dx
       const ny = y + dy
-      if (!libre(rejilla, nx, ny)) continue
-      if (dx && dy && (!libre(rejilla, x + dx, y) || !libre(rejilla, x, y + dy))) continue // sin cortar esquinas
+      if (!libre(mapa, nx, ny)) continue
+      if (dx && dy && (!libre(mapa, x + dx, y) || !libre(mapa, x, y + dy))) continue // sin cortar esquinas
       const vecino = ny * LADO + nx
       const nuevo = costo[actual] + paso
       if (nuevo < costo[vecino]) {
@@ -178,16 +202,18 @@ export function buscarRuta(rejilla, desde, hasta) {
   for (let c = meta; c !== -1; c = previo[c]) celdas.push({ x: c % LADO, y: Math.floor(c / LADO) })
   celdas.reverse()
   const puntos = [desde, ...celdas, hasta]
-  // Recorte en una pasada: se avanza mientras el siguiente punto se vea en línea recta desde el último quiebre.
+  // Desde cada quiebre se busca el punto más lejano con línea de vista libre. Así ningún tramo, ni el
+  // último, se cuela entre dos sillas o muebles.
   const ruta = [puntos[0]]
-  let ancla = puntos[0]
-  for (let k = 1; k < puntos.length - 1; k++) {
-    if (!hayVista(rejilla, ancla, puntos[k + 1])) {
-      ruta.push(puntos[k])
-      ancla = puntos[k]
+  let i = 0
+  while (i < puntos.length - 1) {
+    let siguiente = i + 1
+    for (let k = puntos.length - 1; k > i; k--) {
+      if (hayVista(mapa, puntos[i], puntos[k])) { siguiente = k; break }
     }
+    ruta.push(puntos[siguiente])
+    i = siguiente
   }
-  ruta.push(puntos[puntos.length - 1])
   return ruta
 }
 
