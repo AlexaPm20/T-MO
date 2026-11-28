@@ -87,6 +87,8 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
   const [visible, setVisible] = useState(true)
   // Los escritorios solo cambian si cambia el equipo.
   const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y }) => ({ x, y })), [actores])
+  // La recepcionista no cruza el patio: usa la rejilla que lo rodea.
+  const rejillaRecepcion = useMemo(() => crearRejilla(puestos, [[34, 31, 66, 76]]), [puestos])
 
   // Sin la oficina a la vista (se desplazó la página), el lienzo deja de dibujar.
   useEffect(() => {
@@ -114,9 +116,9 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
         <Suspense fallback={null}>
           <Muebles puestos={puestos} posiciones={posiciones} />
         </Suspense>
-        <Fiesta activo={diaLibre} noche={noche} />
+        <Fiesta activo={diaLibre} noche={noche} puestos={puestos} />
         {clicMueble && <Interactivos puestos={puestos} onMueble={clicMueble} />}
-        <Recepcionista ancla={registro.ancla(ID_RECEPCION)} />
+        <Recepcionista ancla={registro.ancla(ID_RECEPCION)} rejilla={rejillaRecepcion} />
 
         {actores.map((actor) => (
           <Actor key={actor.id} actor={actor} posiciones={posiciones} onElegir={onElegir} onEncima={setEncima}
@@ -650,15 +652,13 @@ const LUGARES_RECEPCION = [
   { ...LUGARES_MAQUINA.papitas, estancia: [6000, 9000] },
   { x: 60, y: 93, pose: 'pie', mira: MIRA.frente, estancia: [10000, 18000] },
 ]
-const REJILLA_RECEPCION = crearRejilla()
-
-function Recepcionista({ ancla }) {
+function Recepcionista({ ancla, rejilla }) {
   const estado = useRef({ pose: 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira })
   const agenda = useRef(null)
   const anillos = useRef([])
   const bocina = useRef()
   const cuerpo = useRef()
-  const paseo = usePaseoNpc('recepcion', LUGARES_RECEPCION, REJILLA_RECEPCION, { regresa: true })
+  const paseo = usePaseoNpc('recepcion', LUGARES_RECEPCION, rejilla, { regresa: true })
   const leer = useMemo(() => () => estado.current, [])
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime

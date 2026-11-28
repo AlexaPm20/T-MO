@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO, LUGARES_MAQUINA,
-  MIRA, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
+  LUGARES_MAQUINA, MIRA, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
 } from './datos'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
 
@@ -31,7 +31,7 @@ const LLEVA_MS = [30000, 60000]
 // mueve quien camina (quien está sentado o en su lugar no se mueve) y nunca hacia un mueble o un muro.
 const SEPARACION = 1.6
 const EMPUJE_MAX = 0.8
-export function separar(actores, posiciones, rejillaDe) {
+export function separar(actores, posiciones, rejillaDe, desvios = {}) {
   const lista = actores.map((actor) => ({ actor, p: posiciones[actor.id] })).filter(({ p }) => p)
   for (let i = 0; i < lista.length; i++) {
     for (let j = i + 1; j < lista.length; j++) {
@@ -54,8 +54,15 @@ export function separar(actores, posiciones, rejillaDe) {
         const x = quien.p.x + ux * empuje * signo
         const y = quien.p.y + uy * empuje * signo
         if (estaLibre(rejillaDe(quien.actor), x, y)) {
+          const id = quien.actor.id
+          const anterior = desvios[id] ?? { x: 0, y: 0 }
+          const nx = anterior.x + ux * empuje * signo
+          const ny = anterior.y + uy * empuje * signo
+          const tamano = Math.hypot(nx, ny)
+          const escala = tamano > 1.1 ? 1.1 / tamano : 1
+          desvios[id] = { x: nx * escala, y: ny * escala }
           quien.p = { ...quien.p, x, y }
-          posiciones[quien.actor.id] = quien.p
+          posiciones[id] = quien.p
         }
       }
     }
@@ -116,7 +123,7 @@ const ETIQUETA_EVENTO = {
 }
 
 // Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
-function obligacion(actor, ahora) {
+function obligacion(actor, ahora, ocupados) {
   const evento = actor.evento
   if (evento && evento.estado !== 'listo') {
     const fecha = Date.parse(evento.momento)
@@ -132,10 +139,25 @@ function obligacion(actor, ahora) {
   }
   for (const r of actor.reuniones ?? []) {
     if (ahora >= r.inicio && ahora < r.fin) {
-      const silla = SILLAS_JUNTAS[r.asiento % SILLAS_JUNTAS.length]
+      const inicio = Number.isInteger(r.asiento) ? r.asiento : 0
+      let silla = null
+      let claveSilla = null
+      for (let i = 0; i < SILLAS_JUNTAS.length; i++) {
+        const indice = (inicio + i) % SILLAS_JUNTAS.length
+        const clave = `juntas:${indice}`
+        if (!ocupados?.has(clave) || ocupados.get(clave) === actor.id) {
+          silla = SILLAS_JUNTAS[indice]
+          claveSilla = clave
+          break
+        }
+      }
+      // Si ya no hay silla, se queda de pie junto a la mesa en lugar de encimarse.
+      const destino = silla
+        ? { x: silla.x, y: silla.y, pose: 'sentado', mira: silla.mira, asiento: ALTO_JUNTAS, zona: 'juntas', clave: claveSilla }
+        : { x: 80, y: 24, pose: 'pie', mira: MIRA.frente, zona: 'juntas' }
       return {
         clave: `reunion:${r.id}`,
-        destino: { x: silla.x, y: silla.y, pose: 'sentado', mira: silla.mira, asiento: ALTO_JUNTAS, zona: 'juntas' },
+        destino,
         estado: r.virtual ? 'En reunión virtual' : 'En reunión', globo: `En reunión: ${r.titulo}`,
       }
     }
@@ -174,7 +196,7 @@ function destinoFiesta(semilla, ocupados, anterior) {
     const inicio = Math.floor(azar(semilla, 31) * puntos.length)
     for (let j = 0; j < puntos.length; j++) {
       const indice = (inicio + j) % puntos.length
-      const clave = `fiesta:${actividad}:${indice}`
+      const clave = puntos[indice].clave ?? `fiesta:${actividad}:${indice}`
       if (!ocupados.has(clave)) return { zona: 'fiesta', clave, actividad, ...puntos[indice] }
     }
   }
@@ -190,7 +212,7 @@ function lugarEn(zona, semilla, ocupados) {
   const inicio = Math.floor(azar(semilla, 39) * puntos.length)
   for (let i = 0; i < puntos.length; i++) {
     const indice = (inicio + i) % puntos.length
-    const clave = `${zona}:${indice}`
+    const clave = puntos[indice].clave ?? `${zona}:${indice}`
     const punto = puntos[indice]
     if (punto.uso || (zona === 'cafeteria' && punto.asiento == null) || ocupados.has(clave)) continue
     return { zona, clave, ...punto }
@@ -226,7 +248,7 @@ function destino(actor, semilla, ocupados, anterior) {
   const jugar = zona === 'juegos'
   for (let i = 0; i < puntos.length; i++) {
     const indice = (inicio + i) % puntos.length
-    const clave = `${zona}:${indice}`
+    const clave = puntos[indice].clave ?? `${zona}:${indice}`
     if (puntos[indice].uso || ocupados.has(clave)) continue
     return { zona, clave, jugar, ...puntos[indice] }
   }
@@ -306,6 +328,9 @@ function masCercano(x, y, filtro, ocupados, propio) {
 }
 
 const rejillaDe = (rejillas, actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.fiesta : rejillas.normal)
+// Fuera del patio se usa la rejilla que lo bloquea; si el origen o el destino están dentro, se permite entrar.
+const rejillaPara = (rejillas, desde, meta, fiesta) =>
+  (enPatio(desde) || enPatio(meta) ? (fiesta ? rejillas.fiesta : rejillas.normal) : rejillas.sinPatio)
 
 // ¿Puede dejar lo que hace para ir a jugar? Personas sin reunión, petición ni orden mía, fuera de la fiesta, que no
 // estén usando algo ni trabajando en línea.
@@ -408,6 +433,7 @@ function junto(rejilla, mascota, desde) {
 // segundo); el resumen (estado, globo y si duerme) sí es estado de React, y solo cambia cuando cambia algo visible.
 export function useMovimiento(actores, desfaseReloj = 0) {
   const posiciones = useRef({})
+  const desvios = useRef({})
   const [resumen, setResumen] = useState({})
   const agendas = useRef({})
   const ocupados = useRef(new Map())
@@ -429,12 +455,18 @@ export function useMovimiento(actores, desfaseReloj = 0) {
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const arranque = performance.now()
     const personas = vigentes.current.filter((a) => a.tipo === 'persona')
-    rejillas.current = { normal: crearRejilla(personas), fiesta: crearRejilla(personas, OBSTACULOS_FIESTA) }
+    rejillas.current = {
+      normal: crearRejilla(personas),
+      fiesta: crearRejilla(personas, OBSTACULOS_FIESTA),
+      // Bloquea el interior del patio: los trayectos entre zonas externas lo rodean por el pasillo.
+      sinPatio: crearRejilla(personas, [[34, 31, 66, 76]]),
+    }
     ocupados.current = new Map()
     llevan.current = new Map()
     partidas.current = new Map()
     agendas.current = {}
     posiciones.current = {}
+    desvios.current = {}
     // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
     for (const actor of vigentes.current) {
       if (actor.diaLibre && actor.tipo === 'persona') {
@@ -479,14 +511,22 @@ export function useMovimiento(actores, desfaseReloj = 0) {
       const horaServidor = Date.now() + reloj.current
       const lugares = ocupados.current
       const m = contextoDe(refs)
+      // El desvío lateral se va cerrando cuando ya no hace falta, para volver a la ruta sin saltos.
+      for (const id of Object.keys(desvios.current)) {
+        const d = desvios.current[id]
+        d.x *= 0.86
+        d.y *= 0.86
+        if (Math.hypot(d.x, d.y) < 0.02) delete desvios.current[id]
+      }
       for (const actor of vigentes.current) {
         const persona = actor.tipo === 'persona'
         let agenda = agendas.current[actor.id] ?? inicial(actor, ahora)
         let posicion = posiciones.current[actor.id] ?? enCasa(actor)
-        const rejilla = persona && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal
         const semilla = `${actor.id}:${Math.round(ahora / 1000)}`
-        const ir = (meta, extra) => ({ ...sello(actor), fase: 'ida', ...caminar(rejilla, actor, posicion, meta, ahora), ...extra })
-        const regresar = () => ({ ...sello(actor), fase: 'vuelta', ...caminar(rejilla, actor, posicion, casaDe(actor), ahora) })
+        const ir = (meta, extra) => ({ ...sello(actor), fase: 'ida',
+          ...caminar(rejillaPara(rejillas.current, posicion, meta, fiesta), actor, posicion, meta, ahora), ...extra })
+        const regresar = () => ({ ...sello(actor), fase: 'vuelta',
+          ...caminar(rejillaPara(rejillas.current, posicion, casaDe(actor), fiesta), actor, posicion, casaDe(actor), ahora) })
         const elegir = () => {
           const meta = destino(actor, semilla, lugares, agenda.destino?.actividad)
           if (meta.jugar && persona && !actor.diaLibre) {
@@ -502,12 +542,14 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         }
 
         // Una reunión o petición interrumpe lo que esté haciendo; al terminar, regresa a su escritorio (o a la fiesta).
-        const deber = persona ? obligacion(actor, horaServidor) : null
+        const deber = persona ? obligacion(actor, horaServidor, lugares) : null
         const fiesta = persona && Boolean(actor.diaLibre)
         if ((deber?.clave ?? null) !== (agenda.deber ?? null)) {
           liberar(lugares, agenda, actor.id, partidas.current)
-          if (deber) agenda = ir(deber.destino, { deber: deber.clave })
-          else agenda = fiesta ? elegir() : regresar()
+          if (deber) {
+            agenda = ir(deber.destino, { deber: deber.clave })
+            if (deber.destino.clave) lugares.set(deber.destino.clave, actor.id)
+          } else agenda = fiesta ? elegir() : regresar()
         } else if (persona && !agenda.deber && agenda.fiesta !== fiesta) {
           // Empieza o termina el día libre: caminan a la fiesta o de regreso a su escritorio desde donde estén.
           liberar(lugares, agenda, actor.id, partidas.current)
@@ -595,10 +637,16 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         } else if (posicion.pose === 'snack' || (posicion.pose === 'soda' && !fiesta)) {
           posicion = { ...posicion, pose: 'platica', estado: 'Platicando' } // ya se lo acabó
         }
+        if (posicion.pose === 'camina') {
+          const d = desvios.current[actor.id]
+          if (d) posicion = { ...posicion, x: posicion.x + d.x, y: posicion.y + d.y }
+        } else if (desvios.current[actor.id]) {
+          delete desvios.current[actor.id]
+        }
         posiciones.current[actor.id] = posicion
       }
       separar(vigentes.current, posiciones.current,
-        (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal))
+        (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal), desvios.current)
       resumir()
     }
     cuadro = requestAnimationFrame(mover)
@@ -656,7 +704,7 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         meta = { ...lado, zona: null, pose: 'acaricia', mira: hacia(lado, lugarMascota),
                  estado: `Acariciando a ${mascota.nombre}` }
         // La mascota se queda quieta, viendo a quien viene a acariciarla, hasta que se va
-        const viaje = caminar(rejilla, actor, posicion, meta, ahora)
+        const viaje = caminar(rejillaPara(rejillas.current, posicion, meta, actor.diaLibre), actor, posicion, meta, ahora)
         const deMascota = agendas.current[mascota.id]
         liberar(lugares, deMascota, mascota.id)
         agendas.current[mascota.id] = {
@@ -714,7 +762,8 @@ export function useMovimiento(actores, desfaseReloj = 0) {
     }
     liberar(lugares, agenda, actor.id, partidas.current)
     if (meta.clave) lugares.set(meta.clave, actorId)
-    agendas.current[actorId] = { ...sello(actor), fase: 'ida', ...caminar(rejilla, actor, posicion, meta, ahora), orden: true }
+    agendas.current[actorId] = { ...sello(actor), fase: 'ida',
+      ...caminar(rejillaPara(rejillas.current, posicion, meta, actor.diaLibre), actor, posicion, meta, ahora), orden: true }
     return { ok: true }
   }, [refs])
 

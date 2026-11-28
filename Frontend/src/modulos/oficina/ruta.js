@@ -4,17 +4,18 @@ import { MUROS, OBSTACULOS } from './datos'
 
 const LADO = 100
 const HOLGURA = 0.9 // medio cuerpo del personaje
+const HOLGURA_PUESTO = 0.2 // el escritorio no debe tapar la silla ni cerrar el pasillo entre puestos
 
-function marcarRect(rejilla, x1, y1, x2, y2) {
-  for (let y = Math.max(0, Math.floor(y1 - HOLGURA)); y <= Math.min(LADO - 1, Math.ceil(y2 + HOLGURA)); y++) {
-    for (let x = Math.max(0, Math.floor(x1 - HOLGURA)); x <= Math.min(LADO - 1, Math.ceil(x2 + HOLGURA)); x++) {
+function marcarRect(rejilla, x1, y1, x2, y2, holgura = HOLGURA) {
+  for (let y = Math.max(0, Math.floor(y1 - holgura)); y <= Math.min(LADO - 1, Math.ceil(y2 + holgura)); y++) {
+    for (let x = Math.max(0, Math.floor(x1 - holgura)); x <= Math.min(LADO - 1, Math.ceil(x2 + holgura)); x++) {
       rejilla[y * LADO + x] = 1
     }
   }
 }
 
-// Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella.
-export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 0.6]
+// Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella y deja libre el asiento y el pasillo.
+export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 1.8]
 
 // «extras» son obstáculos temporales, como la decoración del día libre.
 export function crearRejilla(puestos = [], extras = []) {
@@ -22,7 +23,7 @@ export function crearRejilla(puestos = [], extras = []) {
   for (const m of MUROS) marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2))
   for (const r of OBSTACULOS) marcarRect(rejilla, ...r)
   for (const r of extras) marcarRect(rejilla, ...r)
-  for (const p of puestos) marcarRect(rejilla, ...rectEscritorio(p))
+  for (const p of puestos) marcarRect(rejilla, ...rectEscritorio(p), HOLGURA_PUESTO)
   return rejilla
 }
 
@@ -48,12 +49,23 @@ function celdaLibre(rejilla, x, y) {
 }
 
 function hayVista(rejilla, a, b) {
-  const pasos = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2)
-  for (let i = 1; i < pasos; i++) {
-    const t = i / pasos
-    if (!libre(rejilla, celda(a.x + (b.x - a.x) * t), celda(a.y + (b.y - a.y) * t))) return false
+  // Recorrido de celdas (supercover): revisa todas las celdas que toca la línea, no solo puntos muestreados.
+  let x = Math.floor(a.x)
+  let y = Math.floor(a.y)
+  const x1 = Math.floor(b.x)
+  const y1 = Math.floor(b.y)
+  const dx = Math.abs(x1 - x)
+  const dy = Math.abs(y1 - y)
+  const sx = x < x1 ? 1 : -1
+  const sy = y < y1 ? 1 : -1
+  let error = dx - dy
+  for (;;) {
+    if (!libre(rejilla, x, y)) return false
+    if (x === x1 && y === y1) return true
+    const e2 = 2 * error
+    if (e2 > -dy) { error -= dy; x += sx }
+    if (e2 < dx) { error += dx; y += sy }
   }
-  return true
 }
 
 // Montículo binario mínimo para la lista abierta de A*, en arreglos paralelos (sin crear objetos por nodo).
@@ -109,7 +121,7 @@ export function buscarRuta(rejilla, desde, hasta) {
   const [sx, sy] = celdaLibre(rejilla, desde.x, desde.y)
   const [gx, gy] = celdaLibre(rejilla, hasta.x, hasta.y)
   const inicio = sy * LADO + sx
-  const meta = gy * LADO + gx
+  let meta = gy * LADO + gx
   const costo = new Float32Array(LADO * LADO).fill(Infinity)
   const previo = new Int32Array(LADO * LADO).fill(-1)
   const cerrada = new Uint8Array(LADO * LADO)
@@ -137,7 +149,23 @@ export function buscarRuta(rejilla, desde, hasta) {
       }
     }
   }
-  if (previo[meta] === -1 && meta !== inicio) return [desde, hasta]
+  if (previo[meta] === -1 && meta !== inicio) {
+    // Sin ruta completa: se acerca a la celda alcanzable más cercana al destino, pero nunca cruza un obstáculo.
+    let cercana = -1
+    let menor = Infinity
+    for (let c = 0; c < LADO * LADO; c++) {
+      if (!cerrada[c] || costo[c] === Infinity) continue
+      const x = c % LADO
+      const y = (c - x) / LADO
+      const distancia = Math.hypot(gx - x, gy - y)
+      if (distancia < menor) {
+        menor = distancia
+        cercana = c
+      }
+    }
+    if (cercana === -1 || cercana === inicio) return [desde]
+    meta = cercana
+  }
 
   const celdas = []
   for (let c = meta; c !== -1; c = previo[c]) celdas.push({ x: c % LADO, y: Math.floor(c / LADO) })

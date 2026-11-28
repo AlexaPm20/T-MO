@@ -30,6 +30,9 @@ export const MUROS = [
   { tipo: 'vidrio', x1: 56, y1: 100, x2: 100, y2: 100 },
 ]
 
+// Dentro del patio (para rodearlo con el pasillo en vez de cruzarlo).
+export const enPatio = ({ x, y }) => x > 34 && x < 66 && y > 31 && y < 76
+
 // Hacia dónde mira un personaje (giro sobre el eje vertical): «frente» es hacia la cámara (+y del plano).
 export const MIRA = { frente: 0, der: Math.PI / 2, atras: Math.PI, izq: -Math.PI / 2 }
 const hacia = (desde, a) => Math.atan2(a[0] - desde[0], a[1] - desde[1])
@@ -106,7 +109,8 @@ export const JUEGOS = {
 export const RECEPCIONISTA = { x: 50, y: 83, mira: MIRA.frente }
 export const TELEFONO_RECEPCION = [47.6, 84.9]
 
-const asientoBanca = (b) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true, sillon: true })
+const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true,
+  sillon: true, clave: `banca:${i}` })
 // Grupitos para platicar: cada quien mira al centro del grupo.
 const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
@@ -173,7 +177,7 @@ export const MESA_BOCADILLOS = [60, 69.5]
 export const FIESTA = {
   baila: [[46.5, 59.5], [50, 59], [53.5, 59.5], [46.5, 64], [50, 63.5], [53.5, 64]]
     .map(([x, y], i) => ({ x, y, pose: 'baila', mira: MIRA.frente + (i % 3 - 1) * 0.45 })),
-  sentado: BANCAS_PATIO.map((b, i) => ({ ...asientoBanca(b), pose: i % 2 ? 'come' : 'sentado', siesta: false })),
+  sentado: BANCAS_PATIO.map((b, i) => ({ ...asientoBanca(b, i), pose: i % 2 ? 'come' : 'sentado', siesta: false })),
   platica: [
     ...grupo(40, 48.2, [[38.5, 47], [41.5, 47], [40, 50]]),
     ...grupo(60, 48.2, [[58.5, 47], [61.5, 47], [60, 50]]),
@@ -198,8 +202,47 @@ export const SILLAS_JUNTAS = [
 export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [28, 32], [96, 32], [67.5, 78]]
 export const MACETAS_CHICAS = [[34, 23.5], [59.5, 14]]
 
+// Respaldo de un asiento: bloquea la parte de atrás, pero deja libre el asiento y su frente para llegar a él.
+const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
+  const dx = Math.sin(mira)
+  const dy = Math.cos(mira)
+  const cx = x - dx * 0.9
+  const cy = y - dy * 0.9
+  return [cx - ancho / 2, cy - fondo / 2, cx + ancho / 2, cy + fondo / 2]
+}
+
+// Sillas y sillones: respaldos (no el asiento) para no cerrar el paso a quien va a sentarse.
+const RESPALDOS = [
+  ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),
+  ...SILLONES_LECTURA.map((s) => respaldo({ ...s, mira: MIRA.der }, 2.1, 1.2)),
+  ...BANCAS_PATIO.map((b) => respaldo(b, 3.4, 1.0)),
+  ...SILLAS_JUNTAS.map((s) => respaldo(s, 1.7, 1.1)),
+  ...[41, 45].map((x) => respaldo({ x, y: SOFA_LECTURA.y, mira: MIRA.frente }, 2.1, 1.2)),
+  ...[76].flatMap((x) => [respaldo({ x, y: 91, mira: MIRA.der }, 2.1, 1.2),
+    respaldo({ x, y: 95, mira: MIRA.der }, 2.1, 1.2)]),
+  ...[37].flatMap((x) => [respaldo({ x, y: 88, mira: MIRA.der }, 2.1, 1.2),
+    respaldo({ x, y: 93, mira: MIRA.der }, 2.1, 1.2)]),
+]
+
+// Plantas del patio: árboles, arbustos y flores (los mismos puntos que dibuja Muebles.jsx).
+const PLANTAS = [
+  [38, 34.5, 2.8], [62.5, 34.5, 2.4], [37.5, 72, 2.4], [62.5, 72, 2.4],
+  [44.5, 33, 1.1], [55.5, 33, 1.1], [35.5, 44, 1.1], [64.5, 47, 1.1], [64.5, 74.5, 1.1],
+  [35.5, 61.5, 1.1], [50, 74.5, 1.1],
+  [47, 52.5, 0.7], [53, 52.5, 0.7], [48, 34, 0.7], [52, 34, 0.7], [35.5, 67, 0.7],
+  [64.5, 52, 0.7], [43, 69, 0.7], [64.5, 62.5, 0.7], [41.5, 38, 0.7], [58.5, 38, 0.7],
+  [35.5, 50, 0.7], [36, 38, 0.9], [64.5, 39, 0.8],
+].map(([x, y, r]) => [x - r, y - r, x + r, y + r])
+
+// Cerco lógico del patio: solo se entra por las puertas de arriba y abajo; el pasillo de los lados queda libre.
+const CERCO_PATIO = [
+  [34, 30.5, 44, 31.2], [56, 30.5, 66, 31.2],
+  [34, 76.4, 44, 77.1], [56, 76.4, 66, 77.1],
+  [33.4, 31, 34.2, 76], [65.8, 31, 66.6, 76],
+]
+
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
-// agregan según el equipo (ver ruta.js). Los asientos no cuentan: los agentes llegan hasta ellos.
+// agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
   [2, 1, 8, 6], [9, 1, 27, 6], // refrigerador y gabinetes de la cafetería
   [7, 11, 24.5, 13], [5.8, 17.8, 12.2, 24.2], [18.8, 17.8, 25.2, 24.2], // barra y mesas
@@ -221,6 +264,9 @@ export const OBSTACULOS = [
   // Macetas (cactus): nadie las atraviesa
   ...MACETAS.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),
   ...MACETAS_CHICAS.map(([x, y]) => [x - 0.8, y - 0.8, x + 0.8, y + 0.8]),
+  ...RESPALDOS,
+  ...PLANTAS,
+  ...CERCO_PATIO,
 ]
 
 // Lo que se agrega en el día libre: bocinas y mesa de bocadillos (el payaso y el tiburón caminan: no son obstáculos).

@@ -42,7 +42,8 @@ const suave = (x) => {
   return 1 + (c + 1) * t * t * t + c * t * t
 }
 
-export default function Fiesta({ activo, noche }) {
+export default function Fiesta({ activo, noche, puestos = [] }) {
+  const rejilla = useMemo(() => rejillaDe(puestos), [puestos])
   const raiz = useRef()
   const piezas = useRef([])
   const luces = useRef([])
@@ -85,8 +86,8 @@ export default function Fiesta({ activo, noche }) {
       })}
       <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
-      <Payaso refPieza={pieza(n++)} />
-      <Tiburon refPieza={pieza(n++)} />
+      <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
+      <Tiburon refPieza={pieza(n++)} rejilla={rejilla} />
       {GLOBOS.map(([x, y], i) => {
         const [px, pz] = aMundo(x, y)
         return (
@@ -234,8 +235,8 @@ const LUGARES_TIBURON = [
   { x: 60, y: 47, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
   { x: 40, y: 58, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
 ]
-// Rejilla de la fiesta para que los NPC rodeen bocinas, mesa, fuente y árboles
-const REJILLA_FIESTA = crearRejilla([], OBSTACULOS_FIESTA)
+// Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
+const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)
 
 // Mueve el grupo del NPC a donde dice su paseo y lo gira con suavidad. Devuelve «fijar» (ref del grupo, que también
 // avisa a la animación de aparición) y «leer» (la postura para Persona).
@@ -256,9 +257,9 @@ function useMoverNpc(paseo, poseInicial, refPieza) {
   return { fijar, leer }
 }
 
-function Payaso({ refPieza }) {
+function Payaso({ refPieza, rejilla }) {
   const pelotas = useRef([])
-  const paseo = usePaseoNpc('payaso', LUGARES_PAYASO, REJILLA_FIESTA)
+  const paseo = usePaseoNpc('payaso', LUGARES_PAYASO, rejilla)
   const { fijar, leer } = useMoverNpc(paseo, 'malabares', refPieza)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -293,8 +294,8 @@ function Payaso({ refPieza }) {
 // tanto saluda a los monitos.
 const APARIENCIA_TIBURON = { camisa: '#7C8CA6', pantalon: '#7C8CA6', piel: '#F1C9A5', cabello: '#2B2230', peinado: 'corto', lentes: false }
 const ESTILO_TIBURON = { ritmo: 5.6, paso: 2 }
-function Tiburon({ refPieza }) {
-  const paseo = usePaseoNpc('tiburon', LUGARES_TIBURON, REJILLA_FIESTA)
+function Tiburon({ refPieza, rejilla }) {
+  const paseo = usePaseoNpc('tiburon', LUGARES_TIBURON, rejilla)
   const { fijar, leer } = useMoverNpc(paseo, 'baila', refPieza)
   const [px, pz] = aMundo(TIBURON.x, TIBURON.y)
   return (
