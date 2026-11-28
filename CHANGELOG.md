@@ -5,6 +5,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Agente: consultas de solo lectura para calendario y reuniones, detalle de actividad, entregables, archivos del proyecto, personas, áreas y equipos, ficha del proyecto, gastos, reportes recientes, avisos y aprobaciones.
+- Oficina: conversaciones por pareja o grupo con turnos y un solo globo a la vez; quien está solo tararea, silba o canta en vez de “platicar” con la nada.
+- Oficina: salidas escalonadas para que varios agentes no se levanten al mismo tiempo.
+- Oficina: al caminar revisan el celular de vez en cuando y, al llegar, muestran «Revisando pendientes…» y cuántos quedan.
 - Agente: guías paso a paso revisadas contra la interfaz real para reportes, minutas, actividades, reuniones, invitaciones, retiro de integrantes, incidentes, archivos, áreas, equipos, presupuesto, avisos, perfil, oficina y dispositivo.
 - Agente: las invitaciones solo las puede hacer un líder; el miembro no genera peticiones de invitación y recibe la guía para pedírselo directamente a un líder.
 - Agente: una propuesta de reunión de un miembro ahora crea una reunión en estado «propuesta» visible en Calendario → Reuniones por aprobar, igual que la web.
