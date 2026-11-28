@@ -306,15 +306,15 @@ export const MASCOTAS = [
 
 // Dormideros de las mascotas sobre muebles. La altura es la del asiento, para que el cuerpo quede encima del cojín.
 export const DORMIDEROS_MASCOTA = [
-  { zona: 'lectura', x: 41, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
-  { zona: 'lectura', x: 45, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
-  { zona: 'lectura', x: 35.5, y: 15, asiento: ALTO_SOFA },
-  { zona: 'lectura', x: 35.5, y: 19.5, asiento: ALTO_SOFA },
-  { zona: 'ventana', x: 76, y: 91, asiento: ALTO_SOFA },
-  { zona: 'ventana', x: 76, y: 95, asiento: ALTO_SOFA },
-  { zona: 'sillones', x: 37, y: 88, asiento: ALTO_SOFA },
-  { zona: 'sillones', x: 37, y: 93, asiento: ALTO_SOFA },
-  ...BANCAS_PATIO.map((b) => ({ zona: 'recreativa', x: b.x, y: b.y, asiento: ALTO_BANCA })),
+  { zona: 'lectura', clave: 'lectura:0', x: 41, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
+  { zona: 'lectura', clave: 'lectura:1', x: 45, y: SOFA_LECTURA.y, asiento: ALTO_SOFA },
+  { zona: 'lectura', clave: 'lectura:2', x: 35.5, y: 15, asiento: ALTO_SOFA },
+  { zona: 'lectura', clave: 'lectura:3', x: 35.5, y: 19.5, asiento: ALTO_SOFA },
+  { zona: 'ventana', clave: 'ventana:0', x: 76, y: 91, asiento: ALTO_SOFA },
+  { zona: 'ventana', clave: 'ventana:1', x: 76, y: 95, asiento: ALTO_SOFA },
+  { zona: 'sillones', clave: 'sillones:0', x: 37, y: 88, asiento: ALTO_SOFA },
+  { zona: 'sillones', clave: 'sillones:1', x: 37, y: 93, asiento: ALTO_SOFA },
+  ...BANCAS_PATIO.map((b, i) => ({ zona: 'recreativa', clave: `banca:${i}`, x: b.x, y: b.y, asiento: ALTO_BANCA })),
 ]
 
 export const COLORES = ['#244CA5', '#5A2D7C', '#2A8A68', '#B97612', '#4A5A7A', '#8A5A00', '#6A4A9A', '#1C3E7A']

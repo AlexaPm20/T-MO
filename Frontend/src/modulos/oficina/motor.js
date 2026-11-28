@@ -233,7 +233,7 @@ function destino(actor, semilla, ocupados, anterior) {
     for (let i = 0; i < DORMIDEROS_MASCOTA.length; i++) {
       const indice = (inicioDormidero + i) % DORMIDEROS_MASCOTA.length
       const punto = DORMIDEROS_MASCOTA[indice]
-      const clave = `mascota:${indice}`
+      const clave = punto.clave ?? `mascota:${indice}`
       if (ocupados.has(clave)) continue
       return { zona: punto.zona, clave, x: punto.x, y: punto.y, asiento: punto.asiento,
                pose: 'pie', mira: MIRA.frente, siesta: true }
@@ -327,7 +327,7 @@ function masCercano(x, y, filtro, ocupados, propio) {
   for (const [zona, puntos] of Object.entries(DESTINOS)) {
     puntos.forEach((punto, indice) => {
       if (!filtro(punto)) return
-      const clave = `${zona}:${indice}`
+      const clave = puntos[indice].clave ?? `${zona}:${indice}`
       const quien = ocupados.get(clave)
       if (quien && quien !== propio) return
       const distancia = Math.hypot(punto.x - x, punto.y - y)
