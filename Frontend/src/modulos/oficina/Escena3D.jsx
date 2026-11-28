@@ -57,14 +57,8 @@ const LUCES_TECHO = [
   [70, 70], [20, 45], [20, 70], [35, 30],
 ]
 
-const COLOR_ESTADO = {
-  Trabajando: 'var(--p)', 'En su escritorio': 'var(--tenue)', Caminando: 'var(--tenue)', Platicando: 'var(--a)',
-  'De fiesta': 'var(--a)', Bailando: 'var(--a)', 'Tomando soda': 'var(--a)', Comiendo: 'var(--a)',
-  'En reunión': 'var(--a)', 'En reunión virtual': 'var(--a)', Dormido: 'var(--tenue)',
-  'Atendiendo una petición': 'var(--p)', 'Esperando aprobación': 'var(--warn)',
-  'Jugando futbolito': 'var(--a)', 'Jugando ping-pong': 'var(--a)', 'Comiendo papitas': 'var(--a)',
-  'Tomando un refresco': 'var(--a)', 'En la cafetería': 'var(--a)',
-}
+const COLOR_MODO = { trabajo: 'var(--p)', peticion: 'var(--p)', automatico: 'var(--ok)',
+  biblioteca: 'var(--ok)', reunion: 'var(--warn)', dia_libre: 'var(--warn)' }
 
 const PATIO = ZONAS.find((z) => z.id === 'patio')
 const enPatio = ({ x, y }) => x >= PATIO.x && x <= PATIO.x + PATIO.w && y >= PATIO.y && y <= PATIO.y + PATIO.h
@@ -148,17 +142,18 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
         {actores.map((actor) => {
           const e = estado(actor)
           const globo = resumen[actor.id]?.globo
+          const modo = resumen[actor.id]?.modo ?? 'automatico'
           const dormido = resumen[actor.id]?.dormido
           return (
             <div key={actor.id} ref={registro.etiqueta(actor.id)} className="oficina-ancla">
               <div className="oficina-etiqueta">
-                {globo && <p className="oficina-globo">{globo}</p>}
+                {globo && <p className={`oficina-globo oficina-globo-${modo}`}>{globo}</p>}
                 {!globo && dormido && <span className="oficina-zzz" aria-hidden="true">Z<i>z</i><b>z</b></span>}
                 <button type="button" className={`oficina-pildora${encima === actor.id ? ' activa' : ''}`}
                   onClick={() => onElegir(actor)}
                   aria-label={`${actor.nombre}: ${e}${actor.alerta ? ', con pendientes vencidos o incidentes' : ''}`}
                   title={`${actor.nombre} · ${e}`}>
-                  <i style={{ background: COLOR_ESTADO[e] ?? 'var(--ok)' }} />
+                  <i style={{ background: COLOR_MODO[modo] ?? 'var(--ok)' }} />
                   {actor.etiqueta ?? actor.nombre}
                   {actor.lider && <span aria-label="Líder del proyecto">★</span>}
                   {actor.alerta && <b className="oficina-alerta" aria-hidden="true">!</b>}
@@ -362,7 +357,7 @@ const MUEBLES_CLIC = [
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
   caja('juego', FUTBOLITO.x, FUTBOLITO.y, 6.4, 3.8, 1.15, { datos: { juego: 'futbolito' } }),
   caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
-  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95), caja('sillon', 76, 93, 7.1, 8.5, 0.95),
+  caja('sillon', 76, 93, 7.1, 8.5, 0.95),
   ...BANCAS_PATIO.map((b) => (b.giro % 2
     ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
     : caja('sillon', b.x, b.y, 3.6, 1.9, 0.8, { base: ALTO_PATIO }))),
@@ -630,7 +625,7 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
   }
   const desfase = (actor.usuario ?? actor.id.length) * 1.7
   const [x0, z0] = aMundo(actor.x, actor.y)
-  const marca = <object3D ref={ancla} position={[0, mascota ? 0.75 : 1.85, 0]} />
+  const marca = <object3D ref={ancla} position={[0, mascota ? 0.8 : 2.5, 0]} />
 
   return (
     <group ref={grupo} position={[x0, 0, z0]} onClick={elegir} onPointerOver={sobre(true)} onPointerOut={sobre(false)}>
@@ -641,7 +636,7 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
   )
 }
 
-// Recepcionista: no es integrante, siempre está detrás del mostrador. Casi todo el tiempo escribe en su computadora;
+// Recepcionista: no es integrante, siempre está en su escritorio. Casi todo el tiempo escribe en su computadora;
 // cada 25 a 60 s suena el teléfono (anillos sobre el aparato), lo contesta y habla unos segundos.
 const ID_RECEPCION = 'npc-recepcion'
 const APARIENCIA_RECEPCION = { camisa: '#2A8A68', pantalon: '#2B3040', piel: '#E0AC80', cabello: '#4A3020', peinado: 'chongo', lentes: true }
@@ -715,7 +710,7 @@ function Recepcionista({ ancla, rejilla }) {
           <object3D ref={ancla} position={[0, 1.85, 0]} />
         </Persona>
       </group>
-      {/* Teléfono sobre el mostrador: base con teclas, auricular (se lo lleva al contestar) y anillos al sonar */}
+      {/* Teléfono sobre el escritorio: base con teclas, auricular (se lo lleva al contestar) y anillos al sonar */}
       <group position={[tx, 1.0, tz]}>
         <mesh geometry={CAJA_TELEFONO} material={MATERIAL_TELEFONO} position={[0, 0.03, 0]} scale={[0.2, 0.06, 0.16]} castShadow />
         <mesh geometry={CAJA_TELEFONO} material={MATERIAL_TECLAS} position={[0.04, 0.062, 0.02]} scale={[0.08, 0.006, 0.08]} />

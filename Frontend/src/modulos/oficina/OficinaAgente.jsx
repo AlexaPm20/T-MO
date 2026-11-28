@@ -161,7 +161,8 @@ function Plano({ datos, desfase, eventos = {} }) {
           <h2>Mascotas</h2>
           <div className="oficina-mascotas">
             {actores.filter((a) => a.tipo === 'mascota').map((actor) => (
-              <BotonLista key={actor.id} actor={actor} estado={estado(actor)} onClick={() => setSeleccionado(actor.id)} />
+              <BotonLista key={actor.id} actor={actor} estado={estado(actor)} modo={resumen[actor.id]?.modo}
+                onClick={() => setSeleccionado(actor.id)} />
             ))}
           </div>
         </section>
@@ -171,7 +172,7 @@ function Plano({ datos, desfase, eventos = {} }) {
             {personas.length === 0 && <p className="sub">Este proyecto todavía no tiene integrantes.</p>}
             {personas.map((actor) => (
               <BotonLista key={actor.id} actor={actor} estado={estado(actor)} globo={resumen[actor.id]?.globo}
-                onClick={() => setSeleccionado(actor.id)} />
+                modo={resumen[actor.id]?.modo} onClick={() => setSeleccionado(actor.id)} />
             ))}
           </div>
         </section>
@@ -232,14 +233,16 @@ function TableroReuniones({ datos, hora }) {
 
 const presencia = (actor) => (actor.enLinea ? 'En línea' : actor.stick ? 'Stick encendido' : 'Fuera de línea')
 
-function BotonLista({ actor, estado, globo, onClick }) {
+function BotonLista({ actor, estado, globo, modo, onClick }) {
   const persona = actor.tipo === 'persona'
   return (
     <button type="button" className="oficina-fila" onClick={onClick}>
       <span className="oficina-fila-avatar"><Avatar actor={actor} tamano={24} dormido={estado === 'Dormido'} /></span>
       <span className="oficina-fila-texto">
         <b>{actor.etiqueta ?? actor.nombre}</b>
-        <small>{persona ? `${presencia(actor)} · ${estado}` : estado}</small>
+        <small className={`oficina-fila-estado oficina-modo-${modo ?? 'automatico'}`}>
+          {persona ? `${presencia(actor)} · ${estado}` : estado}
+        </small>
         {globo && <small className="oficina-fila-globo">{globo}</small>}
       </span>
       {actor.lider && <span className="tag p">Líder</span>}

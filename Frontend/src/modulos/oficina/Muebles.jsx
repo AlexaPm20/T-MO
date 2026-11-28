@@ -18,7 +18,7 @@ import { aMundo, ESCALA as ESCALA_PLANO } from './plano'
 // Bits, CC0: sillones, sillas, mesas, lámpara, tapete, cactus y cuadros), cada paquete unido en un GLB (una escena por
 // modelo, con vértices cuantizados). Cada tipo de mueble se dibuja como instancias: una sola
 // llamada de dibujo por pieza, sin importar cuántas copias haya. La fuente, el futbolito, la mesa de ping-pong, las
-// máquinas de la biblioteca, la mesa de juntas y el letrero se arman con figuras simples (geometrías compartidas).
+// máquinas de la biblioteca y la mesa de juntas se arman con figuras simples (geometrías compartidas).
 const ESCALA_MUEBLE = 2.6
 const ESCALA_PLANTA = 3
 const ALTO_PATIO = 0.25
@@ -77,8 +77,8 @@ const FIJOS = [
   planta('rock_smallA', 62.5, 39), planta('plant_bush', 36, 38),
   ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción
-  m('desk', 46, 86), m('desk', 54, 86), m('computerScreen', 50, 85.5, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 83),
-  maceta(42, 97), maceta(58, 97), k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
+  m('desk', 50, 82.3, { giro: 2 }), m('computerScreen', 50, 81.7, { giro: 0, alto: 0.99 }),
+  m('computerKeyboard', 50, 83, { giro: 0, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 2 }),
   // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
   k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
   maceta(96, 80),

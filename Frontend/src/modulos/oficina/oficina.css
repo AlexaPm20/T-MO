@@ -22,7 +22,7 @@
 .oficina-cifras { display: flex; flex-wrap: wrap; gap: 6px }
 .oficina-cifras span { padding: 6px 10px; border-radius: var(--r-s); background: var(--gris-claro); font-size: 12px }
 .oficina-cifras b { font-size: 15px; margin-right: 2px }
-.oficina-cifras .alerta { background: var(--bad-soft); color: var(--bad-fuerte) }
+.oficina-cifras .alerta { background: var(--warn-soft); color: var(--warn) }
 .oficina-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 270px;
   grid-template-rows: minmax(0, 1fr); gap: 12px; align-items: stretch }
 .oficina-plano {
@@ -69,7 +69,7 @@
 }
 .oficina-alerta {
   display: grid; place-items: center; width: 13px; height: 13px; margin-left: 1px; border-radius: 50%;
-  background: var(--bad); color: #fff; font-size: 9px; line-height: 1;
+  background: var(--warn); color: #fff; font-size: 9px; line-height: 1;
 }
 .oficina-pildora {
   display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px 2px 5px; border: 1px solid var(--ln);
@@ -191,3 +191,10 @@
   white-space: nowrap; cursor: pointer }
 .personalizar-boton:hover { border-color: var(--p); color: var(--p) }
 .personalizar-boton[aria-pressed="true"] { background: var(--p); border-color: var(--p); color: #fff }
+/* Tres modos visuales de la oficina: azul trabajo, verde automático/biblioteca, ámbar reunión/día libre */
+.oficina-globo-trabajo, .oficina-globo-peticion { color: var(--p-dark); border-color: var(--p-borde-suave) }
+.oficina-globo-automatico, .oficina-globo-biblioteca { color: color-mix(in srgb, var(--ok) 70%, #17352B); border-color: color-mix(in srgb, var(--ok) 45%, transparent) }
+.oficina-globo-reunion, .oficina-globo-dia_libre { color: color-mix(in srgb, var(--warn) 75%, #4A2A00); border-color: color-mix(in srgb, var(--warn) 50%, transparent) }
+.oficina-fila-estado.oficina-modo-trabajo, .oficina-fila-estado.oficina-modo-peticion { color: var(--p) }
+.oficina-fila-estado.oficina-modo-automatico, .oficina-fila-estado.oficina-modo-biblioteca { color: var(--ok) }
+.oficina-fila-estado.oficina-modo-reunion, .oficina-fila-estado.oficina-modo-dia_libre { color: var(--warn) }

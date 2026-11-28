@@ -1276,6 +1276,68 @@ class Chat(ToolsTestCase):
         self.assertFalse(Notificacion.objects.filter(tipo='aviso').exists())
 
 
+class ChatDiaLibre(ToolsTestCase):
+    """Día libre: el chat no ejecuta consultas ni acciones; solo avisa y cierra el estado de la oficina."""
+
+    def chat(self, mensaje='', contexto=None):
+        r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        return r.json()
+
+    def dia_libre(self, proyecto):
+        DiaLibre.objects.create(proyecto_id=proyecto, fecha=timezone.localdate(), creado_por_id=ELIAS)
+
+    def test_dia_libre_del_proyecto_del_contexto_no_usa_tools_ni_ia(self):
+        self.dia_libre(2)
+        self.entrar(ELIAS)
+        peticiones = PeticionAgente.objects.count()
+        for clave in ('proyecto_sidebar', 'proyecto_actual'):
+            with self.subTest(clave=clave), \
+                    mock.patch('agente.chat.ollama') as ia, \
+                    mock.patch('agente.chat.tools.llamar') as llamar, \
+                    mock.patch('agente.chat.eventos_oficina.emitir') as emitir:
+                c = self.chat('Agenda una reunión el jueves a las 4', {clave: 2})
+                ia.assert_not_called()
+                llamar.assert_not_called()
+                self.assertEqual([llamada.args[1] for llamada in emitir.call_args_list], ['listo'])
+            self.assertIn('día libre', c['respuesta'])
+            self.assertIn('no puedo atender', c['respuesta'])
+            self.assertEqual(c['tokens'], {'entrada': 0, 'salida': 0})
+            self.assertEqual(c['sugerencias'], [])
+            self.assertEqual(c['codigo'], 'dia_libre')
+            self.assertNotIn('tool', c)
+            self.assertNotIn('accion', c)
+        self.assertFalse(AccionAgente.objects.exists())
+        self.assertEqual(PeticionAgente.objects.count(), peticiones)
+
+    def test_dia_libre_sin_proyecto_en_contexto_bloquea_si_alguno_visible_lo_tiene(self):
+        self.dia_libre(2)  # Elías ve 1, 2 y 3; solo el 2 está de día libre
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama') as ia, mock.patch('agente.chat.tools.llamar') as llamar:
+            c = self.chat('¿Cuáles son mis proyectos?')
+        ia.assert_not_called()
+        llamar.assert_not_called()
+        self.assertIn('día libre', c['respuesta'])
+        self.assertNotIn('tool', c)
+
+    def test_con_proyecto_en_contexto_solo_importa_ese_proyecto(self):
+        self.dia_libre(2)
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('¿Cuáles son mis proyectos?', {'proyecto_sidebar': 1})
+        ia.assert_not_called()
+        self.assertNotIn('día libre', c['respuesta'])
+        self.assertEqual(c['tool'], 'listar_mis_proyectos')
+
+    def test_sin_dia_libre_el_flujo_normal_sigue(self):
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('¿Cuáles son mis proyectos?')
+        ia.assert_not_called()
+        self.assertNotIn('día libre', c['respuesta'])
+        self.assertEqual(c['tool'], 'listar_mis_proyectos')
+
+
 class Puente(ToolsTestCase):
     """El ESP puente lleva las peticiones a la IA: sin él, el agente no atiende."""
 

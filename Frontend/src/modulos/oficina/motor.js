@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, FRASES_SOCIALES, GLOBOS, JUEGOS, LUGARES_LIBRERO,
   LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS,
 } from './datos'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
@@ -80,7 +80,7 @@ const MUESTRA_PENDIENTE = 15 * 60 * 1000
 
 const ESTADOS = {
   cafeteria: 'Tomando café', lectura: 'Leyendo', recreativa: 'Descansando', fiesta: 'De fiesta',
-  juegos: 'Viendo el partido', ventana: 'Descansando', sillones: 'Descansando', recepcion: 'Platicando',
+  juegos: 'Viendo el partido', ventana: 'Descansando', recepcion: 'Platicando',
   antojo: 'Comiendo algo',
 }
 const ESTADO_POSE = {
@@ -114,26 +114,48 @@ function duracion(actor, clase, semilla) {
 
 // Cuánto se muestra cada estado en vivo: lo que dura la acción o un instante para el resultado.
 const DURACION_EVENTO = {
-  escuchando: 60000, pensando: 120000, preparando: 15 * 60 * 1000,
-  ejecutado: 6000, cancelado: 4000, error: 4000,
+  escuchando: 60000, pensando: 120000, preparando: 15 * 60 * 1000, consultando: 120000, buscando: 180000,
+  sin_internet: 8000, problema_tecnico: 8000, ejecutado: 6000, cancelado: 4000, error: 4000,
 }
 const ETIQUETA_EVENTO = {
-  escuchando: 'Escuchando', pensando: 'Pensando', preparando: 'Preparando una acción',
-  ejecutado: 'Trabajando', cancelado: 'Trabajando', error: 'Trabajando',
+  escuchando: 'Escuchando', pensando: 'Pensando', preparando: 'Consultando información',
+  consultando: 'Consultando información', buscando: 'Buscando información', sin_internet: 'Sin internet',
+  problema_tecnico: 'Problema técnico', ejecutado: 'Trabajando', cancelado: 'Trabajando', error: 'Problema técnico',
 }
 
 // Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
-function obligacion(actor, ahora, ocupados) {
+function obligacion(actor, ahora, ocupados, posicion) {
   const evento = actor.evento
   if (evento && evento.estado !== 'listo') {
     const fecha = Date.parse(evento.momento)
     const duracion = DURACION_EVENTO[evento.estado]
     if (duracion && !Number.isNaN(fecha) && ahora - fecha < duracion) {
+      // Una pregunta del chat interrumpe el paseo: cerca del escritorio corre a contestar; lejos (o en reunión)
+      // contesta desde el teléfono sin salir de donde está.
+      const enReunion = (actor.reuniones ?? []).some((r) => ahora >= r.inicio && ahora < r.fin)
+      const cerca = Math.max(0, Math.hypot((posicion?.x ?? actor.x) - actor.x, (posicion?.y ?? actor.y) - actor.y))
+      const usaTelefono = enReunion || cerca > 20
+      // Para una búsqueda real, el monito va a la biblioteca y hojea los libreros; la respuesta sigue llegando
+      // por el chat, pero así se ve de dónde sale el conocimiento. En reunión o lejos, contesta por teléfono.
+      if (evento.estado === 'buscando' && !usaTelefono) {
+        const lugar = LUGARES_LIBRERO[(actor.usuario ?? 0) % LUGARES_LIBRERO.length]
+        return {
+          clave: `evento:${evento.estado}:${evento.momento}`,
+          destino: { ...lugar, pose: 'lee', zona: 'lectura' },
+          estado: 'Buscando información',
+          globo: evento.texto || 'Buscando en la biblioteca…',
+        }
+      }
+      const destino = usaTelefono
+        ? { x: posicion?.x ?? actor.x, y: posicion?.y ?? actor.y, pose: 'telefono',
+            mira: posicion?.mira ?? MIRA.frente, asiento: posicion?.asiento, zona: posicion?.zona ?? null }
+        : { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null }
+      const etiqueta = ETIQUETA_EVENTO[evento.estado] ?? 'Trabajando'
       return {
         clave: `evento:${evento.estado}:${evento.momento}`,
-        destino: { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null },
-        estado: ETIQUETA_EVENTO[evento.estado] ?? 'Trabajando',
-        globo: evento.texto || ETIQUETA_EVENTO[evento.estado] || 'Trabajando…',
+        destino,
+        estado: enReunion ? `${etiqueta} desde la reunión` : usaTelefono ? `${etiqueta} por teléfono` : etiqueta,
+        globo: evento.texto || etiqueta || 'Trabajando…',
       }
     }
   }
@@ -499,13 +521,13 @@ export function useMovimiento(actores, desfaseReloj = 0) {
       const nuevo = {}
       for (const actor of vigentes.current) {
         const p = posiciones.current[actor.id]
-        nuevo[actor.id] = { estado: p?.estado, globo: p?.globo, dormido: Boolean(p?.dormido), lleva: p?.lleva ?? null }
+        nuevo[actor.id] = { estado: p?.estado, globo: p?.globo, dormido: Boolean(p?.dormido), lleva: p?.lleva ?? null, modo: p?.modo ?? 'automatico' }
       }
       setResumen((previo) => {
         for (const id of Object.keys(nuevo)) {
           const a = previo[id]
           const b = nuevo[id]
-          if (a?.estado !== b.estado || a?.globo !== b.globo || a?.dormido !== b.dormido || a?.lleva !== b.lleva) {
+          if (a?.estado !== b.estado || a?.globo !== b.globo || a?.dormido !== b.dormido || a?.lleva !== b.lleva || a?.modo !== b.modo) {
             cambio = true
           }
         }
@@ -555,7 +577,7 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         }
 
         // Una reunión o petición interrumpe lo que esté haciendo; al terminar, regresa a su escritorio (o a la fiesta).
-        const deber = persona ? obligacion(actor, horaServidor, lugares) : null
+        const deber = persona ? obligacion(actor, horaServidor, lugares, posicion) : null
         const fiesta = persona && Boolean(actor.diaLibre)
         if ((deber?.clave ?? null) !== (agenda.deber ?? null)) {
           liberar(lugares, agenda, actor.id, partidas.current)
@@ -656,6 +678,26 @@ export function useMovimiento(actores, desfaseReloj = 0) {
         } else if (desvios.current[actor.id]) {
           delete desvios.current[actor.id]
         }
+        if (!agenda.deber && persona && !fiesta && !posicion.globo && ['platica', 'snack', 'soda', 'come', 'baila'].includes(posicion.pose)) {
+          // Una frase de vez en cuando, estable durante unos segundos y distinta por agente.
+          const turno = Math.floor(ahora / 17000)
+          if (azar(`${actor.id}:${turno}`, 73) < 0.22) {
+            const banco = FRASES_SOCIALES[posicion.zona] ?? FRASES_SOCIALES.general
+            const frase = banco[Math.floor(azar(`${actor.id}:${turno}`, 79) * banco.length)]
+            posicion.globo = frase
+          }
+        }
+        let modo = 'automatico'
+        const enReunionAhora = persona && (actor.reuniones ?? []).some((r) => ahora >= r.inicio && ahora < r.fin)
+        if (persona && fiesta) modo = 'dia_libre'
+        else if (enReunionAhora) modo = 'reunion'
+        else if (persona && agenda.deber) {
+          if (agenda.deber.startsWith('reunion')) modo = 'reunion'
+          else if (agenda.deber.startsWith('evento:buscando')) modo = 'biblioteca'
+          else modo = 'peticion'
+          if (agenda.deber.startsWith('evento') && agenda.deber.includes('error')) modo = 'trabajo'
+        }
+        posicion = { ...posicion, modo }
         posiciones.current[actor.id] = posicion
       }
       separar(vigentes.current, posiciones.current,

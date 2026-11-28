@@ -41,7 +41,7 @@ from .canal import voz as canal_voz
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar, proyectos_abiertos, proyectos_aproximados
 from .interprete import lista as lista_texto
-from .models import AccionAgente, AprendizajeAgente, PeticionAgente, PreguntaAgente, RespuestaBanco
+from .models import AccionAgente, AprendizajeAgente, DiaLibre, PeticionAgente, PreguntaAgente, RespuestaBanco
 
 registro = logging.getLogger(__name__)
 canal_web = ContextVar('agente_canal_web', default=False)
@@ -85,6 +85,9 @@ A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fe
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
 MAX_HISTORIAL_IA = 200  # caracteres por mensaje previo que se mandan a la IA local
+# Día libre del proyecto: no se atienden consultas ni acciones; solo se avisa y se cierra el estado de la oficina
+MENSAJE_DIA_LIBRE = ('Hoy el equipo está de día libre, así que no puedo atender solicitudes. '
+                     'Mañana con gusto retomamos lo pendiente.')
 # Preguntas pendientes cuya respuesta es un texto libre: una petición nueva no las descarta
 TEXTO_LIBRE = {'titulo', 'descripcion', 'mensaje', 'asunto', 'nombre', 'texto', 'comentario', 'motivo', 'contenido',
                'objetivos', 'respuesta', 'notas', 'detalle', 'puntos_clave'}
@@ -214,6 +217,16 @@ def _tools_para(texto):
     return nombres[:MAX_TOOLS]
 
 
+def _consulta_biblioteca(texto):
+    """Solo para el adorno de la oficina: saber si el mensaje apunta al banco de conocimiento. Nunca debe estorbar al chat."""
+    if not (texto or '').strip():
+        return False
+    try:
+        return 'consultar_banco_memoria' in _tools_para(texto)
+    except Exception:  # una coincidencia incompleta no cambia la respuesta del chat
+        return False
+
+
 def saludo(usuario, normal):
     """«¡Hola, Alexa!» o, si saludó según la hora, «Buenas tardes, Alexa.», con el nombre de pila de la cuenta."""
     nombre = (getattr(usuario, 'nombre_pila', '') or '').strip()
@@ -312,6 +325,17 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
+def _bloqueado_por_dia_libre(usuario, contexto):
+    """El proyecto del contexto está de día libre hoy o, sin proyecto, cualquiera de sus proyectos abiertos.
+    Sin proyectos abiertos no bloquea."""
+    hoy = timezone.localdate()
+    visibles = tools.proyectos_visibles(usuario)
+    proyecto = eventos_oficina.proyecto_de_contexto(contexto)
+    if proyecto:
+        return DiaLibre.objects.filter(proyecto__in=visibles, proyecto_id=proyecto, fecha=hoy).exists()
+    return DiaLibre.objects.filter(proyecto__in=visibles.filter(archivado=False), fecha=hoy).exists()
+
+
 def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None,
               aclara=None):
     """Atiende un mensaje del chat (o la sugerencia elegida) con los permisos del usuario.
@@ -322,8 +346,23 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
     evento_origen = 'voz' if canal == PreguntaAgente.Canal.VOZ else 'web'
     evento_proyecto = eventos_oficina.proyecto_de_contexto(contexto)
     emitir_evento = canal != PreguntaAgente.Canal.CONSOLA
+    if _bloqueado_por_dia_libre(usuario, contexto):
+        # Sin «pensando», tools ni IA: solo se avisa y se cierra el estado para que el monito no quede pensando
+        if emitir_evento:
+            eventos_oficina.emitir(usuario, 'listo', proyecto=evento_proyecto, origen=evento_origen, texto='Día libre')
+        resultado = _respuesta(MENSAJE_DIA_LIBRE, contexto, codigo='dia_libre')
+        resultado['sugerencias'] = []
+        resultado['via'] = via_de(resultado)
+        pregunta = _anotar(usuario, mensaje or sugerencia, resultado, canal, inicio)
+        resultado['pregunta'] = pregunta.pk if pregunta else None
+        return resultado
     if emitir_evento:
         eventos_oficina.emitir(usuario, 'pensando', proyecto=evento_proyecto, origen=evento_origen)
+        # La biblioteca es la consulta al conocimiento real del banco: el monito va hasta los libreros.
+        # No se emite para una conversación normal, solo cuando el mensaje apunta a esa tool.
+        if _consulta_biblioteca(mensaje):
+            eventos_oficina.emitir(usuario, 'buscando', proyecto=evento_proyecto, origen=evento_origen,
+                                   texto='Buscando en la biblioteca…')
     a_medias = bool(contexto.get('pendiente') or contexto.get('accion'))
     # Qué pregunta respondía el mensaje (para medir cuántas llamadas a la IA son solo para llenar un dato)
     previo = contexto.get('pendiente') if isinstance(contexto.get('pendiente'), dict) else {}
@@ -365,8 +404,13 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
             aprendizaje.disparar_variantes()
     resultado.pop('respuesta_banco', None)
     resultado.pop('aprendida', None)
-    if emitir_evento and not resultado.get('accion'):
-        eventos_oficina.emitir(usuario, 'listo', proyecto=evento_proyecto, origen=evento_origen)
+    if emitir_evento:
+        if resultado.get('codigo') in {'ia_no_disponible', 'agente_inactivo'}:
+            # La oficina distingue el fallo real de red/modelo de una respuesta normal; sin rojo, en azul.
+            eventos_oficina.emitir(usuario, 'sin_internet', proyecto=evento_proyecto, origen=evento_origen,
+                                   texto='Sin conexión con la IA')
+        elif not resultado.get('accion'):
+            eventos_oficina.emitir(usuario, 'listo', proyecto=evento_proyecto, origen=evento_origen)
     return resultado
 
 

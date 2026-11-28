@@ -5,6 +5,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 ## [Sin publicar]
 
 ### Agregado
+- Oficina: la recepción queda con un solo escritorio con computadora y silla; se conserva el teléfono y se retiran el mostrador, el letrero y los sillones.
+- Oficina: tres familias de color para los estados, sin rojo: azul para trabajo, peticiones y problemas; verde para descanso y biblioteca; ámbar para reunión y día libre. Los estados llevan también su texto.
+- Oficina: si una pregunta llega a más de 20 unidades del escritorio, el agente contesta por teléfono; si está en reunión, permanece en la sala y contesta desde ahí. Si está cerca, corre a su escritorio.
+- Oficina: durante una búsqueda en la biblioteca el agente va a los libreros y consulta el banco de conocimiento real; el chat sigue funcionando aunque el agente esté lejos.
+- Oficina: frases ambientales breves entre agentes (risas, plática, café, enojo) sin saturar; se combinan con las pausas normales.
+- Chat y Stick: en día libre el agente no ejecuta consultas ni acciones; solo avisa que no atiende y deja el estado de la oficina en «listo».
 - Oficina: máquinas de refrescos y de papitas en la biblioteca (tu monito compra y se va con la lata o la bolsa), futbolito y mesa de ping-pong interactivos (llega un rival libre o se juega solo), mesas redondas de la cafetería con clic, recepcionista que escribe y contesta el teléfono, y alguien disfrazado de tiburón en la fiesta del día libre; los sillones de la biblioteca quedan en L de cara a la cámara, la puerta del refri gira sobre su bisagra y, al acariciar a una mascota, el monito se agacha a su lado.
 - Oficina: con un clic en un mueble, tu monito va a usarlo: la cafetera, el refri (lo abre), un librero, un sillón o una banca, una mascota (la acaricia) o tu escritorio (en uno ajeno solo aparece un aviso).
 - Oficina: los monitos usan el refri (abren y cierran la puerta) y la cafetera, y después se sientan a comer o a tomarse el café; si descansan un buen rato en un sillón o una banca se pueden quedar dormidos, con «Zzz». Las mascotas también toman siestas.
@@ -21,6 +27,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
 ### Cambios
+- Oficina: nombres más arriba de los personajes para no taparlos con gorros.
 - Oficina: libros verticales a escala normal; bebidas, platos y comida más grandes.
 - Oficina: cafetera en el módulo derecho de la barra trasera, con ajuste fino a la derecha y al fondo; retrato de personalización con más espacio para gorros.
 - Oficina: personalización con 6 colores básicos por paleta, botones uniformes en lugar de interruptores, gorros nuevos y sin poncho.
