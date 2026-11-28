@@ -263,8 +263,11 @@ function coordinarCharlas({ vigentes, agendas, posiciones, charlas, ultimaCharla
     if (porId.get(id)?.tipo !== 'persona') continue
     if (!agenda || agenda.deber || posicion.globo || posicion.dormido || posicion.pose === 'camina') continue
     if (!POSES_SOCIALES.has(posicion.pose)) continue
-    // Sin compañía no se inventa una conversación: como mucho, un murmullo musical de vez en cuando.
-    if (posicion.pose === 'platica') posicion.estado = porId.get(id)?.diaLibre ? 'De fiesta' : 'Descansando'
+    // Sin compañía no se inventa una conversación: se queda en una postura neutral y, como mucho, tararea.
+    if (posicion.pose === 'platica') {
+      posicion.estado = porId.get(id)?.diaLibre ? 'De fiesta' : 'Descansando'
+      posicion.pose = posicion.asiento != null ? 'sentado' : 'pie'
+    }
     const ranuraSonido = Math.floor(ahora / RANURA_SONIDO)
     if (azar(`${id}:${ranuraSonido}`, 109) >= 0.16) continue
     if (ahora - ranuraSonido * RANURA_SONIDO >= DURACION_SONIDO) continue
