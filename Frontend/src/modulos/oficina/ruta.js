@@ -1,6 +1,6 @@
 // Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
 // obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
-import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camaParaSlot, camasPara } from './datos.js'
+import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camasPara, camasParaSlots } from './datos.js'
 import { ESCALA as ESCALA_PLANO } from './plano.js'
 
 const LADO = 100
@@ -70,9 +70,9 @@ const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
 
 // Cama completa, incluida la cabecera. Se admiten los cuatro giros aunque hoy las camas se coloquen de frente.
 export function rectCama({ x, y, giro = 0 }) {
-  const cuartos = ((Math.round(giro) % 4) + 4) % 4
+  const cuartos = ((Math.round(Number(giro) / (Math.PI / 2)) % 4) + 4) % 4
   const cx = x + (cuartos % 2 === 0 ? DESPLAZAMIENTO_CAMA : 0)
-  const cy = y + (cuartos % 2 === 1 ? DESPLAZAMIENTO_CAMA : 0)
+  const cy = y - (cuartos % 2 === 1 ? DESPLAZAMIENTO_CAMA : 0)
   if (cuartos % 2 === 0) {
     const arriba = cuartos === 0 ? CABECERA_CAMA : 0
     const abajo = cuartos === 2 ? CABECERA_CAMA : 0
@@ -111,7 +111,7 @@ export function crearRejilla(puestos = [], extras = [], opciones = {}) {
     const camas = Array.isArray(op.camas)
       ? op.camas
       : puestos.some((puesto) => Number.isInteger(puesto.camaSlot))
-        ? puestos.filter((puesto) => Number.isInteger(puesto.camaSlot)).map((puesto) => camaParaSlot(puesto.camaSlot))
+        ? camasParaSlots(puestos.filter((puesto) => Number.isInteger(puesto.camaSlot)).map((puesto) => puesto.camaSlot))
         : camasPara(puestos.length)
     for (const cama of camas) marcarRect(rejilla, ...rectCama(cama), radio)
   }

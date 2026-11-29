@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
   LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE,
-  SILLAS_JUNTAS, SONIDOS_SOLO, camaParaSlot,
+  SILLAS_JUNTAS, SONIDOS_SOLO, camasParaSlots,
 } from './datos'
 import {
   compatibleParaCharla, crearCharla, elegirGrupo, POSES_SOCIALES, puedeCharlar, turnoActual,
@@ -889,10 +889,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     ocupados.current = new Map()
     llevan.current = new Map()
     partidas.current = new Map()
-    camas.current = new Map(personas.map((actor) => {
-      const slot = Number.isInteger(actor.camaSlot) ? actor.camaSlot : Math.max(0, (Number(actor.usuario) || 1) - 1)
-      return [actor.id, { ...camaParaSlot(slot), zona: 'dormitorio' }]
-    }))
+    const listaCamas = camasParaSlots(personas.map((actor) => actor.camaSlot))
+    const camaPorSlot = new Map(listaCamas.map((cama) => [cama.slot, cama]))
+    camas.current = new Map(personas.map((actor) => [actor.id, {
+      ...(camaPorSlot.get(actor.camaSlot) ?? listaCamas[0]), zona: 'dormitorio',
+    }]))
     charlas.current = new Map()
     ultimaCharla.current = new Map()
     agendas.current = {}

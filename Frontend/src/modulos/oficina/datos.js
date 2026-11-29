@@ -120,37 +120,62 @@ const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.m
 // Grupitos para platicar: cada quien mira al centro del grupo.
 const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
-// Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes; aquí
-// sirven para calcular la cuadrícula con separación real entre orillas (no solo entre centros).
+// Capacidad reservada por proyecto. Solo se dibujan los slots ocupados.
 export const CAPACIDAD_SLOTS = 18
+// Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes.
 export const CAMA_MEDIDAS = { largo: 1.7, ancho: 1.0, desplazamientoX: 0.45 }
 
-// Una cama por integrante, sin compartir ni repetir lugares. La cuadrícula usa dos columnas para equipos
-// pequeños y tres para los grandes; las filas se agregan hacia el fondo antes de apretar las camas.
-// La cama se dibuja desplazada hacia la cabecera (ver CAMA_MEDIDAS.desplazamientoX), así que las columnas se
-// centran visualmente en el dormitorio y cada monito queda recostado dentro de su propio módulo.
-const ORDEN_SLOTS = [0, 2, 15, 17, 7, 10, 3, 5, 12, 14, 1, 4, 6, 8, 9, 11, 13, 16]
-const slotEnOrden = (slot) => ORDEN_SLOTS[Math.max(0, Math.min(ORDEN_SLOTS.length - 1, Math.floor(Number(slot) || 0)))]
+// Orientación validada en el navegador: cabecera al fondo, monito con la cabeza en la almohada y pies al pasillo.
+const GIRO_CAMA_FINAL = Math.PI / 2
 
-export function camaParaSlot(slot) {
-  const indice = slotEnOrden(slot)
-  const columna = indice % 3
-  const fila = Math.floor(indice / 3)
+// Bloque compacto y centrado: 2 columnas para 4 o menos; 3 columnas para equipos mayores. Se llena por filas,
+// nunca por esquinas.
+function layoutCompacto(total, centroX, centroY, pasoX, pasoY) {
+  const n = Math.max(1, Math.floor(Number(total) || 1))
+  const columnas = n <= 4 ? Math.min(2, n) : 3
+  const filas = Math.ceil(n / columnas)
+  const inicioX = centroX - (columnas - 1) * pasoX / 2
+  const inicioY = centroY - (filas - 1) * pasoY / 2
+  return (indice) => {
+    const fila = Math.floor(indice / columnas)
+    const columna = indice % columnas
+    return { x: inicioX + columna * pasoX, y: inicioY + fila * pasoY }
+  }
+}
+
+export function escritorioEnPosicion(indice, total) {
+  return layoutCompacto(total, 15, 62, 8.5, 9)(Math.max(0, Math.floor(Number(indice) || 0)))
+}
+
+export function camaEnPosicion(indice, total) {
+  const n = Math.max(1, Math.floor(Number(total) || 1))
+  const filas = Math.ceil(n / (n <= 4 ? 2 : 3))
+  const pasoY = filas <= 2 ? 11 : filas <= 3 ? 9 : 6.8
+  const posicion = layoutCompacto(total, 83, 55, 10, pasoY)(Math.max(0, Math.floor(Number(indice) || 0)))
   return {
-    x: 73 + columna * 10,
-    y: 37.5 + fila * 6.5,
-    giro: -Math.PI / 2, // cabecera hacia la cámara/frente
-    mira: -Math.PI / 2,
+    ...posicion,
+    giro: GIRO_CAMA_FINAL,
+    mira: GIRO_CAMA_FINAL,
     clave: `dormitorio:${indice}`,
     pose: 'acostado',
     asiento: ALTO_CAMA,
   }
 }
 
-// Compatibilidad con las rutas y pruebas: devuelve los primeros slots, no una cuadrícula compacta distinta.
+// Los slots ocupados se reacomodan compactos por orden de slot. No se dibuja ningún slot vacío.
+export function camasParaSlots(slots = []) {
+  const ordenados = [...new Set(slots.filter(Number.isInteger))].sort((a, b) => a - b)
+  return ordenados.map((slot, indice) => ({ ...camaEnPosicion(indice, ordenados.length), slot }))
+}
+
 export function camasPara(cantidad) {
   const total = Math.min(CAPACIDAD_SLOTS, Math.max(0, Math.floor(Number(cantidad) || 0)))
-  return Array.from({ length: total }, (_, slot) => camaParaSlot(slot))
+  return Array.from({ length: total }, (_, indice) => camaEnPosicion(indice, total))
+}
+
+// Compatibilidad con consumidores que piden el slot concreto; en la escena se usa camasParaSlots.
+export function camaParaSlot(slot) {
+  return camaEnPosicion(Number(slot) || 0, CAPACIDAD_SLOTS)
 }
 
 // Lugares a los que van los agentes cuando no tienen nada que hacer, junto a los muebles de cada área. Cada uno
@@ -389,16 +414,10 @@ export const SONIDOS_SOLO = [
 export const CHARLA_IA = { probabilidad: 0.06, generar: null }
 
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
-// Hay 18 slots fijos, en tres columnas por seis filas. El slot lo asigna el backend por persona; solo se dibujan
-// los que tienen integrante.
-const COLUMNAS_ESCRITORIO = [6, 14.5, 23]
-const ESCRITORIO_Y0 = 38.5
-const ESCRITORIO_PASO_Y = 9
-function escritorioPara(slot) {
-  const indice = slotEnOrden(slot)
-  const fila = Math.floor(indice / COLUMNAS_ESCRITORIO.length)
-  const columna = indice - fila * COLUMNAS_ESCRITORIO.length
-  return { x: COLUMNAS_ESCRITORIO[columna], y: ESCRITORIO_Y0 + fila * ESCRITORIO_PASO_Y }
+// La capacidad es de 18, pero el bloque visible se compacta al número actual de integrantes.
+function escritorioPara(indice, total) {
+  const posicion = escritorioEnPosicion(indice, total)
+  return posicion
 }
 
 export const MASCOTAS = [
@@ -488,13 +507,12 @@ const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 // Un agente por integrante, cada uno con su escritorio. Cada lugar de la rejilla es único: no se reciclan
 // posiciones aunque el equipo crezca.
 export function crearAgentes(integrantes = []) {
-  const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
+  const slotDe = (persona, campo) => Number.isInteger(persona[campo])
+    ? persona[campo] : Math.max(0, (Number(persona.id) || 1) - 1)
+  const ordenados = [...integrantes].sort((a, b) =>
+    (slotDe(a, 'escritorio_slot') - slotDe(b, 'escritorio_slot')) || (a.id - b.id))
   return ordenados.map((persona, indice) => {
-    const slotEscritorio = Number.isInteger(persona.escritorio_slot)
-      ? persona.escritorio_slot : (Number(persona.id) || 1) - 1
-    const slotCama = Number.isInteger(persona.cama_slot)
-      ? persona.cama_slot : (Number(persona.id) || 1) - 1
-    const escritorio = escritorioPara(slotEscritorio)
+    const escritorio = escritorioPara(indice, ordenados.length)
     const color = persona.apariencia?.camisa ?? COLORES[persona.id % COLORES.length]
     return {
       id: `persona-${persona.id}`,
@@ -505,8 +523,8 @@ export function crearAgentes(integrantes = []) {
       persona: persona.nombre_completo,
       lider: persona.rol === 'lider',
       color,
-      escritorioSlot: slotEscritorio,
-      camaSlot: slotCama,
+      escritorioSlot: slotDe(persona, 'escritorio_slot'),
+      camaSlot: slotDe(persona, 'cama_slot'),
       apariencia: normalizarApariencia(persona.apariencia ?? aparienciaDe(persona.id, color)),
       x: escritorio.x,
       y: escritorio.y,
