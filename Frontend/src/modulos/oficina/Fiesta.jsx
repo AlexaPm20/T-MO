@@ -330,7 +330,7 @@ function Dinosaurio({ refPieza, rejilla }) {
   const [px, pz] = aMundo(DINOSAURIO.x, DINOSAURIO.y)
   return (
     <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={DINOSAURIO.mira}>
-      <Persona apariencia={APARIENCIA_DINOSAURIO} leer={leer} estilo={ESTILO_DINOSAURIO} adornos={adornos} />
+      <Persona apariencia={APARIENCIA_DINOSAURIO} aspecto="dinosaurio" leer={leer} estilo={ESTILO_DINOSAURIO} adornos={adornos} />
     </group>
   )
 }

@@ -350,9 +350,13 @@ function nivelar(nivel, torso, brazo, codo, trago, lado) {
 // Aspectos especiales para personajes que no son integrantes
 const APARIENCIA_RECEPCION = { piel: '#E8B98C', cabello: '#4A2E25', peinado: 'chongo', lentes: false }
 const SACO = '#2B3550'
-const TIBURON = '#6F8FA8'
-const TIBURON_OSCURO = '#58768E'
+const TIBURON = '#4F7C9E'
+const TIBURON_OSCURO = '#2F5068'
 const PANZA = '#EEF2F5'
+const DINO = '#2FBF71'
+const DINO_OSCURO = '#1F7A4D'
+const DINO_CLARO = '#A8E063'
+const DINO_MORADO = '#6C4AA8'
 
 function aparienciaDe(apariencia, aspecto) {
   if (aspecto === 'recepcionista') {
@@ -361,6 +365,10 @@ function aparienciaDe(apariencia, aspecto) {
   if (aspecto === 'tiburon') {
     return { piel: '#E8B98C', ...apariencia, camisa: TIBURON, pantalon: TIBURON, mano: TIBURON_OSCURO,
       zapato: TIBURON_OSCURO, lentes: false }
+  }
+  if (aspecto === 'dinosaurio') {
+    return { piel: '#D8F3B5', ...apariencia, camisa: DINO, pantalon: DINO_OSCURO, mano: DINO_OSCURO,
+      zapato: DINO_OSCURO, lentes: false }
   }
   return apariencia
 }
@@ -456,11 +464,12 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
   const fijar = (nombre) => (nodo) => { nodos.current[nombre] = nodo }
   const a = normalizarApariencia(aparienciaDe(apariencia, aspecto))
   const tiburon = aspecto === 'tiburon'
+  const dinosaurio = aspecto === 'dinosaurio'
   const prenda = a.prenda ?? 'camisa'
   const tipoPantalon = a.tipo_pantalon ?? 'largo'
   const estiloLentes = a.estilo_lentes ?? (a.lentes ? 'cuadrados' : 'ninguno')
   const accesorios = a.accesorios ?? []
-  const conAccesorios = !tiburon && aspecto !== 'recepcionista'
+  const conAccesorios = !tiburon && !dinosaurio && aspecto !== 'recepcionista'
   const cabeza = accesorios.find((a) => ['audifonos', 'gorra', 'navidad', 'cumpleanos', 'chistoso'].includes(a))
 
   useFrame(({ clock }, delta) => {
@@ -520,6 +529,10 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
         <Bloque tam={[0.05, 0.14, 0.1]} pos={[lado === 'D' ? 0.08 : -0.08, -0.1, -0.03]} color={TIBURON_OSCURO}
           rot={[0.5, 0, lado === 'D' ? 0.4 : -0.4]} />
       )}
+      {dinosaurio && (
+        <Bloque tam={[0.055, 0.13, 0.09]} pos={[lado === 'D' ? 0.08 : -0.08, -0.1, -0.03]} color={DINO_CLARO}
+          rot={[0.45, 0, lado === 'D' ? 0.4 : -0.4]} />
+      )}
       <group ref={fijar(`codo${lado}`)} position={[0, -0.27, 0]}>
         <Bloque tam={[0.12, 0.24, 0.13]} pos={[0, -0.12, 0]} color={prenda === 'sudadera' || prenda === 'camisa' ? a.camisa : (a.mano ?? a.piel)} />
         {/* Lo que va derecho en la mano (nivelado en cada cuadro) */}
@@ -578,11 +591,12 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       <group ref={fijar('torso')} position={[0, CADERA, 0]}>
         <Bloque tam={[0.46, 0.56, 0.26]} pos={[0, 0.29, 0]} color={a.camisa} />
         <Bloque tam={[0.47, 0.06, 0.27]} pos={[0, 0.02, 0]} color={a.pantalon} />
-        {!tiburon && <Prenda a={a} prenda={prenda} />}
+        {!tiburon && !dinosaurio && <Prenda a={a} prenda={prenda} />}
         {conAccesorios && accesorios.includes('bufanda') && <Bufanda />}
         {conAccesorios && accesorios.includes('mochila') && <Mochila />}
         {aspecto === 'recepcionista' && <Saco />}
         {tiburon && <CuerpoTiburon fijar={fijar} />}
+        {dinosaurio && <CuerpoDino fijar={fijar} />}
         <group position={[0, -CADERA, 0]}>
           {brazo('I', -0.3)}
           {brazo('D', 0.3)}
@@ -610,8 +624,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
             <Bloque tam={[0.05, 0.025, 0.01]} pos={[-0.125, 0.15, 0.172]} color="#F2A3A0" recto />
             <Bloque tam={[0.05, 0.025, 0.01]} pos={[0.125, 0.15, 0.172]} color="#F2A3A0" recto />
             <Bloque tam={[0.07, 0.018, 0.02]} pos={[0, 0.125, 0.171]} color="#B5655A" />
-            {!tiburon && <Gafas estilo={estiloLentes} />}
-            {tiburon ? <Capucha /> : <Cabello peinado={a.peinado} color={a.cabello} />}
+            {!tiburon && !dinosaurio && <Gafas estilo={estiloLentes} />}
+            {tiburon ? <Capucha /> : dinosaurio ? <CapuchaDino /> : <Cabello peinado={a.peinado} color={a.cabello} />}
             {conAccesorios && cabeza === 'audifonos' && <Audifonos />}
             {conAccesorios && cabeza === 'gorra' && <Gorra color={a.camisa} />}
             {conAccesorios && cabeza === 'navidad' && <GorroNavidad />}
@@ -668,6 +682,45 @@ function CuerpoTiburon({ fijar }) {
         <Bloque tam={[0.05, 0.22, 0.08]} pos={[0, 0.12, -0.3]} color={TIBURON_OSCURO} rot={[-0.5, 0, 0]} />
         <Bloque tam={[0.05, 0.14, 0.07]} pos={[0, -0.06, -0.29]} color={TIBURON_OSCURO} rot={[0.6, 0, 0]} />
       </group>
+    </>
+  )
+}
+
+// Botarga de dinosaurio: panza clara, cola y púas propias (no comparte el traje del tiburón).
+function CuerpoDino({ fijar }) {
+  return (
+    <>
+      <Bloque tam={[0.32, 0.44, 0.02]} pos={[0, 0.26, 0.131]} color={DINO_CLARO} />
+      <group ref={fijar('cola')} position={[0, 0.06, -0.13]}>
+        <Bloque tam={[0.16, 0.14, 0.2]} pos={[0, 0, -0.08]} color={DINO} suave />
+        <Bloque tam={[0.1, 0.1, 0.16]} pos={[0, 0.02, -0.23]} color={DINO} suave />
+        <Bloque tam={[0.06, 0.2, 0.1]} pos={[0, 0.13, -0.31]} color={DINO_MORADO} rot={[-0.5, 0, 0]} />
+      </group>
+      {[-0.12, 0, 0.12].map((x) => (
+        <Bloque key={x} tam={[0.07, 0.12, 0.06]} pos={[x, 0.56, -0.08]} color={DINO_MORADO}
+          rot={[0.1, 0, 0]} />
+      ))}
+    </>
+  )
+}
+
+// Capucha de dinosaurio: hocico, ojos laterales y púas; colores exclusivos del dino.
+function CapuchaDino() {
+  return (
+    <>
+      <Bloque tam={[0.5, 0.14, 0.5]} pos={[0, 0.44, 0]} color={DINO} suave />
+      <Bloque tam={[0.06, 0.44, 0.44]} pos={[-0.22, 0.21, 0]} color={DINO} suave />
+      <Bloque tam={[0.06, 0.44, 0.44]} pos={[0.22, 0.21, 0]} color={DINO} suave />
+      <Bloque tam={[0.5, 0.48, 0.06]} pos={[0, 0.22, -0.2]} color={DINO} suave />
+      <Bloque tam={[0.34, 0.15, 0.22]} pos={[0, 0.31, 0.25]} color={DINO_CLARO} suave />
+      <Bloque tam={[0.38, 0.05, 0.24]} pos={[0, 0.23, 0.25]} color={DINO_OSCURO} />
+      <Bloque tam={[0.02, 0.035, 0.03]} pos={[-0.12, 0.27, 0.36]} color={DINO_OSCURO} />
+      <Bloque tam={[0.02, 0.035, 0.03]} pos={[0.12, 0.27, 0.36]} color={DINO_OSCURO} />
+      <Bloque tam={[0.025, 0.06, 0.06]} pos={[-0.255, 0.4, 0.17]} color="#20242C" />
+      <Bloque tam={[0.025, 0.06, 0.06]} pos={[0.255, 0.4, 0.17]} color="#20242C" />
+      {[-0.14, 0, 0.14].map((x) => (
+        <Bloque key={x} tam={[0.07, 0.16, 0.08]} pos={[x, 0.56, -0.08]} color={DINO_MORADO} rot={[-0.4, 0, 0]} />
+      ))}
     </>
   )
 }
