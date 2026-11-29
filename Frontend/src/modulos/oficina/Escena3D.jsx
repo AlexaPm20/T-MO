@@ -589,15 +589,15 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     // las haría flotar dos veces; tampoco se sube a una mascota que va caminando.
     const enMueble = mascota && actual.pose !== 'camina' && actual.asiento != null
     const acostado = actual.pose === 'acostado'
-    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (enMueble ? actual.asiento : 0) + (acostado ? 0.8 : 0)
+    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (enMueble ? actual.asiento : 0) + (acostado ? 0.6 : 0)
     if (!listo.current) {
       listo.current = true
       g.position.set(px, base, pz)
-      g.rotation.z = acostado ? -Math.PI / 2 : 0
+      g.rotation.z = 0
       if (actual.mira != null) g.rotation.y = actual.mira
       return
     }
-    g.rotation.z += ((acostado ? -Math.PI / 2 : 0) - g.rotation.z) * Math.min(1, delta * 10)
+    g.rotation.z += (0 - g.rotation.z) * Math.min(1, delta * 10)
     const dx = px - g.position.x
     const dz = pz - g.position.z
     if (actual.pose === 'camina' && !actual.remoto) {

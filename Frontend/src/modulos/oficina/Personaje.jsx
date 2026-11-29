@@ -476,6 +476,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     if (carga && !mirandoCelularAhora) llevar(p, carga, pose, t)
     const f = Math.min(1, delta * 10)
     acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
+    acercar(n.cuerpo.rotation, 'x', pose === 'acostado' ? -Math.PI / 2 : 0, f)
     acercar(n.cuerpo.rotation, 'z', 0, f)
     acercar(n.torso.rotation, 'x', p.inclina, f)
     acercar(n.torso.rotation, 'y', p.giro, f)

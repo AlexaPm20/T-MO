@@ -123,7 +123,7 @@ const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, po
 // Capacidad reservada por proyecto. Solo se dibujan los slots ocupados.
 export const CAPACIDAD_SLOTS = 18
 // Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes.
-export const CAMA_MEDIDAS = { largo: 1.7, ancho: 1.0, desplazamientoX: 0.45 }
+export const CAMA_MEDIDAS = { largo: 1.7, ancho: 1.0, desplazamientoX: 0 }
 
 // Orientación validada en el navegador: cabecera al fondo, monito con la cabeza en la almohada y pies al pasillo.
 const GIRO_CAMA_FINAL = Math.PI / 2
@@ -155,7 +155,7 @@ export function camaEnPosicion(indice, total) {
   return {
     ...posicion,
     giro: GIRO_CAMA_FINAL,
-    mira: GIRO_CAMA_FINAL,
+    mira: MIRA.frente,
     clave: `dormitorio:${indice}`,
     pose: 'acostado',
     asiento: ALTO_CAMA,
