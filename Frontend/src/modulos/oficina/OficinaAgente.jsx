@@ -44,31 +44,45 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
 
   // La escena compartida se lee aparte de la oficina y con su propio reloj: cambia muchas veces por segundo y
   // no debe reiniciar el resto de la vista ni depender de que la pestaña esté enfocada.
+  // `escenaInicial` es la foto con la que se siembra la simulación; después `escena` solo actualiza la vista.
   const [escena, setEscena] = useState(null)
+  const [escenaInicial, setEscenaInicial] = useState(null)
+  const [escenaLista, setEscenaLista] = useState(false)
   useEffect(() => {
     if (!proyectoId) {
       setEscena(null)
+      setEscenaInicial(null)
+      setEscenaLista(false)
       return undefined
     }
     let vivo = true
     let pendiente = false
+    let respaldo = null
     const cargar = async () => {
       if (pendiente) return
       pendiente = true
       try {
         const datos = await api(AGENTE_OFICINA_ESCENA(proyectoId))
-        if (vivo) setEscena(datos)
+        if (!vivo) return
+        clearTimeout(respaldo)
+        setEscena(datos)
+        setEscenaInicial((previo) => previo ?? datos)
+        setEscenaLista(true)
       } catch {
-        // La siguiente vuelta reintenta; la escena local sigue funcionando.
+        // La siguiente vuelta reintenta; si nunca llega, la oficina abre con la simulación local.
       } finally {
         pendiente = false
       }
     }
     setEscena(null)
+    setEscenaInicial(null)
+    setEscenaLista(false)
+    respaldo = setTimeout(() => { if (vivo) setEscenaLista(true) }, 1500)
     cargar()
     const intervalo = setInterval(cargar, 400)
     return () => {
       vivo = false
+      clearTimeout(respaldo)
       clearInterval(intervalo)
     }
   }, [proyectoId])
@@ -151,9 +165,10 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   return (
     <div className="oficina">
       {error && <div className="card error">{error.message}</div>}
-      {data ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
+      {data && escenaLista ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
         eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}}
-        escena={escena} compartida={escena?.compartida} esDirector={esDirector} sesion={sesion}
+        escena={escena} escenaInicial={escenaInicial} compartida={escena?.compartida}
+        esDirector={esDirector} sesion={sesion}
         esEspectador={Boolean(usuario?.id && !esDirector && escena?.compartida?.director === usuario.id)} />
         : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
@@ -185,8 +200,8 @@ function conEventos(datos, eventos) {
   })
 }
 
-function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null, esDirector = false, sesion = '',
-  esEspectador = false }) {
+function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = null, compartida = null, esDirector = false,
+  sesion = '', esEspectador = false }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { usuario } = useSesion()
   const publicar = useCallback((posicion) => {
@@ -202,7 +217,8 @@ function Plano({ datos, desfase, eventos = {}, escena = null, compartida = null,
     })
   }, [datos.proyecto.id, sesion])
   const { posiciones, resumen, ordenar } = useMovimiento(
-    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector, esEspectador)
+    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector, esEspectador,
+    escenaInicial)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')

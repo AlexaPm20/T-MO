@@ -665,6 +665,51 @@ function junto(rejilla, mascota, desde) {
 // del servidor y su posición publicada viaja al director, que la mezcla con la de los agentes sin conexión.
 const ESCENA_FRESCA_MS = 20 * 1000  // instantánea completa para los agentes sin conexión
 const FILA_FRESCA_MS = 6 * 1000  // posición de un dueño en línea; se publica cada 0.4 s
+const ESCENA_INICIAL_MAX_MS = 24 * 60 * 60 * 1000  // al recargar, conservar la última escena durante un día
+
+// La última escena sirve para sembrar la simulación al abrir o recargar. Primero se toma la instantánea completa
+// (incluye desconectados y mascotas); las filas de quienes están en línea la corrigen con su posición más reciente.
+function semillaDeEscena(escena, miUsuario = null) {
+  const semilla = new Map()
+  if (!escena) return semilla
+  const referencia = Date.parse(escena.ahora)
+  const ahora = Number.isFinite(referencia) ? referencia : Date.now()
+  const central = escena.compartida
+  const latido = Date.parse(central?.latido)
+  if (Array.isArray(central?.actores) && Number.isFinite(latido) && ahora - latido <= ESCENA_INICIAL_MAX_MS) {
+    for (const actor of central.actores) {
+      if (actor?.actor) semilla.set(actor.actor, actor)
+    }
+  }
+  for (const fila of escena.actores ?? []) {
+    if (!fila?.usuario) continue
+    const id = `persona-${fila.usuario}`
+    const actualizado = Date.parse(fila.actualizado)
+    if (!Number.isFinite(actualizado) || ahora - actualizado > ESCENA_INICIAL_MAX_MS) continue
+    const esMia = miUsuario != null && Number(fila.usuario) === Number(miUsuario)
+    const reciente = ahora - actualizado <= FILA_FRESCA_MS
+    if (esMia || reciente || !semilla.has(id)) semilla.set(id, { ...fila, actor: id })
+  }
+  return semilla
+}
+
+function posicionSembrada(actor, guardada) {
+  const numero = (valor, anterior) => (Number.isFinite(valor) ? valor : anterior)
+  return {
+    x: numero(guardada.x, actor.x),
+    y: numero(guardada.y, actor.y),
+    zona: guardada.zona || null,
+    pose: guardada.pose || (actor.tipo === 'mascota' ? 'pie' : 'sentado'),
+    mira: guardada.mira ?? null,
+    asiento: guardada.asiento ?? null,
+    estado: guardada.estado || (actor.tipo === 'mascota' ? 'Descansando' : 'En su escritorio'),
+    globo: guardada.globo || undefined,
+    modo: guardada.modo || 'automatico',
+    lleva: guardada.lleva ?? null,
+    celular: Boolean(guardada.celular),
+    dormido: Boolean(guardada.dormido),
+  }
+}
 const SUAVIZADO_ESCENA = 0.16  // segundos: qué tan rápido un monito remoto alcanza su última posición
 const SALTO_ESCENA = 18  // unidades: un cambio mayor es un teletransporte, no un paso de caminata
 
@@ -731,7 +776,7 @@ function posicionPublica(posicion) {
 }
 
 export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, publicar = null, miUsuario = null,
-  compartida = null, publicarCompartida = null, esDirector = false, esEspectador = false) {
+  compartida = null, publicarCompartida = null, esDirector = false, esEspectador = false, escenaInicial = null) {
   const posiciones = useRef({})
   const desvios = useRef({})
   const [resumen, setResumen] = useState({})
@@ -757,6 +802,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const ultimaCharla = useRef(new Map())
   const vigentes = useRef(actores)
   const reloj = useRef(desfaseReloj)
+  const inicialRef = useRef(escenaInicial)
   const clave = actores.map((actor) => actor.id).join('|')
   const refs = useMemo(() => ({ vigentes, agendas, posiciones, ocupados, rejillas, partidas }), [])
 
@@ -797,9 +843,24 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     ultimaCompartida.current = 0
     suavesRemotos.current = new Map()
     ultimoCuadro.current = 0
-    // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
+    // Al recargar, la simulación no empieza en el escritorio: retoma la última posición guardada. El breve
+    // descanso inicial evita que el primer cuadro vuelva a elegir un destino antes de que la escena esté sembrada.
+    const semilla = semillaDeEscena(inicialRef.current, miUsuarioRef.current)
     for (const actor of vigentes.current) {
-      if (actor.diaLibre && actor.tipo === 'persona') {
+      const guardada = semilla.get(actor.id)
+      if (guardada) {
+        const posicion = posicionSembrada(actor, guardada)
+        const destinoInicial = {
+          x: posicion.x, y: posicion.y, zona: posicion.zona, pose: posicion.pose, mira: posicion.mira,
+          asiento: posicion.asiento, estado: posicion.estado, clave: null,
+        }
+        agendas.current[actor.id] = {
+          ...sello(actor), fase: 'estancia', inicio: arranque, destino: destinoInicial,
+          hasta: arranque + 1600 + azar(actor.id, 61) * 1400,
+        }
+        posiciones.current[actor.id] = posicion
+      } else if (actor.diaLibre && actor.tipo === 'persona') {
+        // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
         const ir = destino(actor, `${actor.id}:inicio`, ocupados.current)
         if (ir.clave) ocupados.current.set(ir.clave, actor.id)
         const agenda = { ...sello(actor), fase: 'estancia', inicio: arranque, destino: ir,
