@@ -1,6 +1,8 @@
 // Datos fijos de la oficina virtual: zonas, muros, escritorios y mascotas.
 // Los agentes salen de los integrantes del proyecto elegido; nada de esto ejecuta IA ni consume tokens.
 
+import { ESCALA as ESCALA_PLANO } from './plano.js'
+
 // Coordenadas en un plano lógico de 0 a 100 (x hacia la derecha, y hacia el frente).
 // La escena 3D las convierte a metros (ver plano.js).
 export const ZONAS = [
@@ -118,19 +120,40 @@ const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.m
 // Grupitos para platicar: cada quien mira al centro del grupo.
 const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
-// Una cama por integrante. La cuadrícula se reparte en toda el ala derecha para que no se encimen y quede
-// un pasillo entre las camas. Con equipos pequeños usa dos columnas; con equipos grandes, tres.
+// Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes; aquí
+// sirven para calcular la cuadrícula con separación real entre orillas (no solo entre centros).
+export const CAMA_MEDIDAS = { largo: 2.4, ancho: 1.0, desplazamientoX: 0.9 }
+
+// Una cama por integrante, sin compartir ni repetir lugares. La cuadrícula usa dos columnas para equipos
+// pequeños y tres para los grandes; las filas se agregan hacia el fondo antes de apretar las camas.
+// La cama se dibuja desplazada hacia la cabecera (ver CAMA_MEDIDAS.desplazamientoX), así que las columnas se
+// centran visualmente en el dormitorio y cada monito queda recostado dentro de su propio módulo.
 export function camasPara(cantidad) {
-  const total = Math.max(1, Number(cantidad) || 1)
-  const columnas = total <= 4 ? 2 : 3
+  const total = Math.max(0, Math.floor(Number(cantidad) || 0))
+  if (!total) return []
+  const columnas = total === 1 ? 1 : total <= 4 ? 2 : 3
   const filas = Math.ceil(total / columnas)
-  const x0 = 73, x1 = 93, y0 = 40, y1 = 70
+  const ancho = CAMA_MEDIDAS.ancho / ESCALA_PLANO
+  const pasoX = 10 // 3 m entre columnas: 0.6 m libres entre las orillas de dos camas
+  // Seis filas caben holgadas en el dormitorio (1.1 m de pasillo). Con más integrantes se reduce el paso
+  // hasta conservar medio metro libre; a partir de ahí las filas siguen hacia abajo, siempre separadas.
+  const pasoY = filas <= 6 ? 7 : Math.min(7, Math.max(5.1, (40 - ancho - 1.2) / (filas - 1)))
+  const altoBloque = (filas - 1) * pasoY + ancho
+  const y0 = filas <= 6
+    ? 34 + Math.max(0.6, (40 - altoBloque) / 2) + ancho / 2
+    : 36.5
+  const centroX = 83 - CAMA_MEDIDAS.desplazamientoX / ESCALA_PLANO
   return Array.from({ length: total }, (_, indice) => {
-    const columna = indice % columnas
     const fila = Math.floor(indice / columnas)
-    const x = columnas === 1 ? 83 : x0 + (x1 - x0) * (columna / (columnas - 1))
-    const y = filas === 1 ? 55 : y0 + (y1 - y0) * (fila / (filas - 1))
-    return { x, y, giro: 0, clave: `dormitorio:${indice}`, pose: 'acostado', asiento: ALTO_CAMA }
+    const columna = indice - fila * columnas
+    return {
+      x: centroX + (columna - (columnas - 1) / 2) * pasoX,
+      y: y0 + fila * pasoY,
+      giro: 0,
+      clave: `dormitorio:${indice}`,
+      pose: 'acostado',
+      asiento: ALTO_CAMA,
+    }
   })
 }
 
@@ -370,8 +393,22 @@ export const SONIDOS_SOLO = [
 export const CHARLA_IA = { probabilidad: 0.06, generar: null }
 
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
-// El ala derecha es el dormitorio; los escritorios quedan en el ala izquierda.
-const ESCRITORIOS = Array.from({ length: 18 }, (_, i) => ({ x: 6 + (i % 3) * 8.5, y: 44 + Math.floor(i / 3) * 9 }))
+// El ala derecha es el dormitorio; los escritorios quedan en el ala izquierda. La rejilla tiene tres columnas y
+// agrega filas hacia el fondo: nunca se repite un puesto cuando el equipo crece. Con equipos chicos las filas
+// conservan un pasillo amplio; si hay más de 24 integrantes se reduce el paso para que los 30 puestos sigan
+// dentro del área de trabajo.
+const COLUMNAS_ESCRITORIO = [6, 14.5, 23]
+const ESCRITORIO_Y0 = 38.5
+const ESCRITORIO_Y_FIN = 96.5
+const ESCRITORIO_PASO_Y = 8.2
+function escritorioPara(indice, total = 1) {
+  const filas = Math.ceil(Math.max(1, total) / COLUMNAS_ESCRITORIO.length)
+  const pasoY = filas <= 8 ? ESCRITORIO_PASO_Y
+    : Math.max(6.4, (ESCRITORIO_Y_FIN - ESCRITORIO_Y0) / (filas - 1))
+  const fila = Math.floor(indice / COLUMNAS_ESCRITORIO.length)
+  const columna = indice - fila * COLUMNAS_ESCRITORIO.length
+  return { x: COLUMNAS_ESCRITORIO[columna], y: ESCRITORIO_Y0 + fila * pasoY }
+}
 
 export const MASCOTAS = [
   {
@@ -457,13 +494,13 @@ export function aparienciaDe(id, color) {
 const FAVORITAS = ['cafeteria', 'recreativa', 'lectura', 'ventana', 'sillones', 'juegos', 'recepcion']
 const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 
-// Un agente por integrante, cada uno con su escritorio. Hay 30 lugares; en equipos más grandes se vuelven a usar
-// en orden.
+// Un agente por integrante, cada uno con su escritorio. Cada lugar de la rejilla es único: no se reciclan
+// posiciones aunque el equipo crezca.
 export function crearAgentes(integrantes = []) {
   // Escritorio fijo por persona: se asigna por id (orden estable), no por el orden en que llega la lista
   const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
   return ordenados.map((persona, indice) => {
-    const escritorio = ESCRITORIOS[indice % ESCRITORIOS.length]
+    const escritorio = escritorioPara(indice, ordenados.length)
     const color = persona.apariencia?.camisa ?? COLORES[persona.id % COLORES.length]
     return {
       id: `persona-${persona.id}`,

@@ -7,8 +7,8 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, camasPara, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
-  MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMA_MEDIDAS, camasPara, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS,
+  MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -353,40 +353,90 @@ function Libros() {
   return <primitive object={malla} />
 }
 
-// Camas del dormitorio: base de madera, colchón, almohada y cobija. No usan GLB para no depender de un modelo nuevo.
-function Camas({ cantidad }) {
+// Camas del dormitorio: cada una es un módulo independiente con patas, base, colchón, almohada, cobija,
+// cabecera y su propio buró con lámpara. Se dibujan con una instancia por pieza (una llamada de dibujo para
+// todas las camas), así el equipo puede crecer sin multiplicar el costo de la escena.
+const CAJA_CAMA = new BoxGeometry(1, 1, 1)
+const COLORES_COBIJA = ['#A9B7E6', '#B7A6D9', '#9FCBBE', '#E4B9A6']
+const MATERIALES_CAMA = {
+  madera: new MeshStandardMaterial({ color: '#B08A63', roughness: 0.8 }),
+  cabecera: new MeshStandardMaterial({ color: '#8B6B4A', roughness: 0.8 }),
+  colchon: new MeshStandardMaterial({ color: '#FFFDF8', roughness: 0.9 }),
+  almohada: new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 }),
+  cobija: new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.9 }),
+  buro: new MeshStandardMaterial({ color: '#9A7654', roughness: 0.8 }),
+  buroTapa: new MeshStandardMaterial({ color: '#7E6046', roughness: 0.75 }),
+  lampara: new MeshStandardMaterial({ color: '#5C6275', roughness: 0.6 }),
+  pantalla: new MeshStandardMaterial({ color: '#F5E6C8', roughness: 0.7 }),
+  detalle: new MeshStandardMaterial({ color: '#5C6275', roughness: 0.7 }),
+}
+
+function Camas({ cantidad = 0 }) {
   const camas = useMemo(() => camasPara(cantidad), [cantidad])
-  return (
-    <group>
-      {camas.map((cama, indice) => {
+  const mallas = useMemo(() => {
+    if (!camas.length) return []
+    const { largo, ancho, desplazamientoX } = CAMA_MEDIDAS
+    const mitadLargo = largo / 2
+    const mitadAncho = ancho / 2
+    const lista = []
+    const matriz = new Matrix4()
+    const giroY = new Quaternion()
+    const ejeY = new Vector3(0, 1, 0)
+    const posicion = new Vector3()
+    const escala = new Vector3()
+    const color = new Color()
+
+    const crear = (material, piezas, colorear = false) => {
+      const malla = new InstancedMesh(CAJA_CAMA, material, camas.length * piezas.length)
+      malla.castShadow = true
+      malla.receiveShadow = true
+      let n = 0
+      camas.forEach((cama, indice) => {
         const [px, pz] = aMundo(cama.x, cama.y)
-        return (
-          <group key={cama.clave ?? indice} position={[px, 0, pz]} rotation-y={cama.giro ?? 0}>
-            <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
-              <boxGeometry args={[5.4, 0.3, 2.15]} />
-              <meshStandardMaterial color="#B08A63" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
-              <boxGeometry args={[5.0, 0.22, 1.9]} />
-              <meshStandardMaterial color="#FFFDF8" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, 0.62, -1.35]} castShadow>
-              <boxGeometry args={[5.4, 0.55, 0.16]} />
-              <meshStandardMaterial color="#8B6B4A" roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 0.64, -0.72]} castShadow>
-              <boxGeometry args={[1.35, 0.14, 0.58]} />
-              <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, 0.58, 0.45]} castShadow>
-              <boxGeometry args={[4.05, 0.06, 1.3]} />
-              <meshStandardMaterial color="#A9B7E6" roughness={0.9} />
-            </mesh>
-          </group>
-        )
-      })}
-    </group>
-  )
+        const giro = cama.giro ?? 0
+        const cos = Math.cos(giro)
+        const sin = Math.sin(giro)
+        // El módulo se corre hacia la cabecera: el monito queda acostado entre la base y la almohada.
+        const cx = px + cos * desplazamientoX
+        const cz = pz - sin * desplazamientoX
+        giroY.setFromAxisAngle(ejeY, giro)
+        for (const [ox, oy, oz, sx, sy, sz] of piezas) {
+          matriz.compose(
+            posicion.set(cx + ox * cos + oz * sin, oy, cz - ox * sin + oz * cos),
+            giroY,
+            escala.set(sx, sy, sz),
+          )
+          malla.setMatrixAt(n, matriz)
+          if (colorear) malla.setColorAt(n, color.set(COLORES_COBIJA[indice % COLORES_COBIJA.length]))
+          n += 1
+        }
+      })
+      malla.computeBoundingSphere()
+      lista.push(malla)
+    }
+
+    const patas = [
+      [-mitadLargo + 0.12, 0.08, -mitadAncho + 0.1, 0.1, 0.16, 0.1],
+      [mitadLargo - 0.12, 0.08, -mitadAncho + 0.1, 0.1, 0.16, 0.1],
+      [-mitadLargo + 0.12, 0.08, mitadAncho - 0.1, 0.1, 0.16, 0.1],
+      [mitadLargo - 0.12, 0.08, mitadAncho - 0.1, 0.1, 0.16, 0.1],
+    ]
+    crear(MATERIALES_CAMA.madera, patas)
+    crear(MATERIALES_CAMA.madera, [[0, 0.25, 0, largo, 0.2, ancho]])
+    crear(MATERIALES_CAMA.cabecera, [[mitadLargo + 0.1, 0.55, 0, 0.1, 0.8, ancho]])
+    crear(MATERIALES_CAMA.colchon, [[0, 0.42, 0, largo - 0.1, 0.16, ancho - 0.06]])
+    crear(MATERIALES_CAMA.almohada, [[0.9, 0.57, 0, 0.44, 0.14, ancho / 2]])
+    crear(MATERIALES_CAMA.cobija, [[-0.12, 0.535, 0, 1.45, 0.05, ancho - 0.14]], true)
+    crear(MATERIALES_CAMA.buro, [[0.92, 0.18, mitadAncho + 0.18, 0.42, 0.36, 0.32]])
+    crear(MATERIALES_CAMA.buroTapa, [[0.92, 0.38, mitadAncho + 0.18, 0.46, 0.04, 0.36]])
+    crear(MATERIALES_CAMA.detalle, [[0.92, 0.2, mitadAncho + 0.345, 0.26, 0.02, 0.012]])
+    crear(MATERIALES_CAMA.lampara, [[0.92, 0.45, mitadAncho + 0.18, 0.05, 0.1, 0.05]])
+    crear(MATERIALES_CAMA.pantalla, [[0.92, 0.56, mitadAncho + 0.18, 0.18, 0.12, 0.18]])
+    return lista
+  }, [camas])
+  // Las geometrías y materiales son compartidos; solo se libera lo propio de cada instancia.
+  useEffect(() => () => mallas.forEach((malla) => malla.dispose()), [mallas])
+  return mallas.map((malla) => <primitive key={malla.uuid} object={malla} />)
 }
 
 function MesaJuntas() {
