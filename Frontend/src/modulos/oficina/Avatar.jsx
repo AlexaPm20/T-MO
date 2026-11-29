@@ -14,28 +14,53 @@ function Bloque({ x, y, w, h, color, lado = 0.22 }) {
   )
 }
 
-function Cabello({ peinado, color }) {
+// Cabello que va detrás de la cara: melena, volumen del afro, chongo y coleta.
+// Se dibuja antes de la cabeza para que nunca tape los ojos, la boca ni los lentes.
+function CabelloAtras({ peinado, color }) {
+  switch (peinado) {
+    case 'largo':
+      return <rect x="18" y="10" width="44" height="42" rx="6" fill={color} />
+    case 'afro':
+      return (
+        <>
+          <rect x="14" y="1" width="52" height="30" rx="10" fill={color} />
+          <rect x="14" y="16" width="9" height="27" rx="4.5" fill={color} />
+          <rect x="57" y="16" width="9" height="27" rx="4.5" fill={color} />
+        </>
+      )
+    case 'chongo':
+      return <rect x="31" y="-5" width="18" height="16" rx="5" fill={color} />
+    case 'cola':
+      return <rect x="55" y="9" width="11" height="32" rx="5" fill={color} />
+    default:
+      return null
+  }
+}
+
+// Flequillo, casco y mechones laterales: va después de la cara, siempre por encima de la frente (nunca de los ojos).
+function CabelloFrente({ peinado, color }) {
   if (peinado === 'pelon') return null
   const rapado = peinado === 'rapado'
+  const afro = peinado === 'afro'
   return (
     <>
-      {peinado === 'largo' && <rect x="18" y="12" width="44" height="40" fill={color} />}
-      {peinado === 'chongo' && <Bloque x={31.5} y={-4} w={17} h={15} color={color} />}
-      {peinado === 'afro' && <rect x="14" y="2" width="52" height="26" rx="7" fill={color} />}
-      <Bloque x={20} y={rapado ? 11 : 6} w={40} h={rapado ? 5 : 10} color={color} />
+      <Bloque x={afro ? 16 : 20} y={rapado ? 11 : afro ? 5 : 6} w={afro ? 48 : 40} h={rapado ? 5 : 10} color={color} />
       {peinado === 'corto' && <rect x="21" y="13" width="38" height="6" fill={color} />}
-      {peinado === 'flequillo' && <rect x="22" y="14" width="36" height="5" fill={color} />}
-      {peinado === 'afro' && <rect x="16" y="20" width="6" height="22" fill={color} />}
-      {peinado === 'trenzas' && (
-        <>
-          <rect x="18" y="16" width="5" height="32" fill={color} />
-          <rect x="57" y="16" width="5" height="32" fill={color} />
-        </>
-      )}
+      {peinado === 'flequillo' && <rect x="22" y="13" width="36" height="7" fill={color} />}
+      {peinado === 'afro' && <rect x="21" y="12" width="38" height="8" rx="2" fill={color} />}
+      {(peinado === 'chongo' || peinado === 'cola') && <rect x="22" y="13" width="36" height="5" fill={color} />}
       {peinado === 'largo' && (
         <>
-          <rect x="18" y="13" width="5" height="32" fill={color} />
-          <rect x="57" y="13" width="5" height="32" fill={color} />
+          <rect x="17.5" y="12" width="5" height="44" fill={color} />
+          <rect x="57.5" y="12" width="5" height="44" fill={color} />
+          <rect x="22" y="13" width="36" height="6" fill={color} />
+        </>
+      )}
+      {peinado === 'trenzas' && (
+        <>
+          <rect x="17.5" y="13" width="6" height="43" rx="3" fill={color} />
+          <rect x="56.5" y="13" width="6" height="43" rx="3" fill={color} />
+          <rect x="22" y="13" width="36" height="6" fill={color} />
         </>
       )}
     </>
@@ -53,6 +78,7 @@ function Persona({ a, dormido = false }) {
       <Bloque x={3.5} y={58} w={13} h={32} color={a.camisa} />
       <Bloque x={63.5} y={58} w={13} h={32} color={a.camisa} />
       <Bloque x={17} y={53} w={46} h={37} color={a.camisa} />
+      <CabelloAtras peinado={a.peinado} color={a.cabello} />
       {/* cabeza y cara */}
       <Bloque x={21} y={15} w={38} h={38} color={a.piel} />
       {dormido ? (
@@ -85,7 +111,7 @@ function Persona({ a, dormido = false }) {
           <rect x="58" y="58" width="5" height="30" />
         </g>
       )}
-      <Cabello peinado={a.peinado} color={a.cabello} />
+      <CabelloFrente peinado={a.peinado} color={a.cabello} />
       {cabeza === 'audifonos' && (
         <g fill="#2E3140">
           <rect x="18" y="12" width="44" height="5" rx="2" />
