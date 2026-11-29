@@ -73,6 +73,20 @@ export const BANCAS_PATIO = [
   { x: 60.5, y: 42.5, giro: 3, mira: MIRA.izq },
   { x: 50, y: 71.75, giro: 2, mira: MIRA.atras },
 ]
+
+// Cada sofá es de dos plazas. Los asientos se separan a lo largo del sofá y cada uno
+// tiene su propia clave: dos monitos pueden compartir sofá, pero nunca el mismo asiento.
+const SEPARACION_ASIENTO_SOFA = 2.0
+export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
+  const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
+  return [-1, 1].map((lado, j) => ({
+    x: b.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
+    y: b.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
+    pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, sillon: true,
+    clave: `fiesta:sillon:${i + 1}:${j + 1}`, etiqueta: `S${i + 1}-${j + 1}`,
+    actividad: 'sentado', sofá: i + 1,
+  }))
+})
 // Libreros de la biblioteca (centro de su base); se camina hasta su frente para buscar un libro.
 export const LIBREROS = [
   ...[35, 41, 47, 53].map((x) => ({ x, y: 1.5, modelo: 'bookcaseClosedWide' })),
@@ -233,11 +247,27 @@ export const DESTINOS = {
 export const LUGARES_LIBRERO = ANTE_LIBRERO
 
 // Día libre: pista de baile, bocinas, payaso, tiburón y mesa de bocadillos en el patio.
-export const PISTA = { x: 42, y: 54, w: 16, h: 15.5 }
-export const BOCINAS = [[40, 54], [58, 54], [40, 68], [58, 68]]
+export const PISTA = { x: 42, y: 50.67, w: 16, h: 15.5 }
+export const BOCINAS = [[40, 50.67], [58, 50.67], [40, 64.67], [58, 64.67]]
 export const PAYASO = { x: 39.8, y: 57.5, mira: MIRA.der }
 export const TIBURON = { x: 60.2, y: 57.5, mira: MIRA.izq }
-export const MESA_BOCADILLOS = [56, 67]
+export const DINOSAURIO = { x: 39.8, y: 64, mira: MIRA.der }
+export const MESA_BOCADILLOS = [56, 63.67]
+
+// 22 puntos exclusivos de la fiesta: 4 sofás + 18 lugares de pie/pista. Cada uno tiene una clave única y
+// nadie puede ocupar dos veces el mismo. El motor reserva antes de caminar y libera al salir.
+export const PUNTOS_FIESTA = [
+  ...SOFA_ASIENTOS,
+  ...[
+    [45, 54.87, 'baila'], [50, 54.87, 'baila'], [55, 54.87, 'baila'],
+    [45, 60.87, 'baila'], [50, 60.87, 'baila'], [55, 60.87, 'baila'],
+    [39.5, 51.67, 'platica'], [60.5, 51.67, 'platica'], [39.5, 63.67, 'platica'], [60.5, 63.67, 'platica'],
+    [42, 40, 'platica'], [58, 40, 'platica'], [42, 48, 'platica'], [58, 48, 'platica'],
+  ].map(([x, y, actividad], i) => ({
+    x, y, pose: actividad, mira: hacia([x, y], [50, 61.5]), actividad,
+    clave: `fiesta:punto:${i}`,
+  })),
+]
 // Actividades de la fiesta, cada una con sus lugares; cada cierto tiempo cada quien cambia de actividad.
 export const FIESTA = {
   baila: [[46.5, 59.5], [50, 59], [53.5, 59.5], [46.5, 64], [50, 63.5], [53.5, 64]]
@@ -291,7 +321,7 @@ const RESPALDOS = [
 
 // Plantas del patio: árboles, arbustos y flores (los mismos puntos que dibuja Muebles.jsx).
 const PLANTAS = [
-  [39, 35.2, 2.8], [61, 35.2, 2.4], [38.8, 70.2, 2.4], [61, 70.2, 2.2],
+  [38.5, 34.5, 2.8], [61.5, 34.5, 2.4], [38.5, 71.5, 2.4], [61.5, 71.5, 2.2],
   [44, 34.2, 1.1], [56, 34.2, 1.1],
   [39.5, 49.8, 0.7], [60.5, 49.8, 0.7],
 ].map(([x, y, r]) => [x - r, y - r, x + r, y + r])
@@ -309,7 +339,7 @@ export const OBSTACULOS = [
   [MESA_LECTURA[0] - 2.9, MESA_LECTURA[1] - 1.7, MESA_LECTURA[0] + 2.9, MESA_LECTURA[1] + 1.7], [49, 9, 50, 10],
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
-  [45.8, 38.8, 54.2, 47.2], [37, 33.5, 40.5, 36.5], [59.5, 33.5, 63, 36.5], [37, 68.5, 40.5, 72], [59.5, 68.5, 63, 72], // fuente y troncos
+  [45.8, 38.8, 54.2, 47.2], [36.5, 32.5, 40.5, 36.5], [59.5, 32.5, 63.5, 36.5], [36.5, 69.5, 40.5, 73.5], [59.5, 69.5, 63.5, 73.5], // fuente y troncos
   [46.8, 86.2, 53.2, 88.7], [44.7, 80.5, 55.3, 81.5], // escritorio y letrero de recepción
   // Sala de juegos: futbolito, mesa de ping-pong y respaldo del sillón largo
   [FUTBOLITO.x - 3.2, FUTBOLITO.y - 1.8, FUTBOLITO.x + 3.2, FUTBOLITO.y + 1.8],

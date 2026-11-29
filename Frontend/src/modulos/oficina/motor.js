@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
-  LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE,
+  LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
   SILLAS_JUNTAS, SONIDOS_SOLO, camasParaSlots,
 } from './datos'
 import {
@@ -420,32 +420,27 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
   return null
 }
 
-// Fiesta del día libre: elige una actividad según su peso (casi siempre distinta de la anterior) y un lugar libre.
+// Punto de acceso delante de un sillón: el monito llega de frente, nunca por la espalda.
+function conAcceso(punto) {
+  if (!punto.sillon || !Number.isFinite(punto.mira)) return punto
+  const distancia = 2.2
+  return { ...punto, acceso: { x: punto.x + Math.sin(punto.mira) * distancia,
+    y: punto.y + Math.cos(punto.mira) * distancia } }
+}
+
+// Fiesta del día libre: 22 puntos exclusivos, con reserva y rotación libre. No usa posiciones aleatorias que
+// puedan encimarse; si no hay lugar, se queda esperando junto a la pista.
 function destinoFiesta(semilla, ocupados, anterior) {
-  const r = azar(semilla, 23)
-  let elegida = PESOS_FIESTA.length - 1
-  let acumulado = 0
-  for (let i = 0; i < PESOS_FIESTA.length; i++) {
-    acumulado += PESOS_FIESTA[i][1]
-    if (r < acumulado) {
-      elegida = i
-      break
-    }
+  const inicio = Math.floor(azar(semilla, 23) * PUNTOS_FIESTA.length)
+  for (let k = 0; k < PUNTOS_FIESTA.length; k++) {
+    const indice = (inicio + k) % PUNTOS_FIESTA.length
+    const punto = PUNTOS_FIESTA[indice]
+    if (ocupados.has(punto.clave)) continue
+    if (anterior === punto.clave && PUNTOS_FIESTA.length > 1) continue
+    return { zona: 'fiesta', ...conAcceso(punto) }
   }
-  for (let k = 0; k < PESOS_FIESTA.length; k++) {
-    const [actividad] = PESOS_FIESTA[(elegida + k) % PESOS_FIESTA.length]
-    if (k === 0 && actividad === anterior && azar(semilla, 29) < 0.7) continue
-    const puntos = FIESTA[actividad]
-    const inicio = Math.floor(azar(semilla, 31) * puntos.length)
-    for (let j = 0; j < puntos.length; j++) {
-      const indice = (inicio + j) % puntos.length
-      const clave = puntos[indice].clave ?? `fiesta:${actividad}:${indice}`
-      if (!ocupados.has(clave)) return { zona: 'fiesta', clave, actividad, ...puntos[indice] }
-    }
-  }
-  // Todo lleno: platica de pie frente a la pista
-  return { zona: 'fiesta', x: 45 + azar(semilla, 33) * 10, y: 68.5 + azar(semilla, 35) * 3, pose: 'platica',
-           mira: MIRA.atras, actividad: 'platica' }
+  return { zona: 'fiesta', x: 50, y: 72.8, pose: 'platica', mira: MIRA.atras,
+           actividad: 'platica', clave: 'fiesta:espera' }
 }
 
 // Un lugar libre de una zona (por ejemplo, un asiento después de pasar por el refri o un rincón para comerse las
@@ -489,13 +484,13 @@ function destino(actor, semilla, ocupados, anterior) {
   if (zona === 'cafeteria' && azar(semilla, 17) < 0.5) {
     const lugar = azar(semilla, 19) < 0.5 ? REFRI : CAFETERA
     const clave = `uso:${lugar.uso}`
-    if (!ocupados.has(clave)) return { zona, clave, ...lugar }
+    if (!ocupados.has(clave)) return { zona, clave, ...conAcceso(lugar) }
   }
   // En la biblioteca, a veces compran un refresco o unas papitas en las máquinas
   if (zona === 'lectura' && azar(semilla, 51) < PROBABILIDAD_MAQUINA) {
     const lugar = LUGARES_MAQUINA[azar(semilla, 53) < 0.5 ? 'soda' : 'papitas']
     const clave = `uso:${lugar.uso}`
-    if (!ocupados.has(clave)) return { zona, clave, ...lugar }
+    if (!ocupados.has(clave)) return { zona, clave, ...conAcceso(lugar) }
   }
   // En la sala de juegos buscan con quién jugar (lo resuelve el motor); si no, se quedan viendo
   const jugar = zona === 'juegos'
@@ -503,7 +498,7 @@ function destino(actor, semilla, ocupados, anterior) {
     const indice = (inicio + i) % puntos.length
     const clave = puntos[indice].clave ?? `${zona}:${indice}`
     if (puntos[indice].uso || ocupados.has(clave)) continue
-    return { zona, clave, jugar, ...puntos[indice] }
+    return { zona, clave, jugar, ...conAcceso(puntos[indice]) }
   }
   // Todo ocupado: se queda de pie cerca del primer lugar.
   const punto = puntos[inicio]
@@ -565,7 +560,10 @@ function reservaLibre(ocupados, agendas, clave, actorId) {
 // hace una parte del trayecto mirando el celular; el tramo se guarda para que la escena cambie la postura sin
 // tocar la ruta y el teléfono se guarde al llegar.
 function caminar(rejilla, actor, desde, meta, ahora) {
-  const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, { x: meta.x, y: meta.y })
+  const destinoRuta = meta.acceso ?? meta
+  const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, { x: destinoRuta.x, y: destinoRuta.y })
+  // La ruta termina delante del sillón; el último tramo corto entra al asiento de frente.
+  if (meta.acceso && ruta.length) ruta.push({ x: meta.x, y: meta.y })
   const largo = largoRuta(ruta)
   const tiempo = Math.max(600, (largo / (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona)) * 1000)
   const semilla = `${actor.id}:${Math.round(ahora / 1000)}:${meta.clave ?? `${Math.round(meta.x)},${Math.round(meta.y)}`}`

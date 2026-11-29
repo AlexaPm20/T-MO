@@ -5,7 +5,7 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
 } from 'three'
 
-import { ALTO_PATIO, BOCINAS, MESA_BOCADILLOS, MIRA, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
+import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, MIRA, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
 import { girarHacia, usePaseoNpc } from './npc'
 import { crearRejilla } from './ruta'
 import { Persona } from './Personaje'
@@ -28,6 +28,7 @@ const GLOBOS = [
 const CAJA = new BoxGeometry(1, 1, 1)
 const ESFERA = new SphereGeometry(1, 16, 12)
 const CILINDRO = new CylinderGeometry(1, 1, 1, 20)
+const CONO = new ConeGeometry(1, 1, 12)
 const materiales = new Map()
 function mat(color, extra = {}) {
   const clave = `${color}:${JSON.stringify(extra)}`
@@ -80,14 +81,16 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
   return (
     <group ref={raiz}>
       <group ref={pieza(n++)} position={[cx, ALTO_PATIO, cz]}><Pista /></group>
-      {BOCINAS.map(([x, y]) => {
+      {BOCINAS.map(([x, y], i) => {
         const [px, pz] = aMundo(x, y)
-        return <group key={`bocina-${x}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]}><Bocina /></group>
+        const haciaPista = Math.atan2(cx - px, cz - pz)
+        return <group key={`bocina-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]} rotation-y={haciaPista}><Bocina /></group>
       })}
       <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
       <Tiburon refPieza={pieza(n++)} rejilla={rejilla} />
+      <Dinosaurio refPieza={pieza(n++)} rejilla={rejilla} />
       {GLOBOS.map(([x, y], i) => {
         const [px, pz] = aMundo(x, y)
         return (
@@ -182,10 +185,10 @@ function BolaDisco() {
     if (grupo.current) grupo.current.rotation.y += delta * 0.8
   })
   return (
-    <group position={[0, 2.75, 0]}>
+    <group position={[0, 3.55, 0]}>
       <mesh geometry={CILINDRO} material={mat('#9AA0B4')} position={[0, 0.5, 0]} scale={[0.01, 1, 0.01]} />
       <group ref={grupo}>
-        <mesh geometry={ESFERA} scale={0.32} castShadow>
+        <mesh geometry={ESFERA} scale={0.42} castShadow>
           <meshStandardMaterial color="#DDE3F0" metalness={0.9} roughness={0.15} flatShading />
         </mesh>
         {/* Cada rayo sale de la bola (la punta del cono) y se abre hacia afuera y hacia abajo */}
@@ -234,6 +237,11 @@ const LUGARES_TIBURON = [
   { x: 53, y: 69, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
   { x: 60, y: 47, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
   { x: 40, y: 58, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
+]
+const LUGARES_DINOSAURIO = [
+  { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [20000, 40000] },
+  { x: 43, y: 69, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
+  { x: 57, y: 58, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
 ]
 // Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
 const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)
@@ -301,6 +309,28 @@ function Tiburon({ refPieza, rejilla }) {
   return (
     <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={TIBURON.mira}>
       <Persona apariencia={APARIENCIA_TIBURON} aspecto="tiburon" leer={leer} estilo={ESTILO_TIBURON} />
+    </group>
+  )
+}
+
+// Dinosaurio con traje propio verde/lima; no comparte colores con payaso ni tiburón.
+const APARIENCIA_DINOSAURIO = { camisa: '#2FBF71', pantalon: '#1F7A4D', piel: '#CFF6B0', cabello: '#A8E063', peinado: 'corto', lentes: false }
+const ESTILO_DINOSAURIO = { ritmo: 6.4, paso: 3 }
+function Dinosaurio({ refPieza, rejilla }) {
+  const paseo = usePaseoNpc('dinosaurio', LUGARES_DINOSAURIO, rejilla)
+  const { fijar, leer } = useMoverNpc(paseo, 'baila', refPieza)
+  const adornos = (
+    <>
+      <mesh geometry={CONO} material={mat('#A8E063')} position={[0, 0.66, 0.02]} scale={[0.1, 0.22, 0.1]} />
+      <mesh geometry={CONO} material={mat('#6C4AA8')} position={[0, 0.55, -0.18]} scale={[0.06, 0.13, 0.06]} />
+      <mesh geometry={CONO} material={mat('#6C4AA8')} position={[0, 0.55, 0.18]} scale={[0.06, 0.13, 0.06]} />
+      <mesh geometry={ESFERA} material={mat('#1F7A4D')} position={[0, 0.05, 0.23]} scale={0.055} />
+    </>
+  )
+  const [px, pz] = aMundo(DINOSAURIO.x, DINOSAURIO.y)
+  return (
+    <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={DINOSAURIO.mira}>
+      <Persona apariencia={APARIENCIA_DINOSAURIO} leer={leer} estilo={ESTILO_DINOSAURIO} adornos={adornos} />
     </group>
   )
 }

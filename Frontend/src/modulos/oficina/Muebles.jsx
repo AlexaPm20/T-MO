@@ -67,8 +67,8 @@ const FIJOS = [
   // Cuadros en la pared del fondo, a los lados de la TV
   k('pictureframe_large_B', 70, 0.5, KK.cuadro, { alto: 1.0 }), k('pictureframe_large_A', 90, 0.5, KK.cuadro, { alto: 1.0 }),
   // Patio normal: 4 árboles, 2 arbustos, 2 plantas y 4 sofás alrededor de la fuente.
-  m('tree_oak', 39, 35.2, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 61, 35.2, { escala: 2.2, alto: ALTO_PATIO }),
-  m('tree_oak', 38.8, 70.2, { escala: 2.2, alto: ALTO_PATIO }), m('tree_default', 61, 70.2, { escala: 2.0, alto: ALTO_PATIO }),
+  m('tree_oak', 38.5, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 61.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
+  m('tree_oak', 38.5, 71.5, { escala: 2.2, alto: ALTO_PATIO }), m('tree_default', 61.5, 71.5, { escala: 2.0, alto: ALTO_PATIO }),
   ...[[44, 34.2], [56, 34.2]].map(([x, y]) => planta('plant_bushLarge', x, y)),
   ...[[39.5, 49.8, 'flower_purpleA'], [60.5, 49.8, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
   ...BANCAS_PATIO.map((b) => k('couch_pillows', b.x, b.y, KK.sofa, { giro: b.giro, alto: ALTO_PATIO })),
