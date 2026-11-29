@@ -584,7 +584,11 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     const actual = leer()
     if (!g || !actual) return
     const [px, pz] = aMundo(actual.x, actual.y)
-    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (mascota && actual.asiento != null ? actual.asiento : 0)
+    // Las personas suben su cuerpo a la altura del asiento dentro de Persona (ver objetivo); aquí solo se
+    // compensa el piso del patio y, en las mascotas, el mueble donde duermen. Sumar «asiento» a las personas
+    // las haría flotar dos veces; tampoco se sube a una mascota que va caminando.
+    const enMueble = mascota && actual.pose !== 'camina' && actual.asiento != null
+    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (enMueble ? actual.asiento : 0)
     if (!listo.current) {
       listo.current = true
       g.position.set(px, base, pz)

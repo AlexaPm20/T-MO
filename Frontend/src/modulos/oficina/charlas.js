@@ -8,6 +8,17 @@ export const POSES_SOCIALES = new Set([
   'platica', 'pie', 'sentado', 'sentado_mesa', 'cafe', 'come', 'lee', 'snack', 'soda',
 ])
 
+// Posturas que de verdad se apoyan en un asiento. Las de pie no se sientan aunque la posición conserve la altura
+// de un asiento anterior (por ejemplo, al pasar de una silla a un grupo del piso): así una charla en el piso
+// siempre se ve de pie.
+const POSES_CON_ASIENTO = new Set([
+  'sentado', 'sentado_mesa', 'teclea', 'cafe', 'come', 'lee', 'duerme', 'telefono', 'celular',
+])
+
+export function estaSentado(pose, asiento) {
+  return asiento != null && POSES_CON_ASIENTO.has(pose)
+}
+
 // Un turno dura lo suficiente para leer la frase sin que el globo parpadee.
 const DURACION_TURNO = [2800, 4300]
 
@@ -54,7 +65,7 @@ export function compatibleParaCharla(a, b) {
   if (a.zona == null || b.zona == null || a.zona !== b.zona) return false
   const distancia = distanciaEntre(a, b)
   const mismoMueble = Boolean(a.clave && b.clave && grupoAsiento(a.clave) === grupoAsiento(b.clave))
-  const sentados = a.asiento != null && b.asiento != null
+  const sentados = estaSentado(a.pose, a.asiento) && estaSentado(b.pose, b.asiento)
   const limite = mismoMueble ? 9.6 : sentados ? 5.2 : 4.2
   if (distancia > limite) return false
   if (mismoMueble) return true

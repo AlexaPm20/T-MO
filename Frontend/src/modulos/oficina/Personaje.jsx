@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { BoxGeometry, CylinderGeometry, Euler, Quaternion, TorusGeometry } from 'three'
 
 import { Audifonos, Bufanda, Gorra, GorroChistoso, GorroCumple, GorroNavidad, Mochila } from './Accesorios'
+import { estaSentado } from './charlas'
 import { normalizarApariencia } from './datos'
 
 import { CAJA, material } from './materiales'
@@ -15,6 +16,11 @@ const ESCALA_PERSONA = 1.25
 // Cuánto más grande es la cabeza que en el modelo original (estilo chibi)
 const CABEZA_CHIBI = 1.4
 const CADERA = 0.6
+// Largo del muslo y de la pantorrilla con el zapato, sin escalar. Al sentarse, el muslo baja lo justo para que el
+// zapato llegue al piso cuando el asiento es bajo; en un banco alto los pies quedan colgando.
+const MUSLO = 0.32
+const PANTORRILLA = 0.28
+const INCLINACION_MAXIMA = 0.9
 const ZAPATO = '#23262F'
 const OJOS = '#2A2230'
 
@@ -94,7 +100,7 @@ function llevar(p, lleva, pose, t) {
 // «giro» voltea el torso y «ladea» inclina la cabeza hacia el hombro izquierdo. «trago» inclina hacia la boca lo que
 // lleva cada mano. «extra» es el estado del motor, por si pide un objeto en particular (taza, plato).
 function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
-  const sentado = asiento != null
+  const sentado = estaSentado(pose, asiento)
   const p = {
     piernaI: 0, piernaD: 0, rodillaI: 0, rodillaD: 0, brazoI: 0.04, brazoD: 0.04, codoI: -0.12, codoD: -0.12,
     abreI: 0.06, abreD: -0.06, tuerceI: 0, tuerceD: 0, cabezaX: 0, cabezaY: 0, ladea: 0, alto: 0, inclina: 0, giro: 0,
@@ -102,8 +108,16 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
   }
   for (const objeto of OBJETOS) p[objeto] = false
   if (sentado) {
-    Object.assign(p, { piernaI: -Math.PI / 2, piernaD: -Math.PI / 2, rodillaI: Math.PI / 2, rodillaD: Math.PI / 2,
-      brazoI: -0.35, brazoD: -0.35, codoI: -0.7, codoD: -0.7, alto: asiento / ESCALA_PERSONA - CADERA + 0.08 })
+    const alto = asiento / ESCALA_PERSONA - CADERA + 0.08
+    // La cadera sube con el asiento. El muslo se inclina hacia abajo lo necesario para que el pie toque el piso;
+    // si el asiento es demasiado alto, se limita la inclinación y los pies cuelgan (bancos de barra).
+    const caida = Math.max(0, alto + CADERA - PANTORRILLA)
+    const inclinacion = Math.min(INCLINACION_MAXIMA, Math.asin(Math.min(1, caida / MUSLO)))
+    Object.assign(p, {
+      piernaI: -Math.PI / 2 + inclinacion, piernaD: -Math.PI / 2 + inclinacion,
+      rodillaI: Math.PI / 2 - inclinacion, rodillaD: Math.PI / 2 - inclinacion,
+      brazoI: -0.35, brazoD: -0.35, codoI: -0.7, codoD: -0.7, alto,
+    })
   }
   const respira = Math.sin(t * 1.6) * 0.012
   switch (pose) {
