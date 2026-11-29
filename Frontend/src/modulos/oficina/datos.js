@@ -123,35 +123,37 @@ const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, po
 // Capacidad reservada por proyecto. Solo se dibujan los slots ocupados.
 export const CAPACIDAD_SLOTS = 18
 // Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes.
-export const CAMA_MEDIDAS = { largo: 1.7, ancho: 1.0, desplazamientoX: 0 }
+export const CAMA_MEDIDAS = { largo: 2.0, ancho: 1.0, desplazamientoX: 0 }
 
 // Orientación validada en el navegador: cabecera al fondo, monito con la cabeza en la almohada y pies al pasillo.
 const GIRO_CAMA_FINAL = Math.PI / 2
 
 // Bloque compacto y centrado: 2 columnas para 4 o menos; 3 columnas para equipos mayores. Se llena por filas,
 // nunca por esquinas.
-function layoutCompacto(total, centroX, centroY, pasoX, pasoY) {
+function layoutCompacto(total, inicioX, inicioY, pasoX, pasoY) {
   const n = Math.max(1, Math.floor(Number(total) || 1))
   const columnas = n <= 4 ? Math.min(2, n) : 3
   const filas = Math.ceil(n / columnas)
-  const inicioX = centroX - (columnas - 1) * pasoX / 2
-  const inicioY = centroY - (filas - 1) * pasoY / 2
   return (indice) => {
     const fila = Math.floor(indice / columnas)
     const columna = indice % columnas
-    return { x: inicioX + columna * pasoX, y: inicioY + fila * pasoY }
+    // Se llena desde la pared superior derecha hacia la izquierda y hacia abajo.
+    return { x: inicioX - columna * pasoX, y: inicioY + fila * pasoY }
   }
 }
 
 export function escritorioEnPosicion(indice, total) {
-  return layoutCompacto(total, 15, 62, 8.5, 9)(Math.max(0, Math.floor(Number(indice) || 0)))
+  return layoutCompacto(total, 25.5, 38.5, 8.5, 9)(Math.max(0, Math.floor(Number(indice) || 0)))
 }
 
 export function camaEnPosicion(indice, total) {
   const n = Math.max(1, Math.floor(Number(total) || 1))
   const filas = Math.ceil(n / (n <= 4 ? 2 : 3))
   const pasoY = filas <= 2 ? 11 : filas <= 3 ? 9 : 6.8
-  const posicion = layoutCompacto(total, 83, 55, 10, pasoY)(Math.max(0, Math.floor(Number(indice) || 0)))
+  const posicion = layoutCompacto(total, 95, 39, 10, pasoY)(Math.max(0, Math.floor(Number(indice) || 0)))
+  const alturaCama = CAMA_MEDIDAS.largo / ESCALA_PLANO
+  posicion.actorX = posicion.x
+  posicion.actorY = posicion.y + alturaCama / 2 - 0.05
   return {
     ...posicion,
     giro: GIRO_CAMA_FINAL,
