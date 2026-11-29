@@ -9,7 +9,7 @@ import {
 } from './charlas'
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
 
-const PAUSA_MS = 33
+const PAUSA_MS = 16
 // Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
 const VELOCIDAD = { persona: 4.5, mascota: 6 }
 // Con la web abierta o el Stick encendido pasan casi todo el tiempo en su escritorio, con pausas cortas. Fuera de
