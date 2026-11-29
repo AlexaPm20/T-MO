@@ -5,6 +5,7 @@ mientras está abierta; como la respuesta no lleva la hora, casi siempre es igua
 """
 from datetime import datetime, timedelta
 
+from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
@@ -19,6 +20,39 @@ from .servicio import SIN_SENAL
 EN_LINEA = timedelta(minutes=5)
 DURACION_REUNION = timedelta(hours=1)
 VENTANA_PETICIONES = timedelta(minutes=10)
+SLOTS_POR_PROYECTO = 24
+CAMPOS_SLOT = ('escritorio_slot', 'cama_slot')
+
+
+def _primer_slot_libre(ocupados):
+    """Primer puesto de 0 a 23 que nadie tiene; None si el proyecto ya está lleno."""
+    return next((slot for slot in range(SLOTS_POR_PROYECTO) if slot not in ocupados), None)
+
+
+def _asignar_slots(proyecto):
+    """Reparte los puestos que falten sin mover a quien ya tiene uno.
+
+    El orden es el de ingreso al proyecto (fecha_registro y, para desempatar, usuario). Se bloquea el proyecto y sus
+    membresías para que dos oficinas que se abran a la vez no repartan el mismo puesto. El escritorio y la cama se
+    reparten por separado. Quien llegue cuando no queden puestos se queda con NULL.
+    """
+    with transaction.atomic():
+        Proyecto.objects.select_for_update().filter(pk=proyecto.pk).first()
+        miembros = list(ProyectoMiembro.objects.select_for_update().filter(proyecto=proyecto)
+                        .order_by('fecha_registro', 'usuario_id'))
+        ocupados = {campo: {getattr(miembro, campo) for miembro in miembros if getattr(miembro, campo) is not None}
+                    for campo in CAMPOS_SLOT}
+        for miembro in miembros:
+            faltantes = []
+            for campo in CAMPOS_SLOT:
+                if getattr(miembro, campo) is None:
+                    slot = _primer_slot_libre(ocupados[campo])
+                    if slot is not None:
+                        setattr(miembro, campo, slot)
+                        ocupados[campo].add(slot)
+                        faltantes.append(campo)
+            if faltantes:
+                miembro.save(update_fields=faltantes)
 
 
 def proyectos(usuario):
@@ -33,8 +67,13 @@ def proyectos(usuario):
 def oficina(proyecto):
     ahora = timezone.now()
     hoy = timezone.localdate()
-    miembros = list(ProyectoMiembro.objects.filter(proyecto=proyecto, usuario__estado='activo')
+    miembros = list(ProyectoMiembro.objects.filter(proyecto=proyecto)
                     .select_related('usuario').order_by('usuario__nombre_pila', 'usuario__pri_ape'))
+    if any(m.escritorio_slot is None or m.cama_slot is None for m in miembros):
+        _asignar_slots(proyecto)
+        miembros = list(ProyectoMiembro.objects.filter(proyecto=proyecto)
+                        .select_related('usuario').order_by('usuario__nombre_pila', 'usuario__pri_ape'))
+    miembros = [m for m in miembros if m.usuario.estado == 'activo']
     ids = [m.usuario_id for m in miembros]
 
     actividades = {
@@ -61,7 +100,7 @@ def oficina(proyecto):
         conteo = actividades.get(u.pk, {})
         integrantes.append({
             'id': u.pk, 'nombre': u.nombre_pila, 'nombre_completo': u.nombre_completo, 'foto': u.foto, 'rol': m.rol,
-            'apariencia': u.apariencia,
+            'apariencia': u.apariencia, 'escritorio_slot': m.escritorio_slot, 'cama_slot': m.cama_slot,
             'en_linea': bool(u.ultima_actividad and ahora - u.ultima_actividad <= EN_LINEA),
             'stick_encendido': u.pk in con_stick,
             'actividades_abiertas': conteo.get('abiertas', 0), 'actividades_en_curso': conteo.get('en_curso', 0),

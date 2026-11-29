@@ -896,6 +896,84 @@ class OficinaVirtual(ToolsTestCase):
         self.assertFalse(self.client.get('/api/agente/oficina/1/').json()['dia_libre'])
 
 
+class OficinaSlots(ToolsTestCase):
+    """Puestos fijos de escritorio y cama: se reparten una vez y solo se liberan cuando la persona sale."""
+
+    ORDEN = (MAURICIO, ALEXA, ELIAS, LUIS)
+
+    def setUp(self):
+        super().setUp()
+        base = timezone.now() - timedelta(hours=4)
+        ProyectoMiembro.objects.filter(proyecto_id=1).update(escritorio_slot=None, cama_slot=None)
+        for posicion, usuario_id in enumerate(self.ORDEN):
+            ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=usuario_id).update(
+                fecha_registro=base + timedelta(minutes=posicion))
+        self.entrar(ALEXA)
+
+    def integrantes(self):
+        r = self.client.get('/api/agente/oficina/1/')
+        self.assertEqual(r.status_code, 200, r.content)
+        return {fila['id']: fila for fila in r.json()['integrantes']}
+
+    def agregar_integrante(self, nombre='Nuevo'):
+        usuario = Usuario.objects.create_user(f'{nombre.lower()}@ut-tijuana.edu.mx', 'Clave1234',
+                                              nombre_pila=nombre, pri_ape='Integrante')
+        ProyectoMiembro.objects.create(proyecto_id=1, usuario=usuario, rol='miembro')
+        return usuario
+
+    def test_asigna_slots_ordenados_y_los_expone_para_el_frontend(self):
+        integrantes = self.integrantes()
+        esperado = {usuario_id: (slot, slot) for slot, usuario_id in enumerate(self.ORDEN)}
+        self.assertEqual({usuario_id: (fila['escritorio_slot'], fila['cama_slot'])
+                          for usuario_id, fila in integrantes.items()}, esperado)
+        for fila in integrantes.values():
+            self.assertIn('escritorio_slot', fila)
+            self.assertIn('cama_slot', fila)
+
+        guardados = {usuario_id: (escritorio, cama) for usuario_id, escritorio, cama in
+                     ProyectoMiembro.objects.filter(proyecto_id=1)
+                     .values_list('usuario_id', 'escritorio_slot', 'cama_slot')}
+        self.assertEqual(guardados, esperado)
+
+    def test_conserva_los_slots_y_el_nuevo_toma_el_siguiente(self):
+        antes = self.integrantes()
+        nuevo = self.agregar_integrante()
+        despues = self.integrantes()
+
+        for usuario_id in self.ORDEN:
+            self.assertEqual((despues[usuario_id]['escritorio_slot'], despues[usuario_id]['cama_slot']),
+                             (antes[usuario_id]['escritorio_slot'], antes[usuario_id]['cama_slot']))
+        self.assertEqual((despues[nuevo.pk]['escritorio_slot'], despues[nuevo.pk]['cama_slot']), (4, 4))
+
+    def test_al_salir_se_libera_el_slot_y_se_reutiliza_el_primero(self):
+        antes = self.integrantes()
+        self.assertEqual((antes[MAURICIO]['escritorio_slot'], antes[MAURICIO]['cama_slot']), (0, 0))
+        ProyectoMiembro.objects.filter(proyecto_id=1, usuario_id=MAURICIO).delete()
+
+        nuevo = self.agregar_integrante()
+        despues = self.integrantes()
+
+        self.assertNotIn(MAURICIO, despues)
+        self.assertEqual((despues[nuevo.pk]['escritorio_slot'], despues[nuevo.pk]['cama_slot']), (0, 0))
+        for usuario_id in (ALEXA, ELIAS, LUIS):
+            self.assertEqual((despues[usuario_id]['escritorio_slot'], despues[usuario_id]['cama_slot']),
+                             (antes[usuario_id]['escritorio_slot'], antes[usuario_id]['cama_slot']))
+
+    def test_sin_puestos_libres_el_nuevo_queda_sin_slot(self):
+        self.integrantes()  # Los cuatro integrantes actuales ocupan del 0 al 3.
+        usuarios = [Usuario(correo=f'extra{i}@ut-tijuana.edu.mx', password='x', nombre_pila=f'Extra{i}', pri_ape='Prueba')
+                    for i in range(21)]
+        Usuario.objects.bulk_create(usuarios)
+        ProyectoMiembro.objects.bulk_create([
+            ProyectoMiembro(proyecto_id=1, usuario=usuario, rol='miembro') for usuario in usuarios
+        ], batch_size=100)
+
+        integrantes = self.integrantes()
+        slots = [fila['escritorio_slot'] for fila in integrantes.values() if fila['escritorio_slot'] is not None]
+        self.assertEqual(sorted(slots), list(range(24)))
+        self.assertEqual(sum(fila['escritorio_slot'] is None for fila in integrantes.values()), 1)
+
+
 class Chat(ToolsTestCase):
     def chat(self, mensaje='', contexto=None):
         r = self.client.post('/api/agente/chat/', {'mensaje': mensaje, 'contexto': contexto or {}}, format='json')
