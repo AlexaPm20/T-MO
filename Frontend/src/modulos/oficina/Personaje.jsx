@@ -303,6 +303,12 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
         cabezaY: 0.25, inclina: 0.12 })
       p.alto += Math.sin(t * 0.9) * 0.015
       break
+    case 'acostado':
+      // En la cama: el cuerpo entero se gira en el Actor; aquí solo se relajan las extremidades.
+      Object.assign(p, { brazoI: 0.08, brazoD: -0.08, codoI: -0.1, codoD: -0.1, cabezaX: 0, cabezaY: 0,
+        inclina: 0, giro: 0, alto: 0 })
+      p.alto += Math.sin(t * 0.8) * 0.01
+      break
     case 'malabares': {
       // El payaso hace malabares: antebrazos al frente que suben y bajan alternados
       const m = Math.sin(t * 6)
@@ -469,7 +475,9 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     const carga = lleva ?? actual?.lleva
     if (carga && !mirandoCelularAhora) llevar(p, carga, pose, t)
     const f = Math.min(1, delta * 10)
-    acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
+    const acostado = pose === 'acostado'
+    acercar(n.cuerpo.position, 'y', acostado ? 0.5 : p.alto, pose === 'camina' ? 1 : f)
+    acercar(n.cuerpo.rotation, 'z', acostado ? -Math.PI / 2 : 0, f)
     acercar(n.torso.rotation, 'x', p.inclina, f)
     acercar(n.torso.rotation, 'y', p.giro, f)
     acercar(n.cabeza.rotation, 'x', p.cabezaX, f)
@@ -484,8 +492,8 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
       acercar(n[`codo${lado}`].rotation, 'x', p[`codo${lado}`], f)
     }
     for (const objeto of OBJETOS) if (n[objeto]) n[objeto].visible = p[objeto]
-    if (n.ojos) n.ojos.visible = pose !== 'duerme'
-    if (n.ojosCerrados) n.ojosCerrados.visible = pose === 'duerme'
+    if (n.ojos) n.ojos.visible = pose !== 'duerme' && pose !== 'acostado'
+    if (n.ojosCerrados) n.ojosCerrados.visible = pose === 'duerme' || pose === 'acostado'
     nivelar(n.nivelD, n.torso, n.brazoD, n.codoD, p.trago, 1)
     nivelar(n.nivelI, n.torso, n.brazoI, n.codoI, p.tragoI, -1)
     if (n.cola) n.cola.rotation.y = Math.sin(t * (pose === 'baila' ? estilo.ritmo : 2)) * 0.35

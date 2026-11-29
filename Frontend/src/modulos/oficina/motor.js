@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, CAMAS, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
   LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE,
-  SILLAS_JUNTAS, SONIDOS_SOLO,
+  SILLAS_JUNTAS, SONIDOS_SOLO, camasPara,
 } from './datos'
 import {
   compatibleParaCharla, crearCharla, elegirGrupo, POSES_SOCIALES, puedeCharlar, turnoActual,
@@ -112,13 +112,6 @@ const hacia = (desde, a) => Math.atan2(a.x - desde.x, a.y - desde.y)
 
 // En línea (usó la web hace poco) o con el Stick encendido: su agente trabaja.
 export const estaActivo = (actor) => Boolean(actor.enLinea || actor.stick)
-
-// Cama fija por persona. Si el equipo supera las camas, las comparte en orden estable; se ampliará el dormitorio.
-function camaDe(actor) {
-  if (!CAMAS.length || actor.tipo !== 'persona') return null
-  const indice = Math.abs(Number(actor.usuario) || 0) % CAMAS.length
-  return { ...CAMAS[indice], zona: 'dormitorio' }
-}
 
 function perfil(actor) {
   if (actor.tipo === 'mascota') return 'mascota'
@@ -315,7 +308,7 @@ const ACCION_EVENTO = {
 }
 
 // Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
-function obligacion(actor, ahora, ocupados, posicion) {
+function obligacion(actor, ahora, ocupados, posicion, camas) {
   const evento = actor.evento
   if (evento && evento.estado !== 'listo') {
     const fecha = Date.parse(evento.momento)
@@ -397,7 +390,7 @@ function obligacion(actor, ahora, ocupados, posicion) {
   // Sin nada urgente que atender, quien no está activo va a su cama. El evento, la reunión y la petición tienen
   // prioridad: si tiene algo pendiente, se despierta; al terminar vuelve al dormitorio.
   if (!estaActivo(actor)) {
-    const cama = camaDe(actor)
+    const cama = camas?.get(actor.id)
     if (cama) {
       return {
         clave: `dormir:${cama.clave}`,
@@ -548,10 +541,11 @@ function caminar(rejilla, actor, desde, meta, ahora) {
 // y se cierra antes de irse.
 function enDestino(agenda, ahora, deber) {
   const d = agenda.destino
-  const dormido = d.pose === 'duerme' || (agenda.dormir != null && ahora >= agenda.dormir)
+  const acostado = d.pose === 'acostado'
+  const dormido = acostado || d.pose === 'duerme' || (agenda.dormir != null && ahora >= agenda.dormir)
   const transcurrido = ahora - agenda.inicio
   return {
-    x: d.x, y: d.y, zona: d.zona, pose: dormido ? 'duerme' : d.pose ?? 'pie', mira: d.mira, asiento: d.asiento,
+    x: d.x, y: d.y, zona: d.zona, pose: acostado ? 'acostado' : dormido ? 'duerme' : d.pose ?? 'pie', mira: d.mira, asiento: d.asiento,
     dormido, uso: d.uso, usoDesde: d.uso ? agenda.inicio : undefined, juego: d.juego, lado: d.lado,
     abre: d.uso === 'refri' && transcurrido > 400 && transcurrido < (agenda.hasta - agenda.inicio) * 0.7,
     estado: agenda.deber ? deber?.estado : dormido ? 'Dormido'
@@ -818,6 +812,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   // Lo que cada quien lleva en la mano (id → { que, hasta }) y los partidos en curso (juego → partida).
   const llevan = useRef(new Map())
   const partidas = useRef(new Map())
+  const camas = useRef(new Map())
   // Charlas activas (id → { miembros, turnos… }) y la última vez que cada quien terminó una, para su enfriamiento.
   const charlas = useRef(new Map())
   const ultimaCharla = useRef(new Map())
@@ -855,6 +850,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     ocupados.current = new Map()
     llevan.current = new Map()
     partidas.current = new Map()
+    const listaCamas = camasPara(personas.length)
+    camas.current = new Map(personas.map((actor, indice) => [actor.id, { ...listaCamas[indice], zona: 'dormitorio' }]))
     charlas.current = new Map()
     ultimaCharla.current = new Map()
     agendas.current = {}
@@ -959,7 +956,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         }
 
         // Una reunión o petición interrumpe lo que esté haciendo; al terminar, regresa a su escritorio (o a la fiesta).
-        const deber = persona ? obligacion(actor, horaServidor, lugares, posicion) : null
+        const deber = persona ? obligacion(actor, horaServidor, lugares, posicion, camas.current) : null
         const fiesta = persona && Boolean(actor.diaLibre)
         if ((deber?.clave ?? null) !== (agenda.deber ?? null)) {
           liberar(lugares, agenda, actor.id, partidas.current)

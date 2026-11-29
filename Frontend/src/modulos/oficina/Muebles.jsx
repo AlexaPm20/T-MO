@@ -7,7 +7,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMAS, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, camasPara, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
   MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
@@ -156,7 +156,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Vapor posiciones={posiciones} />
       <Libros />
       <MesaJuntas />
-      <Camas />
+      <Camas cantidad={puestos.length} />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
@@ -354,10 +354,11 @@ function Libros() {
 }
 
 // Camas del dormitorio: base de madera, colchón, almohada y cobija. No usan GLB para no depender de un modelo nuevo.
-function Camas() {
+function Camas({ cantidad }) {
+  const camas = useMemo(() => camasPara(cantidad), [cantidad])
   return (
     <group>
-      {CAMAS.map((cama, indice) => {
+      {camas.map((cama, indice) => {
         const [px, pz] = aMundo(cama.x, cama.y)
         return (
           <group key={cama.clave ?? indice} position={[px, 0, pz]} rotation-y={cama.giro ?? 0}>
