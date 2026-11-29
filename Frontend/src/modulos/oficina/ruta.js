@@ -1,6 +1,7 @@
 // Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
 // obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
-import { BANCOS_BARRA, MUROS, OBSTACULOS, camasPara } from './datos.js'
+import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camasPara } from './datos.js'
+import { ESCALA as ESCALA_PLANO } from './plano.js'
 
 const LADO = 100
 // Radio con el que se inflan muros, muebles y camas. Un monito nunca debe quedar a menos de esta distancia.
@@ -8,9 +9,10 @@ export const RADIO_PERSONAJE = 2
 const HOLGURA = RADIO_PERSONAJE
 const HOLGURA_PUESTO = 0.2 // al desactivar el radio, el escritorio conserva su margen chico de siempre
 // Medidas de la cama tal como se dibujan en Muebles.jsx, en unidades del plano.
-const LARGO_CAMA = 5.4
-const ANCHO_CAMA = 2.15
-const CABECERA_CAMA = 0.36
+const LARGO_CAMA = CAMA_MEDIDAS.largo / ESCALA_PLANO
+const ANCHO_CAMA = CAMA_MEDIDAS.ancho / ESCALA_PLANO
+const CABECERA_CAMA = 0.33
+const DESPLAZAMIENTO_CAMA = CAMA_MEDIDAS.desplazamientoX / ESCALA_PLANO
 
 // Opciones flexibles: se acepta un número (el radio) o un objeto. Así las llamadas antiguas siguen funcionando.
 function opcionesDe(opciones, defecto = {}) {
@@ -69,14 +71,16 @@ const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
 // Cama completa, incluida la cabecera. Se admiten los cuatro giros aunque hoy las camas se coloquen de frente.
 export function rectCama({ x, y, giro = 0 }) {
   const cuartos = ((Math.round(giro) % 4) + 4) % 4
+  const cx = x + (cuartos % 2 === 0 ? DESPLAZAMIENTO_CAMA : 0)
+  const cy = y + (cuartos % 2 === 1 ? DESPLAZAMIENTO_CAMA : 0)
   if (cuartos % 2 === 0) {
     const arriba = cuartos === 0 ? CABECERA_CAMA : 0
     const abajo = cuartos === 2 ? CABECERA_CAMA : 0
-    return [x - LARGO_CAMA / 2, y - ANCHO_CAMA / 2 - arriba, x + LARGO_CAMA / 2, y + ANCHO_CAMA / 2 + abajo]
+    return [cx - LARGO_CAMA / 2, cy - ANCHO_CAMA / 2 - arriba, cx + LARGO_CAMA / 2, cy + ANCHO_CAMA / 2 + abajo]
   }
   const izquierda = cuartos === 1 ? CABECERA_CAMA : 0
   const derecha = cuartos === 3 ? CABECERA_CAMA : 0
-  return [x - ANCHO_CAMA / 2 - izquierda, y - LARGO_CAMA / 2, x + ANCHO_CAMA / 2 + derecha, y + LARGO_CAMA / 2]
+  return [cx - ANCHO_CAMA / 2 - izquierda, cy - LARGO_CAMA / 2, cx + ANCHO_CAMA / 2 + derecha, cy + LARGO_CAMA / 2]
 }
 
 // «extras» son obstáculos temporales, como la decoración del día libre. El quinto valor de un rectángulo, si

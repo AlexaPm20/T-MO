@@ -134,10 +134,10 @@ export function camasPara(cantidad) {
   const columnas = total === 1 ? 1 : total <= 4 ? 2 : 3
   const filas = Math.ceil(total / columnas)
   const ancho = CAMA_MEDIDAS.ancho / ESCALA_PLANO
-  const pasoX = 10 // 3 m entre columnas: 0.6 m libres entre las orillas de dos camas
+  const pasoX = columnas === 1 ? 0 : columnas === 2 ? 15 : 10.5
   // Seis filas caben holgadas en el dormitorio (1.1 m de pasillo). Con más integrantes se reduce el paso
   // hasta conservar medio metro libre; a partir de ahí las filas siguen hacia abajo, siempre separadas.
-  const pasoY = filas <= 6 ? 7 : Math.min(7, Math.max(5.1, (40 - ancho - 1.2) / (filas - 1)))
+  const pasoY = filas <= 6 ? 12 : Math.min(12, Math.max(5.2, (40 - ancho - 1.2) / (filas - 1)))
   const altoBloque = (filas - 1) * pasoY + ancho
   const y0 = filas <= 6
     ? 34 + Math.max(0.6, (40 - altoBloque) / 2) + ancho / 2
@@ -499,8 +499,9 @@ const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 export function crearAgentes(integrantes = []) {
   // Escritorio fijo por persona: se asigna por id (orden estable), no por el orden en que llega la lista
   const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
-  return ordenados.map((persona, indice) => {
-    const escritorio = escritorioPara(indice, ordenados.length)
+  const capacidad = Math.max(18, ...ordenados.map((persona) => Number(persona.id) || 1))
+  return ordenados.map((persona) => {
+    const escritorio = escritorioPara(Math.max(0, (Number(persona.id) || 1) - 1), capacidad)
     const color = persona.apariencia?.camisa ?? COLORES[persona.id % COLORES.length]
     return {
       id: `persona-${persona.id}`,

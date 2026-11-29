@@ -156,7 +156,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Vapor posiciones={posiciones} />
       <Libros />
       <MesaJuntas />
-      <Camas cantidad={puestos.length} />
+      <Camas cantidad={Math.max(puestos.length, ...puestos.map((p) => Number(p.usuario) || 0))} />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
@@ -425,8 +425,8 @@ function Camas({ cantidad = 0 }) {
     crear(MATERIALES_CAMA.madera, [[0, 0.25, 0, largo, 0.2, ancho]])
     crear(MATERIALES_CAMA.cabecera, [[mitadLargo + 0.1, 0.55, 0, 0.1, 0.8, ancho]])
     crear(MATERIALES_CAMA.colchon, [[0, 0.42, 0, largo - 0.1, 0.16, ancho - 0.06]])
-    crear(MATERIALES_CAMA.almohada, [[0.9, 0.57, 0, 0.44, 0.14, ancho / 2]])
-    crear(MATERIALES_CAMA.cobija, [[-0.12, 0.535, 0, 1.45, 0.05, ancho - 0.14]], true)
+    crear(MATERIALES_CAMA.almohada, [[0.62, 0.57, 0, 0.44, 0.14, ancho / 2]])
+    crear(MATERIALES_CAMA.cobija, [[-0.3, 0.535, 0, 1.35, 0.05, ancho - 0.14]], true)
     crear(MATERIALES_CAMA.buro, [[0.92, 0.18, mitadAncho + 0.18, 0.42, 0.36, 0.32]])
     crear(MATERIALES_CAMA.buroTapa, [[0.92, 0.38, mitadAncho + 0.18, 0.46, 0.04, 0.36]])
     crear(MATERIALES_CAMA.detalle, [[0.92, 0.2, mitadAncho + 0.345, 0.26, 0.02, 0.012]])

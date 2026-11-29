@@ -33,7 +33,7 @@ const ORDEN_MS = 20000
 const LLEVA_MS = [30000, 60000]
 // Separación entre monitos: si dos quedan más cerca que SEPARACION, se hacen a un lado para no atravesarse. Solo se
 // mueve quien camina (quien está sentado o en su lugar no se mueve) y nunca hacia un mueble o un muro.
-const SEPARACION = 1.6
+const SEPARACION = 2
 const EMPUJE_MAX = 0.8
 export function separar(actores, posiciones, rejillaDe, desvios = {}) {
   const lista = actores.map((actor) => ({ actor, p: posiciones[actor.id] })).filter(({ p }) => p)
@@ -307,6 +307,14 @@ const ACCION_EVENTO = {
   consultar_banco_memoria: { trabajando: 'Consultando la biblioteca…', hecho: 'Consulta terminada' },
 }
 
+const FOCO_AGENTE_MS = 20 * 1000
+
+function enFocoAgente(actor, ahora) {
+  if (actor.tipo !== 'persona' || actor.diaLibre) return false
+  const fecha = Date.parse(actor.evento?.momento)
+  return Number.isFinite(fecha) && ahora - fecha < FOCO_AGENTE_MS
+}
+
 // Lo que el agente tiene que hacer sí o sí, por encima del paseo: un evento en vivo, una reunión o una petición.
 function obligacion(actor, ahora, ocupados, posicion, camas) {
   const evento = actor.evento
@@ -387,6 +395,15 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
       }
     }
   }
+  // El chat o el Stick acaban de hablar: se queda en su escritorio un rato más para no levantarse y volver a
+  // sentarse entre mensajes. Después de 20 segundos retoma su rutina.
+  if (enFocoAgente(actor, ahora)) {
+    return {
+      clave: 'foco:agente',
+      destino: { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null },
+      estado: 'Trabajando',
+    }
+  }
   // Sin nada urgente que atender, quien no está activo va a su cama. El evento, la reunión y la petición tienen
   // prioridad: si tiene algo pendiente, se despierta; al terminar vuelve al dormitorio.
   if (!estaActivo(actor)) {
@@ -394,7 +411,7 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
     if (cama) {
       return {
         clave: `dormir:${cama.clave}`,
-        destino: { ...cama, pose: 'duerme', estado: 'Dormido', mira: MIRA.frente },
+        destino: { ...cama, pose: 'acostado', estado: 'Dormido', mira: MIRA.frente },
         estado: 'Dormido',
         dormir: true,
       }
@@ -523,6 +540,27 @@ function liberar(ocupados, agenda, id, partidas) {
   if (partida?.jugadores[d.lado] === dueno) partida.jugadores[d.lado] = null
 }
 
+// Una reserva solo vale si su dueño sigue existiendo y sigue teniendo ese destino en su agenda. Si no,
+// se borra antes de decidir si una mesa, silla, cama o lado de juego está libre. Así no quedan reservas fantasma.
+function limpiarOcupados(ocupados, agendas, vigentes) {
+  const vivos = new Set(vigentes.map((actor) => actor.id))
+  for (const [clave, dueno] of ocupados) {
+    const agenda = agendas[dueno]
+    if (!vivos.has(dueno) || !agenda || agenda.destino?.clave !== clave) ocupados.delete(clave)
+  }
+}
+
+function reservaLibre(ocupados, agendas, clave, actorId) {
+  const dueno = ocupados.get(clave)
+  if (!dueno || dueno === actorId) return true
+  const agenda = agendas[dueno]
+  if (!agenda || agenda.destino?.clave !== clave) {
+    ocupados.delete(clave)
+    return true
+  }
+  return false
+}
+
 // Sale caminando por los pasillos hacia «meta»; la duración depende del largo real de la ruta. De vez en cuando
 // hace una parte del trayecto mirando el celular; el tramo se guarda para que la escena cambie la postura sin
 // tocar la ruta y el teléfono se guarde al llegar.
@@ -600,6 +638,7 @@ function rivalCercano(m, actor, punto) {
 // cercano, o se une al que ya jugaba solo. Sin rival juega solo un rato, salvo que «exigeRival» (cuando lo deciden
 // por su cuenta). Devuelve la nueva agenda del actor, o null si no se puede.
 function armarPartida(m, actor, juego, ahora, { exigeRival = false, orden = false } = {}) {
+  limpiarOcupados(m.ocupados, m.agendas, m.vigentes)
   const { lados, pose, estado } = JUEGOS[juego]
   const clave = (i) => `juego:${juego}:${i}`
   const dueno = (i) => {
@@ -714,7 +753,7 @@ function posicionSembrada(actor, guardada) {
     x: numero(guardada.x, actor.x),
     y: numero(guardada.y, actor.y),
     zona: guardada.zona || null,
-    pose: guardada.pose || (actor.tipo === 'mascota' ? 'pie' : 'sentado'),
+    pose: guardada.pose === 'camina' ? 'pie' : guardada.pose || (actor.tipo === 'mascota' ? 'pie' : 'sentado'),
     mira: guardada.mira ?? null,
     asiento: guardada.asiento ?? null,
     estado: guardada.estado || (actor.tipo === 'mascota' ? 'Descansando' : 'En su escritorio'),
@@ -850,8 +889,12 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     ocupados.current = new Map()
     llevan.current = new Map()
     partidas.current = new Map()
-    const listaCamas = camasPara(personas.length)
-    camas.current = new Map(personas.map((actor, indice) => [actor.id, { ...listaCamas[indice], zona: 'dormitorio' }]))
+    const capacidadCamas = Math.max(personas.length, ...personas.map((actor) => Number(actor.usuario) || 0))
+    const listaCamas = camasPara(capacidadCamas)
+    camas.current = new Map(personas.map((actor) => {
+      const indice = Math.max(0, (Number(actor.usuario) || 1) - 1)
+      return [actor.id, { ...listaCamas[indice], zona: 'dormitorio' }]
+    }))
     charlas.current = new Map()
     ultimaCharla.current = new Map()
     agendas.current = {}
@@ -924,6 +967,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       const avanceRemoto = 1 - Math.exp(-delta / SUAVIZADO_ESCENA)
       const horaServidor = Date.now() + reloj.current
       const lugares = ocupados.current
+      limpiarOcupados(lugares, agendas.current, vigentes.current)
       const m = contextoDe(refs)
       // El desvío lateral se va cerrando cuando ya no hace falta, para volver a la ruta sin saltos.
       for (const id of Object.keys(desvios.current)) {
@@ -1187,6 +1231,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     if (agenda.deber) return { mensaje: 'Tu agente está ocupado en este momento' }
     const ahora = performance.now()
     const lugares = ocupados.current
+    limpiarOcupados(lugares, agendas.current, vigentes.current)
     const rejilla = actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal
     let meta = null
     switch (orden.tipo) {
@@ -1205,8 +1250,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         let elegido = null
         LUGARES_LIBRERO.forEach((lugar, i) => {
           const clave = `libro:${i}`
-          const quien = lugares.get(clave)
-          if (quien && quien !== actorId) return
+          if (!reservaLibre(lugares, agendas.current, clave, actorId)) return
           const distancia = Math.abs(lugar.x - orden.x)
           if (!elegido || distancia < elegido.distancia) elegido = { distancia, meta: { zona: 'lectura', clave, ...lugar, estado: 'Buscando un libro' } }
         })

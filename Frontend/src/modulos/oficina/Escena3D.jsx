@@ -82,7 +82,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
   const [encima, setEncima] = useState(null)
   const [visible, setVisible] = useState(true)
   // Los escritorios solo cambian si cambia el equipo.
-  const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y }) => ({ x, y })), [actores])
+  const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y, usuario }) => ({ x, y, usuario })), [actores])
   // La recepcionista no cruza el patio: usa la rejilla que lo rodea.
   const rejillaRecepcion = useMemo(() => crearRejilla(puestos, OBSTACULO_PATIO), [puestos])
 
@@ -588,13 +588,16 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     // compensa el piso del patio y, en las mascotas, el mueble donde duermen. Sumar «asiento» a las personas
     // las haría flotar dos veces; tampoco se sube a una mascota que va caminando.
     const enMueble = mascota && actual.pose !== 'camina' && actual.asiento != null
-    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (enMueble ? actual.asiento : 0)
+    const acostado = actual.pose === 'acostado'
+    const base = (enPatio(actual) ? ALTO_PATIO : 0) + (enMueble ? actual.asiento : 0) + (acostado ? 0.8 : 0)
     if (!listo.current) {
       listo.current = true
       g.position.set(px, base, pz)
+      g.rotation.z = acostado ? -Math.PI / 2 : 0
       if (actual.mira != null) g.rotation.y = actual.mira
       return
     }
+    g.rotation.z += ((acostado ? -Math.PI / 2 : 0) - g.rotation.z) * Math.min(1, delta * 10)
     const dx = px - g.position.x
     const dz = pz - g.position.z
     if (actual.pose === 'camina' && !actual.remoto) {
