@@ -308,8 +308,8 @@ def _actor_escena(dato):
         return None
     return {
         'actor': actor,
-        'x': min(100, max(0, x)),
-        'y': min(100, max(0, y)),
+        'x': min(120, max(0, x)),
+        'y': min(120, max(0, y)),
         'pose': _texto_escena(dato, 'pose', 20) or 'pie',
         'estado': _texto_escena(dato, 'estado', 80),
         'globo': (_texto_escena(dato, 'globo', 180) or None),

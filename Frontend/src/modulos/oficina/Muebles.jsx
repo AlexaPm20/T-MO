@@ -66,16 +66,12 @@ const FIJOS = [
   maceta(64, 3.5), maceta(96, 3.5),
   // Cuadros en la pared del fondo, a los lados de la TV
   k('pictureframe_large_B', 70, 0.5, KK.cuadro, { alto: 1.0 }), k('pictureframe_large_A', 90, 0.5, KK.cuadro, { alto: 1.0 }),
-  // Patio (el doble de grande): árboles en las esquinas, arbustos, flores y bancas alrededor de la fuente
-  m('tree_oak', 38, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 62.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
-  m('tree_oak', 37.5, 72, { escala: 2.2, alto: ALTO_PATIO }),
-  ...[[44.5, 33], [55.5, 33], [35.5, 44], [62.5, 47], [62.5, 74.5], [35.5, 61.5], [50, 74.5]]
-    .map(([x, y]) => planta('plant_bushLarge', x, y)),
-  ...[[47, 52.5, 'flower_yellowA'], [53, 52.5, 'flower_purpleA'], [48, 34, 'flower_redA'], [52, 34, 'flower_yellowA'],
-    [35.5, 67, 'flower_purpleA'], [62.5, 52, 'flower_redA'], [43, 69, 'flower_redA'], [62.5, 62.5, 'flower_yellowA'],
-    [41.5, 38, 'flower_yellowA'], [58.5, 38, 'flower_purpleA'], [35.5, 50, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
-  planta('rock_smallA', 62.5, 39), planta('plant_bush', 36, 38),
-  ...BANCAS_PATIO.map((b) => m('benchCushion', b.x, b.y, { giro: b.giro, alto: ALTO_PATIO })),
+  // Patio normal: 4 árboles, 2 arbustos, 2 plantas y 4 sofás alrededor de la fuente.
+  m('tree_oak', 39, 35.2, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 61, 35.2, { escala: 2.2, alto: ALTO_PATIO }),
+  m('tree_oak', 38.8, 70.2, { escala: 2.2, alto: ALTO_PATIO }), m('tree_default', 61, 70.2, { escala: 2.0, alto: ALTO_PATIO }),
+  ...[[44, 34.2], [56, 34.2]].map(([x, y]) => planta('plant_bushLarge', x, y)),
+  ...[[39.5, 49.8, 'flower_purpleA'], [60.5, 49.8, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
+  ...BANCAS_PATIO.map((b) => k('couch_pillows', b.x, b.y, KK.sofa, { giro: b.giro, alto: ALTO_PATIO })),
   // Recepción: un escritorio normal, teléfono a mano y los sillones y el letrero de siempre
   m('desk', 50, 87.7, { giro: 2 }), m('computerScreen', 50, 87.2, { giro: 2, alto: 0.99 }),
   m('computerKeyboard', 50, 86.7, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 0 }),

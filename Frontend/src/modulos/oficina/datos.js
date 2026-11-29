@@ -48,7 +48,7 @@ export const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al perso
 export const ALTO_JUNTAS = 0.5
 export const ALTO_CAMA = 0.5
 export const ALTO_PATIO = 0.25
-export const FUENTE = [50, 42]
+export const FUENTE = [50, 43]
 
 // Mesas redondas de la cafetería (centro) y dos sillas enfrentadas en cada una, viendo a la mesa.
 export const MESAS_CAFE = [[9, 24], [22, 24]]
@@ -66,13 +66,12 @@ export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 're
 // La cafetera queda en el módulo derecho de la barra trasera; se usa de frente, desde el pasillo.
 export const CAFETERA_LUGAR = [23.9, 3.2]
 export const CAFETERA = { x: 23.9, y: 8.0, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
-// Bancas del patio: (x, y) es el asiento, «giro» orienta la banca y «mira» al que se sienta.
+// Sofás del patio normal y del día libre: cuatro posiciones, sin bancas.
 export const BANCAS_PATIO = [
-  { x: 40.5, y: 42, giro: 1, mira: MIRA.der },
-  { x: 59.5, y: 42, giro: 3, mira: MIRA.izq },
-  { x: 62, y: 57, giro: 3, mira: MIRA.izq },
-  { x: 44, y: 74.5, giro: 2, mira: MIRA.atras },
-  { x: 56, y: 74.5, giro: 2, mira: MIRA.atras },
+  { x: 50, y: 34.75, giro: 0, mira: MIRA.frente },
+  { x: 39.5, y: 42.5, giro: 1, mira: MIRA.der },
+  { x: 60.5, y: 42.5, giro: 3, mira: MIRA.izq },
+  { x: 50, y: 71.75, giro: 2, mira: MIRA.atras },
 ]
 // Libreros de la biblioteca (centro de su base); se camina hasta su frente para buscar un libro.
 export const LIBREROS = [
@@ -123,7 +122,7 @@ const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, po
 // Capacidad reservada por proyecto. Solo se dibujan los slots ocupados.
 export const CAPACIDAD_SLOTS = 18
 // Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes.
-export const CAMA_MEDIDAS = { largo: 2.0, ancho: 1.0, desplazamientoX: 0 }
+export const CAMA_MEDIDAS = { largo: 2.4, ancho: 1.0, desplazamientoX: 0 }
 
 // Orientación validada en el navegador: cabecera al fondo, monito con la cabeza en la almohada y pies al pasillo.
 const GIRO_CAMA_FINAL = Math.PI / 2
@@ -234,11 +233,11 @@ export const DESTINOS = {
 export const LUGARES_LIBRERO = ANTE_LIBRERO
 
 // Día libre: pista de baile, bocinas, payaso, tiburón y mesa de bocadillos en el patio.
-export const PISTA = { x: 44, y: 57.5, w: 12, h: 9 }
-export const BOCINAS = [[44.5, 55.3], [55.5, 55.3]]
-export const PAYASO = { x: 40, y: 64, mira: MIRA.der }
-export const TIBURON = { x: 58.6, y: 61.5, mira: MIRA.izq }
-export const MESA_BOCADILLOS = [60, 69.5]
+export const PISTA = { x: 42, y: 54, w: 16, h: 15.5 }
+export const BOCINAS = [[40, 54], [58, 54], [40, 68], [58, 68]]
+export const PAYASO = { x: 39.8, y: 57.5, mira: MIRA.der }
+export const TIBURON = { x: 60.2, y: 57.5, mira: MIRA.izq }
+export const MESA_BOCADILLOS = [56, 67]
 // Actividades de la fiesta, cada una con sus lugares; cada cierto tiempo cada quien cambia de actividad.
 export const FIESTA = {
   baila: [[46.5, 59.5], [50, 59], [53.5, 59.5], [46.5, 64], [50, 63.5], [53.5, 64]]
@@ -292,12 +291,9 @@ const RESPALDOS = [
 
 // Plantas del patio: árboles, arbustos y flores (los mismos puntos que dibuja Muebles.jsx).
 const PLANTAS = [
-  [38, 34.5, 2.8], [62.5, 34.5, 2.4], [37.5, 72, 2.4], [62.5, 72, 2.4],
-  [44.5, 33, 1.1], [55.5, 33, 1.1], [35.5, 44, 1.1], [62.5, 47, 1.1], [62.5, 74.5, 1.1],
-  [35.5, 61.5, 1.1], [50, 74.5, 1.1],
-  [47, 52.5, 0.7], [53, 52.5, 0.7], [48, 34, 0.7], [52, 34, 0.7], [35.5, 67, 0.7],
-  [62.5, 52, 0.7], [43, 69, 0.7], [62.5, 62.5, 0.7], [41.5, 38, 0.7], [58.5, 38, 0.7],
-  [35.5, 50, 0.7], [36, 38, 0.9], [62.5, 39, 0.8],
+  [39, 35.2, 2.8], [61, 35.2, 2.4], [38.8, 70.2, 2.4], [61, 70.2, 2.2],
+  [44, 34.2, 1.1], [56, 34.2, 1.1],
+  [39.5, 49.8, 0.7], [60.5, 49.8, 0.7],
 ].map(([x, y, r]) => [x - r, y - r, x + r, y + r])
 
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
@@ -313,7 +309,7 @@ export const OBSTACULOS = [
   [MESA_LECTURA[0] - 2.9, MESA_LECTURA[1] - 1.7, MESA_LECTURA[0] + 2.9, MESA_LECTURA[1] + 1.7], [49, 9, 50, 10],
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
-  [46, 38, 54, 46], [37, 33.5, 39, 35.5], [61.5, 33.5, 63.5, 35.5], [36.5, 71, 38.5, 73], // fuente y troncos
+  [45.8, 38.8, 54.2, 47.2], [37, 33.5, 40.5, 36.5], [59.5, 33.5, 63, 36.5], [37, 68.5, 40.5, 72], [59.5, 68.5, 63, 72], // fuente y troncos
   [46.8, 86.2, 53.2, 88.7], [44.7, 80.5, 55.3, 81.5], // escritorio y letrero de recepción
   // Sala de juegos: futbolito, mesa de ping-pong y respaldo del sillón largo
   [FUTBOLITO.x - 3.2, FUTBOLITO.y - 1.8, FUTBOLITO.x + 3.2, FUTBOLITO.y + 1.8],

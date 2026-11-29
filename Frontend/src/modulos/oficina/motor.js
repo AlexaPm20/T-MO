@@ -411,7 +411,7 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
     if (cama) {
       return {
         clave: `dormir:${cama.clave}`,
-        destino: { ...cama, pose: 'acostado', estado: 'Dormido', mira: MIRA.frente },
+        destino: { ...cama, x: cama.actorX ?? cama.x, y: cama.actorY ?? cama.y, pose: 'acostado', estado: 'Dormido', mira: MIRA.frente },
         estado: 'Dormido',
         dormir: true,
       }
@@ -765,7 +765,6 @@ function posicionSembrada(actor, guardada) {
   }
 }
 const SUAVIZADO_ESCENA = 0.16  // segundos: qué tan rápido un monito remoto alcanza su última posición
-const SALTO_ESCENA = 18  // unidades: un cambio mayor es un teletransporte, no un paso de caminata
 
 function fusionarEscena(local, remota) {
   const numero = (valor, anterior) => (Number.isFinite(valor) ? valor : anterior)
@@ -800,8 +799,9 @@ function interpolarAngulo(desde, hasta, avance) {
 function posicionRemotaSuave(suaves, actorId, local, remota, avance) {
   const destino = fusionarEscena(local, remota)
   const previo = suaves.get(actorId)
-  const salto = previo ? Math.hypot(destino.x - previo.x, destino.y - previo.y) : Infinity
-  const base = !previo || salto > SALTO_ESCENA
+  // Si ya hay una posición previa, nunca se salta directo: un cambio de fuente (fila, snapshot, director)
+  // se suaviza igual que un paso de red. Solo la primera aparición entra directa.
+  const base = !previo
     ? { x: destino.x, y: destino.y, mira: destino.mira, asiento: destino.asiento }
     : {
         x: previo.x + (destino.x - previo.x) * avance,
@@ -817,7 +817,7 @@ function posicionRemotaSuave(suaves, actorId, local, remota, avance) {
 
 // Lo que viaja al servidor; los topes coinciden con los campos de EscenaAgente.
 function posicionPublica(posicion) {
-  const enPlano = (valor) => (Number.isFinite(valor) ? Math.min(100, Math.max(0, valor)) : 0)
+  const enPlano = (valor) => (Number.isFinite(valor) ? Math.min(120, Math.max(0, valor)) : 0)
   return {
     x: enPlano(posicion.x), y: enPlano(posicion.y), pose: (posicion.pose || 'pie').slice(0, 20),
     estado: (posicion.estado || '').slice(0, 80),

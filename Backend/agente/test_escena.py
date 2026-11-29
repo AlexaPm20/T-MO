@@ -50,7 +50,7 @@ class OficinaEscena(ApiTestCase):
     def test_posicion_invalida_y_proyecto_ajeno(self):
         r = self.client.post(self.url, {'x': -1, 'y': 20, 'pose': 'pie'}, format='json')
         self.assertEqual(r.status_code, 400)
-        r = self.client.post(self.url, {'x': 20, 'y': 101, 'pose': 'pie'}, format='json')
+        r = self.client.post(self.url, {'x': 20, 'y': 121, 'pose': 'pie'}, format='json')
         self.assertEqual(r.status_code, 400)
 
         # Mauricio no pertenece al proyecto 2.

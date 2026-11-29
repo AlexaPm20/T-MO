@@ -45,13 +45,13 @@ class EscenaAgenteSerializer(serializers.ModelSerializer):
         read_only_fields = ['usuario', 'usuario_nombre', 'actualizado']
 
     def validate_x(self, valor):
-        if not 0 <= valor <= 100:
-            raise serializers.ValidationError('La posición x debe estar entre 0 y 100.')
+        if not 0 <= valor <= 120:
+            raise serializers.ValidationError('La posición x debe estar entre 0 y 120.')
         return valor
 
     def validate_y(self, valor):
-        if not 0 <= valor <= 100:
-            raise serializers.ValidationError('La posición y debe estar entre 0 y 100.')
+        if not 0 <= valor <= 120:
+            raise serializers.ValidationError('La posición y debe estar entre 0 y 120.')
         return valor
 
 

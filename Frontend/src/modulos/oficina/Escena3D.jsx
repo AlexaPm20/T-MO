@@ -20,7 +20,7 @@ import { crearRejilla, rectEscritorio } from './ruta'
 // proyecta su punto 3D a la pantalla y se mueve el elemento, sin redibujar React.
 const ALTO_MURO = 2.2
 const GROSOR_MURO = 0.15
-const POSICION_CAMARA = [40, 40, 40]
+const POSICION_CAMARA = [48, 48, 48]
 
 // Paleta cálida de día (como una oficina isométrica clásica): madera clara, alfombra y baldosa crema, pasto vivo.
 const PISOS = {
@@ -493,10 +493,10 @@ function Luces({ tema, puestos }) {
     <>
       <ambientLight ref={ambiente} intensity={inicial.ambiente} />
       <hemisphereLight ref={hemisferio} color={config.cielo} groundColor={config.suelo} intensity={inicial.hemisferio} />
-      <directionalLight ref={direccional} position={[18, 30, 12]} color={config.colorDireccional}
+      <directionalLight ref={direccional} position={[22, 36, 16]} color={config.colorDireccional}
         intensity={inicial.direccional} castShadow
-        shadow-mapSize={[2048, 2048]} shadow-camera-left={-24} shadow-camera-right={24}
-        shadow-camera-top={24} shadow-camera-bottom={-24} shadow-bias={-0.0005} />
+        shadow-mapSize={[2048, 2048]} shadow-camera-left={-30} shadow-camera-right={30}
+        shadow-camera-top={30} shadow-camera-bottom={-30} shadow-bias={-0.0005} />
       {puntosTecho.map(([x, y, z], i) => (
         <pointLight key={`techo-${i}`} ref={(nodo) => { lamparas.current[i] = nodo }}
           position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={23} decay={2} />
@@ -600,18 +600,12 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     g.rotation.z += (0 - g.rotation.z) * Math.min(1, delta * 10)
     const dx = px - g.position.x
     const dz = pz - g.position.z
-    if (actual.pose === 'camina' && !actual.remoto) {
-      // Al caminar se sigue la ruta exacta: suavizar en línea recta cortaba las esquinas de las puertas y paredes.
-      g.position.x = px
-      g.position.z = pz
-      g.position.y = base
-    } else {
-      // Los monitos remotos llegan en pasos de red; se interpola en cada cuadro para que no se vean a brincos.
-      const factor = 1 - Math.exp(-delta * (actual.remoto ? 18 : 12))
-      g.position.x += dx * factor
-      g.position.z += dz * factor
-      g.position.y += (base - g.position.y) * factor
-    }
+    // Todos los actores se interpolan, incluidos los locales. Así una salida o llegada a una silla/cama no se
+    // ve como un salto instantáneo; el motor sigue siendo la autoridad de la posición.
+    const factor = 1 - Math.exp(-delta * (actual.remoto ? 16 : 18))
+    g.position.x += dx * factor
+    g.position.z += dz * factor
+    g.position.y += (base - g.position.y) * factor
     const meta = Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : actual.mira
     if (meta != null) {
       const giro = Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
