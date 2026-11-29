@@ -1,16 +1,58 @@
 // Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
 // obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
-import { BANCOS_BARRA, MUROS, OBSTACULOS } from './datos'
+import { BANCOS_BARRA, MUROS, OBSTACULOS, camasPara } from './datos.js'
 
 const LADO = 100
-const HOLGURA = 0.9 // medio cuerpo del personaje
-const HOLGURA_PUESTO = 0.2 // el escritorio no debe tapar la silla ni cerrar el pasillo entre puestos
+// Radio con el que se inflan muros, muebles y camas. Un monito nunca debe quedar a menos de esta distancia.
+export const RADIO_PERSONAJE = 2
+const HOLGURA = RADIO_PERSONAJE
+const HOLGURA_PUESTO = 0.2 // al desactivar el radio, el escritorio conserva su margen chico de siempre
+// Medidas de la cama tal como se dibujan en Muebles.jsx, en unidades del plano.
+const LARGO_CAMA = 5.4
+const ANCHO_CAMA = 2.15
+const CABECERA_CAMA = 0.36
 
-function marcarRect(rejilla, x1, y1, x2, y2, holgura = HOLGURA) {
-  for (let y = Math.max(0, Math.floor(y1 - holgura)); y <= Math.min(LADO - 1, Math.ceil(y2 + holgura)); y++) {
-    for (let x = Math.max(0, Math.floor(x1 - holgura)); x <= Math.min(LADO - 1, Math.ceil(x2 + holgura)); x++) {
-      rejilla[y * LADO + x] = 1
-    }
+// Opciones flexibles: se acepta un número (el radio) o un objeto. Así las llamadas antiguas siguen funcionando.
+function opcionesDe(opciones, defecto = {}) {
+  if (typeof opciones === 'number') return { ...defecto, radio: opciones }
+  return { ...defecto, ...(opciones ?? {}) }
+}
+
+function radioDe(opciones, nombre, defecto) {
+  const valor = opciones?.[nombre]
+  if (Number.isFinite(valor)) return Math.max(0, valor)
+  if (Number.isFinite(opciones?.holgura)) return Math.max(0, opciones.holgura)
+  return defecto
+}
+
+// Marca los centros de celda que quedan dentro del rectángulo inflado. Con radio 0 se incluye el borde; con radio
+// positivo se exige estar a más de «radio» unidades, de modo que un pasillo de 4 unidades deja pasar por el centro.
+function marcarRect(rejilla, x1, y1, x2, y2, radio = HOLGURA) {
+  const ax = Math.min(x1, x2)
+  const bx = Math.max(x1, x2)
+  const ay = Math.min(y1, y2)
+  const by = Math.max(y1, y2)
+  let desdeX
+  let hastaX
+  let desdeY
+  let hastaY
+  if (radio > 0) {
+    desdeX = Math.floor(ax - radio) + 1
+    hastaX = Math.ceil(bx + radio) - 1
+    desdeY = Math.floor(ay - radio) + 1
+    hastaY = Math.ceil(by + radio) - 1
+  } else {
+    desdeX = Math.ceil(ax)
+    hastaX = Math.floor(bx)
+    desdeY = Math.ceil(ay)
+    hastaY = Math.floor(by)
+  }
+  desdeX = Math.max(0, desdeX)
+  hastaX = Math.min(LADO - 1, hastaX)
+  desdeY = Math.max(0, desdeY)
+  hastaY = Math.min(LADO - 1, hastaY)
+  for (let y = desdeY; y <= hastaY; y++) {
+    for (let x = desdeX; x <= hastaX; x++) rejilla[y * LADO + x] = 1
   }
 }
 
@@ -20,93 +62,161 @@ export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 1.8]
 // Los bancos de la barra se marcan solo en su fila para dejar el pasillo de atrás libre.
 const rectBancoBarra = ({ x, y }) => [x - 0.6, y, x + 0.6, y]
 
-// La silla ocupa su espacio: nadie más pasa por el asiento. Al iniciar o terminar una ruta se libera solo la
-// zona del asiento propio (ver rejillaDeRuta), para que su dueño pueda entrar y salir.
+// La silla ocupa su espacio: nadie más pasa por el asiento. La ruta termina en el punto libre más cercano y el
+// motor se encarga de la postura final (sentarse, acostarse, etc.).
 const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
 
-// «extras» son obstáculos temporales, como la decoración del día libre.
-export function crearRejilla(puestos = [], extras = []) {
+// Cama completa, incluida la cabecera. Se admiten los cuatro giros aunque hoy las camas se coloquen de frente.
+export function rectCama({ x, y, giro = 0 }) {
+  const cuartos = ((Math.round(giro) % 4) + 4) % 4
+  if (cuartos % 2 === 0) {
+    const arriba = cuartos === 0 ? CABECERA_CAMA : 0
+    const abajo = cuartos === 2 ? CABECERA_CAMA : 0
+    return [x - LARGO_CAMA / 2, y - ANCHO_CAMA / 2 - arriba, x + LARGO_CAMA / 2, y + ANCHO_CAMA / 2 + abajo]
+  }
+  const izquierda = cuartos === 1 ? CABECERA_CAMA : 0
+  const derecha = cuartos === 3 ? CABECERA_CAMA : 0
+  return [x - ANCHO_CAMA / 2 - izquierda, y - LARGO_CAMA / 2, x + ANCHO_CAMA / 2 + derecha, y + LARGO_CAMA / 2]
+}
+
+// «extras» son obstáculos temporales, como la decoración del día libre. El quinto valor de un rectángulo, si
+// existe, es un margen mínimo; el radio de la ruta se aplica igual cuando es mayor.
+// Opciones: «radio» (por defecto 2), «radioPuesto», «radioBanco» y «camas» (false para no agregar las camas).
+export function crearRejilla(puestos = [], extras = [], opciones = {}) {
+  if (!Array.isArray(extras)) {
+    opciones = extras ?? {}
+    extras = []
+  }
+  const op = opcionesDe(opciones, { radio: HOLGURA, camas: true })
+  const radio = radioDe(op, 'radio', HOLGURA)
+  const radioPuesto = radioDe(op, 'radioPuesto', Math.max(HOLGURA_PUESTO, radio))
+  const radioBanco = radioDe(op, 'radioBanco', 0)
   const rejilla = new Uint8Array(LADO * LADO)
-  for (const m of MUROS) marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2))
-  for (const r of OBSTACULOS) marcarRect(rejilla, ...r)
-  for (const r of extras) marcarRect(rejilla, ...r)
-  // Los bancos altos ocupan su fila; el pasillo de atrás queda libre para llegar a los demás.
-  for (const b of BANCOS_BARRA) marcarRect(rejilla, ...rectBancoBarra(b), 0)
+  for (const m of MUROS) {
+    marcarRect(rejilla, Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.max(m.x1, m.x2), Math.max(m.y1, m.y2), radio)
+  }
+  for (const r of OBSTACULOS) marcarRect(rejilla, r[0], r[1], r[2], r[3], radio)
+  for (const r of extras) marcarRect(rejilla, r[0], r[1], r[2], r[3], Math.max(radio, r[4] ?? 0))
+  for (const b of BANCOS_BARRA) marcarRect(rejilla, ...rectBancoBarra(b), radioBanco)
   for (const p of puestos) {
-    marcarRect(rejilla, ...rectEscritorio(p), HOLGURA_PUESTO)
-    marcarRect(rejilla, ...rectAsiento(p), HOLGURA_PUESTO)
+    marcarRect(rejilla, ...rectEscritorio(p), radioPuesto)
+    marcarRect(rejilla, ...rectAsiento(p), radioPuesto)
+  }
+  // Las camas dependen de cuántos integrantes hay; sin ellas la rejilla no coincide con lo que se ve en el dormitorio.
+  if (op.camas !== false) {
+    const camas = Array.isArray(op.camas) ? op.camas : camasPara(puestos.length)
+    for (const cama of camas) marcarRect(rejilla, ...rectCama(cama), radio)
   }
   return rejilla
 }
 
 const celda = (v) => Math.max(0, Math.min(LADO - 1, Math.round(v)))
 const libre = (rejilla, x, y) => x >= 0 && y >= 0 && x < LADO && y < LADO && !rejilla[y * LADO + x]
-// ¿Se puede estar parado en ese punto del plano (sin muro ni mueble)?
-export const estaLibre = (rejilla, x, y) => libre(rejilla, Math.round(x), Math.round(y))
 
-// Al empezar o terminar en un asiento, se libera solo su zona inmediata: así el dueño entra y sale, pero la
-// ruta no atraviesa las sillas de los demás.
-const RADIO_DESPEJE = 1.5
-function rejillaDeRuta(rejilla, desde, hasta) {
-  let copia = null
-  for (const p of [desde, hasta]) {
-    const cx = Math.round(p.x)
-    const cy = Math.round(p.y)
-    // El destino siempre tiene un pequeño acceso libre; el origen solo si está dentro de un asiento.
-    if (p !== hasta && libre(rejilla, cx, cy)) continue
-    if (!copia) copia = new Uint8Array(rejilla)
-    for (let y = Math.max(0, Math.floor(p.y - RADIO_DESPEJE)); y <= Math.min(LADO - 1, Math.ceil(p.y + RADIO_DESPEJE)); y++) {
-      for (let x = Math.max(0, Math.floor(p.x - RADIO_DESPEJE)); x <= Math.min(LADO - 1, Math.ceil(p.x + RADIO_DESPEJE)); x++) {
-        copia[y * LADO + x] = 0
-      }
+// Revisa la celda y, si se pide radio, también las celdas cuyo centro cae dentro de ese radio.
+function libreRadio(rejilla, x, y, radio) {
+  if (radio <= 0) return libre(rejilla, x, y)
+  const alcance = Math.ceil(radio)
+  const r2 = radio * radio
+  for (let dy = -alcance; dy <= alcance; dy++) {
+    for (let dx = -alcance; dx <= alcance; dx++) {
+      if (dx * dx + dy * dy > r2) continue
+      if (!libre(rejilla, x + dx, y + dy)) return false
     }
   }
-  return copia || rejilla
+  return true
 }
 
-// Si el punto cae dentro de un obstáculo (un asiento junto a la mesa), se usa la celda libre más cercana para la
-// búsqueda; el último tramo llega igual al punto exacto.
-function celdaLibre(rejilla, x, y) {
+// ¿Se puede estar parado en ese punto del plano (sin muro ni mueble)? El cuarto argumento es un radio opcional de
+// despeje adicional; por defecto basta con que la celda esté libre, como antes.
+export function estaLibre(rejilla, x, y, opciones = 0) {
+  const radio = typeof opciones === 'number' ? opciones : (opciones?.radio ?? 0)
+  const cx = Math.round(x)
+  const cy = Math.round(y)
+  if (cx < 0 || cy < 0 || cx >= LADO || cy >= LADO) return false
+  return libreRadio(rejilla, cx, cy, Math.max(0, Number(radio) || 0))
+}
+
+// La celda libre más cercana al punto, en distancia euclidiana. Si no hay ninguna, devuelve la celda original.
+function celdaLibre(rejilla, x, y, radio = 0) {
   const cx = celda(x)
   const cy = celda(y)
-  if (libre(rejilla, cx, cy)) return [cx, cy]
-  for (let radio = 1; radio < 12; radio++) {
-    for (let dy = -radio; dy <= radio; dy++) {
-      for (let dx = -radio; dx <= radio; dx++) {
-        if (Math.max(Math.abs(dx), Math.abs(dy)) === radio && libre(rejilla, cx + dx, cy + dy)) return [cx + dx, cy + dy]
+  if (libreRadio(rejilla, cx, cy, radio)) return [cx, cy]
+  let mejor = null
+  let mejorDist = Infinity
+  for (let r = 1; r <= LADO && r <= Math.ceil(mejorDist); r++) {
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue
+        if (!libreRadio(rejilla, cx + dx, cy + dy, radio)) continue
+        const distancia = dx * dx + dy * dy
+        if (distancia < mejorDist) {
+          mejorDist = distancia
+          mejor = [cx + dx, cy + dy]
+        }
       }
     }
   }
-  return [cx, cy]
+  return mejor ?? [cx, cy]
 }
 
-function hayVista(rejilla, a, b) {
-  // Recorrido de celdas (supercover): revisa todas las celdas que toca la línea, no solo puntos muestreados.
-  let x = Math.floor(a.x)
-  let y = Math.floor(a.y)
-  const x1 = Math.floor(b.x)
-  const y1 = Math.floor(b.y)
-  const dx = Math.abs(x1 - x)
-  const dy = Math.abs(y1 - y)
-  const sx = x < x1 ? 1 : -1
-  const sy = y < y1 ? 1 : -1
-  let error = dx - dy
+// Punto de llegada libre para un destino que puede caer dentro de un mueble (una silla, una cama o una mesa).
+// Si el punto ya está libre se conserva; si no, se devuelve el centro de la celda libre más cercana.
+export function puntoLlegada(rejilla, x, y, opciones = {}) {
+  const radio = typeof opciones === 'number' ? opciones : (opciones?.radio ?? 0)
+  if (estaLibre(rejilla, x, y, radio)) return { x, y }
+  const [cx, cy] = celdaLibre(rejilla, x, y, radio)
+  return { x: cx, y: cy }
+}
+
+// Recorrido de celdas (DDA/supercover): enumera todas las celdas que cruza el segmento real, no una línea entre
+// los extremos redondeados ni puntos muestreados. Las celdas se centran en coordenadas enteras, así que se recorren
+// con un desplazamiento de media unidad; al pasar justo por una esquina también revisa las dos celdas vecinas.
+const EPS = 1e-9
+function hayVista(rejilla, a, b, radio = 0) {
+  const u0 = a.x + 0.5
+  const v0 = a.y + 0.5
+  const u1 = b.x + 0.5
+  const v1 = b.y + 0.5
+  let x = Math.floor(u0)
+  let y = Math.floor(v0)
+  const x1 = Math.floor(u1)
+  const y1 = Math.floor(v1)
+  const dx = u1 - u0
+  const dy = v1 - v0
+  const pasoX = dx > 0 ? 1 : dx < 0 ? -1 : 0
+  const pasoY = dy > 0 ? 1 : dy < 0 ? -1 : 0
+  const tDeltaX = dx !== 0 ? Math.abs(1 / dx) : Infinity
+  const tDeltaY = dy !== 0 ? Math.abs(1 / dy) : Infinity
+  let tMaxX = dx > 0 ? (x + 1 - u0) / dx : dx < 0 ? (x - u0) / dx : Infinity
+  let tMaxY = dy > 0 ? (y + 1 - v0) / dy : dy < 0 ? (y - v0) / dy : Infinity
   for (;;) {
-    if (!libre(rejilla, x, y)) return false
+    if (!libreRadio(rejilla, x, y, radio)) return false
     if (x === x1 && y === y1) return true
-    const e2 = 2 * error
-    // Si el trazo avanza en diagonal, revisa también las dos celdas de los lados: no debe colarse por
-    // la esquina entre dos muebles.
-    if (e2 > -dy && e2 < dx && (!libre(rejilla, x + sx, y) || !libre(rejilla, x, y + sy))) return false
-    if (e2 > -dy) { error -= dy; x += sx }
-    if (e2 < dx) { error += dx; y += sy }
+    if (tMaxX < tMaxY - EPS) {
+      x += pasoX
+      tMaxX += tDeltaX
+    } else if (tMaxY < tMaxX - EPS) {
+      y += pasoY
+      tMaxY += tDeltaY
+    } else {
+      // Cruce exacto por una esquina: no debe colarse entre dos muebles.
+      if (!libreRadio(rejilla, x + pasoX, y, radio) || !libreRadio(rejilla, x, y + pasoY, radio)) return false
+      x += pasoX
+      y += pasoY
+      tMaxX += tDeltaX
+      tMaxY += tDeltaY
+    }
   }
 }
 
-// Revisa que una ruta simplificada no haya dejado ningún tramo escondido entre muebles.
-function tramosVisibles(rejilla, ruta) {
+// Comprueba una ruta completa: todos sus puntos y todos sus tramos, no solo los extremos.
+export function rutaLibre(rejilla, ruta, opciones = {}) {
+  const radio = typeof opciones === 'number' ? opciones : (opciones?.radio ?? 0)
+  if (!Array.isArray(ruta) || !ruta.length) return false
+  for (const p of ruta) if (!estaLibre(rejilla, p.x, p.y, radio)) return false
   for (let i = 1; i < ruta.length; i++) {
-    if (!hayVista(rejilla, ruta[i - 1], ruta[i])) return false
+    if (!hayVista(rejilla, ruta[i - 1], ruta[i], radio)) return false
   }
   return true
 }
@@ -158,33 +268,39 @@ class Monticulo {
 
 const VECINOS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]]
 
-// Devuelve los puntos del camino de «desde» a «hasta» (incluidos). Sin camino posible, va en línea recta.
-export function buscarRuta(rejilla, desde, hasta) {
-  if (!rejilla) return [desde, hasta]
-  const mapa = rejillaDeRuta(rejilla, desde, hasta)
-  if (hayVista(mapa, desde, hasta)) return [desde, hasta]
-  const [sx, sy] = celdaLibre(mapa, desde.x, desde.y)
-  const [gx, gy] = celdaLibre(mapa, hasta.x, hasta.y)
-  const inicio = sy * LADO + sx
-  let meta = gy * LADO + gx
+// Devuelve los puntos del camino de «desde» a «hasta» (incluidos). Si el destino cae dentro de un mueble, termina
+// en el punto libre más cercano. Opciones: «radio» para exigir despeje adicional sobre la rejilla ya inflada.
+export function buscarRuta(rejilla, desde, hasta, opciones = {}) {
+  if (!rejilla || !desde || !hasta) return [desde, hasta]
+  const op = opcionesDe(opciones, { radio: 0 })
+  const radio = radioDe(op, 'radio', 0)
+  const inicio = estaLibre(rejilla, desde.x, desde.y, radio) ? { x: desde.x, y: desde.y } : puntoLlegada(rejilla, desde.x, desde.y, { radio })
+  const meta = estaLibre(rejilla, hasta.x, hasta.y, radio) ? { x: hasta.x, y: hasta.y } : puntoLlegada(rejilla, hasta.x, hasta.y, { radio })
+  if (hayVista(rejilla, inicio, meta, radio)) return [inicio, meta]
+  const sx = celda(inicio.x)
+  const sy = celda(inicio.y)
+  const gx = celda(meta.x)
+  const gy = celda(meta.y)
+  const inicioCelda = sy * LADO + sx
+  let metaCelda = gy * LADO + gx
   const costo = new Float32Array(LADO * LADO).fill(Infinity)
   const previo = new Int32Array(LADO * LADO).fill(-1)
   const cerrada = new Uint8Array(LADO * LADO)
   const abierta = new Monticulo()
-  costo[inicio] = 0
-  abierta.meter(inicio, 0)
+  costo[inicioCelda] = 0
+  abierta.meter(inicioCelda, 0)
   while (!abierta.vacio) {
     const actual = abierta.sacar()
     if (cerrada[actual]) continue // entrada vieja: ya se visitó con un costo menor
     cerrada[actual] = 1
-    if (actual === meta) break
+    if (actual === metaCelda) break
     const x = actual % LADO
     const y = (actual - x) / LADO
     for (const [dx, dy, paso] of VECINOS) {
       const nx = x + dx
       const ny = y + dy
-      if (!libre(mapa, nx, ny)) continue
-      if (dx && dy && (!libre(mapa, x + dx, y) || !libre(mapa, x, y + dy))) continue // sin cortar esquinas
+      if (!libreRadio(rejilla, nx, ny, radio)) continue
+      if (dx && dy && (!libreRadio(rejilla, x + dx, y, radio) || !libreRadio(rejilla, x, y + dy, radio))) continue // sin cortar esquinas
       const vecino = ny * LADO + nx
       const nuevo = costo[actual] + paso
       if (nuevo < costo[vecino]) {
@@ -194,7 +310,8 @@ export function buscarRuta(rejilla, desde, hasta) {
       }
     }
   }
-  if (previo[meta] === -1 && meta !== inicio) {
+  let fin = meta
+  if (previo[metaCelda] === -1 && metaCelda !== inicioCelda) {
     // Sin ruta completa: se acerca a la celda alcanzable más cercana al destino, pero nunca cruza un obstáculo.
     let cercana = -1
     let menor = Infinity
@@ -208,39 +325,45 @@ export function buscarRuta(rejilla, desde, hasta) {
         cercana = c
       }
     }
-    if (cercana === -1 || cercana === inicio) return [desde]
-    meta = cercana
+    if (cercana === -1 || cercana === inicioCelda) return [inicio]
+    metaCelda = cercana
+    fin = { x: cercana % LADO, y: Math.floor(cercana / LADO) }
   }
 
   const celdas = []
-  for (let c = meta; c !== -1; c = previo[c]) celdas.push({ x: c % LADO, y: Math.floor(c / LADO) })
+  for (let c = metaCelda; c !== -1; c = previo[c]) celdas.push({ x: c % LADO, y: Math.floor(c / LADO) })
   celdas.reverse()
-  const puntos = [desde, ...celdas, hasta]
-  // Desde cada quiebre se busca el punto más lejano con línea de vista libre. Así ningún tramo, ni el
-  // último, se cuela entre dos sillas o muebles.
+  const puntos = [inicio, ...celdas, fin]
+  // Desde cada quiebre se busca el punto más lejano con línea de vista libre. Así ningún tramo, ni el último, se
+  // cuela entre dos sillas o muebles.
   const ruta = [puntos[0]]
   let i = 0
   while (i < puntos.length - 1) {
     let siguiente = i + 1
     for (let k = puntos.length - 1; k > i; k--) {
-      if (hayVista(mapa, puntos[i], puntos[k])) { siguiente = k; break }
+      if (hayVista(rejilla, puntos[i], puntos[k], radio)) { siguiente = k; break }
     }
     ruta.push(puntos[siguiente])
     i = siguiente
   }
-  if (tramosVisibles(mapa, ruta)) return ruta
+  if (rutaLibre(rejilla, ruta, { radio })) return ruta
   // Si la simplificación falló, se usa el camino crudo del A*; sus celdas consecutivas sí son seguras.
   return puntos
 }
 
 export function largoRuta(ruta) {
   let total = 0
+  if (!Array.isArray(ruta)) return total
   for (let i = 1; i < ruta.length; i++) total += Math.hypot(ruta[i].x - ruta[i - 1].x, ruta[i].y - ruta[i - 1].y)
   return total
 }
 
-// Punto a cierta distancia recorrida sobre la ruta.
+// Punto a cierta distancia recorrida sobre la ruta. La distancia se limita al recorrido (nunca se sale de la ruta).
 export function puntoEn(ruta, distancia) {
+  if (!Array.isArray(ruta) || !ruta.length) return { x: 0, y: 0 }
+  const total = largoRuta(ruta)
+  if (!(distancia > 0)) return ruta[0]
+  if (distancia >= total) return ruta[ruta.length - 1]
   let resta = distancia
   for (let i = 1; i < ruta.length; i++) {
     const a = ruta[i - 1]
