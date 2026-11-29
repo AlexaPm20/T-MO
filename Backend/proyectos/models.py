@@ -87,7 +87,7 @@ class ProyectoMiembro(models.Model):
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     # Un miembro pide salir del proyecto y un líder lo aprueba (lo quita) o lo rechaza (se borra la solicitud)
     salida_solicitada = models.DateTimeField(null=True, blank=True, db_column='salidaSolicitada')
-    # Puestos fijos de la oficina virtual, del 0 al 23. Se conservan mientras la persona siga en el proyecto.
+    # Puestos fijos de la oficina virtual, del 0 al 17. Se conservan mientras la persona siga en el proyecto.
     escritorio_slot = models.SmallIntegerField(null=True, blank=True, db_column='escritorioSlot')
     cama_slot = models.SmallIntegerField(null=True, blank=True, db_column='camaSlot')
 
@@ -96,9 +96,9 @@ class ProyectoMiembro(models.Model):
         constraints = [
             check_choices('rol', RolProyecto, 'ck_proyecto_miembro_rol'),
             models.CheckConstraint(condition=Q(escritorio_slot__isnull=True)
-                                   | Q(escritorio_slot__gte=0, escritorio_slot__lte=23),
+                                   | Q(escritorio_slot__gte=0, escritorio_slot__lte=17),
                                    name='ck_proyecto_miembro_escritorio_slot'),
-            models.CheckConstraint(condition=Q(cama_slot__isnull=True) | Q(cama_slot__gte=0, cama_slot__lte=23),
+            models.CheckConstraint(condition=Q(cama_slot__isnull=True) | Q(cama_slot__gte=0, cama_slot__lte=17),
                                    name='ck_proyecto_miembro_cama_slot'),
             models.UniqueConstraint(fields=['proyecto', 'escritorio_slot'], name='uq_proyecto_miembro_escritorio_slot'),
             models.UniqueConstraint(fields=['proyecto', 'cama_slot'], name='uq_proyecto_miembro_cama_slot'),

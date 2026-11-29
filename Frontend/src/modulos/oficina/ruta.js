@@ -1,6 +1,6 @@
 // Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
 // obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
-import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camasPara } from './datos.js'
+import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camaParaSlot, camasPara } from './datos.js'
 import { ESCALA as ESCALA_PLANO } from './plano.js'
 
 const LADO = 100
@@ -108,7 +108,11 @@ export function crearRejilla(puestos = [], extras = [], opciones = {}) {
   }
   // Las camas dependen de cuántos integrantes hay; sin ellas la rejilla no coincide con lo que se ve en el dormitorio.
   if (op.camas !== false) {
-    const camas = Array.isArray(op.camas) ? op.camas : camasPara(puestos.length)
+    const camas = Array.isArray(op.camas)
+      ? op.camas
+      : puestos.some((puesto) => Number.isInteger(puesto.camaSlot))
+        ? puestos.filter((puesto) => Number.isInteger(puesto.camaSlot)).map((puesto) => camaParaSlot(puesto.camaSlot))
+        : camasPara(puestos.length)
     for (const cama of camas) marcarRect(rejilla, ...rectCama(cama), radio)
   }
   return rejilla

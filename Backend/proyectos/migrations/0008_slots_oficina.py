@@ -24,11 +24,11 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='proyectomiembro',
-            constraint=models.CheckConstraint(condition=models.Q(('escritorio_slot__isnull', True), models.Q(('escritorio_slot__gte', 0), ('escritorio_slot__lte', 23)), _connector='OR'), name='ck_proyecto_miembro_escritorio_slot'),
+            constraint=models.CheckConstraint(condition=models.Q(('escritorio_slot__isnull', True), models.Q(('escritorio_slot__gte', 0), ('escritorio_slot__lte', 17)), _connector='OR'), name='ck_proyecto_miembro_escritorio_slot'),
         ),
         migrations.AddConstraint(
             model_name='proyectomiembro',
-            constraint=models.CheckConstraint(condition=models.Q(('cama_slot__isnull', True), models.Q(('cama_slot__gte', 0), ('cama_slot__lte', 23)), _connector='OR'), name='ck_proyecto_miembro_cama_slot'),
+            constraint=models.CheckConstraint(condition=models.Q(('cama_slot__isnull', True), models.Q(('cama_slot__gte', 0), ('cama_slot__lte', 17)), _connector='OR'), name='ck_proyecto_miembro_cama_slot'),
         ),
         migrations.AddConstraint(
             model_name='proyectomiembro',

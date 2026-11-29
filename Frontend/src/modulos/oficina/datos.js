@@ -122,39 +122,35 @@ const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, po
 
 // Medidas en metros del módulo de una cama individual. La usa Muebles.jsx para dibujar todas las partes; aquí
 // sirven para calcular la cuadrícula con separación real entre orillas (no solo entre centros).
-export const CAMA_MEDIDAS = { largo: 2.4, ancho: 1.0, desplazamientoX: 0.9 }
+export const CAPACIDAD_SLOTS = 18
+export const CAMA_MEDIDAS = { largo: 1.7, ancho: 1.0, desplazamientoX: 0.45 }
 
 // Una cama por integrante, sin compartir ni repetir lugares. La cuadrícula usa dos columnas para equipos
 // pequeños y tres para los grandes; las filas se agregan hacia el fondo antes de apretar las camas.
 // La cama se dibuja desplazada hacia la cabecera (ver CAMA_MEDIDAS.desplazamientoX), así que las columnas se
 // centran visualmente en el dormitorio y cada monito queda recostado dentro de su propio módulo.
+const ORDEN_SLOTS = [0, 2, 15, 17, 7, 10, 3, 5, 12, 14, 1, 4, 6, 8, 9, 11, 13, 16]
+const slotEnOrden = (slot) => ORDEN_SLOTS[Math.max(0, Math.min(ORDEN_SLOTS.length - 1, Math.floor(Number(slot) || 0)))]
+
+export function camaParaSlot(slot) {
+  const indice = slotEnOrden(slot)
+  const columna = indice % 3
+  const fila = Math.floor(indice / 3)
+  return {
+    x: 73 + columna * 10,
+    y: 37.5 + fila * 6.5,
+    giro: -Math.PI / 2, // cabecera hacia la cámara/frente
+    mira: -Math.PI / 2,
+    clave: `dormitorio:${indice}`,
+    pose: 'acostado',
+    asiento: ALTO_CAMA,
+  }
+}
+
+// Compatibilidad con las rutas y pruebas: devuelve los primeros slots, no una cuadrícula compacta distinta.
 export function camasPara(cantidad) {
-  const total = Math.max(0, Math.floor(Number(cantidad) || 0))
-  if (!total) return []
-  const columnas = total === 1 ? 1 : total <= 4 ? 2 : 3
-  const filas = Math.ceil(total / columnas)
-  const ancho = CAMA_MEDIDAS.ancho / ESCALA_PLANO
-  const pasoX = columnas === 1 ? 0 : columnas === 2 ? 15 : 10.5
-  // Seis filas caben holgadas en el dormitorio (1.1 m de pasillo). Con más integrantes se reduce el paso
-  // hasta conservar medio metro libre; a partir de ahí las filas siguen hacia abajo, siempre separadas.
-  const pasoY = filas <= 6 ? 12 : Math.min(12, Math.max(5.2, (40 - ancho - 1.2) / (filas - 1)))
-  const altoBloque = (filas - 1) * pasoY + ancho
-  const y0 = filas <= 6
-    ? 34 + Math.max(0.6, (40 - altoBloque) / 2) + ancho / 2
-    : 36.5
-  const centroX = 83 - CAMA_MEDIDAS.desplazamientoX / ESCALA_PLANO
-  return Array.from({ length: total }, (_, indice) => {
-    const fila = Math.floor(indice / columnas)
-    const columna = indice - fila * columnas
-    return {
-      x: centroX + (columna - (columnas - 1) / 2) * pasoX,
-      y: y0 + fila * pasoY,
-      giro: 0,
-      clave: `dormitorio:${indice}`,
-      pose: 'acostado',
-      asiento: ALTO_CAMA,
-    }
-  })
+  const total = Math.min(CAPACIDAD_SLOTS, Math.max(0, Math.floor(Number(cantidad) || 0)))
+  return Array.from({ length: total }, (_, slot) => camaParaSlot(slot))
 }
 
 // Lugares a los que van los agentes cuando no tienen nada que hacer, junto a los muebles de cada área. Cada uno
@@ -393,21 +389,16 @@ export const SONIDOS_SOLO = [
 export const CHARLA_IA = { probabilidad: 0.06, generar: null }
 
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
-// El ala derecha es el dormitorio; los escritorios quedan en el ala izquierda. La rejilla tiene tres columnas y
-// agrega filas hacia el fondo: nunca se repite un puesto cuando el equipo crece. Con equipos chicos las filas
-// conservan un pasillo amplio; si hay más de 24 integrantes se reduce el paso para que los 30 puestos sigan
-// dentro del área de trabajo.
+// Hay 18 slots fijos, en tres columnas por seis filas. El slot lo asigna el backend por persona; solo se dibujan
+// los que tienen integrante.
 const COLUMNAS_ESCRITORIO = [6, 14.5, 23]
 const ESCRITORIO_Y0 = 38.5
-const ESCRITORIO_Y_FIN = 96.5
-const ESCRITORIO_PASO_Y = 8.2
-function escritorioPara(indice, total = 1) {
-  const filas = Math.ceil(Math.max(1, total) / COLUMNAS_ESCRITORIO.length)
-  const pasoY = filas <= 8 ? ESCRITORIO_PASO_Y
-    : Math.max(6.4, (ESCRITORIO_Y_FIN - ESCRITORIO_Y0) / (filas - 1))
+const ESCRITORIO_PASO_Y = 9
+function escritorioPara(slot) {
+  const indice = slotEnOrden(slot)
   const fila = Math.floor(indice / COLUMNAS_ESCRITORIO.length)
   const columna = indice - fila * COLUMNAS_ESCRITORIO.length
-  return { x: COLUMNAS_ESCRITORIO[columna], y: ESCRITORIO_Y0 + fila * pasoY }
+  return { x: COLUMNAS_ESCRITORIO[columna], y: ESCRITORIO_Y0 + fila * ESCRITORIO_PASO_Y }
 }
 
 export const MASCOTAS = [
@@ -497,11 +488,13 @@ const SIEMPRE = ['cafeteria', 'recreativa', 'lectura']
 // Un agente por integrante, cada uno con su escritorio. Cada lugar de la rejilla es único: no se reciclan
 // posiciones aunque el equipo crezca.
 export function crearAgentes(integrantes = []) {
-  // Escritorio fijo por persona: se asigna por id (orden estable), no por el orden en que llega la lista
   const ordenados = [...integrantes].sort((a, b) => a.id - b.id)
-  const capacidad = Math.max(18, ...ordenados.map((persona) => Number(persona.id) || 1))
-  return ordenados.map((persona) => {
-    const escritorio = escritorioPara(Math.max(0, (Number(persona.id) || 1) - 1), capacidad)
+  return ordenados.map((persona, indice) => {
+    const slotEscritorio = Number.isInteger(persona.escritorio_slot)
+      ? persona.escritorio_slot : (Number(persona.id) || 1) - 1
+    const slotCama = Number.isInteger(persona.cama_slot)
+      ? persona.cama_slot : (Number(persona.id) || 1) - 1
+    const escritorio = escritorioPara(slotEscritorio)
     const color = persona.apariencia?.camisa ?? COLORES[persona.id % COLORES.length]
     return {
       id: `persona-${persona.id}`,
@@ -512,6 +505,8 @@ export function crearAgentes(integrantes = []) {
       persona: persona.nombre_completo,
       lider: persona.rol === 'lider',
       color,
+      escritorioSlot: slotEscritorio,
+      camaSlot: slotCama,
       apariencia: normalizarApariencia(persona.apariencia ?? aparienciaDe(persona.id, color)),
       x: escritorio.x,
       y: escritorio.y,

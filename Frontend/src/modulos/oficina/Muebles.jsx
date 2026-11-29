@@ -7,7 +7,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMA_MEDIDAS, camasPara, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS,
+  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMA_MEDIDAS, camaParaSlot, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS,
   MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
@@ -156,7 +156,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Vapor posiciones={posiciones} />
       <Libros />
       <MesaJuntas />
-      <Camas cantidad={Math.max(puestos.length, ...puestos.map((p) => Number(p.usuario) || 0))} />
+      <Camas camas={puestos.filter((p) => Number.isInteger(p.camaSlot)).map((p) => camaParaSlot(p.camaSlot))} />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
@@ -371,8 +371,7 @@ const MATERIALES_CAMA = {
   detalle: new MeshStandardMaterial({ color: '#5C6275', roughness: 0.7 }),
 }
 
-function Camas({ cantidad = 0 }) {
-  const camas = useMemo(() => camasPara(cantidad), [cantidad])
+function Camas({ camas = [] }) {
   const mallas = useMemo(() => {
     if (!camas.length) return []
     const { largo, ancho, desplazamientoX } = CAMA_MEDIDAS

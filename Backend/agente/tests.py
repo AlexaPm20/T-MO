@@ -970,8 +970,8 @@ class OficinaSlots(ToolsTestCase):
 
         integrantes = self.integrantes()
         slots = [fila['escritorio_slot'] for fila in integrantes.values() if fila['escritorio_slot'] is not None]
-        self.assertEqual(sorted(slots), list(range(24)))
-        self.assertEqual(sum(fila['escritorio_slot'] is None for fila in integrantes.values()), 1)
+        self.assertEqual(sorted(slots), list(range(18)))
+        self.assertEqual(sum(fila['escritorio_slot'] is None for fila in integrantes.values()), 7)
 
 
 class Chat(ToolsTestCase):

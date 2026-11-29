@@ -20,12 +20,12 @@ from .servicio import SIN_SENAL
 EN_LINEA = timedelta(minutes=5)
 DURACION_REUNION = timedelta(hours=1)
 VENTANA_PETICIONES = timedelta(minutes=10)
-SLOTS_POR_PROYECTO = 24
+SLOTS_POR_PROYECTO = 18
 CAMPOS_SLOT = ('escritorio_slot', 'cama_slot')
 
 
 def _primer_slot_libre(ocupados):
-    """Primer puesto de 0 a 23 que nadie tiene; None si el proyecto ya está lleno."""
+    """Primer puesto de 0 a 17 que nadie tiene; None si el proyecto ya está lleno."""
     return next((slot for slot in range(SLOTS_POR_PROYECTO) if slot not in ocupados), None)
 
 

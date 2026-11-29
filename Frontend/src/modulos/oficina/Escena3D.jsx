@@ -82,7 +82,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
   const [encima, setEncima] = useState(null)
   const [visible, setVisible] = useState(true)
   // Los escritorios solo cambian si cambia el equipo.
-  const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y, usuario }) => ({ x, y, usuario })), [actores])
+  const puestos = useMemo(() => actores.filter((a) => a.tipo === 'persona').map(({ x, y, usuario, camaSlot }) => ({ x, y, usuario, camaSlot })), [actores])
   // La recepcionista no cruza el patio: usa la rejilla que lo rodea.
   const rejillaRecepcion = useMemo(() => crearRejilla(puestos, OBSTACULO_PATIO), [puestos])
 
