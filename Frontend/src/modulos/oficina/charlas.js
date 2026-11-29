@@ -3,9 +3,10 @@
 import { CHARLA_IA, CONVERSACIONES } from './datos.js'
 
 // Posturas en las que alguien puede echarse una plática sin dejar lo que está haciendo. Caminar, jugar, dormir o
-// usar una máquina quedan fuera a propósito.
+// usar una máquina quedan fuera a propósito. En la fiesta se sigue bailando mientras se charla, así que «baila»
+// también cuenta.
 export const POSES_SOCIALES = new Set([
-  'platica', 'pie', 'sentado', 'sentado_mesa', 'cafe', 'come', 'lee', 'snack', 'soda',
+  'platica', 'pie', 'sentado', 'sentado_mesa', 'cafe', 'come', 'lee', 'snack', 'soda', 'baila',
 ])
 
 // Posturas que de verdad se apoyan en un asiento. Las de pie no se sientan aunque la posición conserve la altura
@@ -42,6 +43,8 @@ export function grupoAsiento(clave) {
   if (clave === 'lectura:0' || clave === 'lectura:1') return 'sofa:lectura'
   if (clave === 'ventana:0' || clave === 'ventana:1') return 'ventana'
   if (clave === 'sillones:0' || clave === 'sillones:1') return 'sillones'
+  // Los tres lugares de la mesa de bocadillos de la fiesta comparten mesa aunque estén separados.
+  if (clave.startsWith('fiesta:come:')) return 'mesa:bocadillos'
   return clave
 }
 
@@ -58,14 +61,23 @@ function miraHacia(a, b) {
 
 const distanciaEntre = (a, b) => Math.hypot(b.x - a.x, b.y - a.y)
 
+// En la fiesta no siempre se miran de frente: se baila, se come o se platica en grupos abiertos. Basta con compartir
+// el espacio, sin encimarse, y sin que la charla cruce de un extremo del patio al otro.
+const CHARLA_FIESTA = { cerca: 5.6, encimados: 1.2, mueble: 9.6 }
+
 // Dos personas pueden charlar si están en la misma zona y cerca. Se prefiere que se vean de frente; si están
-// sentadas, basta con compartir mesa, sillón, banca o estar muy cerca (dos asientos contiguos de la barra).
+// sentadas, basta con compartir mesa, sillón, banca o estar muy cerca (dos asientos contiguos de la barra). En la
+// fiesta la cercanía es suficiente, porque bailando o comiendo se mira hacia otro lado.
 export function compatibleParaCharla(a, b) {
   if (!a || !b || a.id === b.id) return false
   if (a.zona == null || b.zona == null || a.zona !== b.zona) return false
   const distancia = distanciaEntre(a, b)
   const mismoMueble = Boolean(a.clave && b.clave && grupoAsiento(a.clave) === grupoAsiento(b.clave))
   const sentados = estaSentado(a.pose, a.asiento) && estaSentado(b.pose, b.asiento)
+  if (a.zona === 'fiesta') {
+    if (distancia < CHARLA_FIESTA.encimados) return false
+    return (mismoMueble && distancia <= CHARLA_FIESTA.mueble) || distancia <= CHARLA_FIESTA.cerca
+  }
   const limite = mismoMueble ? 9.6 : sentados ? 5.2 : 4.2
   if (distancia > limite) return false
   if (mismoMueble) return true
