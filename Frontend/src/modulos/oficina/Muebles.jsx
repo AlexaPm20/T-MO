@@ -7,7 +7,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMAS, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA,
   MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
@@ -156,6 +156,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Vapor posiciones={posiciones} />
       <Libros />
       <MesaJuntas />
+      <Camas />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
       <Letrero x={50} y={81} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
@@ -350,6 +351,41 @@ function Libros() {
     malla.dispose()
   }, [malla])
   return <primitive object={malla} />
+}
+
+// Camas del dormitorio: base de madera, colchón, almohada y cobija. No usan GLB para no depender de un modelo nuevo.
+function Camas() {
+  return (
+    <group>
+      {CAMAS.map((cama, indice) => {
+        const [px, pz] = aMundo(cama.x, cama.y)
+        return (
+          <group key={cama.clave ?? indice} position={[px, 0, pz]} rotation-y={cama.giro ?? 0}>
+            <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
+              <boxGeometry args={[5.4, 0.3, 2.15]} />
+              <meshStandardMaterial color="#B08A63" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+              <boxGeometry args={[5.0, 0.22, 1.9]} />
+              <meshStandardMaterial color="#FFFDF8" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.62, -1.35]} castShadow>
+              <boxGeometry args={[5.4, 0.55, 0.16]} />
+              <meshStandardMaterial color="#8B6B4A" roughness={0.8} />
+            </mesh>
+            <mesh position={[0, 0.64, -0.72]} castShadow>
+              <boxGeometry args={[1.35, 0.14, 0.58]} />
+              <meshStandardMaterial color="#FFFFFF" roughness={0.9} />
+            </mesh>
+            <mesh position={[0, 0.58, 0.45]} castShadow>
+              <boxGeometry args={[4.05, 0.06, 1.3]} />
+              <meshStandardMaterial color="#A9B7E6" roughness={0.9} />
+            </mesh>
+          </group>
+        )
+      })}
+    </group>
+  )
 }
 
 function MesaJuntas() {

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS, LUGARES_LIBRERO,
-  LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS, SONIDOS_SOLO,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, CAMAS, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
+  LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, REFRI, SILLAS_CAFE,
+  SILLAS_JUNTAS, SONIDOS_SOLO,
 } from './datos'
 import {
   compatibleParaCharla, crearCharla, elegirGrupo, POSES_SOCIALES, puedeCharlar, turnoActual,
@@ -111,6 +112,13 @@ const hacia = (desde, a) => Math.atan2(a.x - desde.x, a.y - desde.y)
 
 // En línea (usó la web hace poco) o con el Stick encendido: su agente trabaja.
 export const estaActivo = (actor) => Boolean(actor.enLinea || actor.stick)
+
+// Cama fija por persona. Si el equipo supera las camas, las comparte en orden estable; se ampliará el dormitorio.
+function camaDe(actor) {
+  if (!CAMAS.length || actor.tipo !== 'persona') return null
+  const indice = Math.abs(Number(actor.usuario) || 0) % CAMAS.length
+  return { ...CAMAS[indice], zona: 'dormitorio' }
+}
 
 function perfil(actor) {
   if (actor.tipo === 'mascota') return 'mascota'
@@ -386,6 +394,19 @@ function obligacion(actor, ahora, ocupados, posicion) {
       }
     }
   }
+  // Sin nada urgente que atender, quien no está activo va a su cama. El evento, la reunión y la petición tienen
+  // prioridad: si tiene algo pendiente, se despierta; al terminar vuelve al dormitorio.
+  if (!estaActivo(actor)) {
+    const cama = camaDe(actor)
+    if (cama) {
+      return {
+        clave: `dormir:${cama.clave}`,
+        destino: { ...cama, pose: 'duerme', estado: 'Dormido', mira: MIRA.frente },
+        estado: 'Dormido',
+        dormir: true,
+      }
+    }
+  }
   return null
 }
 
@@ -527,7 +548,7 @@ function caminar(rejilla, actor, desde, meta, ahora) {
 // y se cierra antes de irse.
 function enDestino(agenda, ahora, deber) {
   const d = agenda.destino
-  const dormido = agenda.dormir != null && ahora >= agenda.dormir
+  const dormido = d.pose === 'duerme' || (agenda.dormir != null && ahora >= agenda.dormir)
   const transcurrido = ahora - agenda.inicio
   return {
     x: d.x, y: d.y, zona: d.zona, pose: dormido ? 'duerme' : d.pose ?? 'pie', mira: d.mira, asiento: d.asiento,

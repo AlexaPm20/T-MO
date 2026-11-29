@@ -8,7 +8,8 @@ export const ZONAS = [
   { id: 'lectura', nombre: 'Biblioteca', color: '#5A2D7C', piso: 'madera', x: 32, y: 2, w: 26, h: 24 },
   { id: 'juntas', nombre: 'Sala de juntas', color: '#244CA5', piso: 'madera', x: 62, y: 2, w: 36, h: 24 },
   { id: 'trabajo', nombre: 'Área de trabajo', color: '#244CA5', piso: 'madera', x: 2, y: 34, w: 26, h: 64 },
-  { id: 'estudio', nombre: 'Área de trabajo', color: '#244CA5', piso: 'alfombra', x: 68, y: 34, w: 30, h: 40 },
+  { id: 'estudio', nombre: 'Área de trabajo', color: '#244CA5', piso: 'alfombra', x: 68, y: 34, w: 30, h: 22 },
+  { id: 'dormitorio', nombre: 'Dormitorio', color: '#5A4A6A', piso: 'alfombra', x: 68, y: 56, w: 30, h: 18 },
   // El patio queda entre pasillos de 4 unidades por lado.
   { id: 'patio', nombre: 'Patio', color: '#2A8A68', piso: 'pasto', x: 32, y: 31, w: 32, h: 45 },
   { id: 'recepcion', nombre: 'Recepción', color: '#244CA5', piso: 'baldosa', x: 32, y: 80, w: 32, h: 18 },
@@ -44,6 +45,7 @@ const ALTO_BANCO = 1.0
 export const ALTO_SOFA = 0.5
 export const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al personaje (ver ALTO_PATIO)
 export const ALTO_JUNTAS = 0.5
+export const ALTO_CAMA = 0.5
 export const ALTO_PATIO = 0.25
 export const FUENTE = [50, 42]
 
@@ -117,10 +119,17 @@ const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.m
 // Grupitos para platicar: cada quien mira al centro del grupo.
 const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
+// Camas del dormitorio. La posición es el centro de la cama; el monito se coloca ahí para dormir.
+export const CAMAS = [
+  { x: 74, y: 62, giro: 0 }, { x: 83, y: 62, giro: 0 }, { x: 92, y: 62, giro: 0 },
+  { x: 74, y: 70, giro: 0 }, { x: 83, y: 70, giro: 0 }, { x: 92, y: 70, giro: 0 },
+].map((cama, indice) => ({ ...cama, clave: `dormitorio:${indice}`, pose: 'duerme', asiento: ALTO_CAMA }))
+
 // Lugares a los que van los agentes cuando no tienen nada que hacer, junto a los muebles de cada área. Cada uno
 // dice la postura (pose), hacia dónde mira y, si es un asiento, su altura. «siesta» marca dónde se pueden quedar
 // dormidos si descansan un buen rato y «sillon», a dónde se sienta mi monito si hago clic en ese mueble.
 export const DESTINOS = {
+  dormitorio: CAMAS.map((cama) => ({ ...cama, zona: 'dormitorio', estado: 'Dormido', mira: MIRA.frente })),
   cafeteria: [
     ...BANCOS_BARRA.map(({ x, y }) => ({ x, y, pose: 'cafe', mira: MIRA.frente, asiento: ALTO_BANCO })),
     ...SILLAS_CAFE.map((s, i) => ({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira, asiento: ALTO_JUNTAS })),
@@ -353,10 +362,10 @@ export const SONIDOS_SOLO = [
 export const CHARLA_IA = { probabilidad: 0.06, generar: null }
 
 // Escritorios: la posición es la de la silla, donde se sienta el agente; el escritorio queda detrás (ver Muebles).
-// Primero el área de la izquierda (3 x 6) y después la de la derecha (3 x 4).
+// La franja inferior derecha queda libre para el dormitorio, así que ese lado conserva dos filas de puestos.
 const ESCRITORIOS = [
   ...Array.from({ length: 18 }, (_, i) => ({ x: 6 + (i % 3) * 8.5, y: 44 + Math.floor(i / 3) * 9 })),
-  ...Array.from({ length: 12 }, (_, i) => ({ x: 74 + (i % 3) * 9, y: 44 + Math.floor(i / 3) * 9 })),
+  ...Array.from({ length: 6 }, (_, i) => ({ x: 74 + (i % 3) * 9, y: 44 + Math.floor(i / 3) * 9 })),
 ]
 
 export const MASCOTAS = [
