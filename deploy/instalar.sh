@@ -130,11 +130,18 @@ if [[ -e /etc/tmo-respaldo-remoto ]]; then
 else
   sudo systemctl enable --now tmo-respaldo.timer
 fi
-# Caddy 2.6.2 puede hacer panic al recargar; si pasa, se reinicia para recuperar el sitio.
-if ! sudo systemctl reload-or-restart caddy; then
-  echo "Caddy no pudo recargar la configuración; reiniciando el servicio..."
+# Caddy 2.6 de Debian a veces truena al recargar («panic: context: internal error: missing cancel
+# error»): el proceso muere, la unidad se queda en «reloading» y `systemctl reload` espera para
+# siempre. Por eso el reload tiene tiempo máximo y, si falla o Caddy no queda respondiendo, se reinicia.
+recargar_caddy() {
+  if sudo timeout 30 systemctl reload caddy && sleep 2 && systemctl is-active --quiet caddy \
+    && curl -fsS -o /dev/null -m 5 http://127.0.0.1:2019/config/; then
+    return 0
+  fi
+  echo "Caddy no se recargó bien: se reinicia" >&2
   sudo systemctl restart caddy
-fi
+}
+recargar_caddy
 sudo systemctl is-active caddy >/dev/null
 
 paso "Comprobación"
