@@ -19,6 +19,8 @@ import { useMovimiento } from './motor'
 import './oficina.css'
 
 const CADA = 10 * 1000
+// Contrato con Backend/agente/models.py: la oficina 120 es el layout 2. Una pestaña vieja no debe publicar.
+const VERSION_LAYOUT = 2
 
 // Oficina de un proyecto: un agente por integrante y las mascotas. El proyecto se elige en la barra superior de
 // AgentePage; esta vista solo consulta el proyecto activo y mantiene el flujo de eventos en vivo.
@@ -97,7 +99,9 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     let vivo = true
     const reclamar = async () => {
       try {
-        const r = await api(AGENTE_OFICINA_ESCENA_DIRECTOR(proyectoId), { metodo: 'POST', datos: { sesion } })
+        const r = await api(AGENTE_OFICINA_ESCENA_DIRECTOR(proyectoId), {
+          metodo: 'POST', datos: { sesion, version_layout: VERSION_LAYOUT },
+        })
         if (vivo) setEsDirector(Boolean(r.es_director) && Number(r.director) === Number(usuario.id))
       } catch {
         if (vivo) setEsDirector(false)
@@ -205,13 +209,15 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { usuario } = useSesion()
   const publicar = useCallback((posicion) => {
-    api(AGENTE_OFICINA_ESCENA(datos.proyecto.id), { metodo: 'POST', datos: posicion }).catch(() => {
+    api(AGENTE_OFICINA_ESCENA(datos.proyecto.id), {
+      metodo: 'POST', datos: { ...posicion, version_layout: VERSION_LAYOUT },
+    }).catch(() => {
       // Si se cae la red, la escena local sigue moviéndose; el siguiente cuadro reintenta.
     })
   }, [datos.proyecto.id])
   const publicarCompartida = useCallback((actores) => {
     api(AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES(datos.proyecto.id), {
-      metodo: 'POST', datos: { sesion, actores },
+      metodo: 'POST', datos: { sesion, actores, version_layout: VERSION_LAYOUT },
     }).catch(() => {
       // Si otro navegador tomó el turno, el siguiente reclamo del director lo corrige.
     })
