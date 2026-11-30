@@ -50,8 +50,7 @@ export const FRENTE_SOFA_PATIO = 1.25
 export const FRENTE_SOFA_RECEPCION = 1.1
 export const FRENTE_SILLON_RECEPCION = 0.6
 export const FRENTE_SOFA_JUEGOS = 1.15
-export const FRENTE_SOFA_LECTURA = 1.1
-export const FRENTE_SILLON_LECTURA = 0.65
+export const FRENTE_SOFA_LECTURA = 1.25
 export const FRENTE_SILLON_CAFE = 0.6
 export const FRENTE_SILLA_CAFE = 0.45
 // El acceso queda cerca del borde del cojín: si se aleja demasiado, en los sofás junto a la fuente cae dentro
@@ -112,7 +111,7 @@ export const BANCAS_PATIO = [
 // cojines (no al centro del mueble): así cada monito queda en su orilla y el clic en una esquina elige esa plaza.
 export const LARGO_SOFA = 8.5
 export const FONDO_SOFA = 4.5
-export const SEPARACION_ASIENTO_SOFA = 2.7
+export const SEPARACION_ASIENTO_SOFA = 3.2
 export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
   const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
   return [-1, 1].map((lado, j) => {
@@ -139,6 +138,21 @@ export const SILLONES_LECTURA = [
   { x: 50, y: 20.1, giro: 2, mira: MIRA.atras },
 ]
 export const MESA_LECTURA = [50, 13.5]
+
+// L2, L3 y L4 usan el mismo modelo de sofá que los del patio y por tanto también tienen dos plazas.
+const asientosLectura = (sillon, id) => {
+  const horizontal = Math.abs(Math.sin(sillon.mira)) < 0.5
+  return [-1, 1].map((lado, i) => alFrente({
+    x: sillon.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
+    y: sillon.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
+    pose: 'lee', mira: sillon.mira, asiento: ALTO_SOFA, siesta: true, sillon: true,
+    clave: `lectura:${id}:${i + 1}`,
+  }, FRENTE_SOFA_LECTURA))
+}
+export const ASIENTOS_LECTURA = [
+  ...asientosLectura(SOFA_LECTURA, 'sofa'),
+  ...SILLONES_LECTURA.flatMap((sillon, i) => asientosLectura(sillon, `sillon${i + 1}`)),
+]
 
 // Máquinas de refrescos y papitas de la biblioteca (centro de su base; miran hacia la cámara).
 // Se recorren un poco hacia el fondo para dejar libre el pasillo del frente: el monito debe llegar por delante,
@@ -286,10 +300,7 @@ export const DESTINOS = {
     CAFETERA,
   ],
   lectura: [
-    alFrente({ x: SOFA_LECTURA.x, y: SOFA_LECTURA.y, pose: 'lee', mira: SOFA_LECTURA.mira, asiento: ALTO_SOFA,
-      siesta: true, sillon: true }, FRENTE_SOFA_LECTURA),
-    ...SILLONES_LECTURA.map(({ x, y, mira }) => alFrente({ x, y, pose: 'lee', mira, asiento: ALTO_SOFA, siesta: true,
-      sillon: true }, FRENTE_SILLON_LECTURA)),
+    ...ASIENTOS_LECTURA,
     ...ANTE_LIBRERO.filter((_, i) => i % 2 === 0),
   ],
   // Donde se quedan de pie un rato con lo que compraron en las máquinas.
@@ -299,7 +310,8 @@ export const DESTINOS = {
     ...SOFA_ASIENTOS,
     { x: 50, y: 50.5, pose: 'pie', mira: MIRA.atras },
     { x: 43, y: 40, pose: 'pie', mira: hacia([43, 40], FUENTE) },
-    ...grupo(61, 63.5, [[59.8, 62], [62, 62], [61, 65]]),
+    // El grupo que estaba a la derecha se corre arriba de la pista: su lugar lo ocupa la mesa de postres.
+    ...grupo(54, 49, [[52, 48.5], [55, 48.5], [54, 50.5]]),
   ],
   // Sala de juegos: quien llega aquí busca con quién jugar (ver motor.js); si no hay mesa libre o rival, mira el
   // partido de pie. Las mascotas solo se acercan a estos lugares.
@@ -328,34 +340,55 @@ export const LUGARES_LIBRERO = ANTE_LIBRERO
 
 // Día libre: pista de baile, bocinas, bola disco, payaso, tiburón y mesa de bocadillos en el patio. La pista se
 // desplazó hacia la fuente para dejar más aire frente a los sofás del patio.
-export const PISTA = { x: 42, y: 51.5, w: 16, h: 15.5 }
+export const PISTA = { x: 41, y: 51.5, w: 16, h: 15.5 }
 export const BOCINAS = [[39, 54], [59, 54], [39, 67], [59, 67]]
 export const PAYASO = { x: 39.8, y: 58.25, mira: MIRA.der }
 export const TIBURON = { x: 60.2, y: 58.25, mira: MIRA.izq }
 export const DINOSAURIO = { x: 38.8, y: 61.5, mira: MIRA.der }
-export const MESA_BOCADILLOS = [56, 64.75]
+// La mesa de postres sale de la pista y queda en su costado derecho, lejos del tiburón y de la bocina de abajo.
+export const MESA_BOCADILLOS = [60.8, 63]
 
-// 22 puntos exclusivos de la fiesta: 8 asientos de los 4 sofás + 14 lugares de pie/pista. Cada uno tiene una clave
-// única y nadie puede ocupar dos veces el mismo. El motor reserva antes de caminar y libera al salir.
+// Una posición por cada cuadro de la pista. La celda inferior derecha se deja libre como paso.
+export const PISTA_CELDAS = [0, 1, 2].flatMap((fila) => [0, 1, 2, 3].map((columna) => ({
+  x: PISTA.x + (columna + 0.5) * (PISTA.w / 4),
+  y: PISTA.y + (fila + 0.5) * (PISTA.h / 3),
+  fila, columna,
+}))).filter(({ fila, columna }) => !(fila === 2 && columna === 3))
+
+export const PUNTOS_BAILE = PISTA_CELDAS.map((celda, i) => ({
+  x: celda.x, y: celda.y, pose: 'baila', actividad: 'baila',
+  mira: hacia([celda.x, celda.y], [50, 59.25]),
+  clave: `fiesta:baile:${i + 1}`,
+}))
+
+// 22 puntos exclusivos de la fiesta: 8 asientos de los 4 sofás + 11 lugares de baile + 3 puntos de pie.
+// Cada uno tiene una clave única y nadie puede ocupar dos veces el mismo. El motor reserva antes de caminar.
 export const PUNTOS_FIESTA = [
   ...SOFA_ASIENTOS,
+  ...PUNTOS_BAILE,
   ...[
-    // Pista: dos filas separadas; las laterales quedan fuera de la pista y de las bocinas.
-    [46, 56, 'baila'], [50, 56, 'baila'], [54, 56, 'baila'],
-    [46, 60, 'baila'], [50, 60, 'baila'], [54, 60, 'baila'],
-    // Laterales del patio, fuera de la pista y lejos del payaso, del tiburón y de las bocinas.
-    [37.8, 58.5, 'platica'], [62.2, 58.5, 'platica'], [37.8, 64.5, 'platica'], [62.2, 64.5, 'platica'],
-    // Los cuatro puntos que antes quedaban frente a los sofás ahora forman una fila junto al borde de la pista.
-    [42.5, 49.5, 'platica'], [57.5, 49.5, 'platica'], [47, 49.5, 'platica'], [53, 49.5, 'platica'],
+    // Tres puntos de pie en la periferia, sin bloquear las 11 celdas de la pista ni las bocinas.
+    [37.8, 58.5, 'platica'], [37.8, 63, 'platica'], [50, 48.5, 'platica'],
   ].map(([x, y, actividad], i) => ({
     x, y, pose: actividad, mira: hacia([x, y], [50, 59.25]), actividad,
     clave: `fiesta:punto:${i}`,
   })),
 ]
+
+// La celda de baile libre más cercana al clic. Devuelve null solo cuando las once están ocupadas por otros.
+export function elegirBaile(x, y, ocupados = new Map(), propio = null) {
+  let elegido = null
+  for (const punto of PUNTOS_BAILE) {
+    const quien = ocupados.get(punto.clave)
+    if (quien && quien !== propio) continue
+    const distancia = Math.hypot(punto.x - x, punto.y - y)
+    if (!elegido || distancia < elegido.distancia) elegido = { distancia, punto }
+  }
+  return elegido?.punto ?? null
+}
 // Actividades de la fiesta, cada una con sus lugares; cada cierto tiempo cada quien cambia de actividad.
 export const FIESTA = {
-  baila: [[46, 56], [50, 56], [54, 56], [46, 60], [50, 60], [54, 60]]
-    .map(([x, y], i) => ({ x, y, pose: 'baila', mira: MIRA.frente + (i % 3 - 1) * 0.45 })),
+  baila: PUNTOS_BAILE.map((punto) => ({ x: punto.x, y: punto.y, pose: 'baila', mira: punto.mira })),
   sentado: SOFA_ASIENTOS.map((asiento, i) => ({ ...asiento, pose: i % 2 ? 'come' : 'sentado', siesta: false })),
   platica: [
     ...grupo(44, 56.5, [[42.5, 56], [45.5, 56], [44, 59]]),

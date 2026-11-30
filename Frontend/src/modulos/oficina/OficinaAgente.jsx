@@ -15,7 +15,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 import FichaAgente from './FichaAgente'
 import Avatar from './Avatar'
 import Escena3D from './Escena3D'
-import { crearActores } from './datos'
+import { crearActores, PUNTOS_BAILE } from './datos'
 import { useMovimiento } from './motor'
 import './oficina.css'
 
@@ -283,8 +283,23 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
   const miId = usuario ? `persona-${usuario.id}` : null
   // Con el director de servidor, la pestaña puede mandar órdenes aunque sea espectadora.
   const mio = personas.some((a) => a.id === miId)
+  const diaLibre = Boolean(datos.dia_libre)
+  const pistaLlena = () => {
+    const actuales = Object.values(posiciones.current ?? {}).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y))
+    return PUNTOS_BAILE.every((punto) => actuales.some((p) => Math.hypot(p.x - punto.x, p.y - punto.y) < 0.8))
+  }
   const alMueble = (mueble) => {
     if (!mio) return
+    if (mueble.tipo === 'pista') {
+      if (!diaLibre) {
+        aviso('La pista solo está disponible en día libre')
+        return
+      }
+      if (pistaLlena()) {
+        aviso('La pista está llena')
+        return
+      }
+    }
     let orden = mueble
     if (mueble.tipo === 'escritorio') {
       const dueno = personas[mueble.indice]
@@ -305,13 +320,14 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
     <div className="oficina-layout">
       <section className="oficina-plano" aria-label={`Plano de la oficina de ${datos.proyecto.nombre}`}>
         <Escena3D actores={actores} posiciones={posiciones} resumen={resumen} onElegir={(a) => setSeleccionado(a.id)}
-          onMueble={alMueble} interactivo={mio} recentrar={recentrar} diaLibre={Boolean(datos.dia_libre)} />
+          onMueble={alMueble} interactivo={mio} recentrar={recentrar} diaLibre={diaLibre} />
         <button type="button" className="btn ghost oficina-recentrar" onClick={() => setRecentrar((n) => n + 1)}
           title="Volver a la vista completa">
           <LocateFixed size={16} /> Recentrar
         </button>
         <p className="oficina-ayuda">
           Arrastra para moverte · rueda o pellizco para acercar{mio && ' · clic en un mueble para llevar ahí a tu agente'}
+          {mio && diaLibre && ' · clic en la pista para bailar'}
         </p>
 
         <TableroReuniones datos={datos} hora={hora} />

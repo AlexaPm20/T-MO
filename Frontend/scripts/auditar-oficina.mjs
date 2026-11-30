@@ -439,10 +439,47 @@ function auditarFiesta(registro, contexto) {
   const ejemplosFiesta = []
 
   if (datos.PUNTOS_FIESTA.length === 22) {
-    registro.ok('Fiesta', 'PUNTOS_FIESTA tiene 22 puntos', '4 sofás + 18 de pie/pista')
+    registro.ok('Fiesta', 'PUNTOS_FIESTA tiene 22 puntos', '8 asientos + 11 de baile + 3 de pie')
   } else {
     registro.fail('Fiesta', `PUNTOS_FIESTA tiene ${datos.PUNTOS_FIESTA.length} puntos`, 'el plano pide 22',
       { fuente: 'datos.js:281-295' })
+  }
+
+  const baile = datos.PUNTOS_FIESTA.filter((punto) => punto.actividad === 'baila')
+  const asientos = datos.PUNTOS_FIESTA.filter((punto) => punto.sillon)
+  if (baile.length !== 11 || asientos.length !== 8 || datos.PUNTOS_BAILE.length !== 11) {
+    fallos += 1
+    registro.fail('Fiesta', 'La fiesta no tiene 8 asientos + 11 de baile',
+      `asientos ${asientos.length}, baile ${baile.length}, PUNTOS_BAILE ${datos.PUNTOS_BAILE.length}`,
+      { fuente: 'datos.js:351-384' })
+  }
+  const celdas = new Set()
+  for (const [i, celda] of datos.PISTA_CELDAS.entries()) {
+    celdas.add(`${celda.fila}:${celda.columna}`)
+    const punto = datos.PUNTOS_BAILE[i]
+    const esperado = {
+      x: datos.PISTA.x + (celda.columna + 0.5) * (datos.PISTA.w / 4),
+      y: datos.PISTA.y + (celda.fila + 0.5) * (datos.PISTA.h / 3),
+    }
+    if (celda.fila < 0 || celda.fila > 2 || celda.columna < 0 || celda.columna > 3
+        || !punto || Math.hypot(punto.x - esperado.x, punto.y - esperado.y) > 0.001) {
+      fallos += 1
+      registro.fail('Fiesta', `La celda de baile ${i + 1} no coincide con la rejilla 4 × 3`,
+        `fila ${celda.fila}, columna ${celda.columna}`, { fuente: 'datos.js:351-361' })
+    }
+  }
+  if (celdas.size !== 11 || celdas.has('2:3')) {
+    fallos += 1
+    registro.fail('Fiesta', 'La rejilla de baile debe tener 11 celdas y dejar libre la inferior derecha',
+      `${celdas.size} celdas; inferior derecha ${celdas.has('2:3') ? 'ocupada' : 'libre'}`,
+      { fuente: 'datos.js:351-353' })
+  }
+  const [mesaX, mesaY] = datos.MESA_BOCADILLOS
+  if (mesaX >= datos.PISTA.x && mesaX <= datos.PISTA.x + datos.PISTA.w
+      && mesaY >= datos.PISTA.y && mesaY <= datos.PISTA.y + datos.PISTA.h) {
+    fallos += 1
+    registro.fail('Fiesta', 'La mesa de postres quedó dentro de la pista',
+      `(${red(mesaX)}, ${red(mesaY)})`, { fuente: 'datos.js:348' })
   }
 
   for (const punto of datos.PUNTOS_FIESTA) {

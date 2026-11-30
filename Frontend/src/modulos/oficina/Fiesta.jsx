@@ -5,7 +5,7 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
 } from 'three'
 
-import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, MIRA, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
+import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
 import { girarHacia, usePaseoNpc } from './npc'
 import { crearRejilla } from './ruta'
 import { Persona } from './Personaje'
@@ -249,6 +249,7 @@ const dentroPatio = (x, y) => x > 37 && x < 63 && y > 33 && y < 73
 const dentroPista = (x, y) => x > PISTA.x - 1 && x < PISTA.x + PISTA.w + 1
   && y > PISTA.y - 1 && y < PISTA.y + PISTA.h + 1
 const cercaBocina = (x, y) => BOCINAS.some(([bx, by]) => Math.hypot(x - bx, y - by) < 3)
+const cercaMesa = (x, y) => Math.hypot(x - MESA_BOCADILLOS[0], y - MESA_BOCADILLOS[1]) < 3
 
 // Genera destinos aleatorios alrededor de la pista. Se vuelven a elegir al montar la escena, pero nunca
 // caen dentro de la pista, sobre una bocina, frente al S5 ni fuera del patio.
@@ -265,7 +266,7 @@ function crearCandidatosNpc(nombre, pose) {
       x = banda === 1 ? 38.5 + Math.random() * 2 : 59.5 + Math.random() * 2
       y = 50 + Math.random() * 17
     }
-    if (!dentroPatio(x, y) || dentroPista(x, y) || cercaBocina(x, y)) continue
+    if (!dentroPatio(x, y) || dentroPista(x, y) || cercaBocina(x, y) || cercaMesa(x, y)) continue
     if (enFrenteS5(x, y) || Math.hypot(x - S5.x, y - S5.y) < 4) continue
     puntos.push({
       x, y, pose, mira: Math.atan2(PISTA.x + PISTA.w / 2 - x, PISTA.y + PISTA.h / 2 - y),

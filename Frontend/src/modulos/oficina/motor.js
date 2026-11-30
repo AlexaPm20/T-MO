@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, GLOBOS, JUEGOS,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, elegirBaile, enPatio, GLOBOS, JUEGOS,
   BOCINAS, DINOSAURIO, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PAYASO,
   PUNTOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS, SONIDOS_SOLO, TIBURON, camasParaSlots,
 } from './datos'
@@ -1834,6 +1834,13 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         const quien = lugares.get(clave)
         if (quien && quien !== actorId) return { mensaje: 'Alguien más está usando esa máquina' }
         meta = { zona: 'lectura', clave, ...lugar }
+        break
+      }
+      case 'pista': {
+        if (!actor.diaLibre) return { mensaje: 'La pista solo está disponible en día libre' }
+        const punto = elegirBaile(orden.x, orden.y, lugares, actorId)
+        if (!punto) return { mensaje: 'La pista está llena' }
+        meta = { zona: 'fiesta', ...punto, pose: 'baila', estado: 'Bailando' }
         break
       }
       case 'juego': {

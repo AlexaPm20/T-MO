@@ -40,7 +40,9 @@ export function grupoAsiento(clave) {
     if (indice >= 3 && indice <= 6) return `mesa:${indice <= 4 ? 0 : 1}`
     return clave
   }
-  if (clave === 'lectura:0' || clave === 'lectura:1') return 'sofa:lectura'
+  if (clave.startsWith('lectura:sofa:')) return 'sofa:lectura'
+  if (clave.startsWith('lectura:sillon1:')) return 'sofa:lectura:sillon1'
+  if (clave.startsWith('lectura:sillon2:')) return 'sofa:lectura:sillon2'
   if (clave === 'ventana:0' || clave === 'ventana:1') return 'ventana'
   if (clave === 'sillones:0' || clave === 'sillones:1') return 'sillones'
   // Los tres lugares de la mesa de bocadillos de la fiesta comparten mesa aunque estén separados.

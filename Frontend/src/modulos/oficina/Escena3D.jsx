@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { useTema } from '../../tema/contexto'
 import {
   ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, BILLAR, CAFETERA_LUGAR, FONDO_SOFA, FUTBOLITO, HOCKEY, LARGO_SOFA, LIBREROS,
-  MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, REFRI_LUGAR, SILLONES_CAFE,
+  MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO, PINGPONG, PISTA, RECEPCIONISTA, REFRI_LUGAR, SILLONES_CAFE,
   SILLONES_LECTURA, SOFA_JUEGOS, SOFA_LECTURA, SOFAS_RECEPCION, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
@@ -114,7 +114,7 @@ export default function Escena3D({ actores, posiciones, resumen, onElegir, onMue
           <Muebles puestos={puestos} posiciones={posiciones} />
         </Suspense>
         <Fiesta activo={diaLibre} noche={noche} puestos={puestos} />
-        {clicMueble && <Interactivos puestos={puestos} onMueble={clicMueble} />}
+        {clicMueble && <Interactivos puestos={puestos} onMueble={clicMueble} diaLibre={diaLibre} />}
         <Recepcionista ancla={registro.ancla(ID_RECEPCION)} rejilla={rejillaRecepcion} />
 
         {actores.map((actor) => (
@@ -388,7 +388,10 @@ const MUEBLES_CLIC = [
   ...BANCAS_PATIO.map((b) => cajaSillon(b, LARGO_SOFA, FONDO_SOFA, 0.8, ALTO_PATIO)),
 ]
 
-function Interactivos({ puestos, onMueble }) {
+const CAJA_PISTA = caja('pista', PISTA.x + PISTA.w / 2, PISTA.y + PISTA.h / 2, PISTA.w, PISTA.h, 0.08,
+  { base: ALTO_PATIO })
+
+function Interactivos({ puestos, onMueble, diaLibre = false }) {
   const escritorios = useMemo(() => {
     const malla = new InstancedMesh(CAJA_CLIC, INVISIBLE, Math.max(1, puestos.length))
     malla.count = puestos.length
@@ -436,6 +439,16 @@ function Interactivos({ puestos, onMueble }) {
       })}
       <primitive object={escritorios} onClick={clic((e) => ({ tipo: 'escritorio', indice: e.instanceId }))}
         onPointerOver={sobre(true)} onPointerOut={sobre(false)} />
+      {diaLibre && (() => {
+        const [px, pz] = aMundo(CAJA_PISTA.x, CAJA_PISTA.y)
+        return (
+          <mesh geometry={CAJA_CLIC} material={INVISIBLE}
+            position={[px, CAJA_PISTA.base + CAJA_PISTA.alto / 2, pz]}
+            scale={[CAJA_PISTA.ancho * ESCALA, CAJA_PISTA.alto, CAJA_PISTA.fondo * ESCALA]}
+            onClick={clic({ tipo: 'pista', x: CAJA_PISTA.x, y: CAJA_PISTA.y })}
+            onPointerOver={sobre(true)} onPointerOut={sobre(false)} />
+        )
+      })()}
     </group>
   )
 }
