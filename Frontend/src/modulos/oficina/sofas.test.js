@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  ASIENTOS_JUEGOS, ASIENTOS_RECEPCION, BANCAS_PATIO, LARGO_SOFA, SEPARACION_ASIENTO_SOFA, SOFA_ASIENTOS,
-  SOFA_JUEGOS, SOFAS_RECEPCION,
+  ACCESO_ASIENTO, ASIENTOS_JUEGOS, ASIENTOS_RECEPCION, BANCAS_PATIO, DESTINOS, FRENTE_ASIENTO, LARGO_SOFA,
+  SEPARACION_ASIENTO_SOFA, SOFA_ASIENTOS, SOFA_JUEGOS, SOFAS_RECEPCION,
 } from './datos.js'
 
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -17,12 +17,16 @@ test('cada sofá de dos plazas de recepción tiene dos asientos distintos', () =
     assert.equal(asientos.length, 2, `sofá ${sofa.x}: se esperaban 2 plazas`)
     assert.equal(distancia(asientos[0], asientos[1]) > LARGO_SOFA * 0.5, true,
       'las plazas deben quedar hacia los extremos del sofá')
-    assert.equal(asientos[0].x, sofa.x)
-    assert.equal(asientos[1].x, sofa.x)
+    assert.ok(Math.abs(asientos[0].x - sofa.x - Math.sin(sofa.mira) * FRENTE_ASIENTO) < 1e-9)
+    assert.ok(Math.abs(asientos[1].x - sofa.x - Math.sin(sofa.mira) * FRENTE_ASIENTO) < 1e-9)
     assert.ok(Math.abs(Math.abs(asientos[0].y - asientos[1].y) - SEPARACION_ASIENTO_SOFA * 2) < 1e-9)
     for (const asiento of asientos) {
       assert.equal(asiento.sillon, true)
       assert.equal(asiento.asiento > 0, true)
+      const dx = asiento.acceso.x - asiento.x
+      const dy = asiento.acceso.y - asiento.y
+      assert.ok(Math.abs(Math.hypot(dx, dy) - ACCESO_ASIENTO) < 1e-9)
+      assert.ok(dx * Math.sin(sofa.mira) + dy * Math.cos(sofa.mira) > 0, 'el acceso debe quedar al frente')
     }
   }
   assert.equal(new Set(ASIENTOS_RECEPCION.map((asiento) => asiento.clave)).size, ASIENTOS_RECEPCION.length)
@@ -41,6 +45,12 @@ test('los sofás y sillones de recepción quedan simétricos al centro', () => {
   for (const [i, sofa] of sofas.entries()) {
     assert.ok(Math.abs(sofa.y - sillones[i].y) >= (LARGO_SOFA + 4.2) / 2)
   }
+})
+
+test('el paseo normal usa las dos plazas de cada sofá del patio', () => {
+  const asientos = DESTINOS.recreativa.filter((punto) => punto.sillon)
+  assert.equal(asientos.length, 8)
+  assert.equal(DESTINOS.recreativa.filter((punto) => punto.clave?.startsWith('fiesta:sillon:')).length, 8)
 })
 
 test('el sofá de juegos tiene dos plazas y no comparte asiento', () => {

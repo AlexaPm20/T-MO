@@ -454,8 +454,10 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
 
 // Punto de acceso delante de un sillón: el monito llega de frente, nunca por la espalda.
 function conAcceso(punto) {
-  if (!punto.sillon || !Number.isFinite(punto.mira)) return punto
-  const distancia = 2.2
+  if (!punto.sillon || !Number.isFinite(punto.mira) || punto.acceso) return punto
+  // Cerca del borde del asiento, no dos unidades al frente: en los sofás junto a la fuente un acceso lejano
+  // quedaba dentro de su obstáculo y el motor recortaba la llegada por atrás.
+  const distancia = 1.2
   return { ...punto, acceso: { x: punto.x + Math.sin(punto.mira) * distancia,
     y: punto.y + Math.cos(punto.mira) * distancia } }
 }
@@ -703,6 +705,7 @@ function enDestino(agenda, ahora, deber) {
   const transcurrido = ahora - agenda.inicio
   return {
     x: d.x, y: d.y, zona: d.zona, pose: acostado ? 'acostado' : dormido ? 'duerme' : d.pose ?? 'pie', mira: d.mira, asiento: d.asiento,
+    acceso: d.acceso,
     dormido, uso: d.uso, usoDesde: d.uso ? agenda.inicio : undefined, juego: d.juego, lado: d.lado,
     abre: d.uso === 'refri' && transcurrido > 400 && transcurrido < (agenda.hasta - agenda.inicio) * 0.7,
     estado: agenda.deber ? deber?.estado : dormido ? 'Dormido'
@@ -1400,8 +1403,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           const conCelular = Boolean(rangoCelular)
             && (celularForzado || (!agenda.deber && !fiesta))
             && avance >= rangoCelular[0] && avance <= rangoCelular[1]
+          // Al ir a un asiento, mira ya hacia donde se va a sentar. Así no gira 180° en el último paso ni
+          // parece que se sienta por la espalda del sillón.
           posicion = { x: punto.x, y: punto.y, estado: 'Caminando', pose: 'camina', zona: agenda.destino.zona ?? null,
-                       globo: agenda.deber ? deber?.globo : undefined, celular: conCelular }
+                       globo: agenda.deber ? deber?.globo : undefined, celular: conCelular,
+                       mira: agenda.destino.asiento != null ? agenda.destino.mira : undefined }
         } else if (agenda.fase === 'estancia') {
           posicion = enDestino(agenda, ahora, deber)
           // En la mesa de juego, espera de pie a que llegue su rival
@@ -1768,7 +1774,9 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       case 'sillon': {
         const elegido = masCercano(orden.x, orden.y, (p) => p.sillon, lugares, actorId)
         if (!elegido || elegido.distancia > 8) return { mensaje: 'Ese lugar está ocupado' }
-        meta = { ...elegido.destino, pose: 'sentado', estado: 'Descansando' }
+        // Igual que en el paseo, el clic entra por el frente del mueble. Sin esto, el A* podía resolver el
+        // asiento desde atrás y el monito daba la vuelta o se sentaba de espaldas.
+        meta = { ...conAcceso(elegido.destino), pose: 'sentado', estado: 'Descansando' }
         break
       }
       case 'mascota': {

@@ -392,12 +392,20 @@ export function rutaHastaDestino(rejilla, desde, meta, opciones = {}) {
   if (!rejilla || !desde || !meta) return { ruta: [], completa: false, llegada: null }
   const op = opcionesDe(opciones, { radio: 0 })
   const objetivo = meta.acceso
-    ?? (estaLibre(rejilla, meta.x, meta.y, op) ? { x: meta.x, y: meta.y } : puntoLlegada(rejilla, meta.x, meta.y, op))
-  const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, objetivo, opciones)
+    ? (estaLibre(rejilla, meta.acceso.x, meta.acceso.y, op)
+      ? meta.acceso
+      : puntoLlegada(rejilla, meta.acceso.x, meta.acceso.y, op))
+    : (estaLibre(rejilla, meta.x, meta.y, op) ? { x: meta.x, y: meta.y } : puntoLlegada(rejilla, meta.x, meta.y, op))
+  // Al levantarse de un sofá, la celda del asiento puede estar inflada por el respaldo o por un mueble vecino.
+  // Si el origen trae un acceso, se arranca desde ahí y se antepone la posición real para que el primer paso
+  // sea salir del asiento, no un salto al otro lado del mueble.
+  const arranque = desde.acceso && !estaLibre(rejilla, desde.x, desde.y, op) ? desde.acceso : desde
+  const ruta = buscarRuta(rejilla, arranque, objetivo, opciones)
   const fin = ruta[ruta.length - 1]
   const completa = Boolean(fin) && Math.hypot(fin.x - objetivo.x, fin.y - objetivo.y) <= 1.05
   const salida = { x: desde.x, y: desde.y }
   if (ruta.length && Math.hypot(ruta[0].x - salida.x, ruta[0].y - salida.y) > 0.05) ruta.unshift(salida)
+  else if (!ruta.length && (arranque.x !== desde.x || arranque.y !== desde.y)) ruta.push(salida)
   const asiento = meta.asiento != null || meta.pose === 'acostado'
   if (completa && asiento) {
     const ultimo = ruta[ruta.length - 1]

@@ -103,8 +103,8 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
   const sentado = estaSentado(pose, asiento)
   const p = {
     piernaI: 0, piernaD: 0, rodillaI: 0, rodillaD: 0, brazoI: 0.04, brazoD: 0.04, codoI: -0.12, codoD: -0.12,
-    abreI: 0.06, abreD: -0.06, tuerceI: 0, tuerceD: 0, cabezaX: 0, cabezaY: 0, ladea: 0, alto: 0, inclina: 0, giro: 0,
-    trago: 0, tragoI: 0,
+    abreI: 0.06, abreD: -0.06, separaPiernaI: 0, separaPiernaD: 0, tuerceI: 0, tuerceD: 0,
+    cabezaX: 0, cabezaY: 0, ladea: 0, alto: 0, inclina: 0, giro: 0, trago: 0, tragoI: 0,
   }
   for (const objeto of OBJETOS) p[objeto] = false
   if (sentado) {
@@ -116,7 +116,10 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
     Object.assign(p, {
       piernaI: -Math.PI / 2 + inclinacion, piernaD: -Math.PI / 2 + inclinacion,
       rodillaI: Math.PI / 2 - inclinacion, rodillaD: Math.PI / 2 - inclinacion,
-      brazoI: -0.35, brazoD: -0.35, codoI: -0.7, codoD: -0.7, alto,
+      // Las rodillas se abren un poco y el torso se inclina apenas: la postura se lee como sentado, no como
+      // si estuviera metido entre los cojines.
+      separaPiernaI: -0.06, separaPiernaD: 0.06,
+      brazoI: -0.3, brazoD: -0.3, codoI: -0.62, codoD: -0.62, alto, inclina: 0.045,
     })
   }
   const respira = Math.sin(t * 1.6) * 0.012
@@ -500,6 +503,7 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     acercar(n.cabeza.rotation, 'z', p.ladea, f)
     for (const lado of ['I', 'D']) {
       acercar(n[`pierna${lado}`].rotation, 'x', p[`pierna${lado}`], f)
+      acercar(n[`pierna${lado}`].rotation, 'z', p[`separaPierna${lado}`], f)
       acercar(n[`rodilla${lado}`].rotation, 'x', p[`rodilla${lado}`], f)
       acercar(n[`brazo${lado}`].rotation, 'x', p[`brazo${lado}`], f)
       acercar(n[`brazo${lado}`].rotation, 'y', p[`tuerce${lado}`], f)

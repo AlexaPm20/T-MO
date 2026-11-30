@@ -1,6 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, TorusGeometry, Vector3 } from 'three'
+import { BoxGeometry, Color, InstancedMesh, Matrix4, MeshBasicMaterial, MeshStandardMaterial, TOUCH, TorusGeometry, Vector3 } from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
@@ -289,11 +289,17 @@ function Camara({ recentrar }) {
   const size = useThree((estado) => estado.size)
   const tamano = useRef(size)
   const controles = useRef(null)
+  const ajustePrevio = useRef(null)
 
   useLayoutEffect(() => {
     const c = new MapControls(camera, gl.domElement)
     c.enableRotate = false
     c.enableDamping = false
+    c.enableZoom = true
+    c.enablePan = true
+    // Un dedo mueve el plano y dos hacen zoom sin girar. MapControls trae DOLLY_ROTATE por omisión; con la
+    // rotación apagada, algunos navegadores móviles interpretaban el gesto como un giro y lo regresaban.
+    c.touches = { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN }
     c.zoomToCursor = true
     const limitar = () => {
       const limite = LADO_FISICO / 2
@@ -322,18 +328,29 @@ function Camara({ recentrar }) {
     const c = controles.current
     if (!c) return
     const ajuste = zoomAjustado(size)
-    c.object.zoom = ajuste
-    c.object.updateProjectionMatrix()
+    if (!(ajuste > 0)) return
+    // Al cambiar de tamaño (por ejemplo, cuando el navegador móvil esconde su barra) se conserva el zoom que
+    // eligió la persona. Antes se volvía a ajustar al edificio y el pellizco parecía “regresarse”.
+    const previo = ajustePrevio.current
+    const proporcion = previo?.ajuste > 0 ? c.object.zoom / previo.ajuste : 1
     c.minZoom = ajuste * 0.8
     c.maxZoom = ajuste * 5
+    c.object.zoom = Math.max(c.minZoom, Math.min(c.maxZoom, ajuste * proporcion))
+    c.object.updateProjectionMatrix()
+    ajustePrevio.current = { ajuste }
+    c.update()
   }, [camera, gl, size])
 
   useEffect(() => {
     const c = controles.current
     if (!recentrar || !c) return
+    const ajuste = zoomAjustado(tamano.current)
     c.target.set(0, 0, 0)
     c.object.position.set(...POSICION_CAMARA)
-    c.object.zoom = zoomAjustado(tamano.current)
+    c.object.zoom = ajuste
+    c.minZoom = ajuste * 0.8
+    c.maxZoom = ajuste * 5
+    ajustePrevio.current = { ajuste }
     c.object.updateProjectionMatrix()
     c.update()
   }, [recentrar])
@@ -633,7 +650,9 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     g.position.x += dx * factor * escala
     g.position.z += dz * factor * escala
     g.position.y += (base - g.position.y) * Math.min(1, factor * 1.4)
-    const meta = Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : actual.mira
+    // Al sentarse, la orientación del asiento manda aunque el cuerpo todavía se esté deslizando desde el
+    // acceso. Antes se miraba hacia el movimiento (hacia atrás del sillón) y luego giraba 180°.
+    const meta = actual.mira != null ? actual.mira : Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : null
     if (meta != null) {
       const giro = Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
       const giroMax = (transicionando ? 4 : 7) * dt

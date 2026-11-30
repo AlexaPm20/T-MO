@@ -39,6 +39,23 @@ export const enPatio = ({ x, y }) => x > PATIO_LIMITES[0] && x < PATIO_LIMITES[2
 export const MIRA = { frente: 0, der: Math.PI / 2, atras: Math.PI, izq: -Math.PI / 2 }
 const hacia = (desde, a) => Math.atan2(a[0] - desde[0], a[1] - desde[1])
 
+// Los modelos de sillón tienen profundidad: si el monito se coloca en el centro del mueble, las piernas quedan
+// dentro del cojín y se ve como si se hubiera metido al sillón. Cada asiento se recorre hacia el frente y se marca
+// un punto de acceso delante, para que la ruta termine sentándose desde el borde y no por la espalda.
+export const FRENTE_ASIENTO = 0.9
+// El acceso queda cerca del borde del cojín: si se aleja demasiado, en los sofás junto a la fuente cae dentro
+// del área inflada de la fuente y el A* ya no encuentra una ruta limpia.
+export const ACCESO_ASIENTO = 1.2
+const alFrente = (punto) => {
+  const mira = punto.mira ?? 0
+  const x = punto.x + Math.sin(mira) * FRENTE_ASIENTO
+  const y = punto.y + Math.cos(mira) * FRENTE_ASIENTO
+  return {
+    ...punto, x, y,
+    acceso: { x: x + Math.sin(mira) * ACCESO_ASIENTO, y: y + Math.cos(mira) * ACCESO_ASIENTO },
+  }
+}
+
 // Altura del asiento (en metros de la escena) de cada mueble.
 export const ALTO_SILLA = 0.55
 const ALTO_BANCO = 1.0
@@ -87,13 +104,19 @@ export const FONDO_SOFA = 4.5
 export const SEPARACION_ASIENTO_SOFA = 2.7
 export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
   const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
-  return [-1, 1].map((lado, j) => ({
-    x: b.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
-    y: b.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
-    pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, sillon: true,
-    clave: `fiesta:sillon:${i + 1}:${j + 1}`, etiqueta: `S${i + 1}-${j + 1}`,
-    actividad: 'sentado', sofá: i + 1,
-  }))
+  return [-1, 1].map((lado, j) => {
+    const asiento = alFrente({
+      x: b.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
+      y: b.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
+      pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, sillon: true,
+      clave: `fiesta:sillon:${i + 1}:${j + 1}`, etiqueta: `S${i + 1}-${j + 1}`,
+      actividad: 'sentado', sofá: i + 1,
+    })
+    // El sofá de arriba queda pegado a la fuente; entrar de frente obligaría a cruzar el área inflada de la
+    // fuente. Se entra por el costado, que sigue siendo un acceso exterior y no la espalda del mueble.
+    if (i === 0) asiento.acceso = { x: b.x + (j === 0 ? -7 : 7), y: b.y + 0.1 }
+    return asiento
+  })
 })
 
 // Biblioteca: cinco libreros, tres asientos (L2, L3 y L4), mesa baja, lámpara y dos máquinas.
@@ -148,7 +171,7 @@ export const JUEGOS = {
 }
 // Sofá de la sala de juegos y sus dos asientos.
 export const SOFA_JUEGOS = { x: 113.5, y: 103.95, giro: 0, mira: MIRA.frente }
-export const ASIENTOS_JUEGOS = [-1, 1].map((lado, i) => ({
+export const ASIENTOS_JUEGOS = [-1, 1].map((lado, i) => alFrente({
   x: SOFA_JUEGOS.x + lado * SEPARACION_ASIENTO_SOFA, y: SOFA_JUEGOS.y, pose: 'sentado', mira: SOFA_JUEGOS.mira,
   asiento: ALTO_SOFA, siesta: true, sillon: true, clave: `juegos:sillon:${i + 1}`,
 }))
@@ -173,7 +196,7 @@ export const SOFAS_RECEPCION = [
 export const ASIENTOS_RECEPCION = SOFAS_RECEPCION.flatMap((s, i) => {
   const lados = s.modelo === 'sofa' ? [-1, 1] : [0]
   const horizontal = Math.abs(Math.sin(s.mira)) < 0.5
-  return lados.map((lado, j) => ({
+  return lados.map((lado, j) => alFrente({
     x: s.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
     y: s.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
     pose: 'sentado', mira: s.mira, asiento: ALTO_SOFA, siesta: true, sillon: true,
@@ -181,8 +204,6 @@ export const ASIENTOS_RECEPCION = SOFAS_RECEPCION.flatMap((s, i) => {
   }))
 })
 
-const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true,
-  sillon: true, clave: `banca:${i}` })
 // Grupitos para platicar: cada quien mira al centro del grupo.
 const grupo = (cx, cy, puntos, extra = {}) => puntos.map(([x, y]) => ({ x, y, pose: 'platica', mira: hacia([x, y], [cx, cy]), ...extra }))
 
@@ -246,22 +267,24 @@ export function camaParaSlot(slot) {
 export const DESTINOS = {
   cafeteria: [
     ...BANCOS_BARRA.map(({ x, y }) => ({ x, y, pose: 'cafe', mira: MIRA.frente, asiento: ALTO_BANCO })),
-    ...SILLAS_CAFE.map((s, i) => ({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira, asiento: ALTO_JUNTAS })),
-    ...SILLONES_CAFE.map((s) => ({ ...s, pose: 'sentado', asiento: ALTO_SOFA, siesta: true, sillon: true })),
+    ...SILLAS_CAFE.map((s, i) => alFrente({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira,
+      asiento: ALTO_JUNTAS })),
+    ...SILLONES_CAFE.map((s) => alFrente({ ...s, pose: 'sentado', asiento: ALTO_SOFA, siesta: true, sillon: true })),
     REFRI,
     CAFETERA,
   ],
   lectura: [
-    { x: SOFA_LECTURA.x, y: SOFA_LECTURA.y, pose: 'lee', mira: SOFA_LECTURA.mira, asiento: ALTO_SOFA,
-      siesta: true, sillon: true },
-    ...SILLONES_LECTURA.map(({ x, y, mira }) => ({ x, y, pose: 'lee', mira, asiento: ALTO_SOFA, siesta: true,
+    alFrente({ x: SOFA_LECTURA.x, y: SOFA_LECTURA.y, pose: 'lee', mira: SOFA_LECTURA.mira, asiento: ALTO_SOFA,
+      siesta: true, sillon: true }),
+    ...SILLONES_LECTURA.map(({ x, y, mira }) => alFrente({ x, y, pose: 'lee', mira, asiento: ALTO_SOFA, siesta: true,
       sillon: true })),
     ...ANTE_LIBRERO.filter((_, i) => i % 2 === 0),
   ],
   // Donde se quedan de pie un rato con lo que compraron en las máquinas.
   antojo: grupo(51.5, 22.8, [[49.5, 22.5], [52.5, 22.5], [51, 24]], { pose: 'snack' }),
   recreativa: [
-    ...BANCAS_PATIO.map(asientoBanca),
+    // Los cuatro sofás también son de dos plazas cuando alguien descansa: nunca una sola persona en el centro.
+    ...SOFA_ASIENTOS,
     { x: 50, y: 50.5, pose: 'pie', mira: MIRA.atras },
     { x: 43, y: 40, pose: 'pie', mira: hacia([43, 40], FUENTE) },
     ...grupo(61, 63.5, [[59.8, 62], [62, 62], [61, 65]]),
@@ -291,13 +314,14 @@ export const DESTINOS = {
 // Lugares a los que me lleva un clic en el librero: el frente de cada uno.
 export const LUGARES_LIBRERO = ANTE_LIBRERO
 
-// Día libre: pista de baile, bocinas, payaso, tiburón y mesa de bocadillos en el patio.
-export const PISTA = { x: 42, y: 54, w: 16, h: 15.5 }
-export const BOCINAS = [[40, 54], [58, 54], [40, 69.5], [58, 69.5]]
-export const PAYASO = { x: 39.8, y: 60.75, mira: MIRA.der }
-export const TIBURON = { x: 60.2, y: 60.75, mira: MIRA.izq }
-export const DINOSAURIO = { x: 38.8, y: 64, mira: MIRA.der }
-export const MESA_BOCADILLOS = [56, 67.25]
+// Día libre: pista de baile, bocinas, bola disco, payaso, tiburón y mesa de bocadillos en el patio. La pista se
+// desplazó hacia la fuente para dejar más aire frente a los sofás del patio.
+export const PISTA = { x: 42, y: 51.5, w: 16, h: 15.5 }
+export const BOCINAS = [[39, 54], [59, 54], [39, 67], [59, 67]]
+export const PAYASO = { x: 39.8, y: 58.25, mira: MIRA.der }
+export const TIBURON = { x: 60.2, y: 58.25, mira: MIRA.izq }
+export const DINOSAURIO = { x: 38.8, y: 61.5, mira: MIRA.der }
+export const MESA_BOCADILLOS = [56, 64.75]
 
 // 22 puntos exclusivos de la fiesta: 8 asientos de los 4 sofás + 14 lugares de pie/pista. Cada uno tiene una clave
 // única y nadie puede ocupar dos veces el mismo. El motor reserva antes de caminar y libera al salir.
@@ -305,30 +329,30 @@ export const PUNTOS_FIESTA = [
   ...SOFA_ASIENTOS,
   ...[
     // Pista: dos filas separadas; las laterales quedan fuera de la pista y de las bocinas.
-    [46, 58.5, 'baila'], [50, 58.5, 'baila'], [54, 58.5, 'baila'],
-    [46, 62.5, 'baila'], [50, 62.5, 'baila'], [54, 62.5, 'baila'],
+    [46, 56, 'baila'], [50, 56, 'baila'], [54, 56, 'baila'],
+    [46, 60, 'baila'], [50, 60, 'baila'], [54, 60, 'baila'],
     // Laterales del patio, fuera de la pista y lejos del payaso, del tiburón y de las bocinas.
     [37.8, 58.5, 'platica'], [62.2, 58.5, 'platica'], [37.8, 64.5, 'platica'], [62.2, 64.5, 'platica'],
-    // Cerca de los sofás y de la fuente, sin quedar dentro del área inflada de la fuente ni de los árboles.
-    [42, 42, 'platica'], [57.5, 42, 'platica'], [44, 49.5, 'platica'], [56, 49.5, 'platica'],
+    // Los cuatro puntos que antes quedaban frente a los sofás ahora forman una fila junto al borde de la pista.
+    [42.5, 49.5, 'platica'], [57.5, 49.5, 'platica'], [47, 49.5, 'platica'], [53, 49.5, 'platica'],
   ].map(([x, y, actividad], i) => ({
-    x, y, pose: actividad, mira: hacia([x, y], [50, 61.5]), actividad,
+    x, y, pose: actividad, mira: hacia([x, y], [50, 59.25]), actividad,
     clave: `fiesta:punto:${i}`,
   })),
 ]
 // Actividades de la fiesta, cada una con sus lugares; cada cierto tiempo cada quien cambia de actividad.
 export const FIESTA = {
-  baila: [[46, 58.5], [50, 58.5], [54, 58.5], [46, 62.5], [50, 62.5], [54, 62.5]]
+  baila: [[46, 56], [50, 56], [54, 56], [46, 60], [50, 60], [54, 60]]
     .map(([x, y], i) => ({ x, y, pose: 'baila', mira: MIRA.frente + (i % 3 - 1) * 0.45 })),
-  sentado: BANCAS_PATIO.map((b, i) => ({ ...asientoBanca(b, i), pose: i % 2 ? 'come' : 'sentado', siesta: false })),
+  sentado: SOFA_ASIENTOS.map((asiento, i) => ({ ...asiento, pose: i % 2 ? 'come' : 'sentado', siesta: false })),
   platica: [
-    ...grupo(44, 59, [[42.5, 58.5], [45.5, 58.5], [44, 61.5]]),
-    ...grupo(59, 59, [[57.5, 58.5], [60.5, 58.5], [59, 61.5]]),
+    ...grupo(44, 56.5, [[42.5, 56], [45.5, 56], [44, 59]]),
+    ...grupo(59, 56.5, [[57.5, 56], [60.5, 56], [59, 59]]),
   ],
   come: [
-    { x: 52.5, y: 63, pose: 'come', mira: MIRA.der },
-    { x: 59.5, y: 63, pose: 'come', mira: MIRA.izq },
-    { x: 51, y: 67, pose: 'come', mira: MIRA.atras },
+    { x: 52.5, y: 60.5, pose: 'come', mira: MIRA.der },
+    { x: 59.5, y: 60.5, pose: 'come', mira: MIRA.izq },
+    { x: 51, y: 64.5, pose: 'come', mira: MIRA.atras },
   ],
 }
 // Qué tanto se elige cada actividad de la fiesta

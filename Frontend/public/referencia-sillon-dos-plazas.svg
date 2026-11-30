@@ -48,7 +48,7 @@
 
   <g class="t">
     <text x="48" y="53" class="titulo">Referencia: sofá de dos plazas</text>
-    <text x="48" y="78" class="sub">Cada monito va en el centro de su cojín, hacia los extremos. El centro del sofá queda libre.</text>
+    <text x="48" y="78" class="sub">Cada monito va al frente de su cojín, hacia los extremos. El centro del sofá queda libre.</text>
   </g>
 
   <!-- Etiquetas de las plazas -->
@@ -182,6 +182,6 @@
     <circle cx="26" cy="32" r="12" fill="#dfeee8" stroke="#2c6b57"/>
     <path d="M21 32 L25 37 L32 27" fill="none" stroke="#2c6b57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     <text x="48" y="26" class="t nota">Dos plazas reales: 25 % y 75 % del largo del sofá.</text>
-    <text x="48" y="47" class="t chico">Cada clic en una esquina elige su plaza; el centro no es un asiento.</text>
+    <text x="48" y="47" class="t chico">El cuerpo va al borde delantero del cojín, con las piernas hacia afuera; el centro no es un asiento.</text>
   </g>
 </svg>
