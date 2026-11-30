@@ -39,8 +39,18 @@ const LLEVA_MS = [30000, 60000]
 // mueve quien camina (quien está sentado o en su lugar no se mueve) y nunca hacia un mueble o un muro.
 const SEPARACION = 2
 const EMPUJE_MAX = 0.8
-export function separar(actores, posiciones, rejillaDe, desvios = {}) {
+export function separar(actores, posiciones, rejillaDe, desvios = {}, anteriores = {}) {
   const lista = actores.map((actor) => ({ actor, p: posiciones[actor.id] })).filter(({ p }) => p)
+  // Si un camino está bloqueado y no hay hueco para apartarse, el monito que camina se queda en su último punto
+  // seguro en vez de atravesar al otro. Se reintenta en el siguiente cuadro, cuando el pasillo se despeje.
+  const detener = (quien) => {
+    const previo = anteriores[quien.actor.id]
+    if (!previo) return false
+    quien.p = { ...quien.p, x: previo.x, y: previo.y }
+    posiciones[quien.actor.id] = quien.p
+    delete desvios[quien.actor.id]
+    return true
+  }
   for (let i = 0; i < lista.length; i++) {
     for (let j = i + 1; j < lista.length; j++) {
       const a = lista[i]
@@ -58,6 +68,7 @@ export function separar(actores, posiciones, rejillaDe, desvios = {}) {
       const uy = dy / distancia
       // Si los dos caminan se reparten el empuje; si no, se mueve solo el que camina
       const partes = caminaA && caminaB ? [[a, -0.5], [b, 0.5]] : caminaA ? [[a, -1]] : [[b, 1]]
+      let movido = false
       for (const [quien, signo] of partes) {
         const x = quien.p.x + ux * empuje * signo
         const y = quien.p.y + uy * empuje * signo
@@ -71,8 +82,10 @@ export function separar(actores, posiciones, rejillaDe, desvios = {}) {
           desvios[id] = { x: nx * escala, y: ny * escala }
           quien.p = { ...quien.p, x, y }
           posiciones[id] = quien.p
+          movido = true
         }
       }
+      if (!movido) detener(caminaA ? a : b)
     }
   }
 }
@@ -528,7 +541,9 @@ function enEscritorio(actor) {
 }
 
 const faseBase = (actor) => (actor.tipo === 'persona' ? 'trabajo' : 'descanso')
-const casaDe = (actor) => ({ x: actor.x, y: actor.y })
+// Al volver al escritorio también se conocen la postura y el asiento: así la ruta termina en la silla y no en la
+// celda libre más cercana, que después obligaba a un salto al sentarse.
+const casaDe = (actor) => ({ x: actor.x, y: actor.y, ...enEscritorio(actor) })
 const enCasa = (actor) => ({ x: actor.x, y: actor.y, zona: null, ...enEscritorio(actor) })
 // Con qué estado del actor se hizo la agenda: si cambia (día libre, en línea), el motor reacciona.
 const sello = (actor) => ({ fiesta: Boolean(actor.diaLibre) && actor.tipo === 'persona', activo: estaActivo(actor) })
@@ -577,8 +592,18 @@ function reservaLibre(ocupados, agendas, clave, actorId) {
 function caminar(rejilla, actor, desde, meta, ahora) {
   const destinoRuta = meta.acceso ?? meta
   const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, { x: destinoRuta.x, y: destinoRuta.y })
-  // La ruta termina delante del sillón; el último tramo corto entra al asiento de frente.
-  if (meta.acceso && ruta.length) ruta.push({ x: meta.x, y: meta.y })
+  if (ruta.length) {
+    // Si el monito sale de una silla, una cama o un asiento bloqueado, la ruta de A* empieza en la celda libre
+    // más cercana. Se antepone su posición real para que el primer cuadro no lo teletransporte.
+    const salida = { x: desde.x, y: desde.y }
+    if (Math.hypot(ruta[0].x - salida.x, ruta[0].y - salida.y) > 0.05) ruta.unshift(salida)
+    // Y al llegar, el último tramo termina en el asiento/cama real, no en la celda libre cercana. El cambio de
+    // postura (sentarse/acostarse) ocurre ya en la posición final.
+    const asiento = meta.asiento != null || meta.pose === 'acostado'
+    const llegada = { x: meta.x, y: meta.y }
+    const ultimo = ruta[ruta.length - 1]
+    if (asiento && Math.hypot(ultimo.x - llegada.x, ultimo.y - llegada.y) > 0.05) ruta.push(llegada)
+  }
   const largo = largoRuta(ruta)
   const tiempo = Math.max(600, (largo / (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona)) * 1000)
   const semilla = `${actor.id}:${Math.round(ahora / 1000)}:${meta.clave ?? `${Math.round(meta.x)},${Math.round(meta.y)}`}`
@@ -981,6 +1006,12 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       const lugares = ocupados.current
       limpiarOcupados(lugares, agendas.current, vigentes.current)
       const m = contextoDe(refs)
+      // Posiciones seguras del cuadro anterior: si dos caminos se cruzan y no hay hueco, uno se detiene aquí.
+      const anteriores = {}
+      for (const actor of vigentes.current) {
+        const p = posiciones.current[actor.id]
+        if (p) anteriores[actor.id] = { x: p.x, y: p.y }
+      }
       const hayTurno = (actor) => caminantesDe(agendas.current, actor.id) < MAX_CAMINANTES
       // Espera corta y distinta por persona antes de volver a intentar salir; así no se forma una fila sincronizada.
       const esperarTurno = (actor, agenda) => ({
@@ -1173,7 +1204,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         posiciones.current[actor.id] = posicion
       }
       separar(vigentes.current, posiciones.current,
-        (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal), desvios.current)
+        (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal), desvios.current, anteriores)
       coordinarCharlas({
         vigentes: vigentes.current, agendas: agendas.current, posiciones: posiciones.current,
         charlas: charlas.current, ultimaCharla: ultimaCharla.current,

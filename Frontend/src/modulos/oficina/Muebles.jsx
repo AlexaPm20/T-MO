@@ -8,7 +8,8 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
   BANCAS_PATIO, BANCOS_BARRA, CAFETERA_LUGAR, CAMA_MEDIDAS, camasParaSlots, FUENTE, FUTBOLITO, JUEGOS, LIBREROS, MAQUINAS,
-  MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_LECTURA, SOFA_LECTURA,
+  MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA,
+  SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -53,6 +54,7 @@ const FIJOS = [
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
   ...MESAS_CAFE.map(([x, y]) => m('tableRound', x, y)),
   ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
+  ...SILLONES_CAFE.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
   // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
   k('rug_rectangle_stripes_A', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5, KK.tapete),

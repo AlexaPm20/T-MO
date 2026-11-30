@@ -50,13 +50,20 @@ export const ALTO_CAMA = 0.5
 export const ALTO_PATIO = 0.25
 export const FUENTE = [50, 43]
 
-// Mesas redondas de la cafetería (centro) y dos sillas enfrentadas en cada una, viendo a la mesa.
-export const MESAS_CAFE = [[9, 24], [22, 24]]
-const SEPARA_SILLA = 4.4
-export const SILLAS_CAFE = MESAS_CAFE.flatMap(([x, y]) => [
-  { x: x - SEPARA_SILLA, y, giro: 1, mira: MIRA.der },
-  { x: x + SEPARA_SILLA, y, giro: 3, mira: MIRA.izq },
-])
+// Mesa redonda de la cafetería y sus cuatro sillas alrededor, mirando al centro.
+export const MESAS_CAFE = [[11.67, 16.33]]
+export const SILLAS_CAFE = [
+  { x: 6.87, y: 16.33, giro: 1, mira: MIRA.der },
+  { x: 16.47, y: 16.33, giro: 3, mira: MIRA.izq },
+  { x: 11.67, y: 11.53, giro: 0, mira: MIRA.frente },
+  { x: 11.67, y: 21.13, giro: 2, mira: MIRA.atras },
+]
+// Tres sillones de la cafetería, pegados al lateral derecho y mirando hacia las mesas.
+export const SILLONES_CAFE = [
+  { x: 26.5, y: 14.07, giro: 3, mira: MIRA.izq },
+  { x: 26.5, y: 17.47, giro: 3, mira: MIRA.izq },
+  { x: 26.5, y: 20.87, giro: 3, mira: MIRA.izq },
+]
 // Bancos altos del lado de la barra opuesto a la cámara; quien se sienta ahí mira hacia la barra.
 // Tres módulos de barra, sin el extremo izquierdo; el hueco queda junto al refrigerador.
 export const MODULOS_BARRA = [13.5, 18, 22.5]
@@ -200,6 +207,7 @@ export const DESTINOS = {
   cafeteria: [
     ...BANCOS_BARRA.map(({ x, y }) => ({ x, y, pose: 'cafe', mira: MIRA.frente, asiento: ALTO_BANCO })),
     ...SILLAS_CAFE.map((s, i) => ({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira, asiento: ALTO_JUNTAS })),
+    ...SILLONES_CAFE.map((s) => ({ ...s, pose: 'sentado', asiento: ALTO_SOFA, siesta: true, sillon: true })),
     REFRI,
     CAFETERA,
   ],
@@ -313,6 +321,7 @@ const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
 // se bloquean completas en ruta.js salvo el asiento propio al iniciar o terminar una ruta.
 const RESPALDOS = [
   ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),
+  ...SILLONES_CAFE.map((s) => respaldo(s, 2.1, 1.2)),
   ...SILLONES_LECTURA.map((s) => respaldo({ ...s, mira: MIRA.der }, 2.1, 1.2)),
   ...BANCAS_PATIO.map((b) => respaldo(b, 3.4, 1.0)),
   ...[41, 45].map((x) => respaldo({ x, y: SOFA_LECTURA.y, mira: MIRA.frente }, 2.1, 1.2)),
@@ -333,7 +342,8 @@ const PLANTAS = [
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
   [2, 1, 8, 6], [9, 1, 27, 6], // refrigerador y gabinetes de la cafetería
-  [11.3, 11, 24.5, 13], [5.8, 20.8, 12.2, 27.2], [18.8, 20.8, 25.2, 27.2], // barra y mesas
+  [11.3, 11, 24.5, 13], // barra
+  ...MESAS_CAFE.map(([x, y]) => [x - 3.3, y - 3.3, x + 3.3, y + 3.3]), // mesa redonda
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa
   // de centro, lámpara y máquinas
   [32, 0.5, 56, 3.5],

@@ -6,7 +6,7 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { useTema } from '../../tema/contexto'
 import {
   ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, CAFETERA_LUGAR, FUTBOLITO, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO,
-  PINGPONG, RECEPCIONISTA, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+  PINGPONG, RECEPCIONISTA, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
@@ -352,6 +352,7 @@ const MUEBLES_CLIC = [
   caja('cafetera', ...CAFETERA_LUGAR, 2.2, 2.4, 0.55, { base: 1.08 }),
   ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 7, 2.4, 2.1)),
   caja('sillon', SOFA_LECTURA.x, SOFA_LECTURA.y, 8.5, 3.6, 0.95),
+  ...SILLONES_CAFE.map((s) => caja('sillon', s.x, s.y, 3.6, 4.3, 0.95)),
   ...SILLONES_LECTURA.map((s) => caja('sillon', s.x, s.y, 3.6, 4.3, 0.95)),
   ...MAQUINAS.map((m) => caja('maquina', m.x, m.y, 3, 2.7, 1.9, { datos: { maquina: m.id } })),
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
