@@ -140,13 +140,15 @@ export const SILLONES_LECTURA = [
 export const MESA_LECTURA = [50, 14]
 
 // Máquinas de refrescos y papitas de la biblioteca (centro de su base; miran hacia la cámara).
+// Se recorren un poco hacia el fondo para dejar libre el pasillo del frente: el monito debe llegar por delante,
+// no colocarse detrás de la máquina.
 export const MAQUINAS = [
-  { id: 'soda', x: 60.35, y: 21.4, giro: 0, lleva: 'lata', estado: 'Comprando un refresco' },
-  { id: 'papitas', x: 56.95, y: 21.4, giro: 0, lleva: 'papitas', estado: 'Comprando papitas' },
+  { id: 'soda', x: 60.35, y: 20.2, giro: 0, lleva: 'lata', estado: 'Comprando un refresco' },
+  { id: 'papitas', x: 56.95, y: 20.2, giro: 0, lleva: 'papitas', estado: 'Comprando papitas' },
 ]
 export const LUGARES_MAQUINA = Object.fromEntries(MAQUINAS.map((m) => [m.id, {
-  // El punto queda dentro de la biblioteca y en una celda libre del pasillo, no en el borde del patio.
-  x: m.x, y: 18, pose: 'refri', mira: MIRA.frente, uso: m.id, luego: 'antojo', estado: m.estado, lleva: m.lleva,
+  // Pasillo frente a las máquinas (+y, hacia la cámara). Miran hacia atrás para quedar de cara al mueble.
+  x: m.x, y: 23.7, pose: 'refri', mira: MIRA.atras, uso: m.id, luego: 'antojo', estado: m.estado, lleva: m.lleva,
 }]))
 
 // Sala de juegos: cuatro mesas en dos columnas y dos filas; los jugadores quedan en lados opuestos.
