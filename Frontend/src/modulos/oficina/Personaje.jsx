@@ -127,7 +127,7 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
     case 'camina': {
       // Ritmo acorde al avance (unos 1.3 m/s): la zancada cubre lo que se mueve el cuerpo, sin patinar. La rodilla
       // se dobla mientras la pierna va hacia adelante (cuando el ángulo del muslo baja), no al empujar hacia atrás.
-      const w = t * 6.5
+      const w = t * 5.5
       const s = Math.sin(w)
       const c = Math.cos(w)
       Object.assign(p, { piernaI: s * 0.45, piernaD: -s * 0.45, rodillaI: Math.max(0, -c) * 0.75,
@@ -190,6 +190,51 @@ function objetivo(pose, t, asiento, estilo = ESTILO_BASE, extra = null) {
         Object.assign(p, { brazoI: -2.7, brazoD: -2.7, codoI: -0.25, codoD: -0.25, abreI: 0.05 + aplauso * 0.35,
           abreD: -0.05 - aplauso * 0.35, alto: rebote * 0.07, cabezaY: Math.sin(r * 0.25) * 0.3,
           piernaI: s * 0.12, piernaD: -s * 0.12 })
+      } else if (estilo.paso === 4) {
+        // Robot urbano: bloques de brazos y hombros con pausas marcadas
+        const bloque = Math.round(s * 2) / 2
+        Object.assign(p, { brazoI: -1.05 + bloque * 0.35, brazoD: -1.05 - bloque * 0.35,
+          codoI: -1.45, codoD: -1.45, abreI: 0.55 + bloque * 0.2, abreD: -0.55 + bloque * 0.2,
+          tuerceI: bloque * 0.25, tuerceD: -bloque * 0.25, cabezaY: -bloque * 0.35,
+          alto: 0.02 + Math.abs(bloque) * 0.035, piernaI: -rebote * 0.12, piernaD: rebote * 0.12 })
+      } else if (estilo.paso === 5) {
+        // Floss / tendencia: barrido alterno de brazos y cadera
+        const barrido = Math.sin(r * 0.7)
+        Object.assign(p, { brazoI: -1.05 + barrido * 0.45, brazoD: -1.05 - barrido * 0.45,
+          codoI: -0.55, codoD: -0.55, abreI: 0.45 + barrido * 0.35, abreD: -0.45 + barrido * 0.35,
+          tuerceI: barrido * 0.55, tuerceD: barrido * 0.55, giro: barrido * 0.15,
+          cabezaY: barrido * 0.25, alto: rebote * 0.035, piernaI: barrido * 0.15, piernaD: -barrido * 0.15 })
+      } else if (estilo.paso === 6) {
+        // Disco: señalar al aire alternando los brazos
+        const punto = Math.sin(r * 0.55)
+        const izquierda = punto > 0
+        Object.assign(p, { brazoI: izquierda ? -2.35 : -0.85, brazoD: izquierda ? -0.85 : -2.35,
+          codoI: izquierda ? -0.3 : -0.8, codoD: izquierda ? -0.8 : -0.3, abreI: 0.25, abreD: -0.25,
+          giro: punto * 0.2, cabezaY: punto * 0.3, cabezaX: -0.04,
+          alto: rebote * 0.05, piernaI: s * 0.12, piernaD: -s * 0.12 })
+      } else if (estilo.paso === 7) {
+        // Running man: rodillas alternas y brazos en oposición
+        const avance = Math.sin(r)
+        const izquierda = Math.max(0, avance)
+        const derecha = Math.max(0, -avance)
+        Object.assign(p, { brazoI: -avance * 0.75, brazoD: avance * 0.75,
+          codoI: -0.9, codoD: -0.9, abreI: 0.12, abreD: -0.12,
+          piernaI: -izquierda * 0.55, rodillaI: izquierda * 0.9,
+          piernaD: -derecha * 0.55, rodillaD: derecha * 0.9,
+          alto: Math.abs(avance) * 0.04, cabezaX: -0.03, inclina: 0.05 })
+      } else if (estilo.paso === 8) {
+        // Salto de fiesta: pequeño rebote con brazos arriba
+        const salto = Math.abs(Math.sin(r * 0.55))
+        Object.assign(p, { brazoI: -2.55 + s * 0.3, brazoD: -2.55 - s * 0.3, codoI: -0.35, codoD: -0.35,
+          abreI: 0.25, abreD: -0.25, alto: salto * 0.12, piernaI: -salto * 0.18, piernaD: -salto * 0.18,
+          rodillaI: salto * 0.35, rodillaD: salto * 0.35, cabezaY: Math.sin(r * 0.5) * 0.25 })
+      } else if (estilo.paso === 9) {
+        // Shimmy: vibración de hombros y cintura, brazos semiflexionados
+        const vibra = Math.sin(r * 4)
+        Object.assign(p, { brazoI: -0.85 + vibra * 0.3, brazoD: -0.85 - vibra * 0.3,
+          codoI: -1.15, codoD: -1.15, abreI: 0.35, abreD: -0.35,
+          tuerceI: vibra * 0.25, tuerceD: -vibra * 0.25, giro: Math.sin(r * 2) * 0.14,
+          cabezaY: vibra * 0.2, alto: Math.abs(vibra) * 0.03, piernaI: s * 0.1, piernaD: -s * 0.1 })
       } else {
         // Brazos arriba moviéndose, rebote al ritmo y cabeza que va y viene
         Object.assign(p, { brazoI: -2.6 + s * 0.35, brazoD: -2.6 - s * 0.35, codoI: -0.3, codoD: -0.3, abreI: 0.35,
@@ -481,7 +526,12 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     const actual = leer()
     const pose = actual?.pose ?? 'pie'
     const t = clock.elapsedTime + desfase
-    const p = objetivo(pose, t, actual?.asiento, estilo, actual)
+    // Mientras baila rota entre los 10 pasos cada 22–40 s, con un desfase propio por monito.
+    const periodoBaile = 22 + (Math.floor(Math.abs(desfase) * 11) % 19)
+    const estiloBaile = pose === 'baila'
+      ? { ...estilo, paso: (estilo.paso + Math.floor(t / periodoBaile)) % 10 }
+      : estilo
+    const p = objetivo(pose, t, actual?.asiento, estiloBaile, actual)
     const mirandoCelularAhora = Boolean(actual?.celular) && pose === 'camina'
     if (mirandoCelularAhora) mirandoCelular(p, t)
     const carga = lleva ?? actual?.lleva
@@ -853,7 +903,7 @@ export function Mascota({ color, especie, leer, desfase = 0, children }) {
     const feliz = pose === 'feliz'
     patas.forEach((pata, i) => {
       if (!pata.current) return
-      let meta = camina ? Math.sin(t * 12 + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.6 : 0
+      let meta = camina ? Math.sin(t * 6 + (i % 2 === 0 ? 0 : Math.PI) + (i > 1 ? Math.PI : 0)) * 0.55 : 0
       if (dormida) meta = i < 2 ? -1.3 : 1.3
       acercar(pata.current.rotation, 'x', meta, f)
     })

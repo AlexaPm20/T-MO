@@ -602,7 +602,7 @@ function Muro({ muro, noche }) {
 // Cada quien baila a su propio ritmo y con su propio paso.
 function estiloDe(actor) {
   const n = Number(actor.usuario) || actor.id.length
-  return { ritmo: 5.2 + ((n * 37) % 11) * 0.32, paso: n % 4 }
+  return { ritmo: 5.2 + ((n * 37) % 11) * 0.32, paso: n % 10 }
 }
 
 function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva }) {

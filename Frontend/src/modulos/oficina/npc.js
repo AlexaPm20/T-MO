@@ -6,7 +6,7 @@ import { useCallback, useRef } from 'react'
 import { largoRuta, puntoEn, puntoLlegada, rutaHastaDestino } from './ruta'
 import { corregirSaltoPaseo } from './tiempo'
 
-const VELOCIDAD_NPC = 2.4 // unidades del plano por segundo (más pausado que los integrantes)
+const VELOCIDAD_NPC = 2.2 // unidades del plano por segundo (más pausado que los integrantes)
 
 // Número pseudoaleatorio estable entre 0 y 1 a partir de un texto (el mismo texto da el mismo número).
 function azar(texto) {

@@ -234,21 +234,46 @@ const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
 // no deben estar cambiando de sitio cada pocos segundos.
 const LUGARES_PAYASO = [
   { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [70000, 120000] },
-  { x: 47, y: 71.5, pose: 'malabares', mira: MIRA.frente, estancia: [70000, 110000] },
-  { x: 38.5, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [60000, 100000] },
-  { x: 54, y: 50.5, pose: 'malabares', mira: MIRA.izq, estancia: [70000, 110000] },
 ]
 const LUGARES_TIBURON = [
   { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [80000, 130000] },
-  { x: 53, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [60000, 100000] },
-  { x: 62, y: 55, pose: 'baila', mira: MIRA.izq, estancia: [70000, 120000] },
-  { x: 47, y: 50.5, pose: 'baila', mira: MIRA.der, estancia: [70000, 120000] },
 ]
 const LUGARES_DINOSAURIO = [
   { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [80000, 130000] },
-  { x: 45, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [60000, 100000] },
-  { x: 57, y: 50.5, pose: 'baila', mira: MIRA.izq, estancia: [70000, 120000] },
 ]
+
+// El sofá de abajo del patio. Los NPC no deben pararse en su frente ni dentro de una zona de 4 unidades.
+const S5 = { x: 50, y: 71.75 }
+const enFrenteS5 = (x, y) => x >= 39 && x <= 61 && y >= 66 && y <= 80
+const dentroPatio = (x, y) => x > 37 && x < 63 && y > 33 && y < 73
+const dentroPista = (x, y) => x > PISTA.x - 1 && x < PISTA.x + PISTA.w + 1
+  && y > PISTA.y - 1 && y < PISTA.y + PISTA.h + 1
+const cercaBocina = (x, y) => BOCINAS.some(([bx, by]) => Math.hypot(x - bx, y - by) < 3)
+
+// Genera destinos aleatorios alrededor de la pista. Se vuelven a elegir al montar la escena, pero nunca
+// caen dentro de la pista, sobre una bocina, frente al S5 ni fuera del patio.
+function crearCandidatosNpc(nombre, pose) {
+  const puntos = []
+  for (let intento = 0; intento < 120 && puntos.length < 10; intento++) {
+    const banda = Math.floor(Math.random() * 3)
+    let x
+    let y
+    if (banda === 0) {
+      x = 40 + Math.random() * 20
+      y = 47.5 + Math.random() * 3
+    } else {
+      x = banda === 1 ? 38.5 + Math.random() * 2 : 59.5 + Math.random() * 2
+      y = 50 + Math.random() * 17
+    }
+    if (!dentroPatio(x, y) || dentroPista(x, y) || cercaBocina(x, y)) continue
+    if (enFrenteS5(x, y) || Math.hypot(x - S5.x, y - S5.y) < 4) continue
+    puntos.push({
+      x, y, pose, mira: Math.atan2(PISTA.x + PISTA.w / 2 - x, PISTA.y + PISTA.h / 2 - y),
+      estancia: [70000, 130000],
+    })
+  }
+  return puntos
+}
 // Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
 const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)
 
@@ -273,7 +298,8 @@ function useMoverNpc(paseo, poseInicial, refPieza) {
 
 function Payaso({ refPieza, rejilla }) {
   const pelotas = useRef([])
-  const paseo = usePaseoNpc('payaso', LUGARES_PAYASO, rejilla)
+  const lugares = useMemo(() => [...LUGARES_PAYASO, ...crearCandidatosNpc('payaso', 'malabares')], [])
+  const paseo = usePaseoNpc('payaso', lugares, rejilla)
   const { fijar, leer } = useMoverNpc(paseo, 'malabares', refPieza)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -309,7 +335,8 @@ function Payaso({ refPieza, rejilla }) {
 const APARIENCIA_TIBURON = { camisa: '#7C8CA6', pantalon: '#7C8CA6', piel: '#F1C9A5', cabello: '#2B2230', peinado: 'corto', lentes: false }
 const ESTILO_TIBURON = { ritmo: 5.6, paso: 2 }
 function Tiburon({ refPieza, rejilla }) {
-  const paseo = usePaseoNpc('tiburon', LUGARES_TIBURON, rejilla)
+  const lugares = useMemo(() => [...LUGARES_TIBURON, ...crearCandidatosNpc('tiburon', 'baila')], [])
+  const paseo = usePaseoNpc('tiburon', lugares, rejilla)
   const { fijar, leer } = useMoverNpc(paseo, 'baila', refPieza)
   const [px, pz] = aMundo(TIBURON.x, TIBURON.y)
   return (
@@ -323,7 +350,8 @@ function Tiburon({ refPieza, rejilla }) {
 const APARIENCIA_DINOSAURIO = { camisa: '#2FBF71', pantalon: '#1F7A4D', piel: '#CFF6B0', cabello: '#A8E063', peinado: 'corto', lentes: false }
 const ESTILO_DINOSAURIO = { ritmo: 6.4, paso: 3 }
 function Dinosaurio({ refPieza, rejilla }) {
-  const paseo = usePaseoNpc('dinosaurio', LUGARES_DINOSAURIO, rejilla)
+  const lugares = useMemo(() => [...LUGARES_DINOSAURIO, ...crearCandidatosNpc('dinosaurio', 'baila')], [])
+  const paseo = usePaseoNpc('dinosaurio', lugares, rejilla)
   const { fijar, leer } = useMoverNpc(paseo, 'baila', refPieza)
   const adornos = (
     <>

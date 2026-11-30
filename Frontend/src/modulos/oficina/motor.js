@@ -23,8 +23,8 @@ const PAUSA_MS = 16
 // su turno y las Obligaciones (reuniones, peticiones u órdenes) tienen prioridad.
 const MAX_CAMINANTES = 5
 const EN_CAMINO = new Set(['ida', 'vuelta'])
-// Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
-const VELOCIDAD = { persona: 4.5, mascota: 6 }
+// Paso al caminar, en unidades del plano por segundo (1 unidad = 0.30 m).
+const VELOCIDAD = { persona: 3.8, mascota: 3.0 }
 // Mientras se corrige una posición remota (cambio de fila, de instantánea o de director), el monito puede avanzar
 // hasta 1.8 veces su velocidad normal por cuadro. Nunca entra directo a la nueva posición.
 const CORRECCION = 1.8
@@ -32,21 +32,22 @@ const CORRECCION = 1.8
 const MAX_DESVIO = 2.4
 // Con la web abierta o el Stick encendido pasan casi todo el tiempo en su escritorio, con pausas cortas. Fuera de
 // línea pasean por la oficina y apenas se sientan un rato en su lugar.
+// Las estancias normales casi se duplican: los monitos permanecen más tiempo sentados, jugando o descansando.
 const DURACION = {
-  ocupado: { trabajo: [240000, 420000], estancia: [10000, 20000] },
-  activo: { trabajo: [180000, 330000], estancia: [12000, 25000] },
-  ausente: { trabajo: [8000, 20000], estancia: [30000, 70000] },
-  mascota: { trabajo: [8000, 18000], estancia: [10000, 25000] },
+  ocupado: { trabajo: [456000, 798000], estancia: [19000, 38000] },
+  activo: { trabajo: [342000, 627000], estancia: [22800, 47500] },
+  ausente: { trabajo: [15200, 38000], estancia: [57000, 133000] },
+  mascota: { trabajo: [15200, 34200], estancia: [19000, 47500] },
 }
 // Si descansan en un sillón o una banca, a veces se quedan dormidos un buen rato.
-const SIESTA = { estancia: [70000, 150000], espera: [15000, 30000], probabilidad: 0.55 }
+const SIESTA = { estancia: [140000, 285000], espera: [30000, 55000], probabilidad: 0.55 }
 // Fuera de línea, al terminar algo casi siempre siguen paseando en vez de volver al escritorio.
 const SIGUE_PASEANDO = 0.7
 // En la fiesta se quedan más tiempo en cada actividad; bailar dura especialmente para que no se muevan sin parar.
 const FIESTA_MS = [35000, 65000]
 const BAILE_MS = [60000, 110000]
-const USO_MS = [5000, 8000]
-const ORDEN_MS = 20000
+const USO_MS = [10000, 16000]
+const ORDEN_MS = 40000
 // Después de comprar en una máquina caminan un rato con la lata o la bolsa de papitas en la mano.
 const LLEVA_MS = [30000, 60000]
 // Separación entre monitos: si dos quedan más cerca que SEPARACION, se hacen a un lado para no atravesarse. Solo se
@@ -105,8 +106,8 @@ export function separar(actores, posiciones, rejillaDe, desvios = {}, anteriores
 }
 
 // Un partido de futbolito o ping-pong entre dos; si no hay rival, se juega solo un rato.
-const PARTIDA_MS = [25000, 50000]
-const SOLO_MS = [15000, 25000]
+const PARTIDA_MS = [50000, 100000]
+const SOLO_MS = [30000, 50000]
 // Qué tan seguido van solos a las máquinas al pasar por la biblioteca.
 const PROBABILIDAD_MAQUINA = 0.3
 // Cuánto tiempo se ve una petición: las ya resueltas, un momento; las que esperan al líder, hasta 15 minutos.
@@ -117,7 +118,7 @@ const MUESTRA_PENDIENTE = 15 * 60 * 1000
 const RANURA_CHARLA = 4000
 const RANURA_SONIDO = 21000
 const DURACION_SONIDO = 3600
-const DURACION_REVISION = [2000, 5000]
+const DURACION_REVISION = [8000, 15000]
 const MAX_CHARLAS_NUEVAS = 2
 
 const ESTADOS = {

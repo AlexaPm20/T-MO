@@ -138,7 +138,7 @@ export const SILLONES_LECTURA = [
   // L4 se recorre un paso hacia atrás para dejar más aire entre la mesa baja y el sillón.
   { x: 50, y: 20.1, giro: 2, mira: MIRA.atras },
 ]
-export const MESA_LECTURA = [50, 14]
+export const MESA_LECTURA = [50, 13.5]
 
 // Máquinas de refrescos y papitas de la biblioteca (centro de su base; miran hacia la cámara).
 // Se recorren un poco hacia el fondo para dejar libre el pasillo del frente: el monito debe llegar por delante,
@@ -432,7 +432,7 @@ export const OBSTACULOS = [
   [38, 1.2, 53.8, 3.0],
   [40.4, 8.6, 42.6, 14.6],
   [57.4, 8.6, 59.6, 14.6], [47, 18, 53, 20.2],
-  [47.1, 12.3, 52.9, 15.7], [58.8, 5.8, 60.2, 7.2],
+  [47.1, 11.8, 52.9, 15.2], [58.8, 5.8, 60.2, 7.2],
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [82, 11.5, 106, 16.5], [88, 1.4, 100, 4.5], // mesa de juntas y TV
   [47.1, 40.1, 52.9, 45.9], [36.8, 33, 41.2, 37.4], [59, 33, 63, 37.2],
