@@ -1,9 +1,9 @@
-// Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano (100 x 100) donde muros y muebles grandes son
-// obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
+// Rutas por los pasillos: una cuadrícula de 1 x 1 sobre el plano lógico (120 x 120) donde muros y muebles grandes
+// son obstáculos. A* busca el camino y después se recorta a tramos rectos con línea de vista.
 import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camasPara, camasParaSlots } from './datos.js'
-import { ESCALA as ESCALA_PLANO } from './plano.js'
+import { ESCALA as ESCALA_PLANO, LADO_LOGICO } from './plano.js'
 
-const LADO = 100
+const LADO = LADO_LOGICO
 // Radio con el que se inflan muros, muebles y camas. Un monito nunca debe quedar a menos de esta distancia.
 export const RADIO_PERSONAJE = 2
 const HOLGURA = RADIO_PERSONAJE
@@ -58,8 +58,9 @@ function marcarRect(rejilla, x1, y1, x2, y2, radio = HOLGURA) {
   }
 }
 
-// Escritorio de cada puesto (x, y es la silla): el mueble queda detrás de ella y deja libre el asiento y el pasillo.
-export const rectEscritorio = ({ x, y }) => [x - 3.2, y - 5.1, x + 3.2, y - 1.8]
+// Escritorio de cada puesto (x, y es la silla): el mueble de 2.4 × 1.8 m queda detrás de ella y deja libre el
+// asiento y el pasillo. En el plano, la silla está 4.3 unidades delante del centro del escritorio.
+export const rectEscritorio = ({ x, y }) => [x - 4, y - 7.3, x + 4, y - 1.3]
 
 // Los bancos de la barra se marcan solo en su fila para dejar el pasillo de atrás libre.
 const rectBancoBarra = ({ x, y }) => [x - 0.6, y, x + 0.6, y]
@@ -68,19 +69,20 @@ const rectBancoBarra = ({ x, y }) => [x - 0.6, y, x + 0.6, y]
 // motor se encarga de la postura final (sentarse, acostarse, etc.).
 const rectAsiento = ({ x, y }) => [x - 0.6, y - 0.6, x + 0.6, y + 0.6]
 
-// Cama completa, incluida la cabecera. Se admiten los cuatro giros aunque hoy las camas se coloquen de frente.
+// Cama completa, incluida la cabecera. La orientación coincide con Muebles.jsx: giro 0 apunta la cabecera a +x,
+// giro 1 a −y, giro 2 a −x y giro 3 a +y.
 export function rectCama({ x, y, giro = 0 }) {
   const cuartos = ((Math.round(Number(giro) / (Math.PI / 2)) % 4) + 4) % 4
   const cx = x + (cuartos % 2 === 0 ? DESPLAZAMIENTO_CAMA : 0)
   const cy = y - (cuartos % 2 === 1 ? DESPLAZAMIENTO_CAMA : 0)
   if (cuartos % 2 === 0) {
-    const arriba = cuartos === 0 ? CABECERA_CAMA : 0
-    const abajo = cuartos === 2 ? CABECERA_CAMA : 0
-    return [cx - LARGO_CAMA / 2, cy - ANCHO_CAMA / 2 - arriba, cx + LARGO_CAMA / 2, cy + ANCHO_CAMA / 2 + abajo]
+    const izquierda = cuartos === 2 ? CABECERA_CAMA : 0
+    const derecha = cuartos === 0 ? CABECERA_CAMA : 0
+    return [cx - LARGO_CAMA / 2 - izquierda, cy - ANCHO_CAMA / 2, cx + LARGO_CAMA / 2 + derecha, cy + ANCHO_CAMA / 2]
   }
-  const izquierda = cuartos === 1 ? CABECERA_CAMA : 0
-  const derecha = cuartos === 3 ? CABECERA_CAMA : 0
-  return [cx - ANCHO_CAMA / 2 - izquierda, cy - LARGO_CAMA / 2, cx + ANCHO_CAMA / 2 + derecha, cy + LARGO_CAMA / 2]
+  const arriba = cuartos === 3 ? CABECERA_CAMA : 0
+  const abajo = cuartos === 1 ? CABECERA_CAMA : 0
+  return [cx - ANCHO_CAMA / 2, cy - LARGO_CAMA / 2 - abajo, cx + ANCHO_CAMA / 2, cy + LARGO_CAMA / 2 + arriba]
 }
 
 // «extras» son obstáculos temporales, como la decoración del día libre. El quinto valor de un rectángulo, si

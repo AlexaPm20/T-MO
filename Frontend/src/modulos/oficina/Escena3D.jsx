@@ -6,12 +6,13 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { useTema } from '../../tema/contexto'
 import {
   ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, BILLAR, CAFETERA_LUGAR, FUTBOLITO, HOCKEY, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA,
-  MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+  MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, REFRI_LUGAR, SILLONES_CAFE, SILLONES_LECTURA, SOFA_JUEGOS, SOFA_LECTURA,
+  SOFAS_RECEPCION, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
-import { aMundo, ESCALA, LADO } from './plano'
+import { aMundo, ESCALA, LADO_FISICO } from './plano'
 import { girarHacia, usePaseoNpc } from './npc'
 import { crearRejilla, rectEscritorio } from './ruta'
 
@@ -20,7 +21,7 @@ import { crearRejilla, rectEscritorio } from './ruta'
 // proyecta su punto 3D a la pantalla y se mueve el elemento, sin redibujar React.
 const ALTO_MURO = 2.2
 const GROSOR_MURO = 0.15
-const POSICION_CAMARA = [48, 48, 48]
+const POSICION_CAMARA = [LADO_FISICO * 4 / 3, LADO_FISICO * 4 / 3, LADO_FISICO * 4 / 3]
 
 // Paleta cálida de día (como una oficina isométrica clásica): madera clara, alfombra y baldosa crema, pasto vivo.
 const PISOS = {
@@ -53,8 +54,8 @@ const ILUMINACION = {
 }
 
 const LUCES_TECHO = [
-  [15, 10], [40, 8], [65, 8], [85, 10], [50, 30], [48, 55], [50, 82], [85, 90], [20, 90], [80, 50],
-  [70, 70], [20, 45], [20, 70], [35, 30],
+  [18, 12], [48, 10], [78, 10], [102, 12], [60, 36], [58, 66], [60, 98], [102, 108], [24, 108], [96, 60],
+  [84, 84], [24, 54], [24, 84], [42, 36],
 ]
 
 const COLOR_MODO = { trabajo: 'var(--p)', peticion: 'var(--p)', automatico: 'var(--ok)',
@@ -275,8 +276,8 @@ function Proyector({ registro }) {
 }
 
 function zoomAjustado(size) {
-  const ancho = LADO * Math.SQRT2 + 1.5
-  const alto = LADO * Math.SQRT2 * 0.58 + ALTO_MURO + 2
+  const ancho = LADO_FISICO * Math.SQRT2 + 1.5
+  const alto = LADO_FISICO * Math.SQRT2 * 0.58 + ALTO_MURO + 2
   return Math.min(size.width / ancho, size.height / alto)
 }
 
@@ -295,7 +296,7 @@ function Camara({ recentrar }) {
     c.enableDamping = false
     c.zoomToCursor = true
     const limitar = () => {
-      const limite = LADO / 2
+      const limite = LADO_FISICO / 2
       const x = Math.max(-limite, Math.min(limite, c.target.x))
       const z = Math.max(-limite, Math.min(limite, c.target.z))
       const dx = x - c.target.x
@@ -345,25 +346,28 @@ function Camara({ recentrar }) {
 const CAJA_CLIC = new BoxGeometry(1, 1, 1)
 const INVISIBLE = new MeshBasicMaterial({ visible: false })
 const caja = (tipo, x, y, ancho, fondo, alto, extra = {}) => ({ tipo, x, y, ancho, fondo, alto, base: 0, ...extra })
+const cajaSillon = (s, largo = 6, fondo = 3.2, alto = 0.95, base = 0) => {
+  const vertical = Math.round(s.giro ?? 0) % 2 !== 0
+  return caja('sillon', s.x, s.y, vertical ? fondo : largo, vertical ? largo : fondo, alto, { base })
+}
 // (x, y) es el centro en el plano; ancho y fondo, en unidades del plano; alto y base, en metros.
 // «datos» se agrega a la orden (qué máquina, qué juego o qué mesa).
 const MUEBLES_CLIC = [
-  caja('refri', 5, 3.5, 4.6, 3.8, 2.45),
+  caja('refri', ...REFRI_LUGAR, 4.4, 3.4, 2.45),
   caja('cafetera', ...CAFETERA_LUGAR, 2.2, 2.4, 0.55, { base: 1.08 }),
-  ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 7, 2.4, 2.1)),
-  caja('sillon', SOFA_LECTURA.x, SOFA_LECTURA.y, 8.5, 3.6, 0.95),
-  ...SILLONES_CAFE.map((s) => caja('sillon', s.x, s.y, 3.6, 4.3, 0.95)),
-  ...SILLONES_LECTURA.map((s) => caja('sillon', s.x, s.y, 3.6, 4.3, 0.95)),
+  ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 3.2, 2.2, 2.1)),
+  cajaSillon(SOFA_LECTURA, 6.2, 2.8),
+  ...SILLONES_CAFE.map((s) => cajaSillon(s, 3.4, 3.4)),
+  ...SILLONES_LECTURA.map((s) => cajaSillon(s, 5.6, 2.8)),
+  ...SOFAS_RECEPCION.map((s) => cajaSillon(s, s.modelo === 'sofa' ? 6 : 3.4, s.modelo === 'sofa' ? 2.6 : 3.4, 0.9)),
+  cajaSillon(SOFA_JUEGOS, 7, 2.4, 0.8),
   ...MAQUINAS.map((m) => caja('maquina', m.x, m.y, 3, 2.7, 1.9, { datos: { maquina: m.id } })),
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
-  caja('juego', FUTBOLITO.x, FUTBOLITO.y, 6.4, 3.8, 1.15, { datos: { juego: 'futbolito' } }),
+  caja('juego', FUTBOLITO.x, FUTBOLITO.y, FUTBOLITO.ancho + 0.4, FUTBOLITO.largo + 0.4, 1.15, { datos: { juego: 'futbolito' } }),
   caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
   caja('juego', HOCKEY.x, HOCKEY.y, HOCKEY.largo + 0.4, HOCKEY.ancho + 0.4, 0.95, { datos: { juego: 'hockey' } }),
   caja('juego', BILLAR.x, BILLAR.y, BILLAR.largo + 0.4, BILLAR.ancho + 0.4, 0.95, { datos: { juego: 'billar' } }),
-  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95),
-  ...BANCAS_PATIO.map((b) => (b.giro % 2
-    ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
-    : caja('sillon', b.x, b.y, 3.6, 1.9, 0.8, { base: ALTO_PATIO }))),
+  ...BANCAS_PATIO.map((b) => cajaSillon(b, 9, 2.6, 0.8, ALTO_PATIO)),
 ]
 
 function Interactivos({ puestos, onMueble }) {
@@ -440,7 +444,7 @@ function CalidadAdaptable() {
 
 function Suelo({ noche }) {  return (
     <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
-      <planeGeometry args={[LADO + 1, LADO + 1]} />
+      <planeGeometry args={[LADO_FISICO + 1, LADO_FISICO + 1]} />
       <meshStandardMaterial color={noche ? '#20263A' : '#E9DCCB'} />
     </mesh>
   )
@@ -473,7 +477,7 @@ function Luces({ tema, puestos }) {
   const pantallas = useRef([])
   const sinMovimiento = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)'), [])
   const puntosPantalla = useMemo(() => puestos.map(({ x, y }) => {
-    const [px, pz] = aMundo(x, y - 3.3)
+    const [px, pz] = aMundo(x, y - 6.2)
     return [px, 1.45, pz]
   }), [puestos])
   const puntosTecho = useMemo(() => LUCES_TECHO.map(([x, y]) => {
@@ -660,10 +664,10 @@ const entreS = ([a, b]) => a + Math.random() * (b - a)
 const LUGARES_RECEPCION = [
   { x: RECEPCIONISTA.x, y: RECEPCIONISTA.y, pose: 'teclea', mira: RECEPCIONISTA.mira, asiento: ALTO_SILLA, estancia: [60000, 120000] },
   // Solo se mueve dentro de recepción: no cruza el patio ni la fuente.
-  { x: 40, y: 91, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
-  { x: 46, y: 93, pose: 'pie', mira: MIRA.der, estancia: [8000, 15000] },
-  { x: 58, y: 91, pose: 'pie', mira: MIRA.izq, estancia: [8000, 15000] },
-  { x: 60, y: 93, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
+  { x: 39, y: 90, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
+  { x: 43, y: 98, pose: 'pie', mira: MIRA.der, estancia: [8000, 15000] },
+  { x: 57, y: 98, pose: 'pie', mira: MIRA.izq, estancia: [8000, 15000] },
+  { x: 61, y: 90, pose: 'pie', mira: MIRA.frente, estancia: [8000, 15000] },
 ]
 function Recepcionista({ ancla, rejilla }) {
   const estado = useRef({ pose: 'teclea', asiento: ALTO_SILLA, mira: RECEPCIONISTA.mira })

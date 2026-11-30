@@ -3,13 +3,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { DESTINOS, camasPara } from './datos.js'
+import { CAPACIDAD_SLOTS, CAMAS, DESTINOS, ESCRITORIOS, PUNTOS_FIESTA, ZONAS, camasPara } from './datos.js'
+import { CENTRO, ESCALA, LADO_FISICO, LADO_LOGICO, aMundo, deMundo } from './plano.js'
 import {
   RADIO_PERSONAJE, buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn, puntoLlegada, rutaLibre,
 } from './ruta.js'
 
-const LADO = 100
+const LADO = LADO_LOGICO
 const rejillaVacia = () => new Uint8Array(LADO * LADO)
+
+function dentroDeZona(zona, x, y) {
+  return x >= zona.x && x <= zona.x + zona.w && y >= zona.y && y <= zona.y + zona.h
+}
 
 function bloquear(rejilla, x1, y1, x2, y2) {
   for (let y = y1; y <= y2; y++) {
@@ -53,7 +58,7 @@ test('estaLibre también puede exigir despeje alrededor de un punto', () => {
   assert.equal(estaLibre(rejilla, 50, 48, 2), false)
   assert.equal(estaLibre(rejilla, 50, 47, 2), true)
   assert.equal(estaLibre(rejilla, -1, 50), false)
-  assert.equal(estaLibre(rejilla, 100, 50), false)
+  assert.equal(estaLibre(rejilla, LADO, 50), false)
 })
 
 test('las camas se bloquean y la ruta termina en un punto libre junto a ellas', () => {
@@ -146,4 +151,40 @@ test('largoRuta y puntoEn miden y limitan el recorrido', () => {
   assert.deepEqual(puntoEn(ruta, 999), { x: 10, y: 10 })
   assert.deepEqual(puntoEn(ruta, -5), { x: 0, y: 0 })
   assert.deepEqual(puntoEn([], 5), { x: 0, y: 0 })
+})
+
+test('el contrato dimensional usa 120 unidades lógicas y 36 m', () => {
+  assert.equal(LADO_LOGICO, 120)
+  assert.equal(ESCALA, 0.30)
+  assert.equal(CENTRO, 60)
+  assert.equal(LADO_FISICO, 36)
+  assert.deepEqual(aMundo(60, 60), [0, 0])
+  assert.deepEqual(aMundo(0, 0), [-18, -18])
+  assert.deepEqual(aMundo(120, 120), [18, 18])
+  assert.deepEqual(deMundo(...aMundo(37, 81)), [37, 81])
+})
+
+test('los 18 escritorios y las 18 camas caben en sus zonas', () => {
+  assert.equal(ESCRITORIOS.length, CAPACIDAD_SLOTS)
+  assert.equal(CAMAS.length, CAPACIDAD_SLOTS)
+  const trabajo = ZONAS.find((z) => z.id === 'trabajo')
+  const dormitorio = ZONAS.find((z) => z.id === 'dormitorio')
+  for (const { x, y } of ESCRITORIOS) assert.ok(dentroDeZona(trabajo, x, y), `escritorio ${x},${y}`)
+  for (const { x, y } of CAMAS) assert.ok(dentroDeZona(dormitorio, x, y), `cama ${x},${y}`)
+})
+
+test('la fiesta conserva exactamente 22 puntos exclusivos', () => {
+  assert.equal(PUNTOS_FIESTA.length, 22)
+  assert.equal(new Set(PUNTOS_FIESTA.map((p) => p.clave)).size, 22)
+  for (const p of PUNTOS_FIESTA) assert.ok(p.x >= 0 && p.x <= LADO && p.y >= 0 && p.y <= LADO)
+})
+
+test('todos los destinos caben en el plano 0..120 y no hay slots repetidos', () => {
+  for (const [zona, destinos] of Object.entries(DESTINOS)) {
+    for (const [i, d] of destinos.entries()) {
+      assert.ok(d.x >= 0 && d.x <= LADO && d.y >= 0 && d.y <= LADO, `${zona}[${i}] fuera del plano`)
+    }
+  }
+  assert.equal(new Set(ESCRITORIOS.map((p) => `${p.x},${p.y}`)).size, 18)
+  assert.equal(new Set(CAMAS.map((p) => `${p.x},${p.y}`)).size, 18)
 })
