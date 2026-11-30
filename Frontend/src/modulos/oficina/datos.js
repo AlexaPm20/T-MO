@@ -70,9 +70,10 @@ export const MODULOS_BARRA = [21.4, 24, 26.6]
 export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 5.5 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 4, y: 7.5, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
-// La cafetera queda sobre los gabinetes de la pared superior; se usa de frente, desde el pasillo.
-export const CAFETERA_LUGAR = [12.7, 1.55]
-export const CAFETERA = { x: 12.7, y: 5.5, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+// Solo dos gabinetes, juntos y pegados al refrigerador; la cafetera va encima del primero.
+export const GABINETES_CAFE = [10.5, 15]
+export const CAFETERA_LUGAR = [GABINETES_CAFE[0], 3.5]
+export const CAFETERA = { x: GABINETES_CAFE[0], y: 5.5, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Sofás del patio normal y del día libre: cuatro posiciones, sin bancas.
 export const BANCAS_PATIO = [
   { x: 50, y: 34.75, giro: 0, mira: MIRA.frente },
@@ -341,7 +342,7 @@ const PLANTAS = [
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
-  [2, 1, 8, 6], [9, 1, 27, 4], // refrigerador y gabinetes de la cafetería
+  [2, 1, 8, 6], [8, 1, 17.25, 4], // refrigerador y dos gabinetes juntos
   [18.5, BARRA_Y - 1.5, 29, BARRA_Y + 1.5], // barra
   ...MESAS_CAFE.map(([x, y]) => [x - 3.3, y - 3.3, x + 3.3, y + 3.3]), // mesa redonda
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa

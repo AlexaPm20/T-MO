@@ -7,9 +7,9 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, CAFETERA_LUGAR, CAMA_MEDIDAS, camasParaSlots, FUENTE, FUTBOLITO, JUEGOS, LIBREROS,
-  MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE,
-  SILLONES_LECTURA, SOFA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, CAFETERA_LUGAR, CAMA_MEDIDAS, camasParaSlots, FUENTE, FUTBOLITO, GABINETES_CAFE,
+  JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS,
+  SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -48,7 +48,7 @@ const puesto = ({ x, y }) => [
 const FIJOS = [
   // Cafetería: los bancos van detrás de la barra (quien se sienta mira a la cámara) y hay sillas en cada mesa
   m('kitchenFridgeLarge', ...REFRI_LUGAR),
-  ...[11, 15.5, 20, 24.5].map((x) => m('kitchenCabinet', x, 3.5)),
+  ...GABINETES_CAFE.map((x) => m('kitchenCabinet', x, 3.5)),
   m('kitchenCoffeeMachine', ...CAFETERA_LUGAR, { alto: 1.09 }),
   ...MODULOS_BARRA.map((x) => m('kitchenBar', x, BARRA_Y)),
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
