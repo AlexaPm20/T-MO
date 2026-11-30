@@ -57,6 +57,8 @@ const CAJA = new BoxGeometry(1, 1, 1)
 const ESFERA = new SphereGeometry(1, 16, 12)
 const CILINDRO = new CylinderGeometry(1, 1, 1, 20)
 const CONO = new ConeGeometry(1, 1, 12)
+// Cono pequeño de los malabares del payaso y de los adornos del disfraz.
+const RAYO = new ConeGeometry(0.45, 2.4, 16, 1, true)
 const materiales = new Map()
 function mat(color, extra = {}) {
   const clave = `${color}:${JSON.stringify(extra)}`
