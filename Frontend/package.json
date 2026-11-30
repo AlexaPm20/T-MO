@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/comprimir.mjs",
     "lint": "oxlint",
+    "auditar:oficina": "node scripts/auditar-oficina.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
