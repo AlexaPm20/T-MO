@@ -37,6 +37,8 @@ cd "$raiz/Backend"
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py check
 .venv/bin/python manage.py migrate --noinput
+# La escena es efímera: al cambiar el layout se descartan posiciones 0..100, directores viejos y exmiembros.
+.venv/bin/python manage.py limpiar_escena_oficina
 .venv/bin/python manage.py collectstatic --noinput
 mkdir -p media
 
