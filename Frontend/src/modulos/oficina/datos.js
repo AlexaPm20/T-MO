@@ -111,7 +111,8 @@ export const BANCAS_PATIO = [
 // cojines (no al centro del mueble): así cada monito queda en su orilla y el clic en una esquina elige esa plaza.
 export const LARGO_SOFA = 8.5
 export const FONDO_SOFA = 4.5
-export const SEPARACION_ASIENTO_SOFA = 3.2
+// Referencia de los sofás de la fiesta: no llevarlos más hacia las orillas. La biblioteca usa esta misma separación.
+export const SEPARACION_ASIENTO_SOFA = 2.7
 export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
   const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
   return [-1, 1].map((lado, j) => {
