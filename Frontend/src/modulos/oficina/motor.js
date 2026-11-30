@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, GLOBOS, JUEGOS,
-  BOCINAS, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
-  SILLAS_JUNTAS, SONIDOS_SOLO, camasParaSlots,
+  BOCINAS, DINOSAURIO, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PAYASO,
+  PUNTOS_FIESTA, REFRI, SILLAS_CAFE, SILLAS_JUNTAS, SONIDOS_SOLO, TIBURON, camasParaSlots,
 } from './datos'
 import {
   compatibleParaCharla, crearCharla, elegirGrupo, POSES_SOCIALES, puedeCharlar, turnoActual,
@@ -42,8 +42,9 @@ const DURACION = {
 const SIESTA = { estancia: [70000, 150000], espera: [15000, 30000], probabilidad: 0.55 }
 // Fuera de línea, al terminar algo casi siempre siguen paseando en vez de volver al escritorio.
 const SIGUE_PASEANDO = 0.7
-// En la fiesta cambian de actividad cada tanto; en el refri o la cafetera tardan unos segundos; donde los mando, un rato.
-const FIESTA_MS = [18000, 40000]
+// En la fiesta se quedan más tiempo en cada actividad; bailar dura especialmente para que no se muevan sin parar.
+const FIESTA_MS = [35000, 65000]
+const BAILE_MS = [60000, 110000]
 const USO_MS = [5000, 8000]
 const ORDEN_MS = 20000
 // Después de comprar en una máquina caminan un rato con la lata o la bolsa de papitas en la mano.
@@ -464,19 +465,31 @@ function conAcceso(punto) {
 
 // Fiesta del día libre: 22 puntos exclusivos, con reserva y rotación libre. No usa posiciones aleatorias que
 // puedan encimarse; si no hay lugar, se queda esperando junto a la pista.
-function destinoFiesta(semilla, ocupados, anterior) {
-  const inicio = Math.floor(azar(semilla, 23) * PUNTOS_FIESTA.length)
+function destinoFiesta(semilla, ocupados, anterior, posiciones = null) {
   const dentroDeBocina = (punto) => BOCINAS.some(([x, y]) => Math.abs(punto.x - x) < 2.7 && Math.abs(punto.y - y) < 2.5)
-  for (let k = 0; k < PUNTOS_FIESTA.length; k++) {
-    const indice = (inicio + k) % PUNTOS_FIESTA.length
-    const punto = PUNTOS_FIESTA[indice]
-    if (dentroDeBocina(punto)) continue
-    if (ocupados.has(punto.clave)) continue
-    if (anterior === punto.clave && PUNTOS_FIESTA.length > 1) continue
-    return { zona: 'fiesta', ...conAcceso(punto) }
+  const otros = [
+    ...Object.values(posiciones ?? {}).filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.y)),
+    { x: PAYASO.x, y: PAYASO.y }, { x: TIBURON.x, y: TIBURON.y }, { x: DINOSAURIO.x, y: DINOSAURIO.y },
+  ]
+  const distancia = (p) => otros.length
+    ? Math.min(...otros.map((q) => Math.hypot(p.x - q.x, p.y - q.y)))
+    : 0
+  const libres = PUNTOS_FIESTA.filter((p) => !dentroDeBocina(p) && !ocupados.has(p.clave)
+    && !(anterior === p.clave && PUNTOS_FIESTA.length > 1))
+  if (!libres.length) {
+    return { zona: 'fiesta', x: 50, y: 50.5, pose: 'platica', mira: MIRA.atras,
+             actividad: 'platica', clave: 'fiesta:espera' }
   }
-  return { zona: 'fiesta', x: 50, y: 50.5, pose: 'platica', mira: MIRA.atras,
-           actividad: 'platica', clave: 'fiesta:espera' }
+  // La fiesta debe sentirse como fiesta: la mayoría de los cambios terminan en la pista. Entre los puntos
+  // disponibles se prefiere el que queda más lejos de otros monitos y de los NPC, para no amontonarse.
+  const baila = libres.filter((p) => p.actividad === 'baila')
+  const grupo = baila.length && azar(semilla, 23) < 0.72 ? baila : libres
+  const ordenados = [...grupo].sort((a, b) => {
+    const puntaje = (p) => distancia(p) + (p.actividad === 'baila' ? 2.5 : 0)
+      + azar(`${semilla}:${p.clave}`, 29) * 0.8
+    return puntaje(b) - puntaje(a)
+  })
+  return { zona: 'fiesta', ...conAcceso(ordenados[0]) }
 }
 
 // Un lugar libre de una zona (por ejemplo, un asiento después de pasar por el refri o un rincón para comerse las
@@ -496,8 +509,8 @@ function lugarEn(zona, semilla, ocupados) {
 
 // Elige una zona favorita y un lugar libre en ella. Las personas ocupan el asiento (nadie se encima); las mascotas
 // solo se acercan, sin sentarse, y pueden echarse una siesta donde sea.
-function destino(actor, semilla, ocupados, anterior) {
-  if (actor.diaLibre && actor.tipo === 'persona') return destinoFiesta(semilla, ocupados, anterior)
+function destino(actor, semilla, ocupados, anterior, posiciones = null) {
+  if (actor.diaLibre && actor.tipo === 'persona') return destinoFiesta(semilla, ocupados, anterior, posiciones)
   const zona = actor.favoritas?.[Math.floor(azar(semilla, 3) * actor.favoritas.length)] ?? 'recreativa'
   const puntos = DESTINOS[zona] ?? DESTINOS.recreativa
   const inicio = Math.floor(azar(semilla, 5) * puntos.length)
@@ -582,7 +595,7 @@ function sembrarActor(actor, guardada, ahora, ocupados) {
     const ir = destino(actor, `${actor.id}:inicio`, ocupados)
     if (ir.clave) ocupados.set(ir.clave, actor.id)
     const agenda = { ...sello(actor), fase: 'estancia', inicio: ahora, destino: ir,
-      hasta: ahora + entre(FIESTA_MS, azar(actor.id, 3)) }
+      hasta: ahora + entre(ir.actividad === 'baila' ? BAILE_MS : FIESTA_MS, azar(actor.id, 3)) }
     return { posicion: enDestino(agenda, ahora), agenda }
   }
   return { posicion: enCasa(actor), agenda: inicial(actor, ahora) }
@@ -1260,7 +1273,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         const regresar = () => ({ ...sello(actor), fase: 'vuelta',
           ...caminar(rejillaPara(rejillas.current, posicion, casaDe(actor), fiesta), actor, posicion, casaDe(actor), ahora) })
         const elegir = () => {
-          const meta = destino(actor, semilla, lugares, agenda.destino?.actividad)
+          const meta = destino(actor, semilla, lugares, agenda.destino?.actividad, posiciones.current)
           if (meta.jugar && persona && !actor.diaLibre) {
             // En la sala de juegos, si hay mesa libre y alguien libre para jugar, arman un partido
             const ordenJuegos = ['futbolito', 'pingpong', 'hockey', 'billar']
@@ -1346,7 +1359,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
               else if (d.uso) espera = entre(USO_MS, azar(semilla, 11))
               else if (d.juego) espera = Math.max(3000, (partidas.current.get(d.juego)?.fin ?? ahora + SOLO_MS[0]) - ahora)
               else if (agenda.orden) espera = ORDEN_MS
-              else if (fiesta) espera = entre(FIESTA_MS, azar(semilla, 13))
+              else if (fiesta) espera = entre(d.actividad === 'baila' ? BAILE_MS : FIESTA_MS, azar(semilla, 13))
               else if (d.siesta && perfil(actor) !== 'activo' && perfil(actor) !== 'ocupado'
                        && azar(semilla, 41) < SIESTA.probabilidad) {
                 espera = entre(SIESTA.estancia, azar(semilla, 43))

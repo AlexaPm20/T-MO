@@ -44,11 +44,13 @@ const hacia = (desde, a) => Math.atan2(a[0] - desde[0], a[1] - desde[1])
 // un punto de acceso delante, para que la ruta termine sentándose desde el borde y no por la espalda.
 export const FRENTE_ASIENTO = 0.9
 // Calibración por tipo de mueble: los sofás profundos necesitan más recorrido que los sillones individuales.
-export const FRENTE_SOFA_PATIO = 0.95
-export const FRENTE_SOFA_RECEPCION = 0.8
+// Los sofás se corren 0.3 unidades extra hacia la orilla delantera para que el monito quede claramente sentado
+// al borde del cojín, no en el centro.
+export const FRENTE_SOFA_PATIO = 1.25
+export const FRENTE_SOFA_RECEPCION = 1.1
 export const FRENTE_SILLON_RECEPCION = 0.6
-export const FRENTE_SOFA_JUEGOS = 0.85
-export const FRENTE_SOFA_LECTURA = 0.8
+export const FRENTE_SOFA_JUEGOS = 1.15
+export const FRENTE_SOFA_LECTURA = 1.1
 export const FRENTE_SILLON_LECTURA = 0.65
 export const FRENTE_SILLON_CAFE = 0.6
 export const FRENTE_SILLA_CAFE = 0.45
@@ -363,7 +365,7 @@ export const FIESTA = {
   ],
 }
 // Qué tanto se elige cada actividad de la fiesta
-export const PESOS_FIESTA = [['baila', 0.42], ['platica', 0.26], ['sentado', 0.16], ['come', 0.16]]
+export const PESOS_FIESTA = [['baila', 0.65], ['platica', 0.15], ['sentado', 0.1], ['come', 0.1]]
 
 // Asientos alrededor de la mesa de juntas (6 por lado), para las reuniones; «giro» orienta la silla en cuartos de
 // vuelta y «mira» al agente sentado hacia la mesa.

@@ -86,6 +86,7 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
         const haciaPista = Math.atan2(cx - px, cz - pz)
         return <group key={`bocina-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]} rotation-y={haciaPista}><Bocina /></group>
       })}
+      {/* La bola se ancla al centro exacto de la pista y sube para quedar sobre la gente que baila. */}
       <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
@@ -99,8 +100,8 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
           </group>
         )
       })}
-      <group ref={pieza(n++)}><Banderines desde={[39, 33.2]} hasta={[61, 33.2]} /></group>
-      <group ref={pieza(n++)}><Banderines desde={[37.2, 38]} hasta={[37.2, 54]} /></group>
+      <group ref={pieza(n++)}><Banderines desde={[39, 33.2]} hasta={[61, 33.2]} alto={2.9} /></group>
+      <group ref={pieza(n++)}><Banderines desde={[37.2, 38]} hasta={[37.2, 54]} alto={2.9} /></group>
       {[0, 1, 2].map((i) => {
         const [px, pz] = aMundo(PISTA.x + 2 + i * 4, PISTA.y + PISTA.h / 2 + (i - 1) * 2)
         return (
@@ -185,7 +186,7 @@ function BolaDisco() {
     if (grupo.current) grupo.current.rotation.y += delta * 0.8
   })
   return (
-    <group position={[0, 3.55, 0]}>
+    <group position={[0, 4.35, 0]}>
       <mesh geometry={CILINDRO} material={mat('#9AA0B4')} position={[0, 0.5, 0]} scale={[0.01, 1, 0.01]} />
       <group ref={grupo}>
         <mesh geometry={ESFERA} scale={0.42} castShadow>
