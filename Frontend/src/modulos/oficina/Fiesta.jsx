@@ -18,6 +18,9 @@ const COLORES = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
 const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
 const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
 const PULSO = 2 // golpes de la música por segundo
+// La bola se eleva por encima de la gente y de los banderines; el centro de la pista cae entre las dos celdas
+// centrales de la fila de en medio.
+const ALTO_BOLA_DISCO = 5.4
 // Globos amarrados a las bocinas, la mesa y en la orilla del patio: lejos de donde se paran los monitos.
 const GLOBOS = [
   ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
@@ -86,7 +89,7 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
         const haciaPista = Math.atan2(cx - px, cz - pz)
         return <group key={`bocina-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]} rotation-y={haciaPista}><Bocina /></group>
       })}
-      {/* La bola se ancla al centro exacto de la pista y sube para quedar sobre la gente que baila. */}
+      {/* La bola se ancla al centro exacto de la pista, sobre las celdas de en medio, y sube para quedar sobre la gente. */}
       <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
@@ -186,7 +189,7 @@ function BolaDisco() {
     if (grupo.current) grupo.current.rotation.y += delta * 0.8
   })
   return (
-    <group position={[0, 4.35, 0]}>
+    <group position={[0, ALTO_BOLA_DISCO, 0]}>
       <mesh geometry={CILINDRO} material={mat('#9AA0B4')} position={[0, 0.5, 0]} scale={[0.01, 1, 0.01]} />
       <group ref={grupo}>
         <mesh geometry={ESFERA} scale={0.42} castShadow>
