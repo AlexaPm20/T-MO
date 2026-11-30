@@ -222,7 +222,10 @@ function MesaBocadillos({ refPieza }) {
 }
 
 // Payaso haciendo malabares junto a la pista: el mismo monito de la oficina, maquillado.
-const APARIENCIA_PAYASO = { camisa: '#E5484D', pantalon: '#3B6FD8', piel: '#FFE9DE', cabello: '#FF8A1F', peinado: 'largo', lentes: false }
+const APARIENCIA_PAYASO = {
+  camisa: '#D92D36', pantalon: '#D92D36', zapato: '#A81E27',
+  piel: '#FFE9DE', cabello: '#FF8A1F', peinado: 'largo', lentes: false,
+}
 const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
 // Lugares por donde pasea cada NPC de la fiesta (plano 0–100); el primero es su lugar de siempre. Se eligieron lejos
 // de los lugares de baile, las bancas y la mesa de bocadillos para no pararse encima de nadie.
@@ -290,7 +293,7 @@ function Payaso({ refPieza, rejilla }) {
   const [px, pz] = aMundo(PAYASO.x, PAYASO.y)
   return (
     <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={PAYASO.mira}>
-      <Persona apariencia={APARIENCIA_PAYASO} leer={leer} estilo={ESTILO_PAYASO} adornos={adornos} />
+      <Persona apariencia={APARIENCIA_PAYASO} leer={leer} desfase={0.8} estilo={ESTILO_PAYASO} adornos={adornos} />
       {COLORES.slice(0, 3).map((color, i) => (
         <mesh key={color} ref={(nodo) => { pelotas.current[i] = nodo }} geometry={ESFERA} material={mat(color)} scale={0.07} />
       ))}
@@ -308,7 +311,7 @@ function Tiburon({ refPieza, rejilla }) {
   const [px, pz] = aMundo(TIBURON.x, TIBURON.y)
   return (
     <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={TIBURON.mira}>
-      <Persona apariencia={APARIENCIA_TIBURON} aspecto="tiburon" leer={leer} estilo={ESTILO_TIBURON} />
+      <Persona apariencia={APARIENCIA_TIBURON} aspecto="tiburon" leer={leer} desfase={2.3} estilo={ESTILO_TIBURON} />
     </group>
   )
 }
@@ -330,7 +333,7 @@ function Dinosaurio({ refPieza, rejilla }) {
   const [px, pz] = aMundo(DINOSAURIO.x, DINOSAURIO.y)
   return (
     <group ref={fijar} position={[px, ALTO_PATIO, pz]} rotation-y={DINOSAURIO.mira}>
-      <Persona apariencia={APARIENCIA_DINOSAURIO} aspecto="dinosaurio" leer={leer} estilo={ESTILO_DINOSAURIO} adornos={adornos} />
+      <Persona apariencia={APARIENCIA_DINOSAURIO} aspecto="dinosaurio" leer={leer} desfase={3.7} estilo={ESTILO_DINOSAURIO} adornos={adornos} />
     </group>
   )
 }

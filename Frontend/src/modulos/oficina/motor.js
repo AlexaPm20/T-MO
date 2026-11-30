@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
   ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
-  LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
+  BOCINAS, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
   SILLAS_JUNTAS, SONIDOS_SOLO, camasParaSlots,
 } from './datos'
 import {
@@ -11,6 +11,10 @@ import {
 import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
 
 const PAUSA_MS = 16
+// No todos caminan a la vez: como máximo cinco monitos comparten pasillo. Las salidas espontáneas esperan
+// su turno y las Obligaciones (reuniones, peticiones u órdenes) tienen prioridad.
+const MAX_CAMINANTES = 5
+const EN_CAMINO = new Set(['ida', 'vuelta'])
 // Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
 const VELOCIDAD = { persona: 4.5, mascota: 6 }
 // Con la web abierta o el Stick encendido pasan casi todo el tiempo en su escritorio, con pausas cortas. Fuera de
@@ -137,6 +141,15 @@ function salidaEnColision(id, agendas, ahora) {
     if (otra.hasta >= ahora - 1000 && otra.hasta <= ahora + 1200) return true
   }
   return false
+}
+
+// Cuántos monitos están en la calle ahora mismo, sin contar a quien está pidiendo turno.
+function caminantesDe(agendas, excepto) {
+  let total = 0
+  for (const [id, agenda] of Object.entries(agendas)) {
+    if (id !== excepto && agenda && EN_CAMINO.has(agenda.fase)) total++
+  }
+  return total
 }
 
 // Frase breve de pendientes al llegar, con los contadores que ya publica la oficina. Si el actor no trae contadores
@@ -432,9 +445,11 @@ function conAcceso(punto) {
 // puedan encimarse; si no hay lugar, se queda esperando junto a la pista.
 function destinoFiesta(semilla, ocupados, anterior) {
   const inicio = Math.floor(azar(semilla, 23) * PUNTOS_FIESTA.length)
+  const dentroDeBocina = (punto) => BOCINAS.some(([x, y]) => Math.abs(punto.x - x) < 2.7 && Math.abs(punto.y - y) < 2.5)
   for (let k = 0; k < PUNTOS_FIESTA.length; k++) {
     const indice = (inicio + k) % PUNTOS_FIESTA.length
     const punto = PUNTOS_FIESTA[indice]
+    if (dentroDeBocina(punto)) continue
     if (ocupados.has(punto.clave)) continue
     if (anterior === punto.clave && PUNTOS_FIESTA.length > 1) continue
     return { zona: 'fiesta', ...conAcceso(punto) }
@@ -966,6 +981,12 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       const lugares = ocupados.current
       limpiarOcupados(lugares, agendas.current, vigentes.current)
       const m = contextoDe(refs)
+      const hayTurno = (actor) => caminantesDe(agendas.current, actor.id) < MAX_CAMINANTES
+      // Espera corta y distinta por persona antes de volver a intentar salir; así no se forma una fila sincronizada.
+      const esperarTurno = (actor, agenda) => ({
+        ...agenda,
+        hasta: ahora + 1200 + azar(`${actor.id}:turno:${Math.round(ahora / 1500)}`, 71) * 2600,
+      })
       // El desvío lateral se va cerrando cuando ya no hace falta, para volver a la ruta sin saltos.
       for (const id of Object.keys(desvios.current)) {
         const d = desvios.current[id]
@@ -1007,8 +1028,13 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           } else agenda = fiesta ? elegir() : regresar()
         } else if (persona && !agenda.deber && agenda.fiesta !== fiesta) {
           // Empieza o termina el día libre: caminan a la fiesta o de regreso a su escritorio desde donde estén.
-          liberar(lugares, agenda, actor.id, partidas.current)
-          agenda = fiesta ? elegir() : regresar()
+          // Si ya hay cinco en el pasillo, esperan su turno sin soltar el lugar que tenían.
+          if (!hayTurno(actor)) {
+            agenda = esperarTurno(actor, agenda)
+          } else {
+            liberar(lugares, agenda, actor.id, partidas.current)
+            agenda = fiesta ? elegir() : regresar()
+          }
         } else if (persona && !agenda.deber && !fiesta && agenda.activo !== estaActivo(actor)) {
           // Se conectó o se desconectó: termina pronto lo que hacía (despierta y vuelve, o se levanta a pasear).
           const activo = estaActivo(actor)
@@ -1022,6 +1048,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           if (agenda.fase === 'trabajo' || agenda.fase === 'descanso') {
             if (!agenda.escalonada && salidaEnColision(actor.id, agendas.current, ahora)) {
               agenda = { ...agenda, hasta: ahora + 2000 + azar(`${actor.id}:salida`, 123) * 6000, escalonada: true }
+            } else if (!hayTurno(actor)) {
+              agenda = esperarTurno(actor, agenda)
             } else agenda = elegir()
           } else if (agenda.fase === 'ida') {
             const d = agenda.destino
@@ -1055,6 +1083,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
             if (!agenda.escalonada && salidaEnColision(actor.id, agendas.current, ahora)) {
               // Varios terminaron a la vez: este espera 2–8 s antes de cambiar de destino.
               agenda = { ...agenda, hasta: ahora + 2000 + azar(`${actor.id}:salida`, 123) * 6000, escalonada: true }
+            } else if (!hayTurno(actor)) {
+              agenda = esperarTurno(actor, agenda)
             } else {
               liberar(lugares, agenda, actor.id, partidas.current)
               const d = agenda.destino

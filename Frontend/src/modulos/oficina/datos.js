@@ -261,7 +261,7 @@ export const PUNTOS_FIESTA = [
   ...[
     [45, 54.87, 'baila'], [50, 54.87, 'baila'], [55, 54.87, 'baila'],
     [45, 60.87, 'baila'], [50, 60.87, 'baila'], [55, 60.87, 'baila'],
-    [39.5, 51.67, 'platica'], [60.5, 51.67, 'platica'], [39.5, 63.67, 'platica'], [60.5, 63.67, 'platica'],
+    [43, 56.5, 'platica'], [57, 56.5, 'platica'], [43, 59.5, 'platica'], [57, 59.5, 'platica'],
     [42, 40, 'platica'], [58, 40, 'platica'], [42, 48, 'platica'], [58, 48, 'platica'],
   ].map(([x, y, actividad], i) => ({
     x, y, pose: actividad, mira: hacia([x, y], [50, 61.5]), actividad,
