@@ -53,7 +53,7 @@ const FIJOS = [
   ...GABINETES_CAFE.map((x) => m('kitchenCabinet', x, 1.5)),
   m('kitchenCoffeeMachine', ...CAFETERA_LUGAR, { alto: 1.09 }),
   ...MODULOS_BARRA.map((x) => m('kitchenBar', x, BARRA_Y)),
-  ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
+  ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2, escala: ESCALA_MUEBLE * 0.8 })),
   ...MESAS_CAFE.map(([x, y]) => m('tableRound', x, y)),
   ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
   ...SILLONES_CAFE.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
@@ -62,7 +62,6 @@ const FIJOS = [
     x, y, KK.cuadro, { alto: 1.45, giro })),
   // Biblioteca: tres asientos en U alrededor de la mesa baja, libreros, lámpara y máquinas.
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
-  k('rug_rectangle_stripes_A', 50, 12.5, KK.tapete),
   k('couch_pillows', SOFA_LECTURA.x, SOFA_LECTURA.y, KK.sofa, { giro: SOFA_LECTURA.giro }),
   ...SILLONES_LECTURA.map((s) => k('couch_pillows', s.x, s.y, KK.sofa, { giro: s.giro })),
   k('table_low', ...MESA_LECTURA, KK.mesaBaja),
@@ -159,6 +158,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <PuertaRefri partes={partes.kitchenFridgeLarge ?? []} posiciones={posiciones} />
       <Vapor posiciones={posiciones} />
       <Libros />
+      <AlfombraBiblioteca />
       <MesaJuntas />
       <Camas camas={camasParaSlots(puestos.map((p) => p.camaSlot))} />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
@@ -172,6 +172,17 @@ export default memo(function Muebles({ puestos, posiciones }) {
     </group>
   )
 })
+
+// Alfombra beige de la biblioteca: una superficie plana pegada al piso, no un objeto elevado.
+function AlfombraBiblioteca() {
+  const [px, pz] = aMundo(50, 13.5)
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[px, 0.065, pz]} receiveShadow>
+      <planeGeometry args={[5.6, 4.2]} />
+      <meshStandardMaterial color="#D8C5A8" roughness={0.95} />
+    </mesh>
+  )
+}
 
 // ¿Alguien en la oficina está usando el refri (con la puerta abierta) o la cafetera?
 function enUso(posiciones, que) {

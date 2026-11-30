@@ -69,7 +69,7 @@ const alFrente = (punto, frente = FRENTE_ASIENTO) => {
 
 // Altura del asiento (en metros de la escena) de cada mueble.
 export const ALTO_SILLA = 0.55
-const ALTO_BANCO = 1.0
+const ALTO_BANCO = 0.8 // los TB1–TB3 de la barra son taburetes más bajos
 export const ALTO_SOFA = 0.5
 export const ALTO_BANCA = 0.55 // sobre el pasto del patio, que ya sube al personaje (ver ALTO_PATIO)
 export const ALTO_JUNTAS = 0.5
@@ -135,7 +135,8 @@ const ANTE_LIBRERO = LIBREROS.map(({ x }) => ({ x, y: 5.5, pose: 'lee', mira: MI
 export const SOFA_LECTURA = { x: 41.5, y: 11.6, giro: 1, mira: MIRA.der }
 export const SILLONES_LECTURA = [
   { x: 58.5, y: 11.6, giro: 3, mira: MIRA.izq },
-  { x: 50, y: 19.1, giro: 2, mira: MIRA.atras },
+  // L4 se recorre un paso hacia atrás para dejar más aire entre la mesa baja y el sillón.
+  { x: 50, y: 20.1, giro: 2, mira: MIRA.atras },
 ]
 export const MESA_LECTURA = [50, 14]
 
