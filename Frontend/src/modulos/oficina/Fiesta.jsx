@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import {
   AdditiveBlending, BoxGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4,
-  MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
+  MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, Quaternion, ShaderMaterial, Shape, ShapeGeometry,
+  SphereGeometry, Vector3,
 } from 'three'
 
 import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, OBSTACULOS_FIESTA, PAYASO, PISTA,
@@ -20,7 +21,31 @@ const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
 const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
 const PULSO = 2 // golpes de la música por segundo
 // La bola se eleva por encima de la gente y de los banderines. Va clavada sobre el punto fiesta:baile:1.
-const ALTO_BOLA_DISCO = 6.4
+const ALTO_BOLA_DISCO = 5.4
+// La luz de la bola es neutra para no teñir las losetas, que conservan sus colores y su animación.
+const COLOR_LUZ_DISCO = '#FFF1D2'
+// Cuatro haces apuntan a las cuatro zonas de la pista. Los objetos giran con la bola.
+const LUCES_DISCO = [{ x: 0.8, z: 0.8 }, { x: 2.9, z: 1 }, { x: 0.9, z: 3 }, { x: 3, z: 3 }]
+const PISO_LOCAL = ALTO_PATIO - ALTO_BOLA_DISCO + 0.05
+const HAZ = new ConeGeometry(0.95, 1, 20, 1, true)
+const MANCHA = new PlaneGeometry(1, 1)
+const VERTICE_MANCHA = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const FRAGMENTO_MANCHA = `
+  varying vec2 vUv;
+  uniform vec3 color;
+  uniform float opacity;
+  void main() {
+    float distancia = distance(vUv, vec2(0.5));
+    float alfa = 1.0 - smoothstep(0.05, 0.5, distancia);
+    gl_FragColor = vec4(color, alfa * opacity);
+  }
+`
 // Globos amarrados a las bocinas, la mesa y en la orilla del patio: lejos de donde se paran los monitos.
 const GLOBOS = [
   ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
@@ -178,16 +203,36 @@ function Bocina() {
   )
 }
 
-// Bola disco que gira sobre la pista, con rayos de colores.
-const RAYO = new ConeGeometry(0.45, 2.4, 16, 1, true)
+// Bola disco que gira sobre la pista y proyecta cuatro haces de luz neutra. Las manchas se dibujan encima de
+// las losetas con un degradado blanco; no cambian el material ni los colores de la pista.
 function BolaDisco() {
   const grupo = useRef()
-  const rayos = useMemo(() => COLORES.slice(0, 4).map((color) => new MeshBasicMaterial({
-    color, transparent: true, opacity: 0.16, blending: AdditiveBlending, depthWrite: false, side: DoubleSide,
-  })), [])
-  useEffect(() => () => rayos.forEach((r) => r.dispose()), [rayos])
+  const objetivos = useMemo(() => LUCES_DISCO.map(() => new Object3D()), [])
+  const materialHaz = useMemo(() => new MeshBasicMaterial({
+    color: COLOR_LUZ_DISCO, transparent: true, opacity: 0.055, blending: AdditiveBlending, depthWrite: false,
+    side: DoubleSide, toneMapped: false,
+  }), [])
+  const materialMancha = useMemo(() => new ShaderMaterial({
+    uniforms: { color: { value: new Color(COLOR_LUZ_DISCO) }, opacity: { value: 0.12 } },
+    vertexShader: VERTICE_MANCHA,
+    fragmentShader: FRAGMENTO_MANCHA,
+    transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide,
+  }), [])
+  useEffect(() => () => {
+    materialHaz.dispose()
+    materialMancha.dispose()
+  }, [materialHaz, materialMancha])
+  const haces = useMemo(() => LUCES_DISCO.map(({ x, z }) => {
+    const objetivo = new Vector3(x, PISO_LOCAL, z)
+    const desdeBola = objetivo.clone().multiplyScalar(-1).normalize()
+    return {
+      x, z, largo: objetivo.length(),
+      posicion: objetivo.clone().multiplyScalar(0.5),
+      quaternion: new Quaternion().setFromUnitVectors(new Vector3(0, 1, 0), desdeBola),
+    }
+  }), [])
   useFrame((_, delta) => {
-    if (grupo.current) grupo.current.rotation.y += delta * 0.8
+    if (grupo.current) grupo.current.rotation.y += delta * 0.35
   })
   return (
     <group position={[0, ALTO_BOLA_DISCO, 0]}>
@@ -196,10 +241,15 @@ function BolaDisco() {
         <mesh geometry={ESFERA} scale={0.42} castShadow>
           <meshStandardMaterial color="#DDE3F0" metalness={0.9} roughness={0.15} flatShading />
         </mesh>
-        {/* Cada rayo sale de la bola (la punta del cono) y se abre hacia afuera y hacia abajo */}
-        {rayos.map((material, i) => (
-          <group key={i} rotation-y={(i * Math.PI) / 2}>
-            <mesh geometry={RAYO} material={material} rotation-x={-0.5} position={[0, -1.05, 0.55]} />
+        {haces.map((haz, i) => (
+          <group key={`luz-disco-${i}`}>
+            <mesh geometry={HAZ} material={materialHaz} position={haz.posicion.toArray()}
+              quaternion={haz.quaternion} scale={[1, haz.largo, 1]} />
+            <mesh geometry={MANCHA} material={materialMancha} position={[haz.x, PISO_LOCAL, haz.z]}
+              rotation={[-Math.PI / 2, 0, 0]} scale={[3.4, 3.4, 1]} renderOrder={2} />
+            <spotLight color={COLOR_LUZ_DISCO} intensity={12} distance={20} angle={0.55} penumbra={0.85}
+              decay={2} target={objetivos[i]} position={[0, 0, 0]} />
+            <primitive object={objetivos[i]} position={[haz.x, PISO_LOCAL, haz.z]} />
           </group>
         ))}
       </group>
