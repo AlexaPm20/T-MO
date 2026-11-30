@@ -309,7 +309,7 @@ export const SILLAS_JUNTAS = [
 export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [96, 32]]
 export const MACETAS_CHICAS = [[34, 23.5]]
 // Decoración de la esquina izquierda de la cafetería: macetas en el piso y cuadros en la pared.
-export const MACETAS_CAFE = [[3, 6], [3, 15], [3, 26]]
+export const MACETAS_CAFE = [[3, 26]]
 export const CUADROS_CAFE = [[0.45, 10, 1], [0.45, 20, 1]]
 
 // Respaldo de un asiento: bloquea la parte de atrás, pero deja libre el asiento y su frente para llegar a él.
