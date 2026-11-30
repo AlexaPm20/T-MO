@@ -97,6 +97,19 @@ sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina cad
 sudo systemctl start tmo-evidencias.timer
 sudo systemctl restart tmo-gunicorn tmo-recordatorios tmo-eventos
 sudo systemctl restart tmo-oficina
+# El director de servidor debe quedar vivo antes de dar por buena la instalación.
+for intento in 1 2 3 4 5; do
+  if curl -fsS http://127.0.0.1:8012/salud >/dev/null 2>&1; then
+    echo "Director de oficina: OK"
+    break
+  fi
+  if [[ "$intento" == 5 ]]; then
+    echo "Director de oficina no respondió; revisar journalctl -u tmo-oficina"
+    sudo journalctl -u tmo-oficina -n 30 --no-pager || true
+    exit 1
+  fi
+  sleep 2
+done
 # Respaldo local solo si no lo hace un equipo aparte: con /etc/tmo-respaldo-remoto presente
 # (deploy/README.md, «Respaldos») el timer local queda apagado y no se duplican las copias.
 if [[ -e /etc/tmo-respaldo-remoto ]]; then
