@@ -620,6 +620,18 @@ function reservaLibre(ocupados, agendas, clave, actorId) {
   return false
 }
 
+// Dirección del tramo actual de la ruta. Se mira un poco adelante para no girar con el último punto de la
+// interpolación; si el tramo es casi nulo, se conserva la orientación anterior.
+export function rumboDeRuta(ruta, distancia, largo, respaldo = 0) {
+  if (!Array.isArray(ruta) || !ruta.length) return respaldo
+  const actual = puntoEn(ruta, distancia)
+  const siguiente = puntoEn(ruta, Math.min(largo, distancia + 0.8))
+  const dx = siguiente.x - actual.x
+  const dy = siguiente.y - actual.y
+  if (Math.hypot(dx, dy) < 0.015) return respaldo
+  return Math.atan2(dx, dy)
+}
+
 // Sale caminando por los pasillos hacia «meta»; la duración depende del largo real de la ruta. De vez en cuando
 // hace una parte del trayecto mirando el celular; el tramo se guarda para que la escena cambie la postura sin
 // tocar la ruta y el teléfono se guarde al llegar.
@@ -901,7 +913,9 @@ function fusionarEscena(local, remota) {
     estado: remota.estado || local.estado,
     globo: remota.globo || undefined,
     modo: remota.modo || local.modo,
-    mira: remota.mira ?? local.mira,
+    // Al caminar, una mirada remota nula no debe heredar la del objeto anterior; el Actor calculará el rumbo
+    // con el movimiento. Parado, sí se conserva la última mirada.
+    mira: remota.pose === 'camina' && remota.mira == null ? null : (remota.mira ?? local.mira),
     asiento: remota.asiento ?? local.asiento,
     zona: remota.zona || local.zona,
     lleva: remota.lleva ?? null,
@@ -929,7 +943,8 @@ function posicionRemotaSuave(suaves, actorId, local, remota, avance, maxPaso) {
     ? { x: destino.x, y: destino.y, mira: destino.mira, asiento: destino.asiento }
     : {
         ...acercarLimitado(previo, destino, { factor: avance, maxPaso }),
-        mira: interpolarAngulo(previo.mira, destino.mira, avance),
+        // Si el remoto está caminando sin mirada, no se arrastra la última mirada del objeto/ asiento.
+        mira: destino.mira == null ? null : interpolarAngulo(previo.mira, destino.mira, avance),
         asiento: Number.isFinite(destino.asiento) && Number.isFinite(previo.asiento)
           ? previo.asiento + (destino.asiento - previo.asiento) * avance
           : destino.asiento,
@@ -1403,11 +1418,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           const conCelular = Boolean(rangoCelular)
             && (celularForzado || (!agenda.deber && !fiesta))
             && avance >= rangoCelular[0] && avance <= rangoCelular[1]
-          // Al ir a un asiento, mira ya hacia donde se va a sentar. Así no gira 180° en el último paso ni
-          // parece que se sienta por la espalda del sillón.
+          // La orientación de caminata sale de la propia ruta. Si se usara la mirada del objeto o asiento
+          // anterior, el monito podía avanzar de espaldas o de lado al empezar una interacción.
+          const rumbo = rumboDeRuta(agenda.ruta, avance * agenda.largo, agenda.largo)
           posicion = { x: punto.x, y: punto.y, estado: 'Caminando', pose: 'camina', zona: agenda.destino.zona ?? null,
-                       globo: agenda.deber ? deber?.globo : undefined, celular: conCelular,
-                       mira: agenda.destino.asiento != null ? agenda.destino.mira : undefined }
+                       globo: agenda.deber ? deber?.globo : undefined, celular: conCelular, mira: rumbo }
         } else if (agenda.fase === 'estancia') {
           posicion = enDestino(agenda, ahora, deber)
           // En la mesa de juego, espera de pie a que llegue su rival

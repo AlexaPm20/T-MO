@@ -39,7 +39,8 @@ globalThis.cancelAnimationFrame = (id) => clearTimeout(id)
 const React = requireFrontend('react')
 const { createRoot } = requireFrontend('react-dom/client')
 const { useMovimiento } = await import(new URL('../../Frontend/src/modulos/oficina/motor.js', import.meta.url))
-const { crearActores } = await import(new URL('../../Frontend/src/modulos/oficina/datos.js', import.meta.url))
+const { ALTO_CAMA, camasParaSlots, crearActores } = await import(
+  new URL('../../Frontend/src/modulos/oficina/datos.js', import.meta.url))
 
 const API = (process.env.TMO_API_BASE || 'http://127.0.0.1:8080/api/').replace(/\/?$/, '/')
 const TOKEN = process.env.TMO_OFICINA_TOKEN || ''
@@ -70,6 +71,8 @@ let ultimoError = null
 let ticks = 0
 let ordenesAplicadas = 0
 let ordenesFallidas = 0
+let cerrando = false
+let intervalos = []
 
 function cabeceras() {
   return { 'Content-Type': 'application/json', 'X-Oficina-Token': TOKEN }
@@ -89,7 +92,7 @@ async function json(ruta, opciones = {}) {
 }
 
 // Misma transformación que OficinaAgente.jsx: integra presencia, reuniones, peticiones y día libre.
-function conEventos(datos) {
+function conEventos(datos, eventos) {
   const porId = Object.fromEntries((datos.integrantes ?? []).map((integrante) => [integrante.id, integrante]))
   const reuniones = (datos.reuniones ?? []).map((reunion) => ({
     id: reunion.id, titulo: reunion.titulo, virtual: reunion.modalidad === 'virtual',
@@ -110,9 +113,49 @@ function conEventos(datos) {
       reuniones: reuniones.filter((reunion) => reunion.participantes?.includes(actor.usuario))
         .map((reunion) => ({ ...reunion, asiento: reunion.participantes.indexOf(actor.usuario) })),
       peticion: peticion ? { ...peticion, fecha: Date.parse(peticion.fecha) } : null,
-      evento: null,
+      evento: eventos?.get(actor.usuario) ?? null,
     }
   })
+}
+
+let eventos = new Map()
+let cargandoDatos = false
+
+async function conectarEventos() {
+  while (!cerrando) {
+    try {
+      const respuesta = await fetch(`${API}agente/oficina/${PROYECTO}/simulacion/eventos/`, {
+        headers: { 'X-Oficina-Token': TOKEN, Accept: 'text/event-stream' },
+        signal: AbortSignal.timeout(120_000),
+      })
+      if (!respuesta.ok || !respuesta.body) throw new Error(`SSE ${respuesta.status}`)
+      const lector = respuesta.body.getReader()
+      const decodificador = new TextDecoder()
+      let buffer = ''
+      while (!cerrando) {
+        const { value, done } = await lector.read()
+        if (done) break
+        buffer += decodificador.decode(value, { stream: true })
+        let corte
+        while ((corte = buffer.indexOf('\n\n')) >= 0) {
+          const bloque = buffer.slice(0, corte)
+          buffer = buffer.slice(corte + 2)
+          const linea = bloque.split('\n').find((l) => l.startsWith('data:'))
+          if (!linea) continue
+          try {
+            const evento = JSON.parse(linea.slice(5).trim())
+            if (Number(evento.proyecto) !== PROYECTO || !evento.usuario) continue
+            eventos.set(Number(evento.usuario), evento)
+            // Un evento cambia la obligación del actor; se refrescan sus datos sin esperar los 3 s normales.
+            if (!cargandoDatos) cargarDatos()
+          } catch { /* evento incompleto */ }
+        }
+      }
+    } catch (error) {
+      if (!cerrando) console.warn('[oficina] SSE:', error.message)
+    }
+    if (!cerrando) await new Promise((resolver) => setTimeout(resolver, 3000))
+  }
 }
 
 function publicarCompartida(instantanea) {
@@ -145,19 +188,23 @@ async function cargarEscenaInicial() {
 }
 
 async function cargarDatos() {
+  if (cargandoDatos) return
+  cargandoDatos = true
   try {
     const datos = await json(`agente/oficina/${PROYECTO}/simulacion/datos/`)
-    actores = conEventos(datos)
+    actores = conEventos(datos, eventos)
     ultimaData = Date.now()
     root.render(React.createElement(Host, { lista: actores, inicial: escenaInicial }))
   } catch (error) {
     ultimoError = `datos: ${error.message}`
     console.error('[oficina] datos:', error.message)
+  } finally {
+    cargandoDatos = false
   }
 }
 
 async function publicarEstado() {
-  if (!ultimaInstantanea?.length || Date.now() - ultimoSnapshot < MS_SNAPSHOT) return
+  if (cerrando || !ultimaInstantanea?.length || Date.now() - ultimoSnapshot < MS_SNAPSHOT) return
   ultimoSnapshot = Date.now()
   try {
     await json(`agente/oficina/${PROYECTO}/simulacion/estado/`, {
@@ -175,7 +222,51 @@ async function publicarEstado() {
   }
 }
 
+async function dormirTodos() {
+  const porId = new Map((ultimaInstantanea ?? []).map((fila) => [fila.actor, fila]))
+  const camas = new Map(camasParaSlots(
+    actores.filter((actor) => actor.tipo === 'persona' && Number.isInteger(actor.camaSlot))
+      .map((actor) => actor.camaSlot),
+  ).map((cama) => [cama.slot, cama]))
+  const filas = actores.map((actor) => {
+    const fila = porId.get(actor.id) ?? { actor: actor.id, x: actor.x, y: actor.y }
+    const cama = actor.tipo === 'persona' ? camas.get(actor.camaSlot) : null
+    if (cama) {
+      return {
+        ...fila, actor: actor.id, x: cama.actorX ?? cama.x, y: cama.actorY ?? cama.y,
+        pose: 'acostado', asiento: ALTO_CAMA, dormido: true, estado: 'Dormido', globo: null,
+        modo: 'automatico', mira: 0, zona: 'dormitorio', celular: false,
+      }
+    }
+    return { ...fila, actor: actor.id, pose: 'duerme', dormido: true, estado: 'Dormido', globo: null,
+      celular: false }
+  })
+  await json(`agente/oficina/${PROYECTO}/simulacion/estado/`, {
+    method: 'POST',
+    body: JSON.stringify({
+      version_layout: VERSION_LAYOUT,
+      latido: new Date().toISOString(),
+      actores: filas,
+    }),
+  })
+}
+
+async function cerrarOrdenada() {
+  if (cerrando) return
+  cerrando = true
+  intervalos.forEach((id) => clearInterval(id))
+  try {
+    await dormirTodos()
+    console.log('[oficina] escena dormida y guardada')
+  } catch (error) {
+    console.error('[oficina] no se pudo guardar la escena dormida:', error.message)
+  }
+  salud.close()
+  process.exit(0)
+}
+
 async function aplicarOrdenes() {
+  if (cerrando) return
   try {
     const datos = await json(`agente/oficina/${PROYECTO}/simulacion/ordenes/`)
     const ordenes = Array.isArray(datos?.ordenes) ? datos.ordenes : []
@@ -212,12 +303,27 @@ if (!actores.length) {
   process.exit(3)
 }
 root.render(React.createElement(Host, { lista: actores, inicial: escenaInicial }))
+conectarEventos()
 
-setInterval(cargarDatos, MS_DATOS)
-setInterval(publicarEstado, MS_SNAPSHOT)
-setInterval(aplicarOrdenes, MS_ORDENES)
+intervalos = [
+  setInterval(cargarDatos, MS_DATOS),
+  setInterval(publicarEstado, MS_SNAPSHOT),
+  setInterval(aplicarOrdenes, MS_ORDENES),
+]
 
 const salud = http.createServer((req, res) => {
+  if (req.url === '/cerrar') {
+    const recibido = String(req.headers['x-oficina-token'] || '')
+    if (!TOKEN || recibido !== TOKEN) {
+      res.writeHead(403, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify({ ok: false }))
+      return
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    res.end(JSON.stringify({ ok: true, cerrando: true }))
+    cerrarOrdenada()
+    return
+  }
   if (req.url !== '/salud') {
     res.writeHead(404, { 'Content-Type': 'application/json' })
     res.end(JSON.stringify({ ok: false }))
@@ -225,7 +331,7 @@ const salud = http.createServer((req, res) => {
   }
   res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
   res.end(JSON.stringify({
-    ok: !ultimoError,
+    ok: !ultimoError && !cerrando,
     proyecto: PROYECTO,
     version_layout: VERSION_LAYOUT,
     actores: actores.length,
@@ -235,6 +341,7 @@ const salud = http.createServer((req, res) => {
     ordenes_aplicadas: ordenesAplicadas,
     ordenes_fallidas: ordenesFallidas,
     error: ultimoError,
+    cerrando,
     uptime_s: Math.round((Date.now() - INICIO) / 1000),
     frontend: FRONTEND_ROOT,
   }))
@@ -245,6 +352,7 @@ salud.listen(PUERTO, '127.0.0.1', () => {
 
 function cerrar(senal) {
   console.log(`[oficina] cerrando (${senal})`)
+  intervalos.forEach((id) => clearInterval(id))
   salud.close()
   process.exit(0)
 }

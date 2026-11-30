@@ -17,9 +17,10 @@ DEBUG = os.getenv('DJANGO_DEBUG', 'False') == 'True'
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 
 # Director de la oficina: «servidor» (servicio Node autoritativo) o «navegador» (rollback).
+# En modo servidor todas las oficinas usan el mismo motor; solo cambian sus integrantes.
 OFICINA_DIRECTOR = os.getenv('OFICINA_DIRECTOR', 'navegador').strip().lower()
-# Proyecto atendido por el servicio Node. 0 = todos (solo para pruebas locales).
-OFICINA_PROYECTO_ID = int(os.getenv('OFICINA_PROYECTO_ID', '0') or 0)
+# Servicio local que arranca y apaga una instancia de oficina por proyecto.
+OFICINA_CONTROL_URL = os.getenv('OFICINA_CONTROL_URL', 'http://127.0.0.1:8011/').rstrip('/') + '/'
 # Token interno del servicio de simulación. Nunca se expone al frontend.
 OFICINA_SIM_TOKEN = os.getenv('OFICINA_SIM_TOKEN', '')
 

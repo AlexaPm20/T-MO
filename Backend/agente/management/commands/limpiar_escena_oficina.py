@@ -13,7 +13,18 @@ from proyectos.models import Proyecto, ProyectoMiembro
 class Command(BaseCommand):
     help = 'Borra posiciones de exmiembros y escenas viejas de la oficina; conserva la escena del layout actual.'
 
+    def add_arguments(self, parser):
+        parser.add_argument('--reset', action='store_true',
+                            help='Reinicia todas las escenas y órdenes (migración a oficinas por proyecto).')
+
     def handle(self, *args, **options):
+        if options.get('reset'):
+            EscenaAgente.objects.all().delete()
+            EscenaProyecto.objects.all().update(
+                director=None, director_sesion='', latido=None, snapshot=None, ordenes=[], version_layout=VERSION_LAYOUT,
+            )
+            self.stdout.write(self.style.SUCCESS('Escena de oficina reiniciada para todos los proyectos.'))
+            return
         posiciones_borradas = 0
         escenas_limpiadas = 0
         for proyecto_id in Proyecto.objects.values_list('id', flat=True).iterator():

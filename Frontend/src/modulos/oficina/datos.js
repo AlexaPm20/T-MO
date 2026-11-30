@@ -43,13 +43,22 @@ const hacia = (desde, a) => Math.atan2(a[0] - desde[0], a[1] - desde[1])
 // dentro del cojín y se ve como si se hubiera metido al sillón. Cada asiento se recorre hacia el frente y se marca
 // un punto de acceso delante, para que la ruta termine sentándose desde el borde y no por la espalda.
 export const FRENTE_ASIENTO = 0.9
+// Calibración por tipo de mueble: los sofás profundos necesitan más recorrido que los sillones individuales.
+export const FRENTE_SOFA_PATIO = 0.95
+export const FRENTE_SOFA_RECEPCION = 0.8
+export const FRENTE_SILLON_RECEPCION = 0.6
+export const FRENTE_SOFA_JUEGOS = 0.85
+export const FRENTE_SOFA_LECTURA = 0.8
+export const FRENTE_SILLON_LECTURA = 0.65
+export const FRENTE_SILLON_CAFE = 0.6
+export const FRENTE_SILLA_CAFE = 0.45
 // El acceso queda cerca del borde del cojín: si se aleja demasiado, en los sofás junto a la fuente cae dentro
 // del área inflada de la fuente y el A* ya no encuentra una ruta limpia.
 export const ACCESO_ASIENTO = 1.2
-const alFrente = (punto) => {
+const alFrente = (punto, frente = FRENTE_ASIENTO) => {
   const mira = punto.mira ?? 0
-  const x = punto.x + Math.sin(mira) * FRENTE_ASIENTO
-  const y = punto.y + Math.cos(mira) * FRENTE_ASIENTO
+  const x = punto.x + Math.sin(mira) * frente
+  const y = punto.y + Math.cos(mira) * frente
   return {
     ...punto, x, y,
     acceso: { x: x + Math.sin(mira) * ACCESO_ASIENTO, y: y + Math.cos(mira) * ACCESO_ASIENTO },
@@ -105,17 +114,13 @@ export const SEPARACION_ASIENTO_SOFA = 2.7
 export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
   const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
   return [-1, 1].map((lado, j) => {
-    const asiento = alFrente({
+    return alFrente({
       x: b.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
       y: b.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
       pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, sillon: true,
       clave: `fiesta:sillon:${i + 1}:${j + 1}`, etiqueta: `S${i + 1}-${j + 1}`,
       actividad: 'sentado', sofá: i + 1,
-    })
-    // El sofá de arriba queda pegado a la fuente; entrar de frente obligaría a cruzar el área inflada de la
-    // fuente. Se entra por el costado, que sigue siendo un acceso exterior y no la espalda del mueble.
-    if (i === 0) asiento.acceso = { x: b.x + (j === 0 ? -7 : 7), y: b.y + 0.1 }
-    return asiento
+    }, FRENTE_SOFA_PATIO)
   })
 })
 
@@ -138,7 +143,8 @@ export const MAQUINAS = [
   { id: 'papitas', x: 56.95, y: 21.4, giro: 0, lleva: 'papitas', estado: 'Comprando papitas' },
 ]
 export const LUGARES_MAQUINA = Object.fromEntries(MAQUINAS.map((m) => [m.id, {
-  x: m.x, y: m.y + 3, pose: 'refri', mira: MIRA.atras, uso: m.id, luego: 'antojo', estado: m.estado, lleva: m.lleva,
+  // El punto queda dentro de la biblioteca y en una celda libre del pasillo, no en el borde del patio.
+  x: m.x, y: 18, pose: 'refri', mira: MIRA.frente, uso: m.id, luego: 'antojo', estado: m.estado, lleva: m.lleva,
 }]))
 
 // Sala de juegos: cuatro mesas en dos columnas y dos filas; los jugadores quedan en lados opuestos.
@@ -174,7 +180,7 @@ export const SOFA_JUEGOS = { x: 113.5, y: 103.95, giro: 0, mira: MIRA.frente }
 export const ASIENTOS_JUEGOS = [-1, 1].map((lado, i) => alFrente({
   x: SOFA_JUEGOS.x + lado * SEPARACION_ASIENTO_SOFA, y: SOFA_JUEGOS.y, pose: 'sentado', mira: SOFA_JUEGOS.mira,
   asiento: ALTO_SOFA, siesta: true, sillon: true, clave: `juegos:sillon:${i + 1}`,
-}))
+}, FRENTE_SOFA_JUEGOS))
 // Máquinas expendedoras de la esquina inferior derecha, frente al sofá.
 export const MAQUINAS_JUEGOS = [
   { id: 'soda_juegos', tipo: 'soda', x: 112.6, y: 117.7, giro: 2, lleva: 'lata', estado: 'Comprando un refresco' },
@@ -201,7 +207,7 @@ export const ASIENTOS_RECEPCION = SOFAS_RECEPCION.flatMap((s, i) => {
     y: s.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
     pose: 'sentado', mira: s.mira, asiento: ALTO_SOFA, siesta: true, sillon: true,
     clave: `recepcion:sillon:${i + 1}:${j + 1}`,
-  }))
+  }, s.modelo === 'sofa' ? FRENTE_SOFA_RECEPCION : FRENTE_SILLON_RECEPCION))
 })
 
 // Grupitos para platicar: cada quien mira al centro del grupo.
@@ -268,16 +274,17 @@ export const DESTINOS = {
   cafeteria: [
     ...BANCOS_BARRA.map(({ x, y }) => ({ x, y, pose: 'cafe', mira: MIRA.frente, asiento: ALTO_BANCO })),
     ...SILLAS_CAFE.map((s, i) => alFrente({ x: s.x, y: s.y, pose: i % 3 === 1 ? 'come' : 'cafe', mira: s.mira,
-      asiento: ALTO_JUNTAS })),
-    ...SILLONES_CAFE.map((s) => alFrente({ ...s, pose: 'sentado', asiento: ALTO_SOFA, siesta: true, sillon: true })),
+      asiento: ALTO_JUNTAS }, FRENTE_SILLA_CAFE)),
+    ...SILLONES_CAFE.map((s) => alFrente({ ...s, pose: 'sentado', asiento: ALTO_SOFA, siesta: true, sillon: true },
+      FRENTE_SILLON_CAFE)),
     REFRI,
     CAFETERA,
   ],
   lectura: [
     alFrente({ x: SOFA_LECTURA.x, y: SOFA_LECTURA.y, pose: 'lee', mira: SOFA_LECTURA.mira, asiento: ALTO_SOFA,
-      siesta: true, sillon: true }),
+      siesta: true, sillon: true }, FRENTE_SOFA_LECTURA),
     ...SILLONES_LECTURA.map(({ x, y, mira }) => alFrente({ x, y, pose: 'lee', mira, asiento: ALTO_SOFA, siesta: true,
-      sillon: true })),
+      sillon: true }, FRENTE_SILLON_LECTURA)),
     ...ANTE_LIBRERO.filter((_, i) => i % 2 === 0),
   ],
   // Donde se quedan de pie un rato con lo que compraron en las máquinas.
@@ -368,7 +375,7 @@ export const SILLAS_JUNTAS = [
 // Plantas PL1–PL15 del plano (PL14 eliminada). Son decorativas y también bloquean el paso.
 export const MACETAS = [
   [1.2, 24], [28.8, 1.1], [28.8, 24.4],
-  [38, 22], [61, 22], [71, 22], [119, 22],
+  [38, 22], [71, 22], [119, 22],
   [1.2, 33.8], [28.8, 118.2],
   [71, 34.3], [119, 92.3],
   [38.2, 81.2], [61.8, 118],
@@ -423,7 +430,7 @@ export const OBSTACULOS = [
   [47.1, 12.3, 52.9, 15.7], [58.8, 5.8, 60.2, 7.2],
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [82, 11.5, 106, 16.5], [88, 1.4, 100, 4.5], // mesa de juntas y TV
-  [45.8, 38.8, 54.2, 47.2], [36.8, 33, 41.2, 37.4], [59, 33, 63, 37.2],
+  [47.1, 40.1, 52.9, 45.9], [36.8, 33, 41.2, 37.4], [59, 33, 63, 37.2],
   [36.7, 68.2, 41, 72.4], [59, 68.2, 63, 72.2], // fuente y troncos
   [45, 91, 55, 95], [44.7, 83.1, 55.3, 84.1], // escritorio y letrero de recepción
   // Sala de juegos: futbolito (girado), ping-pong, hockey, billar y sofá

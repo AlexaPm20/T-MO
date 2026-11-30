@@ -41,8 +41,8 @@ const maceta = (x, y) => k(macetas++ % 2 ? 'cactus_medium_B' : 'cactus_medium_A'
 // El escritorio del plano mide 2.4 × 1.8 m y queda detrás de la silla, con el equipo junto al borde trasero.
 const puesto = ({ x, y }) => [
   m('desk', x, y - 4.3, { giro: 2 }),
-  m('computerScreen', x, y - 6.2, { giro: 0, alto: 0.99 }),
-  m('computerKeyboard', x, y - 2.8, { giro: 0, alto: 0.99 }),
+  m('computerScreen', x, y - 6.0, { giro: 0, alto: 0.99 }),
+  m('computerKeyboard', x, y - 3.0, { giro: 0, alto: 0.99 }),
   m('chairDesk', x, y, { giro: 2 }),
 ]
 
@@ -466,7 +466,8 @@ function MesaJuntas() {
 function Fuente({ x, y }) {
   const [px, pz] = aMundo(x, y)
   return (
-    <group position={[px, 0.25, pz]}>
+    // 30 % más pequeña que la fuente original; la colisión de datos.js se ajusta con el mismo factor.
+    <group position={[px, 0.25, pz]} scale={0.7}>
       <mesh position={[0, 0.18, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.25, 1.35, 0.36, 28]} />
         <meshStandardMaterial color="#C9CCD6" />

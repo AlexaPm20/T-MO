@@ -101,6 +101,12 @@ export const AGENTE_OFICINA_PROYECTO = (id) => `agente/oficina/${id}/`
 export const AGENTE_OFICINA_ESCENA = (id) => `agente/oficina/${id}/escena/`
 
 /**
+ * POST · Avisa al controlador que la oficina se abrió y mantiene su latido de espectador.
+ * El servidor inicia una instancia propia del proyecto y la apaga tras cinco minutos sin nadie.
+ */
+export const AGENTE_OFICINA_ABRIR = (id) => `agente/oficina/${id}/escena/abrir/`
+
+/**
  * POST · Reclama el turno de director de la escena si no hay otro navegador con el préstamo vigente.
  * Devuelve { director, es_director, latido }.
  * Módulo: Oficina · Parte: escena compartida; un navegador simula y los demás dibujan su instantánea.

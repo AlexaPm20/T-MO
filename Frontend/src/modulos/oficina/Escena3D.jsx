@@ -608,6 +608,7 @@ function estiloDe(actor) {
 function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva }) {
   const grupo = useRef()
   const listo = useRef(false)
+  const girando = useRef(false)
   const mascota = actor.tipo === 'mascota'
   const leer = () => posiciones.current[actor.id]
   const estilo = useMemo(() => estiloDe(actor), [actor])
@@ -647,15 +648,20 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     const pasoMax = (actual.remoto ? 8.1 : 5.4) * dt * ESCALA
     const distancia = Math.hypot(dx, dz)
     const escala = pasoMax > 0 && distancia * factor > pasoMax ? pasoMax / (distancia * factor) : 1
-    g.position.x += dx * factor * escala
-    g.position.z += dz * factor * escala
+    const meta = actual.mira != null ? actual.mira : distancia > 0.02 ? Math.atan2(dx, dz) : null
+    const giro = meta == null ? 0 : Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
+    // En un cambio de dirección cerrado (>90°), primero gira sobre su eje y no avanza mientras sigue mirando
+    // de lado. Después reanuda el paso. El tope de posición sigue evitando saltos al recuperar el retraso.
+    if (actual.pose === 'camina' && Math.abs(giro) > Math.PI / 2) girando.current = true
+    if (girando.current && Math.abs(giro) < 0.12) girando.current = false
+    if (actual.pose !== 'camina') girando.current = false
+    if (!girando.current) {
+      g.position.x += dx * factor * escala
+      g.position.z += dz * factor * escala
+    }
     g.position.y += (base - g.position.y) * Math.min(1, factor * 1.4)
-    // Al sentarse, la orientación del asiento manda aunque el cuerpo todavía se esté deslizando desde el
-    // acceso. Antes se miraba hacia el movimiento (hacia atrás del sillón) y luego giraba 180°.
-    const meta = actual.mira != null ? actual.mira : Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : null
     if (meta != null) {
-      const giro = Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
-      const giroMax = (transicionando ? 4 : 7) * dt
+      const giroMax = (girando.current ? 12 : transicionando ? 4 : 7) * dt
       g.rotation.y += giro * Math.min(1, giroMax)
     }
   })

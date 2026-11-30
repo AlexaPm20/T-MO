@@ -1,0 +1,22 @@
+[Unit]
+Description=TMO - controlador de oficinas por proyecto
+After=network-online.target tmo-gunicorn.service
+Wants=network-online.target
+
+[Service]
+User=__USUARIO__
+Group=__USUARIO__
+WorkingDirectory=__RAIZ__/ServidorOficina
+EnvironmentFile=/etc/tmo/oficina-control.env
+# nvm se carga explícitamente: systemd no hereda el entorno interactivo del usuario.
+ExecStart=/bin/bash -lc 'export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"; exec node src/control.mjs'
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=20
+MemoryMax=1G
+CPUQuota=300%
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

@@ -5,9 +5,9 @@ import { Building2, CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from
 import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
 import {
-  AGENTE_OFICINA_ESCENA, AGENTE_OFICINA_ESCENA_DIRECTOR, AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES,
-  AGENTE_OFICINA_ESCENA_ORDEN, AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO,
-  PREFIJO_API, REUNION_TERMINAR,
+  AGENTE_OFICINA_ABRIR, AGENTE_OFICINA_ESCENA, AGENTE_OFICINA_ESCENA_DIRECTOR,
+  AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES, AGENTE_OFICINA_ESCENA_ORDEN, AGENTE_OFICINA_EVENTOS,
+  AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API, REUNION_TERMINAR,
 } from '../api'
 import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
@@ -39,8 +39,9 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       return `escena-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     }
   })
-  // El servidor puede ser el director autoritativo; en ese caso nadie más reclama el turno.
-  const [servidor, setServidor] = useState(false)
+  // Todas las oficinas usan el director de servidor; esta vista nunca reclama el turno del navegador.
+  const [servidor, setServidor] = useState(true)
+  const [oficinaLista, setOficinaLista] = useState(false)
 
   const { data, error } = useQuery({
     queryKey: ['agente', 'oficina', proyectoId], queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoId)),
@@ -53,12 +54,48 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   const [escena, setEscena] = useState(null)
   const [escenaInicial, setEscenaInicial] = useState(null)
   const [escenaLista, setEscenaLista] = useState(false)
+
+  // Pide al controlador que abra la instancia de este proyecto. El primer aviso es inmediato y después se
+  // mantiene un latido; sin él, la instancia se apaga a los cinco minutos.
+  useEffect(() => {
+    if (!proyectoId) return undefined
+    let vivo = true
+    let pendiente = false
+    let abierta = false
+    const avisar = async (abrir = false) => {
+      if (!vivo || pendiente) return
+      pendiente = true
+      try {
+        const r = await api(AGENTE_OFICINA_ABRIR(proyectoId), {
+          metodo: 'POST', datos: { abrir, version_layout: VERSION_LAYOUT },
+        })
+        if (vivo && r?.ok) {
+          abierta = true
+          setOficinaLista(true)
+        }
+      } catch {
+        // El controlador puede estar arrancando; se reintenta sin cambiar a director de navegador.
+      } finally {
+        pendiente = false
+      }
+    }
+    setOficinaLista(false)
+    avisar(true)
+    const reintento = setInterval(() => { if (vivo && !abierta) avisar(true) }, 2000)
+    const latido = setInterval(() => avisar(false), 15_000)
+    return () => {
+      vivo = false
+      clearInterval(reintento)
+      clearInterval(latido)
+    }
+  }, [proyectoId])
+
   useEffect(() => {
     if (!proyectoId) {
       setEscena(null)
       setEscenaInicial(null)
       setEscenaLista(false)
-      setServidor(false)
+      setServidor(true)
       return undefined
     }
     let vivo = true
@@ -73,7 +110,9 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
         clearTimeout(respaldo)
         setEscena(datos)
         setServidor(Boolean(datos.servidor || datos.compartida?.servidor))
-        setEscenaInicial((previo) => previo ?? datos)
+        // La foto inicial solo sirve cuando ya trae la escena compartida; si la primera respuesta llegó mientras
+        // la instancia arrancaba, se reemplaza en cuanto aparece la instantánea real.
+        setEscenaInicial((previo) => (previo?.compartida ? previo : (datos.compartida ? datos : previo)))
         setEscenaLista(true)
       } catch {
         // La siguiente vuelta reintenta; si nunca llega, la oficina abre con la simulación local.
@@ -84,8 +123,10 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     setEscena(null)
     setEscenaInicial(null)
     setEscenaLista(false)
-    setServidor(false)
-    respaldo = setTimeout(() => { if (vivo) setEscenaLista(true) }, 2000)
+    setServidor(true)
+    // Si el servicio tarda en arrancar seguimos esperando la instantánea del servidor; no se cae al director
+    // del navegador, porque todas las oficinas deben comportarse igual.
+    respaldo = setTimeout(() => { if (vivo) setEscenaLista(true) }, 6000)
     cargar()
     const intervalo = setInterval(cargar, 250)
     return () => {
@@ -175,12 +216,12 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   return (
     <div className="oficina">
       {error && <div className="card error">{error.message}</div>}
-      {data && escenaLista ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
+      {data && escenaLista && (!servidor || escena?.compartida) ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
         eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}}
         escena={escena} escenaInicial={escenaInicial} compartida={escena?.compartida}
         esDirector={esDirector} sesion={sesion} servidor={servidor}
         esEspectador={Boolean(usuario?.id && !esDirector && escena?.compartida?.director === usuario.id)} />
-        : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
+        : <Esqueleto forma="oficina" etiqueta={oficinaLista ? 'Esperando la escena del servidor' : 'Iniciando la oficina'} />}
     </div>
   )
 }

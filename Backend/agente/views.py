@@ -3,6 +3,8 @@ import hmac
 import json
 import math
 import time
+import urllib.error
+import urllib.request
 
 import psycopg
 from django.conf import settings
@@ -287,8 +289,9 @@ MAX_ORDENES_ESCENA = 40
 def _director_servidor(proyecto=None):
     if getattr(settings, 'OFICINA_DIRECTOR', 'navegador') != 'servidor':
         return False
-    objetivo = getattr(settings, 'OFICINA_PROYECTO_ID', 0) or 0
-    return not objetivo or (proyecto is not None and proyecto.pk == objetivo)
+    # Todas las oficinas comparten el mismo comportamiento. Un proyecto archivado no publica escena; los demás
+    # (incluidos los nuevos) usan el director de servidor sin configuración por ID.
+    return proyecto is None or not getattr(proyecto, 'archivado', False)
 
 
 def _token_servicio(request):
@@ -611,6 +614,23 @@ class OficinaSimulacionEstadoView(APIView):
                          'version_layout': VERSION_LAYOUT}, headers={'Cache-Control': 'no-store'})
 
 
+class OficinaSimulacionEventosView(APIView):
+    """SSE interno para que cada instancia de oficina reciba los eventos del agente en vivo."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        respuesta = StreamingHttpResponse(_eventos_oficina(pk), content_type='text/event-stream')
+        respuesta['Cache-Control'] = 'no-cache'
+        respuesta['X-Accel-Buffering'] = 'no'
+        return respuesta
+
+
 class OficinaSimulacionOrdenesView(APIView):
     """Cola de órdenes del navegador para el servicio de simulación."""
 
@@ -646,6 +666,35 @@ class OficinaSimulacionOrdenesView(APIView):
                 fila.save(update_fields=['ordenes', 'actualizado'])
         return Response({'ok': True, 'restantes': len(fila.ordenes or []) if fila else 0},
                         headers={'Cache-Control': 'no-store'})
+
+
+def _control_oficina(proyecto, accion):
+    """Habla con el controlador local que inicia/apaga la instancia de este proyecto."""
+    url = f"{settings.OFICINA_CONTROL_URL}{accion}"
+    cuerpo = json.dumps({'proyecto': proyecto.pk}).encode('utf-8')
+    peticion = urllib.request.Request(
+        url, data=cuerpo, method='POST',
+        headers={'Content-Type': 'application/json', 'X-Oficina-Token': settings.OFICINA_SIM_TOKEN},
+    )
+    try:
+        with urllib.request.urlopen(peticion, timeout=2) as respuesta:
+            return json.loads(respuesta.read().decode('utf-8') or '{}')
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+        return None
+
+
+class OficinaAbrirView(OficinaEscenaView):
+    """Avisa al controlador que alguien abrió la oficina y mantiene el latido de espectador."""
+
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        if not _director_servidor(proyecto):
+            return Response({'detail': 'Esta oficina no usa el director de servidor.'}, status=409)
+        accion = 'abrir' if request.data.get('abrir', True) else 'latido'
+        resultado = _control_oficina(proyecto, accion)
+        if resultado is None:
+            return Response({'detail': 'La oficina está iniciando; reintenta en unos segundos.'}, status=503)
+        return Response({'ok': True, 'proyecto': proyecto.pk, **resultado}, headers={'Cache-Control': 'no-store'})
 
 
 class OficinaEscenaOrdenView(OficinaEscenaView):

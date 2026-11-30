@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
-  ACCESO_ASIENTO, ASIENTOS_JUEGOS, ASIENTOS_RECEPCION, BANCAS_PATIO, DESTINOS, FRENTE_ASIENTO, LARGO_SOFA,
-  SEPARACION_ASIENTO_SOFA, SOFA_ASIENTOS, SOFA_JUEGOS, SOFAS_RECEPCION,
+  ACCESO_ASIENTO, ASIENTOS_JUEGOS, ASIENTOS_RECEPCION, BANCAS_PATIO, DESTINOS, FRENTE_SOFA_RECEPCION,
+  LARGO_SOFA, SEPARACION_ASIENTO_SOFA, SOFA_ASIENTOS, SOFA_JUEGOS, SOFAS_RECEPCION,
 } from './datos.js'
 
 const distancia = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
@@ -17,8 +17,8 @@ test('cada sofá de dos plazas de recepción tiene dos asientos distintos', () =
     assert.equal(asientos.length, 2, `sofá ${sofa.x}: se esperaban 2 plazas`)
     assert.equal(distancia(asientos[0], asientos[1]) > LARGO_SOFA * 0.5, true,
       'las plazas deben quedar hacia los extremos del sofá')
-    assert.ok(Math.abs(asientos[0].x - sofa.x - Math.sin(sofa.mira) * FRENTE_ASIENTO) < 1e-9)
-    assert.ok(Math.abs(asientos[1].x - sofa.x - Math.sin(sofa.mira) * FRENTE_ASIENTO) < 1e-9)
+    assert.ok(Math.abs(asientos[0].x - sofa.x - Math.sin(sofa.mira) * FRENTE_SOFA_RECEPCION) < 1e-9)
+    assert.ok(Math.abs(asientos[1].x - sofa.x - Math.sin(sofa.mira) * FRENTE_SOFA_RECEPCION) < 1e-9)
     assert.ok(Math.abs(Math.abs(asientos[0].y - asientos[1].y) - SEPARACION_ASIENTO_SOFA * 2) < 1e-9)
     for (const asiento of asientos) {
       assert.equal(asiento.sillon, true)

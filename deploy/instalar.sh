@@ -17,17 +17,17 @@ if grep -qE '^VITE_API_URL=.+' "$raiz/Frontend/.env" 2>/dev/null; then
   echo "Frontend/.env tiene VITE_API_URL con valor; en el servidor debe ir vacío (mismo origen)."; exit 1
 fi
 
-# Director autoritativo de la oficina. El servicio Node reutiliza el motor del frontend en el servidor.
-paso "Configurando director de servidor de la oficina"
-proyecto_oficina="$(sed -n 's/^OFICINA_PROYECTO_ID=//p' "$raiz/Backend/.env" | tail -1)"
-proyecto_oficina="${proyecto_oficina:-1}"
+# Director autoritativo de la oficina. El controlador arranca una instancia por proyecto; todas usan el mismo motor.
+paso "Configurando oficinas autoritativas por proyecto"
 if grep -q '^OFICINA_DIRECTOR=' "$raiz/Backend/.env"; then
   sed -i 's/^OFICINA_DIRECTOR=.*/OFICINA_DIRECTOR=servidor/' "$raiz/Backend/.env"
 else
   printf '\nOFICINA_DIRECTOR=servidor\n' >> "$raiz/Backend/.env"
 fi
-if ! grep -q '^OFICINA_PROYECTO_ID=' "$raiz/Backend/.env"; then
-  printf 'OFICINA_PROYECTO_ID=%s\n' "$proyecto_oficina" >> "$raiz/Backend/.env"
+if grep -q '^OFICINA_CONTROL_URL=' "$raiz/Backend/.env"; then
+  sed -i 's#^OFICINA_CONTROL_URL=.*#OFICINA_CONTROL_URL=http://127.0.0.1:8011/#' "$raiz/Backend/.env"
+else
+  printf 'OFICINA_CONTROL_URL=http://127.0.0.1:8011/\n' >> "$raiz/Backend/.env"
 fi
 token_oficina="$(sed -n 's/^OFICINA_SIM_TOKEN=//p' "$raiz/Backend/.env" | tail -1)"
 if [[ -z "$token_oficina" ]]; then
@@ -35,9 +35,9 @@ if [[ -z "$token_oficina" ]]; then
   printf 'OFICINA_SIM_TOKEN=%s\n' "$token_oficina" >> "$raiz/Backend/.env"
 fi
 sudo install -d -m 750 /etc/tmo
-printf 'TMO_API_BASE=http://127.0.0.1:8080/api/\nTMO_OFICINA_TOKEN=%s\nTMO_PROYECTO=%s\nTMO_OFICINA_PORT=8012\n' \
-  "$token_oficina" "$proyecto_oficina" | sudo tee /etc/tmo/oficina.env >/dev/null
-sudo chmod 600 /etc/tmo/oficina.env
+printf 'TMO_API_BASE=http://127.0.0.1:8080/api/\nTMO_OFICINA_TOKEN=%s\nTMO_OFICINA_CONTROL_PORT=8011\nTMO_OFICINA_BASE_PORT=8100\nTMO_OFICINA_IDLE_MS=300000\n' \
+  "$token_oficina" | sudo tee /etc/tmo/oficina-control.env >/dev/null
+sudo chmod 600 /etc/tmo/oficina-control.env
 
 # Los recordatorios ya no van por timer (corría cada minuto): ahora es un servicio que duerme hasta el próximo aviso.
 # Se apaga lo primero: si el timer viejo disparara durante la instalación, su unidad oneshot correría el vigilante
@@ -59,8 +59,9 @@ cd "$raiz/Backend"
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py check
 .venv/bin/python manage.py migrate --noinput
-# La escena es efímera: al cambiar el layout se descartan posiciones 0..100, directores viejos y exmiembros.
-.venv/bin/python manage.py limpiar_escena_oficina
+# Al pasar todas las oficinas al director de servidor se reinicia una vez su estado; después cada instancia
+# conserva su escena dormida al apagarse.
+.venv/bin/python manage.py limpiar_escena_oficina --reset
 .venv/bin/python manage.py collectstatic --noinput
 mkdir -p media
 
@@ -90,22 +91,24 @@ plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.servic
 plantilla tmo-eventos.service /etc/systemd/system/tmo-eventos.service
 plantilla tmo-evidencias.service /etc/systemd/system/tmo-evidencias.service
 plantilla tmo-evidencias.timer /etc/systemd/system/tmo-evidencias.timer
-plantilla tmo-oficina.service /etc/systemd/system/tmo-oficina.service
+plantilla tmo-oficina-control.service /etc/systemd/system/tmo-oficina-control.service
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
-sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina caddy tmo-evidencias.timer
+# El servicio antiguo de un solo proyecto no debe seguir publicando: ahora hay una instancia por proyecto.
+sudo systemctl disable --now tmo-oficina.service 2>/dev/null || true
+sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina-control caddy tmo-evidencias.timer
 sudo systemctl start tmo-evidencias.timer
 sudo systemctl restart tmo-gunicorn tmo-recordatorios tmo-eventos
-sudo systemctl restart tmo-oficina
-# El director de servidor debe quedar vivo antes de dar por buena la instalación.
+sudo systemctl restart tmo-oficina-control
+# El controlador debe quedar vivo antes de dar por buena la instalación.
 for intento in 1 2 3 4 5; do
-  if curl -fsS http://127.0.0.1:8012/salud >/dev/null 2>&1; then
-    echo "Director de oficina: OK"
+  if curl -fsS http://127.0.0.1:8011/salud >/dev/null 2>&1; then
+    echo "Controlador de oficinas: OK"
     break
   fi
   if [[ "$intento" == 5 ]]; then
-    echo "Director de oficina no respondió; revisar journalctl -u tmo-oficina"
-    sudo journalctl -u tmo-oficina -n 30 --no-pager || true
+    echo "Controlador de oficinas no respondió; revisar journalctl -u tmo-oficina-control"
+    sudo journalctl -u tmo-oficina-control -n 30 --no-pager || true
     exit 1
   fi
   sleep 2
