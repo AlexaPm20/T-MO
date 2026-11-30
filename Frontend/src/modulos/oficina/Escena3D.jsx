@@ -46,10 +46,10 @@ const ILUMINACION = {
     direccional: 2.1, colorDireccional: '#FFF3E2', lamparas: 0, pantallas: 0,
   },
   oscuro: {
-    // De noche las lámparas y pantallas son suaves para no quemar los rostros; el ambiente y el hemisférico
-    // suben un poco para que la oficina siga bien iluminada.
-    fondo: '#0E1224', ambiente: 0.82, cielo: '#8E9DCB', suelo: '#323C5C', hemisferio: 0.8,
-    direccional: 0.9, colorDireccional: '#B4C4EC', lamparas: 5.5, pantallas: 1.35,
+    // De noche se sube la luz general y las lámparas de techo. Los focos quedan más altos para iluminar áreas
+    // amplias sin dar directamente en los rostros.
+    fondo: '#0E1224', ambiente: 0.92, cielo: '#9DAAD8', suelo: '#3B4567', hemisferio: 0.92,
+    direccional: 1.05, colorDireccional: '#C1D0F2', lamparas: 8.5, pantallas: 1.35,
   },
 }
 
@@ -508,8 +508,8 @@ function Luces({ tema, puestos }) {
   }), [puestos])
   const puntosTecho = useMemo(() => LUCES_TECHO.map(([x, y]) => {
     const [px, pz] = aMundo(x, y)
-    // Por encima de la cabeza de los monitos para que la luz no les dé de frente.
-    return [px, 3.4, pz]
+    // Más arriba que las cabezas: la luz baja abierta y no deja focos duros sobre los rostros.
+    return [px, 4.8, pz]
   }), [])
 
   useFrame((_, delta) => {
@@ -532,7 +532,7 @@ function Luces({ tema, puestos }) {
         shadow-camera-top={30} shadow-camera-bottom={-30} shadow-bias={-0.0005} />
       {puntosTecho.map(([x, y, z], i) => (
         <pointLight key={`techo-${i}`} ref={(nodo) => { lamparas.current[i] = nodo }}
-          position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={23} decay={2} />
+          position={[x, y, z]} color="#FFD6A0" intensity={inicial.lamparas} distance={28} decay={2} />
       ))}
       {puntosPantalla.map(([x, y, z], i) => (
         <pointLight key={`pantalla-${i}`} ref={(nodo) => { pantallas.current[i] = nodo }}
