@@ -125,7 +125,9 @@ async function conectarEventos() {
   while (!cerrando) {
     try {
       const respuesta = await fetch(`${API}agente/oficina/${PROYECTO}/simulacion/eventos/`, {
-        headers: { 'X-Oficina-Token': TOKEN, Accept: 'text/event-stream' },
+        // Sin Accept de SSE: DRF negocia el renderer antes del StreamingHttpResponse. El navegador va por
+        // tmo-eventos/Caddy; esta conexión interna usa el endpoint de respaldo de Django.
+        headers: { 'X-Oficina-Token': TOKEN },
         signal: AbortSignal.timeout(120_000),
       })
       if (!respuesta.ok || !respuesta.body) throw new Error(`SSE ${respuesta.status}`)
