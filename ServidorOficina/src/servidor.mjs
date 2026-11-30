@@ -45,9 +45,9 @@ const API = (process.env.TMO_API_BASE || 'http://127.0.0.1:8080/api/').replace(/
 const TOKEN = process.env.TMO_OFICINA_TOKEN || ''
 const PROYECTO = Number(process.env.TMO_PROYECTO || 0)
 const PUERTO = Number(process.env.TMO_OFICINA_PORT || 8012)
-const MS_DATOS = Math.max(1000, Number(process.env.TMO_OFICINA_DATA_MS || 5000))
-const MS_SNAPSHOT = Math.max(200, Number(process.env.TMO_OFICINA_SNAPSHOT_MS || 1000))
-const MS_ORDENES = Math.max(100, Number(process.env.TMO_OFICINA_ORDERS_MS || 300))
+const MS_DATOS = Math.max(1000, Number(process.env.TMO_OFICINA_DATA_MS || 3000))
+const MS_SNAPSHOT = Math.max(200, Number(process.env.TMO_OFICINA_SNAPSHOT_MS || 500))
+const MS_ORDENES = Math.max(100, Number(process.env.TMO_OFICINA_ORDERS_MS || 200))
 const VERSION_LAYOUT = 2
 const INICIO = Date.now()
 
