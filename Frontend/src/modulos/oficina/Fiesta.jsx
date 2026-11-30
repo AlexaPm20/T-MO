@@ -22,7 +22,7 @@ const PULSO = 2 // golpes de la música por segundo
 const GLOBOS = [
   ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
   [MESA_BOCADILLOS[0] + 1.5, MESA_BOCADILLOS[1] - 1.6], [MESA_BOCADILLOS[0] - 1.5, MESA_BOCADILLOS[1] - 1.7],
-  [35.4, 56],
+  [38, 58],
 ]
 
 const CAJA = new BoxGeometry(1, 1, 1)
@@ -99,8 +99,8 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
           </group>
         )
       })}
-      <group ref={pieza(n++)}><Banderines desde={[39, 31.6]} hasta={[61, 31.6]} /></group>
-      <group ref={pieza(n++)}><Banderines desde={[34.4, 38]} hasta={[34.4, 54]} /></group>
+      <group ref={pieza(n++)}><Banderines desde={[39, 33.2]} hasta={[61, 33.2]} /></group>
+      <group ref={pieza(n++)}><Banderines desde={[37.2, 38]} hasta={[37.2, 54]} /></group>
       {[0, 1, 2].map((i) => {
         const [px, pz] = aMundo(PISTA.x + 2 + i * 4, PISTA.y + PISTA.h / 2 + (i - 1) * 2)
         return (
@@ -227,24 +227,24 @@ const APARIENCIA_PAYASO = {
   piel: '#FFE9DE', cabello: '#FF8A1F', peinado: 'largo', lentes: false,
 }
 const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
-// Lugares por donde pasea cada NPC de la fiesta (plano 0–100); el primero es su lugar de siempre. Se eligieron lejos
+// Lugares por donde pasea cada NPC de la fiesta (plano 0–120); el primero es su lugar de siempre. Se eligieron lejos
 // de los lugares de baile, las bancas y la mesa de bocadillos para no pararse encima de nadie.
 const LUGARES_PAYASO = [
   { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [20000, 40000] },
-  { x: 47, y: 68, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
-  { x: 35, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
-  { x: 54, y: 50, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 47, y: 71.5, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
+  { x: 38.5, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
+  { x: 54, y: 50.5, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
 ]
 const LUGARES_TIBURON = [
   { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [20000, 40000] },
-  { x: 53, y: 68, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
-  { x: 63, y: 66, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
-  { x: 47, y: 50, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
+  { x: 53, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
+  { x: 62, y: 55, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 47, y: 50.5, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
 ]
 const LUGARES_DINOSAURIO = [
   { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [20000, 40000] },
-  { x: 44, y: 66, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
-  { x: 57, y: 44, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 45, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
+  { x: 57, y: 50.5, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
 ]
 // Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
 const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)

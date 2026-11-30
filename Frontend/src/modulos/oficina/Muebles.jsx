@@ -8,8 +8,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
   BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, BILLAR, CAFETERA_LUGAR, CAMA_MEDIDAS, CUADROS_CAFE, camasParaSlots, FUENTE,
-  FUTBOLITO, GABINETES_CAFE, HOCKEY, JUEGOS, LIBREROS, MACETAS_CAFE, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA,
-  PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
+  FUTBOLITO, GABINETES_CAFE, HOCKEY, JUEGOS, LIBREROS, MACETAS, MAQUINAS, MAQUINAS_JUEGOS, MESA_LECTURA, MESAS_CAFE,
+  MODULOS_BARRA, PINGPONG, REFRI_LUGAR, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA, SOFA_JUEGOS,
+  SOFA_LECTURA, SOFAS_RECEPCION,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -24,7 +25,6 @@ const ESCALA_MUEBLE = 2.6
 const ESCALA_PLANTA = 3
 const ALTO_PATIO = 0.25
 const COLOR_COJIN = '#7083C2'
-const REFRI_LUGAR = [5, 3.5]
 
 // Colocación de un modelo con su base centrada en (x, y) del plano: «giro» en cuartos de vuelta, «alto» lo sube.
 const m = (nombre, x, y, extra = {}) => ({ nombre, x, y, giro: 0, escala: ESCALA_MUEBLE, alto: 0, ...extra })
@@ -38,17 +38,19 @@ let macetas = 0
 const maceta = (x, y) => k(macetas++ % 2 ? 'cactus_medium_B' : 'cactus_medium_A', x, y, KK.cactus)
 
 // Escritorio de cada integrante: (x, y) es la silla, donde se sienta su agente mirando a la computadora.
+// El escritorio del plano mide 2.4 × 1.8 m y queda detrás de la silla, con el equipo junto al borde trasero.
 const puesto = ({ x, y }) => [
-  m('desk', x, y - 2.7, { giro: 2 }),
-  m('computerScreen', x, y - 3.3, { giro: 0, alto: 0.99 }),
-  m('computerKeyboard', x, y - 2, { giro: 0, alto: 0.99 }),
+  m('desk', x, y - 4.3, { giro: 2 }),
+  m('computerScreen', x, y - 6.2, { giro: 0, alto: 0.99 }),
+  m('computerKeyboard', x, y - 2.8, { giro: 0, alto: 0.99 }),
   m('chairDesk', x, y, { giro: 2 }),
 ]
 
 const FIJOS = [
-  // Cafetería: los bancos van detrás de la barra (quien se sienta mira a la cámara) y hay sillas en cada mesa
+  // Cafetería: refrigerador y gabinetes contra la pared superior, barra con taburetes, una mesa con cuatro sillas
+  // y tres sillones pegados a la pared derecha.
   m('kitchenFridgeLarge', ...REFRI_LUGAR),
-  ...GABINETES_CAFE.map((x) => m('kitchenCabinet', x, 3.5)),
+  ...GABINETES_CAFE.map((x) => m('kitchenCabinet', x, 1.5)),
   m('kitchenCoffeeMachine', ...CAFETERA_LUGAR, { alto: 1.09 }),
   ...MODULOS_BARRA.map((x) => m('kitchenBar', x, BARRA_Y)),
   ...BANCOS_BARRA.map(({ x, y }) => m('stoolBar', x, y, { giro: 2 })),
@@ -56,36 +58,37 @@ const FIJOS = [
   ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
   ...SILLONES_CAFE.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
   // Decoración de la esquina izquierda de la cafetería.
-  ...MACETAS_CAFE.map(([x, y]) => maceta(x, y)),
   ...CUADROS_CAFE.map(([x, y, giro], i) => k(i % 2 ? 'pictureframe_large_A' : 'pictureframe_large_B',
     x, y, KK.cuadro, { alto: 1.45, giro })),
-  // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
+  // Biblioteca: tres asientos en U alrededor de la mesa baja, libreros, lámpara y máquinas.
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
-  k('rug_rectangle_stripes_A', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5, KK.tapete),
+  k('rug_rectangle_stripes_A', 50, 12.5, KK.tapete),
   k('couch_pillows', SOFA_LECTURA.x, SOFA_LECTURA.y, KK.sofa, { giro: SOFA_LECTURA.giro }),
-  ...SILLONES_LECTURA.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
+  ...SILLONES_LECTURA.map((s) => k('couch_pillows', s.x, s.y, KK.sofa, { giro: s.giro })),
   k('table_low', ...MESA_LECTURA, KK.mesaBaja),
-  k('lamp_standing', 49.5, 9.5, KK.lampara), k('cactus_small_A', 34, 23.5, KK.cactusChico),
+  k('lamp_standing', 59.5, 6.5, KK.lampara),
   // Sala de juntas
   ...SILLAS_JUNTAS.map((s) => k('chair_B', s.x, s.y, KK.silla, { giro: s.giro })),
-  m('cabinetTelevision', 80, 1.6), m('televisionModern', 80, 1.6, { alto: 0.81 }),
-  maceta(64, 3.5), maceta(96, 3.5),
+  m('cabinetTelevision', 94, 2.65), m('televisionModern', 94, 2.65, { alto: 0.81 }),
   // Cuadros en la pared del fondo, a los lados de la TV
-  k('pictureframe_large_B', 70, 0.5, KK.cuadro, { alto: 1.0 }), k('pictureframe_large_A', 90, 0.5, KK.cuadro, { alto: 1.0 }),
-  // Patio normal: 4 árboles, 2 arbustos, 2 plantas y 4 sofás alrededor de la fuente.
-  m('tree_oak', 38.5, 34.5, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 61.5, 34.5, { escala: 2.2, alto: ALTO_PATIO }),
-  m('tree_oak', 38.5, 71.5, { escala: 2.2, alto: ALTO_PATIO }), m('tree_default', 61.5, 71.5, { escala: 2.0, alto: ALTO_PATIO }),
+  k('pictureframe_large_B', 75.5, 2.15, KK.cuadro, { alto: 1.0 }),
+  k('pictureframe_large_A', 112.5, 2.15, KK.cuadro, { alto: 1.0 }),
+  // Patio normal: 4 árboles, 2 arbustos, 2 flores y 4 sofás alrededor de la fuente.
+  m('tree_oak', 39, 35.2, { escala: 2.6, alto: ALTO_PATIO }), m('tree_default', 61, 35.2, { escala: 2.2, alto: ALTO_PATIO }),
+  m('tree_oak', 38.8, 70.2, { escala: 2.2, alto: ALTO_PATIO }), m('tree_default', 61, 70.2, { escala: 2.0, alto: ALTO_PATIO }),
   ...[[44, 34.2], [56, 34.2]].map(([x, y]) => planta('plant_bushLarge', x, y)),
   ...[[39.5, 49.8, 'flower_purpleA'], [60.5, 49.8, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
   ...BANCAS_PATIO.map((b) => k('couch_pillows', b.x, b.y, KK.sofa, { giro: b.giro, alto: ALTO_PATIO })),
-  // Recepción: escritorio centrado, silla frente a la computadora, teléfono a mano y sillones laterales.
+  // Recepción: escritorio centrado, silla frente a la computadora, teléfono a mano y sofás/sillones alrededor.
   m('desk', 50, 93, { giro: 2 }), m('computerScreen', 47.7, 92.6, { giro: 2, alto: 0.99 }),
   m('computerKeyboard', 48.5, 91.9, { giro: 2, alto: 0.99 }), m('chairDesk', 48.6, 89.2, { giro: 0 }),
-  k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
-  // Sala de juegos (las cuatro mesas se arman aparte)
-  maceta(96, 80),
-  // Plantas en las esquinas
-  maceta(4, 95), maceta(96, 32),
+  ...SOFAS_RECEPCION.map((s) => (s.modelo === 'sofa'
+    ? k('couch_pillows', s.x, s.y, KK.sofa, { giro: s.giro })
+    : k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro }))),
+  // Sala de juegos: sofá y decoración (las cuatro mesas se arman aparte).
+  k('couch_pillows', SOFA_JUEGOS.x, SOFA_JUEGOS.y, KK.sofa, { giro: SOFA_JUEGOS.giro }),
+  // Plantas PL1–PL15 del plano (PL14 eliminada).
+  ...MACETAS.map(([x, y]) => maceta(x, y)),
 ]
 
 // Partes (geometría, material y matriz relativa a la base centrada) de cada modelo del GLB.
@@ -165,6 +168,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Hockey />
       <Billar />
       {MAQUINAS.map((maquina) => <Maquina key={maquina.id} maquina={maquina} posiciones={posiciones} />)}
+      {MAQUINAS_JUEGOS.map((maquina) => <Maquina key={maquina.id} maquina={maquina} posiciones={posiciones} />)}
     </group>
   )
 })
@@ -442,16 +446,16 @@ function Camas({ camas = [] }) {
 }
 
 function MesaJuntas() {
-  const [cx, cz] = aMundo(80, 14.2)
+  const [cx, cz] = aMundo(94, 14)
   return (
     <group position={[cx, 0, cz]}>
       <mesh position={[0, 0.95, 0]} castShadow receiveShadow>
-        <boxGeometry args={[8.6, 0.1, 2.3]} />
+        <boxGeometry args={[7.2, 0.1, 1.5]} />
         <meshStandardMaterial color="#F2F2F4" />
       </mesh>
-      {[-3.6, 3.6].map((x) => (
+      {[-3.3, 3.3].map((x) => (
         <mesh key={x} position={[x, 0.45, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.9, 1.6]} />
+          <boxGeometry args={[0.15, 0.9, 1.1]} />
           <meshStandardMaterial color="#5C6275" />
         </mesh>
       ))}
@@ -582,7 +586,7 @@ function Futbolito({ x, y, posiciones }) {
   })
   const [px, pz] = aMundo(x, y)
   return (
-    <group position={[px, 0, pz]}>
+    <group position={[px, 0, pz]} rotation-y={FUTBOLITO.giro ?? 0}>
       <Pieza color="#6B4A2E" position={[0, 0.85, 0]} scale={[1.9, 0.3, 1.1]} />
       <Pieza color="#3E9A57" position={[0, 1.01, 0]} scale={[1.7, 0.02, 0.9]} sombra={false} />
       <Pieza color="#FFFFFF" position={[0, 1.021, 0]} scale={[0.012, 0.004, 0.9]} sombra={false} />
@@ -759,16 +763,17 @@ const ELEGIDO = { fila: 2, columna: 1 }
 const colorProducto = (id, fila, columna) => COLORES_PRODUCTO[id][(fila * 2 + columna) % COLORES_PRODUCTO[id].length]
 
 function Maquina({ maquina, posiciones }) {
-  const soda = maquina.id === 'soda'
+  const tipo = maquina.tipo ?? maquina.id
+  const soda = tipo === 'soda'
   const cuerpo = soda ? '#244CA5' : '#5A2D7C'
   const franja = soda ? '#8FA8FF' : '#F5B85A'
-  const { geometria, escala } = FORMA_PRODUCTO[maquina.id]
+  const { geometria, escala } = FORMA_PRODUCTO[tipo]
   const altoProducto = escala[1]
   const cae = useRef()
   const salida = useRef()
   const brillo = useRef()
   const productos = useMemo(() => {
-    const { geometria: forma, escala: medida } = FORMA_PRODUCTO[maquina.id]
+    const { geometria: forma, escala: medida } = FORMA_PRODUCTO[tipo]
     const malla = new InstancedMesh(forma, new MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.5 }),
       REPISAS_MAQ.length * COLUMNAS_MAQ.length)
     const matriz = new Matrix4()
@@ -778,11 +783,11 @@ function Maquina({ maquina, posiciones }) {
       matriz.makeScale(...medida)
       matriz.setPosition(x, y + medida[1] / 2 + 0.01, 0.24)
       malla.setMatrixAt(i, matriz)
-      malla.setColorAt(i, color.set(colorProducto(maquina.id, fila, columna)))
+      malla.setColorAt(i, color.set(colorProducto(tipo, fila, columna)))
     }))
     malla.computeBoundingSphere()
     return malla
-  }, [maquina.id])
+  }, [tipo])
   const pantalla = useMemo(() => new MeshStandardMaterial({ color: '#1C3E2F', emissive: '#5FD8AC', emissiveIntensity: 0.5 }), [])
   useEffect(() => () => {
     productos.material.dispose()
@@ -790,7 +795,7 @@ function Maquina({ maquina, posiciones }) {
     pantalla.dispose()
   }, [productos, pantalla])
 
-  const colorElegido = colorProducto(maquina.id, ELEGIDO.fila, ELEGIDO.columna)
+  const colorElegido = colorProducto(tipo, ELEGIDO.fila, ELEGIDO.columna)
   const yElegido = REPISAS_MAQ[ELEGIDO.fila] + altoProducto / 2 + 0.01
   useFrame(() => {
     let desde = null

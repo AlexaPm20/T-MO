@@ -467,7 +467,7 @@ function destinoFiesta(semilla, ocupados, anterior) {
     if (anterior === punto.clave && PUNTOS_FIESTA.length > 1) continue
     return { zona: 'fiesta', ...conAcceso(punto) }
   }
-  return { zona: 'fiesta', x: 50, y: 72.8, pose: 'platica', mira: MIRA.atras,
+  return { zona: 'fiesta', x: 50, y: 50.5, pose: 'platica', mira: MIRA.atras,
            actividad: 'platica', clave: 'fiesta:espera' }
 }
 
