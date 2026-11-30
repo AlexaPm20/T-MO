@@ -600,19 +600,28 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
       if (actual.mira != null) g.rotation.y = actual.mira
       return
     }
-    g.rotation.z += (0 - g.rotation.z) * Math.min(1, delta * 10)
+    // Si la pestaña estuvo oculta, three.js puede entregar un delta enorme: se limita para que el cuerpo no cruce
+    // la oficina de un cuadro al otro. El motor ya entrega posiciones con tope; esto es la última red visual.
+    const dt = Math.min(delta, 0.12)
+    g.rotation.z += (0 - g.rotation.z) * Math.min(1, dt * 10)
     const dx = px - g.position.x
     const dz = pz - g.position.z
     // Todos los actores se interpolan, incluidos los locales. Así una salida o llegada a una silla/cama no se
-    // ve como un salto instantáneo; el motor sigue siendo la autoridad de la posición.
-    const factor = 1 - Math.exp(-delta * (actual.remoto ? 16 : 18))
-    g.position.x += dx * factor
-    g.position.z += dz * factor
-    g.position.y += (base - g.position.y) * factor
+    // ve como un salto instantáneo; el motor sigue siendo la autoridad de la posición. Durante los 0.32 s de una
+    // transición de sentarse/levantarse o acostarse/despertar, el cuerpo se mueve con más calma.
+    const transicionando = Boolean(actual.transicion) && performance.now() < actual.transicion.hasta
+    const factor = 1 - Math.exp(-dt * (transicionando ? 8 : actual.remoto ? 16 : 18))
+    const pasoMax = (actual.remoto ? 8.1 : 5.4) * dt * ESCALA
+    const distancia = Math.hypot(dx, dz)
+    const escala = pasoMax > 0 && distancia * factor > pasoMax ? pasoMax / (distancia * factor) : 1
+    g.position.x += dx * factor * escala
+    g.position.z += dz * factor * escala
+    g.position.y += (base - g.position.y) * Math.min(1, factor * 1.4)
     const meta = Math.hypot(dx, dz) > 0.02 ? Math.atan2(dx, dz) : actual.mira
     if (meta != null) {
       const giro = Math.atan2(Math.sin(meta - g.rotation.y), Math.cos(meta - g.rotation.y))
-      g.rotation.y += giro * Math.min(1, delta * 7)
+      const giroMax = (transicionando ? 4 : 7) * dt
+      g.rotation.y += giro * Math.min(1, giroMax)
     }
   })
 
