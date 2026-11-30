@@ -59,9 +59,14 @@ cd "$raiz/Backend"
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python manage.py check
 .venv/bin/python manage.py migrate --noinput
-# Al pasar todas las oficinas al director de servidor se reinicia una vez su estado; después cada instancia
-# conserva su escena dormida al apagarse.
-.venv/bin/python manage.py limpiar_escena_oficina --reset
+# Al pasar todas las oficinas al director de servidor se reinicia una sola vez su estado; después cada
+# instancia conserva su escena dormida al apagarse y los despliegues siguientes no la borran.
+if [[ ! -e /etc/tmo/oficina-multiproyecto-reset ]]; then
+  .venv/bin/python manage.py limpiar_escena_oficina --reset
+  sudo touch /etc/tmo/oficina-multiproyecto-reset
+else
+  .venv/bin/python manage.py limpiar_escena_oficina
+fi
 .venv/bin/python manage.py collectstatic --noinput
 mkdir -p media
 
