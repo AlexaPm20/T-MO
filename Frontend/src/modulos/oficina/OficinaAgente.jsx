@@ -230,7 +230,7 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
   ), [datos.proyecto.id, sesion])
   const { posiciones, resumen, ordenar } = useMovimiento(
     actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida,
-    servidor ? false : esDirector, servidor ? true : esEspectador, escenaInicial)
+    servidor ? false : esDirector, servidor ? true : esEspectador, escenaInicial, servidor)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')

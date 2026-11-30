@@ -953,7 +953,8 @@ function posicionPublica(posicion) {
 }
 
 export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, publicar = null, miUsuario = null,
-  compartida = null, publicarCompartida = null, esDirector = false, esEspectador = false, escenaInicial = null) {
+  compartida = null, publicarCompartida = null, esDirector = false, esEspectador = false, escenaInicial = null,
+  soloLectura = false) {
   const posiciones = useRef({})
   const desvios = useRef({})
   const [resumen, setResumen] = useState({})
@@ -1039,6 +1040,41 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   }, [escenaRemota, escenaInicial, publicar, miUsuario, compartida, publicarCompartida, esDirector, esEspectador])
 
   useEffect(() => {
+    // Modo servidor: el cliente no simula; solo refleja la instantánea autoritativa y manda órdenes por API.
+    if (soloLectura) {
+      const reflejar = () => {
+        const remota = compartidaRef.current
+        if (!remota?.actores?.length) return
+        const nuevo = {}
+        for (const fila of remota.actores) {
+          if (!fila?.actor) continue
+          const posicion = {
+            x: fila.x, y: fila.y, pose: fila.pose || 'pie', estado: fila.estado || '',
+            globo: fila.globo || undefined, modo: fila.modo || 'automatico', mira: fila.mira ?? null,
+            asiento: fila.asiento ?? null, zona: fila.zona || null, lleva: fila.lleva ?? null,
+            celular: Boolean(fila.celular), dormido: Boolean(fila.dormido),
+          }
+          posiciones.current[fila.actor] = posicion
+          nuevo[fila.actor] = {
+            estado: posicion.estado, globo: posicion.globo, dormido: posicion.dormido,
+            lleva: posicion.lleva, modo: posicion.modo,
+          }
+        }
+        setResumen((previo) => {
+          for (const id of Object.keys(nuevo)) {
+            const a = previo[id]
+            const b = nuevo[id]
+            if (!a || a.estado !== b.estado || a.globo !== b.globo || a.dormido !== b.dormido
+              || a.lleva !== b.lleva || a.modo !== b.modo) return nuevo
+          }
+          return Object.keys(previo).length === Object.keys(nuevo).length ? previo : nuevo
+        })
+      }
+      reflejar()
+      const intervalo = setInterval(reflejar, 120)
+      return () => clearInterval(intervalo)
+    }
+
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const arranque = performance.now()
     simReloj.current = { sim: arranque, ultimoCrudo: null }
@@ -1604,7 +1640,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       cancelAnimationFrame(cuadro)
       iniciado.current = false
     }
-  }, [refs])
+  }, [refs, soloLectura])
 
   // Cambiar la lista de integrantes (4 ↔ 18) no reinicia la simulación: se reconstruyen las rejillas y las camas,
   // se conservan las agendas y posiciones de quienes siguen y solo se siembran los actores nuevos.
