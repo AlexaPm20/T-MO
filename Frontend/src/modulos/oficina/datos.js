@@ -251,7 +251,7 @@ export const PISTA = { x: 42, y: 50.67, w: 16, h: 15.5 }
 export const BOCINAS = [[40, 50.67], [58, 50.67], [40, 64.67], [58, 64.67]]
 export const PAYASO = { x: 39.8, y: 57.5, mira: MIRA.der }
 export const TIBURON = { x: 60.2, y: 57.5, mira: MIRA.izq }
-export const DINOSAURIO = { x: 39.8, y: 64, mira: MIRA.der }
+export const DINOSAURIO = { x: 35, y: 66, mira: MIRA.der }
 export const MESA_BOCADILLOS = [56, 63.67]
 
 // 22 puntos exclusivos de la fiesta: 4 sofás + 18 lugares de pie/pista. Cada uno tiene una clave única y

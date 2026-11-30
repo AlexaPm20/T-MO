@@ -3,7 +3,7 @@
 // propio horario, calculado en cada cuadro a partir del reloj de la escena.
 import { useCallback, useRef } from 'react'
 
-import { buscarRuta, largoRuta, puntoEn } from './ruta'
+import { buscarRuta, largoRuta, puntoEn, puntoLlegada } from './ruta'
 
 const VELOCIDAD_NPC = 3.5 // unidades del plano por segundo (un poco más lento que los integrantes)
 
@@ -22,9 +22,13 @@ export function usePaseoNpc(nombre, lugares, rejilla, { regresa = false } = {}) 
   const estado = useRef(null)
   return useCallback((ahora) => {
     let e = estado.current
+    // Los NPC también respetan la rejilla: si su punto cae dentro de una bocina o un mueble, se acercan a la
+    // celda libre más próxima y nunca se dibujan encima del obstáculo.
+    const libre = (punto) => puntoLlegada(rejilla, punto.x, punto.y)
     if (!e) {
-      const primero = lugares[0]
-      e = { indice: 0, fase: 'estancia', hasta: ahora + duracion(nombre, 0, primero), x: primero.x, y: primero.y, vuelta: 0 }
+      const primero = libre(lugares[0])
+      e = { indice: 0, fase: 'estancia', hasta: ahora + duracion(nombre, 0, lugares[0]), x: primero.x, y: primero.y,
+        destino: primero, vuelta: 0 }
       estado.current = e
     }
     if (ahora >= e.hasta) {
@@ -34,13 +38,16 @@ export function usePaseoNpc(nombre, lugares, rejilla, { regresa = false } = {}) 
         let siguiente = Math.floor(azar(`${nombre}:${e.vuelta}`) * lugares.length)
         if (siguiente === e.indice) siguiente = (siguiente + 1) % lugares.length
         if (regresa) siguiente = e.indice === 0 ? 1 + Math.floor(azar(`${nombre}:${e.vuelta}`) * (lugares.length - 1)) : 0
-        const meta = lugares[siguiente]
+        const meta = libre(lugares[siguiente])
         const ruta = buscarRuta(rejilla, { x: e.x, y: e.y }, { x: meta.x, y: meta.y })
         const largo = largoRuta(ruta)
-        Object.assign(e, { fase: 'camina', indice: siguiente, ruta, largo, inicio: ahora, hasta: ahora + Math.max(1, largo / VELOCIDAD_NPC) })
+        Object.assign(e, { fase: 'camina', indice: siguiente, ruta, largo, destino: meta,
+          inicio: ahora, hasta: ahora + Math.max(1, largo / VELOCIDAD_NPC) })
       } else {
         const lugar = lugares[e.indice]
-        Object.assign(e, { fase: 'estancia', x: lugar.x, y: lugar.y, hasta: ahora + duracion(nombre, e.vuelta, lugar) })
+        const destino = e.destino ?? libre(lugar)
+        Object.assign(e, { fase: 'estancia', x: destino.x, y: destino.y, destino,
+          hasta: ahora + duracion(nombre, e.vuelta, lugar) })
       }
     }
     if (e.fase === 'camina') {
@@ -53,7 +60,8 @@ export function usePaseoNpc(nombre, lugares, rejilla, { regresa = false } = {}) 
       return { x: punto.x, y: punto.y, pose: 'camina', mira, indice: e.indice, caminando: true }
     }
     const lugar = lugares[e.indice]
-    return { ...lugar, indice: e.indice, caminando: false }
+    const destino = e.destino ?? libre(lugar)
+    return { ...lugar, x: destino.x, y: destino.y, indice: e.indice, caminando: false }
   }, [nombre, lugares, rejilla, regresa])
 }
 

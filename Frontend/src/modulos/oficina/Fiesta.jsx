@@ -231,20 +231,20 @@ const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
 // de los lugares de baile, las bancas y la mesa de bocadillos para no pararse encima de nadie.
 const LUGARES_PAYASO = [
   { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [20000, 40000] },
-  { x: 47, y: 69, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
-  { x: 41, y: 50, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
-  { x: 58, y: 50, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 47, y: 68, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
+  { x: 35, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
+  { x: 54, y: 50, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
 ]
 const LUGARES_TIBURON = [
   { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [20000, 40000] },
-  { x: 53, y: 69, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
-  { x: 60, y: 47, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
-  { x: 40, y: 58, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
+  { x: 53, y: 68, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
+  { x: 63, y: 66, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 47, y: 50, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
 ]
 const LUGARES_DINOSAURIO = [
   { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [20000, 40000] },
-  { x: 43, y: 69, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
-  { x: 57, y: 58, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: 44, y: 66, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
+  { x: 57, y: 44, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
 ]
 // Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
 const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)
