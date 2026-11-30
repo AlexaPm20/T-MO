@@ -65,7 +65,7 @@ export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
 export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
 // La cafetera queda en el módulo derecho de la barra trasera; se usa de frente, desde el pasillo.
 export const CAFETERA_LUGAR = [23.9, 3.2]
-export const CAFETERA = { x: 23.9, y: 8.0, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+export const CAFETERA = { x: 26.0, y: 8.0, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Sofás del patio normal y del día libre: cuatro posiciones, sin bancas.
 export const BANCAS_PATIO = [
   { x: 50, y: 34.75, giro: 0, mira: MIRA.frente },
@@ -211,7 +211,7 @@ export const DESTINOS = {
     ...ANTE_LIBRERO.filter((_, i) => i % 2 === 0),
   ],
   // Donde se quedan de pie un rato con lo que compraron en las máquinas (la postura depende de lo que llevan)
-  antojo: grupo(54.2, 15, [[52.6, 13.6], [55.8, 13.6], [54.2, 17]], { pose: 'snack' }),
+  antojo: grupo(54.2, 15, [[52, 13.5], [56.4, 13.5], [54.2, 17.3]], { pose: 'snack' }),
   recreativa: [
     ...BANCAS_PATIO.map(asientoBanca),
     { x: 50, y: 48.5, pose: 'pie', mira: MIRA.atras },
@@ -259,10 +259,13 @@ export const MESA_BOCADILLOS = [56, 63.67]
 export const PUNTOS_FIESTA = [
   ...SOFA_ASIENTOS,
   ...[
+    // Pista: dos filas separadas; la fila baja se aparta de la mesa de bocadillos y de la bocina derecha.
     [45, 54.87, 'baila'], [50, 54.87, 'baila'], [55, 54.87, 'baila'],
-    [45, 60.87, 'baila'], [50, 60.87, 'baila'], [55, 60.87, 'baila'],
-    [43, 56.5, 'platica'], [57, 56.5, 'platica'], [43, 59.5, 'platica'], [57, 59.5, 'platica'],
-    [42, 40, 'platica'], [58, 40, 'platica'], [42, 48, 'platica'], [58, 48, 'platica'],
+    [45, 59.5, 'baila'], [50, 59.5, 'baila'], [55, 59.5, 'baila'],
+    // Laterales del patio, fuera de la pista y lejos del payaso, del tiburón y de las bocinas.
+    [37, 54.5, 'platica'], [63, 54.5, 'platica'], [37, 60.5, 'platica'], [63, 60.5, 'platica'],
+    // Cerca de los sofás y de la fuente, sin quedar dentro del área inflada de la fuente ni de los árboles.
+    [43, 40, 'platica'], [57, 40, 'platica'], [43, 69.5, 'platica'], [57, 69.5, 'platica'],
   ].map(([x, y, actividad], i) => ({
     x, y, pose: actividad, mira: hacia([x, y], [50, 61.5]), actividad,
     clave: `fiesta:punto:${i}`,
@@ -492,7 +495,9 @@ export const APARIENCIA_BASE = {
 }
 
 // Rellena los campos nuevos sin romper las apariencias viejas, que solo tenían «lentes» booleano.
-const colorEnPaleta = (valor, paleta) => (paleta.includes(valor) ? valor : paleta[0])
+// Los colores de los NPC y de los disfraces no salen de las paletas de personalización; si el valor es un hex
+// válido se respeta. Antes se cambiaban por el primer color de la paleta y el traje rojo terminaba azul.
+const colorValido = (valor, paleta) => (/^#[0-9a-f]{6}$/i.test(valor ?? '') ? valor : paleta[0])
 
 export function normalizarApariencia(apariencia) {
   const estilo = apariencia?.estilo_lentes ?? (apariencia?.lentes ? 'cuadrados' : 'ninguno')
@@ -503,10 +508,10 @@ export function normalizarApariencia(apariencia) {
   const extras = lista.filter((a) => ACCESORIOS_EXTRA.includes(a))
   return {
     ...APARIENCIA_BASE, ...apariencia,
-    camisa: colorEnPaleta(apariencia?.camisa, COLORES),
-    pantalon: colorEnPaleta(apariencia?.pantalon, PANTALONES),
-    piel: colorEnPaleta(apariencia?.piel, PIELES),
-    cabello: colorEnPaleta(apariencia?.cabello, CABELLOS),
+    camisa: colorValido(apariencia?.camisa, COLORES),
+    pantalon: colorValido(apariencia?.pantalon, PANTALONES),
+    piel: colorValido(apariencia?.piel, PIELES),
+    cabello: colorValido(apariencia?.cabello, CABELLOS),
     lentes: estilo !== 'ninguno', estilo_lentes: estilo,
     accesorios: cabeza ? [cabeza, ...extras] : extras,
   }
