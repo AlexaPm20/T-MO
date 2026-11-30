@@ -65,14 +65,14 @@ export const SILLONES_CAFE = [
   { x: 26.5, y: 20.87, giro: 3, mira: MIRA.izq },
 ]
 // Bancos altos del lado de la barra opuesto a la cámara; quien se sienta ahí mira hacia la barra.
-// Tres módulos de barra, sin el extremo izquierdo; el hueco queda junto al refrigerador.
-export const MODULOS_BARRA = [13.5, 18, 22.5]
-export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 9 }))
+export const BARRA_Y = 8.25
+export const MODULOS_BARRA = [21.4, 24, 26.6]
+export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 5.5 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
-export const REFRI = { x: 5.6, y: 8.4, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
-// La cafetera queda en el módulo derecho de la barra trasera; se usa de frente, desde el pasillo.
-export const CAFETERA_LUGAR = [23.9, 3.2]
-export const CAFETERA = { x: 26.0, y: 8.0, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
+export const REFRI = { x: 4, y: 7.5, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
+// La cafetera queda sobre los gabinetes de la pared superior; se usa de frente, desde el pasillo.
+export const CAFETERA_LUGAR = [12.7, 1.55]
+export const CAFETERA = { x: 12.7, y: 5.5, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Sofás del patio normal y del día libre: cuatro posiciones, sin bancas.
 export const BANCAS_PATIO = [
   { x: 50, y: 34.75, giro: 0, mira: MIRA.frente },
@@ -341,8 +341,8 @@ const PLANTAS = [
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
-  [2, 1, 8, 6], [9, 1, 27, 6], // refrigerador y gabinetes de la cafetería
-  [11.3, 11, 24.5, 13], // barra
+  [2, 1, 8, 6], [9, 1, 27, 4], // refrigerador y gabinetes de la cafetería
+  [18.5, BARRA_Y - 1.5, 29, BARRA_Y + 1.5], // barra
   ...MESAS_CAFE.map(([x, y]) => [x - 3.3, y - 3.3, x + 3.3, y + 3.3]), // mesa redonda
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa
   // de centro, lámpara y máquinas
