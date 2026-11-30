@@ -284,8 +284,11 @@ MAX_ACTORES_ESCENA = 80
 MAX_ORDENES_ESCENA = 40
 
 
-def _director_servidor():
-    return getattr(settings, 'OFICINA_DIRECTOR', 'navegador') == 'servidor'
+def _director_servidor(proyecto=None):
+    if getattr(settings, 'OFICINA_DIRECTOR', 'navegador') != 'servidor':
+        return False
+    objetivo = getattr(settings, 'OFICINA_PROYECTO_ID', 0) or 0
+    return not objetivo or (proyecto is not None and proyecto.pk == objetivo)
 
 
 def _token_servicio(request):
@@ -407,7 +410,7 @@ class OficinaEscenaView(APIView):
 
     def _compartida(self, proyecto):
         fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
-        servidor = _director_servidor()
+        servidor = _director_servidor(proyecto)
         if (not fila or fila.version_layout != VERSION_LAYOUT or not _snapshot_vigente(fila)
                 or (not servidor and not _director_vigente(proyecto, fila))):
             return None
@@ -429,7 +432,7 @@ class OficinaEscenaView(APIView):
                  .select_related('usuario').order_by('usuario_id'))
         return Response({
             'ahora': timezone.now(),
-            'servidor': _director_servidor(),
+            'servidor': _director_servidor(proyecto),
             'version_layout': VERSION_LAYOUT,
             'actores': EscenaAgenteSerializer(filas, many=True).data,
             'compartida': self._compartida(proyecto),
@@ -456,7 +459,7 @@ class OficinaEscenaDirectorView(OficinaEscenaView):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
-        if _director_servidor():
+        if _director_servidor(proyecto):
             return Response({
                 'director': None, 'es_director': False, 'servidor': True,
                 'version_layout': VERSION_LAYOUT,
@@ -503,7 +506,7 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
-        if _director_servidor():
+        if _director_servidor(proyecto):
             return Response({'detail': 'El director de esta oficina es el servidor.'}, status=409)
         sesion = str(datos.get('sesion') or '')[:64]
         crudos = datos.get('actores')
@@ -544,6 +547,8 @@ class OficinaSimulacionDatosView(APIView):
         proyecto = Proyecto.objects.filter(pk=pk).first()
         if not proyecto:
             raise NotFound('El proyecto no existe.')
+        if not _director_servidor(proyecto):
+            return Response({'detail': 'Este proyecto no usa el director de servidor.'}, status=409)
         datos = oficina.oficina(proyecto)
         return Response({**datos, 'version_layout': VERSION_LAYOUT, 'servidor': True})
 
@@ -572,11 +577,11 @@ class OficinaSimulacionEstadoView(APIView):
     def post(self, request, pk):
         if not _token_servicio(request):
             raise PermissionDenied('Token de simulación inválido.')
-        if not _director_servidor():
-            return Response({'detail': 'El modo servidor está desactivado.'}, status=409)
         proyecto = Proyecto.objects.filter(pk=pk).first()
         if not proyecto:
             raise NotFound('El proyecto no existe.')
+        if not _director_servidor(proyecto):
+            return Response({'detail': 'El modo servidor está desactivado.'}, status=409)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
         crudos = datos.get('actores')
@@ -648,7 +653,7 @@ class OficinaEscenaOrdenView(OficinaEscenaView):
 
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
-        if not _director_servidor():
+        if not _director_servidor(proyecto):
             return Response({'detail': 'La oficina no está en modo servidor.'}, status=409)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
