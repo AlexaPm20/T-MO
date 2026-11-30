@@ -1,0 +1,9 @@
+{
+  "name": "tmo-oficina-servidor",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node --experimental-loader=./loader.mjs src/servidor.mjs"
+  }
+}

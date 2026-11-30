@@ -7,6 +7,7 @@ from datetime import timedelta
 from io import StringIO
 
 from django.core.management import call_command
+from django.test import override_settings
 from django.utils import timezone
 
 from comun.tests import ApiTestCase
@@ -310,3 +311,80 @@ class LimpiezaEscena(ApiTestCase):
         self.assertEqual(actual.director_id, ELIAS)
         self.assertEqual(actual.snapshot, {'version_layout': VERSION_LAYOUT, 'actores': []})
         self.assertIn('escenas', salida.getvalue())
+
+
+@override_settings(OFICINA_DIRECTOR='servidor', OFICINA_SIM_TOKEN='token-prueba')
+class EscenaServidor(ApiTestCase):
+    """El director de servidor no necesita sesión y los navegadores solo leen/envían órdenes."""
+
+    def setUp(self):
+        super().setUp()
+        self.entrar(MAURICIO)
+        self.url = '/api/agente/oficina/1/escena/'
+        self.director = f'{self.url}director/'
+        self.posiciones = f'{self.url}director/posiciones/'
+        self.datos = '/api/agente/oficina/1/simulacion/datos/'
+        self.estado = '/api/agente/oficina/1/simulacion/estado/'
+        self.ordenes = '/api/agente/oficina/1/simulacion/ordenes/'
+        self.orden = f'{self.url}orden/'
+        self.cabecera = {'HTTP_X_OFICINA_TOKEN': 'token-prueba'}
+
+    def test_datos_y_estado_internos_con_token(self):
+        r = self.client.get(self.datos)
+        self.assertEqual(r.status_code, 403)
+        r = self.client.get(self.datos, **self.cabecera)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['proyecto']['id'], 1)
+        self.assertTrue(r.json()['servidor'])
+
+        r = self.client.post(self.estado, {
+            'version_layout': VERSION_LAYOUT,
+            'actores': [
+                {'actor': 'persona-4', 'x': 30, 'y': 40, 'pose': 'acostado', 'dormido': True},
+                {'actor': 'persona-999', 'x': 10, 'y': 10, 'pose': 'pie'},
+            ],
+        }, format='json', **self.cabecera)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.json()['actores'], 1)
+        fila = EscenaProyecto.objects.get(proyecto_id=1)
+        self.assertIsNone(fila.director_id)
+        self.assertEqual(fila.snapshot['actores'][0]['actor'], 'persona-4')
+
+        datos = self.client.get(self.url).json()
+        self.assertTrue(datos['servidor'])
+        self.assertTrue(datos['compartida']['servidor'])
+        self.assertIsNone(datos['compartida']['director'])
+        self.assertEqual(datos['compartida']['actores'][0]['pose'], 'acostado')
+
+    def test_navegador_no_reclama_director_en_modo_servidor(self):
+        r = self.client.post(self.director, {'sesion': 'm1', 'version_layout': VERSION_LAYOUT}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(r.json()['es_director'])
+        self.assertTrue(r.json()['servidor'])
+        r = self.client.post(self.posiciones, {
+            'sesion': 'm1', 'version_layout': VERSION_LAYOUT, 'actores': [],
+        }, format='json')
+        self.assertEqual(r.status_code, 409, r.content)
+
+    def test_orden_del_propio_actor_y_cola(self):
+        r = self.client.post(self.orden, {
+            'actor': 'persona-4', 'version_layout': VERSION_LAYOUT,
+            'orden': {'tipo': 'refri', 'x': 4, 'y': 7.1},
+        }, format='json')
+        self.assertEqual(r.status_code, 202, r.content)
+        r = self.client.get(self.ordenes, **self.cabecera)
+        self.assertEqual(r.status_code, 200, r.content)
+        pendientes = r.json()['ordenes']
+        self.assertEqual(len(pendientes), 1)
+        self.assertEqual(pendientes[0]['actor'], 'persona-4')
+        self.assertEqual(pendientes[0]['orden']['tipo'], 'refri')
+        r = self.client.post(self.ordenes, {'ids': [pendientes[0]['id']]}, format='json', **self.cabecera)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(self.client.get(self.ordenes, **self.cabecera).json()['ordenes'], [])
+
+    def test_orden_de_otro_actor_se_rechaza(self):
+        r = self.client.post(self.orden, {
+            'actor': 'persona-1', 'version_layout': VERSION_LAYOUT,
+            'orden': {'tipo': 'refri'},
+        }, format='json')
+        self.assertEqual(r.status_code, 403, r.content)

@@ -161,15 +161,17 @@ export const RECEPCIONISTA = { x: 48.6, y: 89.2, mira: MIRA.frente }
 export const TELEFONO_RECEPCION = [53.4, 91.8]
 export const SOFAS_RECEPCION = [
   { x: 41, y: 110.25, giro: 1, mira: MIRA.der, modelo: 'sofa' },
-  { x: 60, y: 110.25, giro: 3, mira: MIRA.izq, modelo: 'sofa' },
+  { x: 59, y: 110.25, giro: 3, mira: MIRA.izq, modelo: 'sofa' },
   { x: 39.5, y: 104.75, giro: 1, mira: MIRA.der, modelo: 'sillon' },
   { x: 60.5, y: 104.75, giro: 3, mira: MIRA.izq, modelo: 'sillon' },
 ]
+// Los asientos se reparten por el eje largo real del sofá, no siempre en Y.
 export const ASIENTOS_RECEPCION = SOFAS_RECEPCION.flatMap((s, i) => {
   const lados = s.modelo === 'sofa' ? [-1, 1] : [0]
+  const horizontal = Math.abs(Math.sin(s.mira)) < 0.5
   return lados.map((lado, j) => ({
-    x: s.x,
-    y: s.y + lado * 2,
+    x: s.x + (horizontal ? lado * 2 : 0),
+    y: s.y + (horizontal ? 0 : lado * 2),
     pose: 'sentado', mira: s.mira, asiento: ALTO_SOFA, siesta: true, sillon: true,
     clave: `recepcion:sillon:${i + 1}:${j + 1}`,
   }))

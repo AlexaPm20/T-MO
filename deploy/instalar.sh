@@ -17,6 +17,28 @@ if grep -qE '^VITE_API_URL=.+' "$raiz/Frontend/.env" 2>/dev/null; then
   echo "Frontend/.env tiene VITE_API_URL con valor; en el servidor debe ir vacío (mismo origen)."; exit 1
 fi
 
+# Director autoritativo de la oficina. El servicio Node reutiliza el motor del frontend en el servidor.
+paso "Configurando director de servidor de la oficina"
+proyecto_oficina="$(sed -n 's/^OFICINA_PROYECTO_ID=//p' "$raiz/Backend/.env" | tail -1)"
+proyecto_oficina="${proyecto_oficina:-1}"
+if grep -q '^OFICINA_DIRECTOR=' "$raiz/Backend/.env"; then
+  sed -i 's/^OFICINA_DIRECTOR=.*/OFICINA_DIRECTOR=servidor/' "$raiz/Backend/.env"
+else
+  printf '\nOFICINA_DIRECTOR=servidor\n' >> "$raiz/Backend/.env"
+fi
+if ! grep -q '^OFICINA_PROYECTO_ID=' "$raiz/Backend/.env"; then
+  printf 'OFICINA_PROYECTO_ID=%s\n' "$proyecto_oficina" >> "$raiz/Backend/.env"
+fi
+token_oficina="$(sed -n 's/^OFICINA_SIM_TOKEN=//p' "$raiz/Backend/.env" | tail -1)"
+if [[ -z "$token_oficina" ]]; then
+  token_oficina="$(openssl rand -hex 32)"
+  printf 'OFICINA_SIM_TOKEN=%s\n' "$token_oficina" >> "$raiz/Backend/.env"
+fi
+sudo install -d -m 750 /etc/tmo
+printf 'TMO_API_BASE=http://127.0.0.1:8080/api/\nTMO_OFICINA_TOKEN=%s\nTMO_PROYECTO=%s\nTMO_OFICINA_PORT=8012\n' \
+  "$token_oficina" "$proyecto_oficina" | sudo tee /etc/tmo/oficina.env >/dev/null
+sudo chmod 600 /etc/tmo/oficina.env
+
 # Los recordatorios ya no van por timer (corría cada minuto): ahora es un servicio que duerme hasta el próximo aviso.
 # Se apaga lo primero: si el timer viejo disparara durante la instalación, su unidad oneshot correría el vigilante
 # nuevo (que no termina) y quedaría «activating» hasta reinstalar la unidad.
@@ -68,11 +90,13 @@ plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.servic
 plantilla tmo-eventos.service /etc/systemd/system/tmo-eventos.service
 plantilla tmo-evidencias.service /etc/systemd/system/tmo-evidencias.service
 plantilla tmo-evidencias.timer /etc/systemd/system/tmo-evidencias.timer
+plantilla tmo-oficina.service /etc/systemd/system/tmo-oficina.service
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
-sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos caddy tmo-evidencias.timer
+sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina caddy tmo-evidencias.timer
 sudo systemctl start tmo-evidencias.timer
 sudo systemctl restart tmo-gunicorn tmo-recordatorios tmo-eventos
+sudo systemctl restart tmo-oficina
 # Respaldo local solo si no lo hace un equipo aparte: con /etc/tmo-respaldo-remoto presente
 # (deploy/README.md, «Respaldos») el timer local queda apagado y no se duplican las copias.
 if [[ -e /etc/tmo-respaldo-remoto ]]; then

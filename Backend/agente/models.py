@@ -477,6 +477,8 @@ class EscenaProyecto(models.Model):
     director_sesion = models.CharField(max_length=64, blank=True, default='', db_column='directorSesion')
     latido = models.DateTimeField(null=True, blank=True)
     snapshot = models.JSONField(null=True, blank=True)
+    # Órdenes de muebles pendientes para el director de servidor. El navegador las encola y el servicio las aplica.
+    ordenes = models.JSONField(default=list, blank=True)
     # Versión del layout de la instantánea. 0 = escena anterior a la oficina 120; no se reutiliza.
     version_layout = models.PositiveSmallIntegerField(default=0, db_default=0, db_column='versionLayout')
     actualizado = models.DateTimeField(auto_now=True)

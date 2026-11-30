@@ -106,6 +106,7 @@ export const AGENTE_OFICINA_ESCENA = (id) => `agente/oficina/${id}/escena/`
  * Módulo: Oficina · Parte: escena compartida; un navegador simula y los demás dibujan su instantánea.
  */
 export const AGENTE_OFICINA_ESCENA_DIRECTOR = (id) => `agente/oficina/${id}/escena/director/`
+export const AGENTE_OFICINA_ESCENA_ORDEN = (id) => `agente/oficina/${id}/escena/orden/`
 
 /**
  * POST · Solo el director publica la instantánea completa { actores: [...] } que ven todos los dispositivos.

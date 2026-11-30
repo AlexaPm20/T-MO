@@ -6,7 +6,8 @@ import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
 import {
   AGENTE_OFICINA_ESCENA, AGENTE_OFICINA_ESCENA_DIRECTOR, AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES,
-  AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO, PREFIJO_API, REUNION_TERMINAR,
+  AGENTE_OFICINA_ESCENA_ORDEN, AGENTE_OFICINA_EVENTOS, AGENTE_OFICINA_EVENTOS_TOKEN, AGENTE_OFICINA_PROYECTO,
+  PREFIJO_API, REUNION_TERMINAR,
 } from '../api'
 import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
@@ -38,6 +39,8 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       return `escena-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     }
   })
+  // El servidor puede ser el director autoritativo; en ese caso nadie más reclama el turno.
+  const [servidor, setServidor] = useState(false)
 
   const { data, error } = useQuery({
     queryKey: ['agente', 'oficina', proyectoId], queryFn: () => api(AGENTE_OFICINA_PROYECTO(proyectoId)),
@@ -55,6 +58,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       setEscena(null)
       setEscenaInicial(null)
       setEscenaLista(false)
+      setServidor(false)
       return undefined
     }
     let vivo = true
@@ -68,6 +72,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
         if (!vivo) return
         clearTimeout(respaldo)
         setEscena(datos)
+        setServidor(Boolean(datos.servidor || datos.compartida?.servidor))
         setEscenaInicial((previo) => previo ?? datos)
         setEscenaLista(true)
       } catch {
@@ -79,6 +84,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     setEscena(null)
     setEscenaInicial(null)
     setEscenaLista(false)
+    setServidor(false)
     respaldo = setTimeout(() => { if (vivo) setEscenaLista(true) }, 2000)
     cargar()
     const intervalo = setInterval(cargar, 400)
@@ -92,7 +98,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
   // Un solo navegador dirige la escena completa y los demás reciben su instantánea. El préstamo se renueva
   // con cada instantánea publicada; si el director se va, otro navegador lo reclama en segundos.
   useEffect(() => {
-    if (!proyectoId || !usuario?.id) {
+    if (!proyectoId || !usuario?.id || servidor) {
       setEsDirector(false)
       return undefined
     }
@@ -114,7 +120,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       vivo = false
       clearInterval(intervalo)
     }
-  }, [proyectoId, usuario?.id, sesion])
+  }, [proyectoId, usuario?.id, sesion, servidor])
 
   // Eventos en vivo: EventSource con token corto. Si el flujo no está disponible (por ejemplo, sin el servicio
   // tmo-eventos en desarrollo), la consulta de respaldo baja a 3 s y la oficina sigue funcionando.
@@ -172,7 +178,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
       {data && escenaLista ? <Plano key={data.proyecto.id} datos={data} desfase={desfase}
         eventos={eventos.proyecto === data.proyecto.id ? eventos.mapa : {}}
         escena={escena} escenaInicial={escenaInicial} compartida={escena?.compartida}
-        esDirector={esDirector} sesion={sesion}
+        esDirector={esDirector} sesion={sesion} servidor={servidor}
         esEspectador={Boolean(usuario?.id && !esDirector && escena?.compartida?.director === usuario.id)} />
         : <Esqueleto forma="oficina" etiqueta="Abriendo la oficina del proyecto" />}
     </div>
@@ -205,7 +211,7 @@ function conEventos(datos, eventos) {
 }
 
 function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = null, compartida = null, esDirector = false,
-  sesion = '', esEspectador = false }) {
+  sesion = '', servidor = false, esEspectador = false }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { usuario } = useSesion()
   const publicar = useCallback((posicion) => (
@@ -223,8 +229,8 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
     })
   ), [datos.proyecto.id, sesion])
   const { posiciones, resumen, ordenar } = useMovimiento(
-    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector, esEspectador,
-    escenaInicial)
+    actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida,
+    servidor ? false : esDirector, servidor ? true : esEspectador, escenaInicial)
   const [seleccionado, setSeleccionado] = useState(null)
   const [recentrar, setRecentrar] = useState(0)
   const estado = (actor) => resumen[actor.id]?.estado ?? (actor.tipo === 'persona' ? 'Trabajando' : 'Descansando')
@@ -234,14 +240,21 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
   const hora = (texto) => new Date(texto).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
   // Mi monito (el de la cuenta con la que entré): con un clic en un mueble va a usarlo
   const miId = usuario ? `persona-${usuario.id}` : null
-  // Si otra pestaña/dispositivo de la misma cuenta está dirigiendo, esta vista es solo espectadora.
-  const mio = !esEspectador && personas.some((a) => a.id === miId)
+  // Con el director de servidor, la pestaña puede mandar órdenes aunque sea espectadora.
+  const mio = personas.some((a) => a.id === miId)
   const alMueble = (mueble) => {
     if (!mio) return
     let orden = mueble
     if (mueble.tipo === 'escritorio') {
       const dueno = personas[mueble.indice]
       orden = { tipo: 'escritorio', propio: dueno?.id === miId, dueno: dueno?.etiqueta }
+    }
+    if (servidor) {
+      api(AGENTE_OFICINA_ESCENA_ORDEN(datos.proyecto.id), {
+        metodo: 'POST',
+        datos: { actor: miId, orden, version_layout: VERSION_LAYOUT },
+      }).catch((error) => aviso(error.message || 'No se pudo enviar la orden'))
+      return
     }
     const resultado = ordenar(miId, orden)
     if (resultado?.mensaje) aviso(resultado.mensaje)

@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import json
 import math
 import time
@@ -280,6 +281,18 @@ class OficinaProyectoView(APIView):
 
 PRESTAMO_ESCENA = 8  # segundos sin latido antes de que otro navegador pueda ser director
 MAX_ACTORES_ESCENA = 80
+MAX_ORDENES_ESCENA = 40
+
+
+def _director_servidor():
+    return getattr(settings, 'OFICINA_DIRECTOR', 'navegador') == 'servidor'
+
+
+def _token_servicio(request):
+    """Autentica al servicio de simulación sin depender de una sesión de usuario."""
+    esperado = getattr(settings, 'OFICINA_SIM_TOKEN', '')
+    recibido = str(request.headers.get('X-Oficina-Token', ''))
+    return bool(esperado) and hmac.compare_digest(recibido, esperado)
 # Debe coincidir con los ids de MASCOTAS en Frontend/src/modulos/oficina/datos.js.
 ACTORES_MASCOTAS = frozenset({'luna', 'toby'})
 
@@ -394,14 +407,16 @@ class OficinaEscenaView(APIView):
 
     def _compartida(self, proyecto):
         fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
+        servidor = _director_servidor()
         if (not fila or fila.version_layout != VERSION_LAYOUT or not _snapshot_vigente(fila)
-                or not _director_vigente(proyecto, fila)):
+                or (not servidor and not _director_vigente(proyecto, fila))):
             return None
         permitidos = _actores_permitidos(proyecto)
         actores = [actor for actor in fila.snapshot.get('actores', [])
                    if isinstance(actor, dict) and actor.get('actor') in permitidos]
         return {
-            'director': fila.director_id,
+            'director': None if servidor else fila.director_id,
+            'servidor': servidor,
             'latido': fila.latido,
             'version_layout': VERSION_LAYOUT,
             'actores': actores,
@@ -414,6 +429,7 @@ class OficinaEscenaView(APIView):
                  .select_related('usuario').order_by('usuario_id'))
         return Response({
             'ahora': timezone.now(),
+            'servidor': _director_servidor(),
             'version_layout': VERSION_LAYOUT,
             'actores': EscenaAgenteSerializer(filas, many=True).data,
             'compartida': self._compartida(proyecto),
@@ -440,6 +456,11 @@ class OficinaEscenaDirectorView(OficinaEscenaView):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
+        if _director_servidor():
+            return Response({
+                'director': None, 'es_director': False, 'servidor': True,
+                'version_layout': VERSION_LAYOUT,
+            }, headers={'Cache-Control': 'private, no-store'})
         sesion = str(datos.get('sesion') or '')[:64]
         ahora = timezone.now()
         with transaction.atomic():
@@ -482,6 +503,8 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
         _version_layout(datos)
+        if _director_servidor():
+            return Response({'detail': 'El director de esta oficina es el servidor.'}, status=409)
         sesion = str(datos.get('sesion') or '')[:64]
         crudos = datos.get('actores')
         if not isinstance(crudos, list):
@@ -508,6 +531,147 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
         return Response({'ok': True, 'actores': len(actores), 'latido': ahora,
                          'version_layout': VERSION_LAYOUT},
                         headers={'Cache-Control': 'private, no-store'})
+
+
+class OficinaSimulacionDatosView(APIView):
+    """Datos internos que consume el servicio autoritativo de la oficina."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        datos = oficina.oficina(proyecto)
+        return Response({**datos, 'version_layout': VERSION_LAYOUT, 'servidor': True})
+
+
+class OficinaSimulacionEstadoView(APIView):
+    """Recibe el snapshot del director de servidor sin exigir una sesión de usuario."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
+        if not fila or fila.version_layout != VERSION_LAYOUT or not _snapshot_vigente(fila):
+            return Response({'version_layout': VERSION_LAYOUT, 'actores': [], 'latido': None},
+                            headers={'Cache-Control': 'no-store'})
+        return Response({
+            'version_layout': VERSION_LAYOUT,
+            'latido': fila.latido,
+            'actores': fila.snapshot.get('actores', []),
+        }, headers={'Cache-Control': 'no-store'})
+
+    def post(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        if not _director_servidor():
+            return Response({'detail': 'El modo servidor está desactivado.'}, status=409)
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        datos = request.data if isinstance(request.data, dict) else {}
+        _version_layout(datos)
+        crudos = datos.get('actores')
+        if not isinstance(crudos, list):
+            raise ValidationError({'actores': 'Envía una lista de posiciones.'})
+        if len(crudos) > MAX_ACTORES_ESCENA:
+            raise ValidationError({'actores': f'La escena admite hasta {MAX_ACTORES_ESCENA} monitos.'})
+        permitidos = _actores_permitidos(proyecto)
+        actores = []
+        vistos = set()
+        for dato in crudos:
+            normalizado = _actor_escena(dato, permitidos)
+            if normalizado and normalizado['actor'] not in vistos:
+                vistos.add(normalizado['actor'])
+                actores.append(normalizado)
+        ahora = timezone.now()
+        with transaction.atomic():
+            fila, _ = EscenaProyecto.objects.select_for_update().get_or_create(proyecto=proyecto)
+            fila.director = None
+            fila.director_sesion = ''
+            fila.version_layout = VERSION_LAYOUT
+            fila.snapshot = {'version_layout': VERSION_LAYOUT, 'actores': actores}
+            fila.latido = ahora
+            fila.save(update_fields=['director', 'director_sesion', 'version_layout', 'snapshot', 'latido',
+                                     'actualizado'])
+        return Response({'ok': True, 'actores': len(actores), 'latido': ahora,
+                         'version_layout': VERSION_LAYOUT}, headers={'Cache-Control': 'no-store'})
+
+
+class OficinaSimulacionOrdenesView(APIView):
+    """Cola de órdenes del navegador para el servicio de simulación."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
+        return Response({
+            'version_layout': VERSION_LAYOUT,
+            'ordenes': (fila.ordenes if fila and isinstance(fila.ordenes, list) else []),
+        }, headers={'Cache-Control': 'no-store'})
+
+    def post(self, request, pk):
+        if not _token_servicio(request):
+            raise PermissionDenied('Token de simulación inválido.')
+        proyecto = Proyecto.objects.filter(pk=pk).first()
+        if not proyecto:
+            raise NotFound('El proyecto no existe.')
+        ids = request.data.get('ids') if isinstance(request.data, dict) else None
+        if not isinstance(ids, list):
+            raise ValidationError({'ids': 'Envía una lista de ids.'})
+        borrar = {str(valor) for valor in ids}
+        with transaction.atomic():
+            fila = EscenaProyecto.objects.select_for_update().filter(proyecto=proyecto).first()
+            if fila:
+                fila.ordenes = [orden for orden in (fila.ordenes or [])
+                                if str(orden.get('id')) not in borrar]
+                fila.save(update_fields=['ordenes', 'actualizado'])
+        return Response({'ok': True, 'restantes': len(fila.ordenes or []) if fila else 0},
+                        headers={'Cache-Control': 'no-store'})
+
+
+class OficinaEscenaOrdenView(OficinaEscenaView):
+    """Encola una orden de mueble para el director de servidor."""
+
+    def post(self, request, pk):
+        proyecto = self._proyecto(request, pk)
+        if not _director_servidor():
+            return Response({'detail': 'La oficina no está en modo servidor.'}, status=409)
+        datos = request.data if isinstance(request.data, dict) else {}
+        _version_layout(datos)
+        actor = str(datos.get('actor') or '')
+        propio = f'persona-{request.user.id}'
+        if actor != propio:
+            raise PermissionDenied('Solo puedes mover a tu propio monito.')
+        orden = datos.get('orden')
+        if not isinstance(orden, dict):
+            raise ValidationError({'orden': 'La orden debe ser un objeto.'})
+        orden = {k: orden[k] for k in ('tipo', 'x', 'y', 'indice', 'mesa', 'maquina', 'juego', 'mascota', 'propio',
+                                        'dueno') if k in orden}
+        ahora = timezone.now()
+        with transaction.atomic():
+            fila, _ = EscenaProyecto.objects.select_for_update().get_or_create(proyecto=proyecto)
+            actuales = fila.ordenes if isinstance(fila.ordenes, list) else []
+            actuales.append({'id': f'{request.user.id}-{time.time_ns()}', 'actor': actor,
+                             'orden': orden, 'creado': ahora.isoformat()})
+            fila.ordenes = actuales[-MAX_ORDENES_ESCENA:]
+            fila.version_layout = VERSION_LAYOUT
+            fila.save(update_fields=['ordenes', 'version_layout', 'actualizado'])
+        return Response({'ok': True, 'encolada': True}, status=202,
+                        headers={'Cache-Control': 'no-store'})
 
 
 class DiaLibreView(APIView):

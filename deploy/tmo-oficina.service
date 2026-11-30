@@ -1,0 +1,23 @@
+[Unit]
+Description=TMO - director autoritativo de la oficina virtual
+After=network-online.target tmo-gunicorn.service
+Wants=network-online.target
+
+[Service]
+User=__USUARIO__
+Group=__USUARIO__
+WorkingDirectory=__RAIZ__/ServidorOficina
+EnvironmentFile=/etc/tmo/oficina.env
+Environment=DJANGO_SETTINGS_MODULE=config.settings
+# nvm se carga explícitamente: systemd no hereda el entorno interactivo del usuario.
+ExecStart=/bin/bash -lc 'export NVM_DIR="$HOME/.nvm"; [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"; exec node --experimental-loader=./loader.mjs src/servidor.mjs'
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+MemoryMax=350M
+CPUQuota=75%
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

@@ -8,9 +8,10 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from actividades.views import ActividadViewSet, EntregableViewSet
 from agente.views import (ClaveAgenteView, DiaLibreView, DispositivoConexionView, DispositivoEntradaView,
                           DispositivoPuenteEntregarView, DispositivoPuenteTomarView, EscuchandoView, MiAgenteView,
-                          OficinaEscenaDirectorPosicionesView, OficinaEscenaDirectorView, OficinaEscenaView,
-                          OficinaEventosTokenView, OficinaEventosView, OficinaProyectoView, OficinaView,
-                          PeticionViewSet, ProbarAgenteView)
+                          OficinaEscenaDirectorPosicionesView, OficinaEscenaDirectorView, OficinaEscenaOrdenView,
+                          OficinaEscenaView, OficinaEventosTokenView, OficinaEventosView, OficinaProyectoView,
+                          OficinaSimulacionDatosView, OficinaSimulacionEstadoView, OficinaSimulacionOrdenesView,
+                          OficinaView, PeticionViewSet, ProbarAgenteView)
 from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
@@ -97,6 +98,14 @@ urlpatterns = [
          name='agente-oficina-escena-director'),
     path('api/agente/oficina/<int:pk>/escena/director/posiciones/', OficinaEscenaDirectorPosicionesView.as_view(),
          name='agente-oficina-escena-director-posiciones'),
+    path('api/agente/oficina/<int:pk>/escena/orden/', OficinaEscenaOrdenView.as_view(),
+         name='agente-oficina-escena-orden'),
+    path('api/agente/oficina/<int:pk>/simulacion/datos/', OficinaSimulacionDatosView.as_view(),
+         name='agente-oficina-simulacion-datos'),
+    path('api/agente/oficina/<int:pk>/simulacion/estado/', OficinaSimulacionEstadoView.as_view(),
+         name='agente-oficina-simulacion-estado'),
+    path('api/agente/oficina/<int:pk>/simulacion/ordenes/', OficinaSimulacionOrdenesView.as_view(),
+         name='agente-oficina-simulacion-ordenes'),
     path('api/agente/oficina/<int:pk>/dia-libre/', DiaLibreView.as_view(), name='agente-oficina-dia-libre'),
     path('api/agente/oficina/<int:pk>/eventos/token/', OficinaEventosTokenView.as_view(), name='agente-oficina-eventos-token'),
     path('api/agente/oficina/<int:pk>/eventos/', OficinaEventosView.as_view(), name='agente-oficina-eventos'),
