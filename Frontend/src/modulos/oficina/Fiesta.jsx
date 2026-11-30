@@ -5,7 +5,8 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, Shape, ShapeGeometry, SphereGeometry,
 } from 'three'
 
-import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, OBSTACULOS_FIESTA, PAYASO, PISTA, TIBURON } from './datos'
+import { ALTO_PATIO, BOCINAS, DINOSAURIO, MESA_BOCADILLOS, OBSTACULOS_FIESTA, PAYASO, PISTA,
+  PUNTOS_BAILE, TIBURON } from './datos'
 import { girarHacia, usePaseoNpc } from './npc'
 import { crearRejilla } from './ruta'
 import { Persona } from './Personaje'
@@ -18,9 +19,8 @@ const COLORES = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
 const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
 const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
 const PULSO = 2 // golpes de la música por segundo
-// La bola se eleva por encima de la gente y de los banderines; el centro de la pista cae entre las dos celdas
-// centrales de la fila de en medio.
-const ALTO_BOLA_DISCO = 5.4
+// La bola se eleva por encima de la gente y de los banderines. Va clavada sobre el punto fiesta:baile:1.
+const ALTO_BOLA_DISCO = 6.4
 // Globos amarrados a las bocinas, la mesa y en la orilla del patio: lejos de donde se paran los monitos.
 const GLOBOS = [
   ...BOCINAS.flatMap(([x, y], i) => [[x + (i ? 0.8 : -0.8), y - 0.9], [x + (i ? 1.3 : -1.3), y - 0.2]]),
@@ -81,6 +81,7 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
   })
 
   const [cx, cz] = aMundo(PISTA.x + PISTA.w / 2, PISTA.y + PISTA.h / 2)
+  const [bolaX, bolaZ] = aMundo(PUNTOS_BAILE[0].x, PUNTOS_BAILE[0].y)
   return (
     <group ref={raiz}>
       <group ref={pieza(n++)} position={[cx, ALTO_PATIO, cz]}><Pista /></group>
@@ -89,8 +90,8 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
         const haciaPista = Math.atan2(cx - px, cz - pz)
         return <group key={`bocina-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]} rotation-y={haciaPista}><Bocina /></group>
       })}
-      {/* La bola se ancla al centro exacto de la pista, sobre las celdas de en medio, y sube para quedar sobre la gente. */}
-      <group ref={pieza(n++)} position={[cx, 0, cz]}><BolaDisco /></group>
+      {/* La bola queda fija justo sobre el punto fiesta:baile:1 y solo gira sobre su propio eje. */}
+      <group ref={pieza(n++)} position={[bolaX, 0, bolaZ]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
       <Tiburon refPieza={pieza(n++)} rejilla={rejilla} />
