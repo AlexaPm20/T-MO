@@ -20,14 +20,26 @@ const COLORES = ['#8FA8FF', '#C9A9F5', '#5FD8AC', '#F5B85A', '#FF938A']
 const TRANSICION_S = 2.8 // lo que tarda en aparecer o irse toda la decoración
 const RETRASO = 0.55 // qué parte de la transición se reparte entre las piezas (para que no salgan todas juntas)
 const PULSO = 2 // golpes de la música por segundo
-// La bola se eleva por encima de la gente y de los banderines. Va clavada sobre el punto fiesta:baile:1.
+// La bola se eleva por encima de la gente y de los banderines. Avanza 3 unidades desde el punto 1 hacia el árbol T4.
 const ALTO_BOLA_DISCO = 5.4
+const T4 = { x: 61, y: 70.2 }
+const AVANCE_BOLA = 3
+const INICIO_BOLA = PUNTOS_BAILE[0]
+const DISTANCIA_T4 = Math.hypot(T4.x - INICIO_BOLA.x, T4.y - INICIO_BOLA.y)
+const BOLA_DISCO = {
+  x: INICIO_BOLA.x + ((T4.x - INICIO_BOLA.x) / DISTANCIA_T4) * AVANCE_BOLA,
+  y: INICIO_BOLA.y + ((T4.y - INICIO_BOLA.y) / DISTANCIA_T4) * AVANCE_BOLA,
+}
 // La luz de la bola es neutra para no teñir las losetas, que conservan sus colores y su animación.
 const COLOR_LUZ_DISCO = '#FFF1D2'
-// Cuatro haces apuntan a las cuatro zonas de la pista. Los objetos giran con la bola.
-const LUCES_DISCO = [{ x: 0.8, z: 0.8 }, { x: 2.9, z: 1 }, { x: 0.9, z: 3 }, { x: 3, z: 3 }]
+// Cuatro haces en cruz. Los objetos giran con la bola y el alcance es mayor que antes.
+const ALCANCE_LUZ = 2.8
+const LUCES_DISCO = [0, 1, 2, 3].map((i) => ({
+  x: Math.sin((i * Math.PI) / 2) * ALCANCE_LUZ,
+  z: Math.cos((i * Math.PI) / 2) * ALCANCE_LUZ,
+}))
 const PISO_LOCAL = ALTO_PATIO - ALTO_BOLA_DISCO + 0.05
-const HAZ = new ConeGeometry(0.95, 1, 20, 1, true)
+const HAZ = new ConeGeometry(1.25, 1, 20, 1, true)
 const MANCHA = new PlaneGeometry(1, 1)
 const VERTICE_MANCHA = `
   varying vec2 vUv;
@@ -108,7 +120,7 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
   })
 
   const [cx, cz] = aMundo(PISTA.x + PISTA.w / 2, PISTA.y + PISTA.h / 2)
-  const [bolaX, bolaZ] = aMundo(PUNTOS_BAILE[0].x, PUNTOS_BAILE[0].y)
+  const [bolaX, bolaZ] = aMundo(BOLA_DISCO.x, BOLA_DISCO.y)
   return (
     <group ref={raiz}>
       <group ref={pieza(n++)} position={[cx, ALTO_PATIO, cz]}><Pista /></group>
@@ -117,7 +129,7 @@ export default function Fiesta({ activo, noche, puestos = [] }) {
         const haciaPista = Math.atan2(cx - px, cz - pz)
         return <group key={`bocina-${i}`} ref={pieza(n++)} position={[px, ALTO_PATIO, pz]} rotation-y={haciaPista}><Bocina /></group>
       })}
-      {/* La bola queda fija justo sobre el punto fiesta:baile:1 y solo gira sobre su propio eje. */}
+      {/* La bola avanza 3 unidades hacia T4 y solo gira sobre su propio eje. */}
       <group ref={pieza(n++)} position={[bolaX, 0, bolaZ]}><BolaDisco /></group>
       <MesaBocadillos refPieza={pieza(n++)} />
       <Payaso refPieza={pieza(n++)} rejilla={rejilla} />
@@ -248,8 +260,8 @@ function BolaDisco() {
             <mesh geometry={HAZ} material={materialHaz} position={haz.posicion.toArray()}
               quaternion={haz.quaternion} scale={[1, haz.largo, 1]} />
             <mesh geometry={MANCHA} material={materialMancha} position={[haz.x, PISO_LOCAL, haz.z]}
-              rotation={[-Math.PI / 2, 0, 0]} scale={[3.4, 3.4, 1]} renderOrder={2} />
-            <spotLight color={COLOR_LUZ_DISCO} intensity={12} distance={20} angle={0.55} penumbra={0.85}
+              rotation={[-Math.PI / 2, 0, 0]} scale={[5, 5, 1]} renderOrder={2} />
+            <spotLight color={COLOR_LUZ_DISCO} intensity={16} distance={28} angle={0.85} penumbra={0.95}
               decay={2} target={objetivos[i]} position={[0, 0, 0]} />
             <primitive object={objetivos[i]} position={[haz.x, PISO_LOCAL, haz.z]} />
           </group>
