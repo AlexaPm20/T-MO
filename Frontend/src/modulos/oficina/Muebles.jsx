@@ -7,9 +7,9 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, CAFETERA_LUGAR, CAMA_MEDIDAS, CUADROS_CAFE, camasParaSlots, FUENTE, FUTBOLITO,
-  GABINETES_CAFE, JUEGOS, LIBREROS, MACETAS_CAFE, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG,
-  SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, BILLAR, CAFETERA_LUGAR, CAMA_MEDIDAS, CUADROS_CAFE, camasParaSlots, FUENTE,
+  FUTBOLITO, GABINETES_CAFE, HOCKEY, JUEGOS, LIBREROS, MACETAS_CAFE, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA,
+  PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -82,8 +82,7 @@ const FIJOS = [
   m('desk', 50, 93, { giro: 2 }), m('computerScreen', 47.7, 92.6, { giro: 2, alto: 0.99 }),
   m('computerKeyboard', 48.5, 91.9, { giro: 2, alto: 0.99 }), m('chairDesk', 48.6, 89.2, { giro: 0 }),
   k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
-  // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
-  k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
+  // Sala de juegos (las cuatro mesas se arman aparte)
   maceta(96, 80),
   // Plantas en las esquinas
   maceta(4, 95), maceta(96, 32),
@@ -163,6 +162,8 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <Letrero x={50} y={83.6} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
       <PingPong posiciones={posiciones} />
+      <Hockey />
+      <Billar />
       {MAQUINAS.map((maquina) => <Maquina key={maquina.id} maquina={maquina} posiciones={posiciones} />)}
     </group>
   )
@@ -674,6 +675,64 @@ function PingPong({ posiciones }) {
         ))}
       </group>
       <mesh ref={pelota} geometry={BOLA} material={mat('#FFFFFF')} scale={0.028} visible={false} castShadow />
+    </group>
+  )
+}
+
+// Mesa de air hockey: superficie clara, líneas centrales, porterías en los extremos y discos de los jugadores.
+function Hockey() {
+  const largo = HOCKEY.largo * ESCALA_PLANO
+  const ancho = HOCKEY.ancho * ESCALA_PLANO
+  const [px, pz] = aMundo(HOCKEY.x, HOCKEY.y)
+  return (
+    <group position={[px, 0, pz]}>
+      <Pieza color="#6B4A2E" position={[0, 0.7, 0]} scale={[largo + 0.2, 0.14, ancho + 0.2]} />
+      <Pieza color="#DDE8F4" position={[0, 0.785, 0]} scale={[largo, 0.025, ancho]} />
+      <Pieza color="#4A78B8" position={[0, 0.8, 0]} scale={[largo, 0.004, 0.03]} sombra={false} />
+      <Pieza color="#E5484D" position={[0, 0.8, 0]} scale={[0.035, 0.004, ancho]} sombra={false} />
+      {[-1, 1].map((lado) => (
+        <group key={lado}>
+          <Pieza color="#23262F" position={[lado * (largo / 2 + 0.04), 0.82, 0]} scale={[0.06, 0.13, ancho * 0.72]} />
+          {[-1, 1].map((z) => (
+            <Pieza key={z} color="#3A3F4E" position={[lado * (largo / 2 - 0.3), 0.36, z * (ancho / 2 - 0.12)]}
+              scale={[0.05, 0.7, 0.05]} />
+          ))}
+        </group>
+      ))}
+      {[-1, 1].map((lado) => (
+        <Pieza key={`disco${lado}`} color={lado < 0 ? '#E5484D' : '#244CA5'} geometria={CILINDRO}
+          position={[lado * largo * 0.2, 0.815, 0]} scale={[0.07, 0.018, 0.07]} sombra={false} />
+      ))}
+      <mesh geometry={BOLA} material={mat('#FFFFFF')} position={[0, 0.83, 0]} scale={0.03} />
+    </group>
+  )
+}
+
+// Mesa de billar: paño verde, barandillas de madera, seis troneras y bolas de colores.
+const BOLAS_BILLAR = [
+  [-0.7, 0.12, '#F2D24B'], [-0.55, -0.2, '#D8343F'], [0.28, 0.32, '#2A8A68'], [0.5, -0.28, '#244CA5'],
+  [0.72, 0.05, '#23262F'], [-0.18, -0.45, '#FFFFFF'],
+]
+function Billar() {
+  const largo = BILLAR.largo * ESCALA_PLANO
+  const ancho = BILLAR.ancho * ESCALA_PLANO
+  const [px, pz] = aMundo(BILLAR.x, BILLAR.y)
+  return (
+    <group position={[px, 0, pz]}>
+      <Pieza color="#5A3A24" position={[0, 0.72, 0]} scale={[largo + 0.18, 0.18, ancho + 0.18]} />
+      <Pieza color="#2F8A57" position={[0, 0.82, 0]} scale={[largo, 0.025, ancho]} />
+      {[-1, 1].map((lado) => (
+        <group key={lado}>
+          <Pieza color="#6B4A2E" position={[lado * (largo / 2 - 0.035), 0.86, 0]} scale={[0.07, 0.07, ancho + 0.14]} />
+          <Pieza color="#6B4A2E" position={[0, 0.86, lado * (ancho / 2 - 0.035)]} scale={[largo + 0.14, 0.07, 0.07]} />
+          {[-1, 1].map((z) => <Pieza key={z} color="#23262F" position={[lado * (largo / 2 - 0.2), 0.865, z * (ancho / 2 - 0.2)]} geometria={BOLA} scale={0.06} sombra={false} />)}
+          {[-1, 1].map((x) => <Pieza key={x} color="#23262F" position={[x * (largo / 2 - 0.2), 0.865, lado * (ancho / 2 - 0.2)]} geometria={BOLA} scale={0.06} sombra={false} />)}
+        </group>
+      ))}
+      {[-1, 1].map((x) => <Pieza key={`p${x}`} color="#23262F" position={[x * (largo / 2 - 0.18), 0.865, 0]} geometria={BOLA} scale={0.06} sombra={false} />)}
+      {BOLAS_BILLAR.map(([x, z, color]) => (
+        <Pieza key={`${x}${z}`} color={color} position={[x, 0.85, z]} geometria={BOLA} scale={0.045} sombra={false} />
+      ))}
     </group>
   )
 }

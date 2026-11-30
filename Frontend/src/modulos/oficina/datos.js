@@ -117,18 +117,31 @@ export const LUGARES_MAQUINA = Object.fromEntries(MAQUINAS.map((m) => [m.id, {
   x: m.x, y: m.y + 3, pose: 'refri', mira: MIRA.atras, uso: m.id, luego: 'antojo', estado: m.estado, lleva: m.lleva,
 }]))
 
-// Sala de juegos: futbolito (los jugadores van a lo largo de sus barras) y mesa de ping-pong (uno en cada cabecera).
-export const FUTBOLITO = { x: 77, y: 83 }
-export const PINGPONG = { x: 89, y: 89, largo: 8, ancho: 4.5 }
+// Sala de juegos: cuatro mesas en dos columnas, con los jugadores en lados opuestos.
+export const FUTBOLITO = { x: 75.5, y: 84.5 }
+export const PINGPONG = { x: 89.5, y: 84.5, largo: 8, ancho: 4.5 }
+export const HOCKEY = { x: 75.5, y: 93, largo: 5.8, ancho: 2.75 }
+export const BILLAR = { x: 89.5, y: 93, largo: 6.1, ancho: 3.3 }
 export const JUEGOS = {
   futbolito: {
     pose: 'futbolito', estado: 'Jugando futbolito',
-    lados: [{ x: FUTBOLITO.x, y: 79.3, mira: MIRA.frente }, { x: FUTBOLITO.x, y: 86.7, mira: MIRA.atras }],
+    lados: [{ x: FUTBOLITO.x, y: 80.3, mira: MIRA.frente },
+      { x: FUTBOLITO.x, y: 88.7, mira: MIRA.atras }],
   },
   pingpong: {
     pose: 'pingpong', estado: 'Jugando ping-pong',
-    lados: [{ x: PINGPONG.x - PINGPONG.largo / 2 - 1.8, y: PINGPONG.y, mira: MIRA.der },
-      { x: PINGPONG.x + PINGPONG.largo / 2 + 1.8, y: PINGPONG.y, mira: MIRA.izq }],
+    lados: [{ x: 83.2, y: PINGPONG.y, mira: MIRA.der },
+      { x: 95.8, y: PINGPONG.y, mira: MIRA.izq }],
+  },
+  hockey: {
+    pose: 'juega', estado: 'Jugando air hockey',
+    lados: [{ x: 70.3, y: HOCKEY.y, mira: MIRA.der },
+      { x: 80.7, y: HOCKEY.y, mira: MIRA.izq }],
+  },
+  billar: {
+    pose: 'juega', estado: 'Jugando billar',
+    lados: [{ x: 84.15, y: BILLAR.y, mira: MIRA.der },
+      { x: 94.85, y: BILLAR.y, mira: MIRA.izq }],
   },
 }
 
@@ -230,9 +243,9 @@ export const DESTINOS = {
   // Sala de juegos: quien llega aquí busca con quién jugar (ver motor.js); si no hay mesa libre o rival, mira el
   // partido de pie. Las mascotas solo se acercan a estos lugares.
   juegos: [
-    { x: 88.5, y: 94.5, pose: 'pie', mira: MIRA.atras },
-    { x: 91.5, y: 82, pose: 'pie', mira: MIRA.frente },
-    { x: 83.5, y: 79.5, pose: 'pie', mira: MIRA.der },
+    { x: 70, y: 97, pose: 'pie', mira: MIRA.atras },
+    { x: 95.5, y: 97, pose: 'pie', mira: MIRA.atras },
+    { x: 70, y: 80.5, pose: 'pie', mira: MIRA.frente },
   ],
   ventana: [
     { x: 76, y: 91, pose: 'sentado', mira: MIRA.der, asiento: ALTO_SOFA, siesta: true, sillon: true },
@@ -329,8 +342,6 @@ const RESPALDOS = [
   ...SILLONES_LECTURA.map((s) => respaldo({ ...s, mira: MIRA.der }, 2.1, 1.2)),
   ...BANCAS_PATIO.map((b) => respaldo(b, 3.4, 1.0)),
   ...[41, 45].map((x) => respaldo({ x, y: SOFA_LECTURA.y, mira: MIRA.frente }, 2.1, 1.2)),
-  ...[76].flatMap((x) => [respaldo({ x, y: 91, mira: MIRA.der }, 2.1, 1.2),
-    respaldo({ x, y: 95, mira: MIRA.der }, 2.1, 1.2)]),
   ...[37].flatMap((x) => [respaldo({ x, y: 88, mira: MIRA.der }, 2.1, 1.2),
     respaldo({ x, y: 93, mira: MIRA.der }, 2.1, 1.2)]),
 ]
@@ -358,11 +369,14 @@ export const OBSTACULOS = [
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
   [45.8, 38.8, 54.2, 47.2], [36.5, 32.5, 40.5, 36.5], [59.5, 32.5, 63.5, 36.5], [36.5, 69.5, 40.5, 73.5], [59.5, 69.5, 63.5, 73.5], // fuente y troncos
   [46.8, 91.2, 53.2, 94.2], [44.7, 83.1, 55.3, 84.1], // escritorio y letrero de recepción
-  // Sala de juegos: futbolito, mesa de ping-pong y respaldo del sillón largo
+  // Sala de juegos: futbolito, ping-pong, hockey, billar y respaldo del sillón largo
   [FUTBOLITO.x - 3.2, FUTBOLITO.y - 1.8, FUTBOLITO.x + 3.2, FUTBOLITO.y + 1.8],
   [PINGPONG.x - PINGPONG.largo / 2, PINGPONG.y - PINGPONG.ancho / 2, PINGPONG.x + PINGPONG.largo / 2,
     PINGPONG.y + PINGPONG.ancho / 2],
-  [72.5, 88.8, 74.2, 97.2],
+  [HOCKEY.x - HOCKEY.largo / 2, HOCKEY.y - HOCKEY.ancho / 2, HOCKEY.x + HOCKEY.largo / 2,
+    HOCKEY.y + HOCKEY.ancho / 2],
+  [BILLAR.x - BILLAR.largo / 2, BILLAR.y - BILLAR.ancho / 2, BILLAR.x + BILLAR.largo / 2,
+    BILLAR.y + BILLAR.ancho / 2],
   // Macetas (cactus): nadie las atraviesa
   ...MACETAS.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),
   ...MACETAS_CAFE.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),

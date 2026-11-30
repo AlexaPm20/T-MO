@@ -1038,7 +1038,8 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           const meta = destino(actor, semilla, lugares, agenda.destino?.actividad)
           if (meta.jugar && persona && !actor.diaLibre) {
             // En la sala de juegos, si hay mesa libre y alguien libre para jugar, arman un partido
-            const juegos = azar(semilla, 57) < 0.5 ? ['futbolito', 'pingpong'] : ['pingpong', 'futbolito']
+            const ordenJuegos = ['futbolito', 'pingpong', 'hockey', 'billar']
+            const juegos = azar(semilla, 57) < 0.5 ? ordenJuegos : [...ordenJuegos].reverse()
             for (const juego of juegos) {
               const partido = armarPartida(m, actor, juego, ahora, { exigeRival: true })
               if (partido) return partido

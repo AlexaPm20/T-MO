@@ -5,8 +5,8 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
 import {
-  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, CAFETERA_LUGAR, FUTBOLITO, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO,
-  PINGPONG, RECEPCIONISTA, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, BILLAR, CAFETERA_LUGAR, FUTBOLITO, HOCKEY, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA,
+  MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
@@ -358,7 +358,9 @@ const MUEBLES_CLIC = [
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
   caja('juego', FUTBOLITO.x, FUTBOLITO.y, 6.4, 3.8, 1.15, { datos: { juego: 'futbolito' } }),
   caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
-  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95), caja('sillon', 76, 93, 7.1, 8.5, 0.95),
+  caja('juego', HOCKEY.x, HOCKEY.y, HOCKEY.largo + 0.4, HOCKEY.ancho + 0.4, 0.95, { datos: { juego: 'hockey' } }),
+  caja('juego', BILLAR.x, BILLAR.y, BILLAR.largo + 0.4, BILLAR.ancho + 0.4, 0.95, { datos: { juego: 'billar' } }),
+  caja('sillon', 37, 88, 3.6, 4.2, 0.95), caja('sillon', 37, 93, 3.6, 4.2, 0.95),
   ...BANCAS_PATIO.map((b) => (b.giro % 2
     ? caja('sillon', b.x, b.y, 1.9, 3.6, 0.8, { base: ALTO_PATIO })
     : caja('sillon', b.x, b.y, 3.6, 1.9, 0.8, { base: ALTO_PATIO }))),
