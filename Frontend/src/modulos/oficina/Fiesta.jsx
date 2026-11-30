@@ -230,22 +230,24 @@ const APARIENCIA_PAYASO = {
 const ESTILO_PAYASO = { ritmo: 6, paso: 0 }
 // Lugares por donde pasea cada NPC de la fiesta (plano 0–120); el primero es su lugar de siempre. Se eligieron lejos
 // de los lugares de baile, las bancas y la mesa de bocadillos para no pararse encima de nadie.
+// Los NPC de la fiesta se quedan mucho más tiempo en cada lugar. No son parte del paseo de los integrantes y
+// no deben estar cambiando de sitio cada pocos segundos.
 const LUGARES_PAYASO = [
-  { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [20000, 40000] },
-  { x: 47, y: 71.5, pose: 'malabares', mira: MIRA.frente, estancia: [20000, 35000] },
-  { x: 38.5, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [12000, 20000] },
-  { x: 54, y: 50.5, pose: 'malabares', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: PAYASO.x, y: PAYASO.y, pose: 'malabares', mira: PAYASO.mira, estancia: [70000, 120000] },
+  { x: 47, y: 71.5, pose: 'malabares', mira: MIRA.frente, estancia: [70000, 110000] },
+  { x: 38.5, y: 48, pose: 'saluda', mira: MIRA.der, estancia: [60000, 100000] },
+  { x: 54, y: 50.5, pose: 'malabares', mira: MIRA.izq, estancia: [70000, 110000] },
 ]
 const LUGARES_TIBURON = [
-  { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [20000, 40000] },
-  { x: 53, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [10000, 18000] },
-  { x: 62, y: 55, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
-  { x: 47, y: 50.5, pose: 'baila', mira: MIRA.der, estancia: [20000, 35000] },
+  { x: TIBURON.x, y: TIBURON.y, pose: 'baila', mira: TIBURON.mira, estancia: [80000, 130000] },
+  { x: 53, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [60000, 100000] },
+  { x: 62, y: 55, pose: 'baila', mira: MIRA.izq, estancia: [70000, 120000] },
+  { x: 47, y: 50.5, pose: 'baila', mira: MIRA.der, estancia: [70000, 120000] },
 ]
 const LUGARES_DINOSAURIO = [
-  { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [20000, 40000] },
-  { x: 45, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [12000, 22000] },
-  { x: 57, y: 50.5, pose: 'baila', mira: MIRA.izq, estancia: [20000, 35000] },
+  { x: DINOSAURIO.x, y: DINOSAURIO.y, pose: 'baila', mira: DINOSAURIO.mira, estancia: [80000, 130000] },
+  { x: 45, y: 71.5, pose: 'saluda', mira: MIRA.frente, estancia: [60000, 100000] },
+  { x: 57, y: 50.5, pose: 'baila', mira: MIRA.izq, estancia: [70000, 120000] },
 ]
 // Rejilla de la fiesta para que los NPC rodeen escritorios, bocinas, mesa, fuente y árboles
 const rejillaDe = (puestos) => crearRejilla(puestos, OBSTACULOS_FIESTA)
