@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" role="img" aria-labelledby="titulo descripcion">
+  <title id="titulo">Referencia de un sofá de dos plazas con dos monitos sentados</title>
+  <desc id="descripcion">Los dos monitos se sientan cada uno en el centro de su cojín, hacia los extremos del sofá, nunca en el centro del mueble. Cada plaza tiene su propia zona de clic.</desc>
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf8f1"/>
+      <stop offset="1" stop-color="#eee6d8"/>
+    </linearGradient>
+    <linearGradient id="cojin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6c993"/>
+      <stop offset="1" stop-color="#e7a96d"/>
+    </linearGradient>
+    <linearGradient id="respaldo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e7a76b"/>
+      <stop offset="1" stop-color="#cf8552"/>
+    </linearGradient>
+    <linearGradient id="piel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8bd99"/>
+      <stop offset="1" stop-color="#c98f68"/>
+    </linearGradient>
+    <filter id="sombra" x="-20%" y="-20%" width="140%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#5f422d" flood-opacity=".18"/>
+    </filter>
+    <style>
+      .t { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; fill: #352b24; }
+      .titulo { font-size: 28px; font-weight: 700; letter-spacing: -.4px; }
+      .sub { font-size: 15px; fill: #6f6257; }
+      .rotulo { font-size: 15px; font-weight: 650; }
+      .nota { font-size: 14px; fill: #56483d; }
+      .chico { font-size: 12px; fill: #7b6c5f; }
+      .zona { fill: rgba(255,255,255,.18); stroke: #2c6b57; stroke-width: 2; stroke-dasharray: 8 7; }
+      .linea-centro { stroke: #b74e3f; stroke-width: 2; stroke-dasharray: 7 7; }
+      .flecha { stroke: #2c6b57; stroke-width: 2; fill: none; marker-end: url(#punta); }
+      .pelo { fill: #30221d; }
+      .camisa { fill: #665283; }
+      .camisa2 { fill: #335b57; }
+      .pantalon { fill: #2f3b4c; }
+      .zapato { fill: #7a4b2f; }
+    </style>
+    <marker id="punta" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#2c6b57"/>
+    </marker>
+  </defs>
+
+  <rect width="1000" height="640" fill="url(#fondo)"/>
+  <circle cx="850" cy="90" r="120" fill="#e8dcc9" opacity=".45"/>
+  <circle cx="90" cy="570" r="140" fill="#e4d7c4" opacity=".4"/>
+
+  <g class="t">
+    <text x="48" y="53" class="titulo">Referencia: sofá de dos plazas</text>
+    <text x="48" y="78" class="sub">Cada monito va en el centro de su cojín, hacia los extremos. El centro del sofá queda libre.</text>
+  </g>
+
+  <!-- Etiquetas de las plazas -->
+  <g class="t">
+    <text x="222" y="145" class="rotulo" fill="#2c6b57">PLAZA A</text>
+    <text x="222" y="164" class="chico">mitad izquierda</text>
+    <text x="650" y="145" class="rotulo" fill="#2c6b57">PLAZA B</text>
+    <text x="650" y="164" class="chico">mitad derecha</text>
+  </g>
+  <path class="flecha" d="M350 178 C350 190 350 210 350 245"/>
+  <path class="flecha" d="M650 178 C650 190 650 210 650 245"/>
+
+  <!-- Sombra del sofá -->
+  <ellipse cx="500" cy="526" rx="370" ry="38" fill="#6b5039" opacity=".14"/>
+
+  <!-- Sofá: respaldo, brazos, base y cojines -->
+  <g filter="url(#sombra)">
+    <rect x="178" y="195" width="644" height="212" rx="42" fill="#b96f43"/>
+    <rect x="195" y="210" width="610" height="160" rx="34" fill="url(#respaldo)"/>
+    <!-- Dos respaldos acolchados -->
+    <rect x="232" y="224" width="250" height="130" rx="28" fill="#e8ad73" stroke="#bd7545" stroke-width="2"/>
+    <rect x="518" y="224" width="250" height="130" rx="28" fill="#e8ad73" stroke="#bd7545" stroke-width="2"/>
+    <!-- Costura central del respaldo -->
+    <path d="M500 224 C492 252 492 306 500 354" fill="none" stroke="#c98754" stroke-width="2"/>
+
+    <!-- Base del asiento -->
+    <rect x="188" y="350" width="624" height="158" rx="28" fill="#a95d35"/>
+    <rect x="205" y="362" width="590" height="120" rx="22" fill="#c77d49"/>
+
+    <!-- Cojines de asiento: dos plazas claramente separadas -->
+    <rect x="224" y="344" width="260" height="104" rx="24" fill="url(#cojin)" stroke="#c17c4c" stroke-width="2"/>
+    <rect x="516" y="344" width="260" height="104" rx="24" fill="url(#cojin)" stroke="#c17c4c" stroke-width="2"/>
+    <!-- Hundimiento suave del cojín -->
+    <path d="M252 392 C306 407 398 407 456 392" fill="none" stroke="#cf8f59" stroke-width="3" opacity=".65"/>
+    <path d="M544 392 C598 407 690 407 748 392" fill="none" stroke="#cf8f59" stroke-width="3" opacity=".65"/>
+
+    <!-- Brazos -->
+    <rect x="146" y="270" width="82" height="238" rx="28" fill="#c47a48"/>
+    <rect x="156" y="284" width="55" height="160" rx="22" fill="#e0a06a"/>
+    <rect x="772" y="270" width="82" height="238" rx="28" fill="#c47a48"/>
+    <rect x="789" y="284" width="55" height="160" rx="22" fill="#e0a06a"/>
+
+    <!-- Patas -->
+    <rect x="218" y="495" width="22" height="30" rx="6" fill="#6e4229"/>
+    <rect x="760" y="495" width="22" height="30" rx="6" fill="#6e4229"/>
+    <rect x="340" y="495" width="18" height="22" rx="5" fill="#6e4229" opacity=".65"/>
+    <rect x="642" y="495" width="18" height="22" rx="5" fill="#6e4229" opacity=".65"/>
+  </g>
+
+  <!-- Zonas de clic, una por plaza -->
+  <rect class="zona" x="224" y="306" width="260" height="150" rx="24"/>
+  <rect class="zona" x="516" y="306" width="260" height="150" rx="24"/>
+  <path class="linea-centro" d="M500 300 L500 510"/>
+  <g class="t">
+    <circle cx="500" cy="312" r="13" fill="#fff5ed" stroke="#b74e3f" stroke-width="2"/>
+    <path d="M493 305 L507 319 M507 305 L493 319" stroke="#b74e3f" stroke-width="3" stroke-linecap="round"/>
+    <text x="500" y="338" text-anchor="middle" class="chico" fill="#b74e3f">centro: no sentarse</text>
+  </g>
+
+  <!-- Monito de la plaza A -->
+  <g transform="translate(354 344)">
+    <!-- piernas sentadas, colgando al frente -->
+    <rect x="-42" y="54" width="34" height="90" rx="15" fill="#2f3b4c" transform="rotate(10 0 60)"/>
+    <rect x="8" y="54" width="34" height="90" rx="15" fill="#2f3b4c" transform="rotate(-10 0 60)"/>
+    <rect x="-40" y="139" width="46" height="24" rx="10" fill="#7a4b2f"/>
+    <rect x="-1" y="139" width="46" height="24" rx="10" fill="#7a4b2f"/>
+    <!-- torso -->
+    <rect x="-47" y="-24" width="94" height="92" rx="29" fill="#665283"/>
+    <rect x="-47" y="38" width="94" height="28" rx="13" fill="#2f3b4c"/>
+    <!-- brazos -->
+    <rect x="-67" y="-12" width="24" height="78" rx="12" fill="#665283" transform="rotate(10 -55 0)"/>
+    <rect x="43" y="-12" width="24" height="78" rx="12" fill="#665283" transform="rotate(-10 55 0)"/>
+    <circle cx="-61" cy="62" r="12" fill="#d7a17b"/>
+    <circle cx="61" cy="62" r="12" fill="#d7a17b"/>
+    <!-- cabeza -->
+    <circle cx="0" cy="-66" r="44" fill="#e8bd99"/>
+    <path d="M-44 -74 C-44 -122 -16 -134 0 -134 C22 -134 45 -119 44 -74 C32 -94 24 -98 0 -96 C-22 -98 -33 -94 -44 -74 Z" fill="#30221d"/>
+    <ellipse cx="-16" cy="-65" rx="4" ry="5" fill="#2b211d"/>
+    <ellipse cx="16" cy="-65" rx="4" ry="5" fill="#2b211d"/>
+    <path d="M-10 -49 Q0 -42 10 -49" fill="none" stroke="#7d4d3a" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="-30" cy="-46" r="6" fill="#d98a76" opacity=".45"/>
+    <circle cx="30" cy="-46" r="6" fill="#d98a76" opacity=".45"/>
+    <!-- orejas -->
+    <circle cx="-44" cy="-63" r="9" fill="#e0ae89"/>
+    <circle cx="44" cy="-63" r="9" fill="#e0ae89"/>
+  </g>
+
+  <!-- Monito de la plaza B -->
+  <g transform="translate(646 344)">
+    <rect x="-42" y="54" width="34" height="90" rx="15" fill="#2f3b4c" transform="rotate(10 0 60)"/>
+    <rect x="8" y="54" width="34" height="90" rx="15" fill="#2f3b4c" transform="rotate(-10 0 60)"/>
+    <rect x="-40" y="139" width="46" height="24" rx="10" fill="#7a4b2f"/>
+    <rect x="-1" y="139" width="46" height="24" rx="10" fill="#7a4b2f"/>
+    <rect x="-47" y="-24" width="94" height="92" rx="29" fill="#335b57"/>
+    <rect x="-47" y="38" width="94" height="28" rx="13" fill="#2f3b4c"/>
+    <rect x="-67" y="-12" width="24" height="78" rx="12" fill="#335b57" transform="rotate(10 -55 0)"/>
+    <rect x="43" y="-12" width="24" height="78" rx="12" fill="#335b57" transform="rotate(-10 55 0)"/>
+    <circle cx="-61" cy="62" r="12" fill="#d7a17b"/>
+    <circle cx="61" cy="62" r="12" fill="#d7a17b"/>
+    <circle cx="0" cy="-66" r="44" fill="#e8bd99"/>
+    <path d="M-44 -74 C-44 -122 -16 -134 0 -134 C22 -134 45 -119 44 -74 C32 -94 24 -98 0 -96 C-22 -98 -33 -94 -44 -74 Z" fill="#4a3026"/>
+    <ellipse cx="-16" cy="-65" rx="4" ry="5" fill="#2b211d"/>
+    <ellipse cx="16" cy="-65" rx="4" ry="5" fill="#2b211d"/>
+    <path d="M-10 -49 Q0 -42 10 -49" fill="none" stroke="#7d4d3a" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="-30" cy="-46" r="6" fill="#d98a76" opacity=".45"/>
+    <circle cx="30" cy="-46" r="6" fill="#d98a76" opacity=".45"/>
+    <circle cx="-44" cy="-63" r="9" fill="#e0ae89"/>
+    <circle cx="44" cy="-63" r="9" fill="#e0ae89"/>
+    <!-- teléfono en la mano derecha: referencia de la consulta -->
+    <rect x="52" y="18" width="20" height="32" rx="4" fill="#1e293b" transform="rotate(-14 62 34)"/>
+    <rect x="55" y="22" width="14" height="22" rx="2" fill="#78c6d8" transform="rotate(-14 62 34)"/>
+  </g>
+
+  <!-- Vista superior pequeña: refuerza las dos zonas de clic -->
+  <g transform="translate(690 500)">
+    <rect x="0" y="0" width="260" height="112" rx="18" fill="#fffaf3" stroke="#d8c8b5"/>
+    <text x="16" y="24" class="t rotulo" font-size="13" fill="#56483d">Vista desde arriba</text>
+    <rect x="20" y="40" width="220" height="52" rx="12" fill="#c77d49" stroke="#9d5c37"/>
+    <rect x="30" y="48" width="98" height="36" rx="9" fill="#f2c28a"/>
+    <rect x="132" y="48" width="98" height="36" rx="9" fill="#f2c28a"/>
+    <circle cx="79" cy="66" r="12" fill="#665283"/>
+    <circle cx="181" cy="66" r="12" fill="#335b57"/>
+    <path d="M130 44 L130 94" stroke="#b74e3f" stroke-dasharray="5 4"/>
+    <text x="79" y="108" text-anchor="middle" class="chico" fill="#2c6b57">clic A</text>
+    <text x="181" y="108" text-anchor="middle" class="chico" fill="#2c6b57">clic B</text>
+  </g>
+
+  <!-- Nota de implementación -->
+  <g transform="translate(48 552)">
+    <rect x="0" y="0" width="600" height="64" rx="16" fill="#fffaf3" stroke="#d8c8b5"/>
+    <circle cx="26" cy="32" r="12" fill="#dfeee8" stroke="#2c6b57"/>
+    <path d="M21 32 L25 37 L32 27" fill="none" stroke="#2c6b57" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="48" y="26" class="t nota">Dos plazas reales: 25 % y 75 % del largo del sofá.</text>
+    <text x="48" y="47" class="t chico">Cada clic en una esquina elige su plaza; el centro no es un asiento.</text>
+  </g>
+</svg>

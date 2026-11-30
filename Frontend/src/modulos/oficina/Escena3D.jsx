@@ -5,14 +5,14 @@ import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 
 import { useTema } from '../../tema/contexto'
 import {
-  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, BILLAR, CAFETERA_LUGAR, FUTBOLITO, HOCKEY, LIBREROS, MAQUINAS, MESAS_CAFE, MIRA,
-  MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, REFRI_LUGAR, SILLONES_CAFE, SILLONES_LECTURA, SOFA_JUEGOS, SOFA_LECTURA,
-  SOFAS_RECEPCION, TELEFONO_RECEPCION, ZONAS,
+  ALTO_PATIO, ALTO_SILLA, BANCAS_PATIO, BILLAR, CAFETERA_LUGAR, FONDO_SOFA, FUTBOLITO, HOCKEY, LARGO_SOFA, LIBREROS,
+  MAQUINAS, MESAS_CAFE, MIRA, MUROS, OBSTACULO_PATIO, PINGPONG, RECEPCIONISTA, REFRI_LUGAR, SILLONES_CAFE,
+  SILLONES_LECTURA, SOFA_JUEGOS, SOFA_LECTURA, SOFAS_RECEPCION, TELEFONO_RECEPCION, ZONAS,
 } from './datos'
 import Fiesta from './Fiesta'
 import Muebles from './Muebles'
 import { Mascota, Persona } from './Personaje'
-import { aMundo, ESCALA, LADO_FISICO } from './plano'
+import { aMundo, deMundo, ESCALA, LADO_FISICO } from './plano'
 import { girarHacia, usePaseoNpc } from './npc'
 import { crearRejilla, rectEscritorio } from './ruta'
 
@@ -356,18 +356,19 @@ const MUEBLES_CLIC = [
   caja('refri', ...REFRI_LUGAR, 4.4, 3.4, 2.45),
   caja('cafetera', ...CAFETERA_LUGAR, 2.2, 2.4, 0.55, { base: 1.08 }),
   ...LIBREROS.map((l) => caja('librero', l.x, l.y + 0.4, l.modelo === 'bookcaseOpen' ? 3.6 : 3.2, 2.2, 2.1)),
-  cajaSillon(SOFA_LECTURA, 6.2, 2.8),
-  ...SILLONES_CAFE.map((s) => cajaSillon(s, 3.4, 3.4)),
-  ...SILLONES_LECTURA.map((s) => cajaSillon(s, 5.6, 2.8)),
-  ...SOFAS_RECEPCION.map((s) => cajaSillon(s, s.modelo === 'sofa' ? 6 : 3.4, s.modelo === 'sofa' ? 2.6 : 3.4, 0.9)),
-  cajaSillon(SOFA_JUEGOS, 7, 2.4, 0.8),
+  cajaSillon(SOFA_LECTURA, LARGO_SOFA, FONDO_SOFA),
+  ...SILLONES_CAFE.map((s) => cajaSillon(s, 4.2, 4.2)),
+  ...SILLONES_LECTURA.map((s) => cajaSillon(s, LARGO_SOFA, FONDO_SOFA)),
+  ...SOFAS_RECEPCION.map((s) => cajaSillon(s, s.modelo === 'sofa' ? LARGO_SOFA : 4.2,
+    s.modelo === 'sofa' ? FONDO_SOFA : 4.2, 0.9)),
+  cajaSillon(SOFA_JUEGOS, LARGO_SOFA, FONDO_SOFA, 0.8),
   ...MAQUINAS.map((m) => caja('maquina', m.x, m.y, 3, 2.7, 1.9, { datos: { maquina: m.id } })),
   ...MESAS_CAFE.map(([x, y], mesa) => caja('mesa', x, y, 5, 5, 0.85, { datos: { mesa } })),
   caja('juego', FUTBOLITO.x, FUTBOLITO.y, FUTBOLITO.ancho + 0.4, FUTBOLITO.largo + 0.4, 1.15, { datos: { juego: 'futbolito' } }),
   caja('juego', PINGPONG.x, PINGPONG.y, PINGPONG.largo + 0.4, PINGPONG.ancho + 0.4, 0.95, { datos: { juego: 'pingpong' } }),
   caja('juego', HOCKEY.x, HOCKEY.y, HOCKEY.largo + 0.4, HOCKEY.ancho + 0.4, 0.95, { datos: { juego: 'hockey' } }),
   caja('juego', BILLAR.x, BILLAR.y, BILLAR.largo + 0.4, BILLAR.ancho + 0.4, 0.95, { datos: { juego: 'billar' } }),
-  ...BANCAS_PATIO.map((b) => cajaSillon(b, 9, 2.6, 0.8, ALTO_PATIO)),
+  ...BANCAS_PATIO.map((b) => cajaSillon(b, LARGO_SOFA, FONDO_SOFA, 0.8, ALTO_PATIO)),
 ]
 
 function Interactivos({ puestos, onMueble }) {
@@ -390,7 +391,15 @@ function Interactivos({ puestos, onMueble }) {
   const clic = (mueble) => (e) => {
     e.stopPropagation()
     if (e.delta > 4) return // fue un arrastre del plano, no un clic
-    onMueble(typeof mueble === 'function' ? mueble(e) : mueble)
+    const base = typeof mueble === 'function' ? mueble(e) : mueble
+    // La caja invisible conoce el mueble, pero no la esquina exacta donde se hizo clic. El punto del impacto sí:
+    // se manda al motor para que el sofá elija la plaza más cercana (izquierda o derecha), no siempre la primera.
+    if (!base || !e.point) {
+      onMueble(base)
+      return
+    }
+    const [x, y] = deMundo(e.point.x, e.point.z)
+    onMueble({ ...base, x, y })
   }
   const sobre = (valor) => (e) => {
     e.stopPropagation()
@@ -614,7 +623,10 @@ function Actor({ actor, posiciones, onElegir, onEncima, onMascota, ancla, lleva 
     // ve como un salto instantáneo; el motor sigue siendo la autoridad de la posición. Durante los 0.32 s de una
     // transición de sentarse/levantarse o acostarse/despertar, el cuerpo se mueve con más calma.
     const transicionando = Boolean(actual.transicion) && performance.now() < actual.transicion.hasta
-    const factor = 1 - Math.exp(-dt * (transicionando ? 8 : actual.remoto ? 16 : 18))
+    // El servidor entrega posiciones cada ~250 ms: una constante de tiempo mayor reparte ese salto y evita el
+    // efecto de “avanzar a tirones” entre snapshots. En local se mantiene una respuesta algo más rápida.
+    const constante = actual.remoto ? 0.22 : 0.12
+    const factor = 1 - Math.exp(-dt / (transicionando ? 0.28 : constante))
     const pasoMax = (actual.remoto ? 8.1 : 5.4) * dt * ESCALA
     const distancia = Math.hypot(dx, dz)
     const escala = pasoMax > 0 && distancia * factor > pasoMax ? pasoMax / (distancia * factor) : 1

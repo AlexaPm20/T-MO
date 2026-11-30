@@ -483,7 +483,9 @@ export function Persona({ apariencia, leer, desfase = 0, estilo = ESTILO_BASE, a
     if (mirandoCelularAhora) mirandoCelular(p, t)
     const carga = lleva ?? actual?.lleva
     if (carga && !mirandoCelularAhora) llevar(p, carga, pose, t)
-    const f = Math.min(1, delta * 10)
+    const transicionando = Boolean(actual?.transicion) && performance.now() < actual.transicion.hasta
+    // Sentarse/levantarse y acostarse/despertar necesitan más tiempo que un cambio de mirada.
+    const f = Math.min(1, delta * (transicionando ? 6 : 10))
     const escalaCuerpo = pose === 'acostado' ? 0.88 : 1
     acercar(n.cuerpo.position, 'y', p.alto, pose === 'camina' ? 1 : f)
     acercar(n.cuerpo.rotation, 'x', pose === 'acostado' ? -Math.PI / 2 : 0, f)

@@ -361,26 +361,16 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
     const fecha = Date.parse(evento.momento)
     const duracion = DURACION_EVENTO[evento.estado]
     if (duracion && !Number.isNaN(fecha) && ahora - fecha < duracion) {
-      // Una pregunta del chat interrumpe el paseo: cerca del escritorio corre a contestar; lejos (o en reunión)
-      // contesta desde el teléfono sin salir de donde está.
+      // Una consulta del chat o del Stick interrumpe el paseo. La regla visual es siempre la misma: el monito
+      // contesta con el teléfono en la mano **mientras camina de regreso a su escritorio**; al llegar guarda el
+      // teléfono y se pone a teclear. Solo una reunión en curso lo mantiene en su silla, hablando por teléfono.
+      // Antes, si estaba lejos (>20 unidades), se quedaba plantado en el pasillo con el teléfono y no volvía.
       const enReunion = (actor.reuniones ?? []).some((r) => ahora >= r.inicio && ahora < r.fin)
-      const cerca = Math.max(0, Math.hypot((posicion?.x ?? actor.x) - actor.x, (posicion?.y ?? actor.y) - actor.y))
-      const usaTelefono = enReunion || cerca > 20
-      // Para una búsqueda real, el monito va a la biblioteca y hojea los libreros; la respuesta sigue llegando
-      // por el chat, pero así se ve de dónde sale el conocimiento. En reunión o lejos, contesta por teléfono.
-      if (evento.estado === 'buscando' && !usaTelefono) {
-        const lugar = LUGARES_LIBRERO[(actor.usuario ?? 0) % LUGARES_LIBRERO.length]
-        return {
-          clave: `evento:${evento.estado}:${evento.momento}`,
-          destino: { ...lugar, pose: 'lee', zona: 'lectura' },
-          estado: 'Buscando información',
-          globo: evento.texto || 'Buscando en la biblioteca…',
-        }
-      }
-      const destino = usaTelefono
+      const destino = enReunion
         ? { x: posicion?.x ?? actor.x, y: posicion?.y ?? actor.y, pose: 'telefono',
             mira: posicion?.mira ?? MIRA.frente, asiento: posicion?.asiento, zona: posicion?.zona ?? null }
-        : { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null }
+        : { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null,
+            celularForzado: true }
       const accion = ACCION_EVENTO[evento.tipo]
       const esFallo = ['error', 'sin_internet', 'problema_tecnico'].includes(evento.estado)
       const etiqueta = esFallo ? ETIQUETA_EVENTO[evento.estado] : (accion
@@ -389,7 +379,7 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
       return {
         clave: `evento:${evento.estado}:${evento.momento}`,
         destino,
-        estado: enReunion ? `${etiqueta} desde la reunión` : usaTelefono ? `${etiqueta} por teléfono` : etiqueta,
+        estado: enReunion ? `${etiqueta} desde la reunión` : etiqueta,
         globo: esFallo ? (evento.texto || etiqueta) : (accion ? etiqueta : (evento.texto || etiqueta || 'Trabajando…')),
       }
     }
@@ -428,7 +418,10 @@ function obligacion(actor, ahora, ocupados, posicion, camas) {
     if (ahora - p.fecha < (pendiente ? MUESTRA_PENDIENTE : MUESTRA_PETICION)) {
       return {
         clave: `peticion:${p.id}`,
-        destino: { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null },
+        // También cubre el director de servidor, que no recibe los eventos SSE: una consulta reciente deja
+        // petición en la base y el monito vuelve a su escritorio mirando el teléfono.
+        destino: { x: actor.x, y: actor.y, pose: 'teclea', mira: MIRA.atras, asiento: ALTO_SILLA, zona: null,
+          celularForzado: true },
         estado: pendiente ? 'Esperando aprobación' : 'Atendiendo una petición',
         globo: pendiente ? 'Esperando aprobación del líder' : GLOBOS[p.tipo] ?? 'Trabajando en una petición…',
       }
@@ -646,9 +639,13 @@ function caminar(rejilla, actor, desde, meta, ahora) {
   const largo = largoRuta(ruta)
   const tiempo = Math.max(600, (largo / (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona)) * 1000)
   const semilla = `${actor.id}:${Math.round(ahora / 1000)}:${meta.clave ?? `${Math.round(meta.x)},${Math.round(meta.y)}`}`
-  const celular = actor.tipo === 'persona' && azar(semilla, 63) < 0.38
-    ? [0.12 + azar(semilla, 65) * 0.2, 0.55 + azar(semilla, 67) * 0.25]
-    : null
+  // Una consulta o petición lleva el teléfono desde el primer paso hasta el escritorio; el paseo normal solo lo
+  // saca en un tramo intermedio.
+  const celular = meta.celularForzado
+    ? [0, 1]
+    : actor.tipo === 'persona' && azar(semilla, 63) < 0.38
+      ? [0.12 + azar(semilla, 65) * 0.2, 0.55 + azar(semilla, 67) * 0.25]
+      : null
   return { inicio: ahora, hasta: ahora + tiempo, ruta, largo, completa, destino, celular, espera: 0 }
 }
 
@@ -1048,11 +1045,19 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         const nuevo = {}
         for (const fila of remota.actores) {
           if (!fila?.actor) continue
+          const anterior = posiciones.current[fila.actor]
+          const pose = fila.pose || 'pie'
           const posicion = {
-            x: fila.x, y: fila.y, pose: fila.pose || 'pie', estado: fila.estado || '',
+            x: fila.x, y: fila.y, pose, estado: fila.estado || '',
             globo: fila.globo || undefined, modo: fila.modo || 'automatico', mira: fila.mira ?? null,
             asiento: fila.asiento ?? null, zona: fila.zona || null, lleva: fila.lleva ?? null,
-            celular: Boolean(fila.celular), dormido: Boolean(fila.dormido),
+            celular: Boolean(fila.celular), dormido: Boolean(fila.dormido), remoto: true,
+          }
+          if (anterior?.pose !== pose) {
+            const transicion = crearTransicionPose(anterior?.pose ?? pose, pose, performance.now())
+            if (transicion) posicion.transicion = transicion
+          } else if (anterior?.transicion) {
+            posicion.transicion = anterior.transicion
           }
           posiciones.current[fila.actor] = posicion
           nuevo[fila.actor] = {
@@ -1071,7 +1076,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         })
       }
       reflejar()
-      const intervalo = setInterval(reflejar, 120)
+      const intervalo = setInterval(reflejar, 80)
       return () => clearInterval(intervalo)
     }
 
@@ -1390,8 +1395,11 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         if (agenda.fase === 'ida' || agenda.fase === 'vuelta') {
           const avance = Math.min(1, Math.max(0, (ahora - agenda.inicio) / Math.max(1, agenda.hasta - agenda.inicio)))
           const punto = puntoEn(agenda.ruta, avance * agenda.largo)
-          const conCelular = Boolean(agenda.celular) && !agenda.deber && !fiesta
-            && avance >= agenda.celular[0] && avance <= agenda.celular[1]
+          const celularForzado = Boolean(agenda.destino?.celularForzado)
+          const rangoCelular = agenda.celular ?? (celularForzado ? [0, 1] : null)
+          const conCelular = Boolean(rangoCelular)
+            && (celularForzado || (!agenda.deber && !fiesta))
+            && avance >= rangoCelular[0] && avance <= rangoCelular[1]
           posicion = { x: punto.x, y: punto.y, estado: 'Caminando', pose: 'camina', zona: agenda.destino.zona ?? null,
                        globo: agenda.deber ? deber?.globo : undefined, celular: conCelular }
         } else if (agenda.fase === 'estancia') {

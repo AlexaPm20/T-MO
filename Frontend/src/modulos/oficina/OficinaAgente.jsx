@@ -87,7 +87,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
     setServidor(false)
     respaldo = setTimeout(() => { if (vivo) setEscenaLista(true) }, 2000)
     cargar()
-    const intervalo = setInterval(cargar, 400)
+    const intervalo = setInterval(cargar, 250)
     return () => {
       vivo = false
       clearTimeout(respaldo)

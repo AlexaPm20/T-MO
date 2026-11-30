@@ -80,9 +80,11 @@ export const BANCAS_PATIO = [
   { x: 50, y: 71.75, giro: 2, mira: MIRA.atras },
 ]
 
-// Cada sofá es de dos plazas. Los asientos se separan a lo largo del sofá y cada uno tiene su propia clave:
-// dos monitos pueden compartir sofá, pero nunca el mismo asiento.
-const SEPARACION_ASIENTO_SOFA = 2.0
+// El modelo KayKit «couch_pillows» mide 8.5 unidades de largo. Las plazas van hacia los extremos de sus dos
+// cojines (no al centro del mueble): así cada monito queda en su orilla y el clic en una esquina elige esa plaza.
+export const LARGO_SOFA = 8.5
+export const FONDO_SOFA = 4.5
+export const SEPARACION_ASIENTO_SOFA = 2.7
 export const SOFA_ASIENTOS = BANCAS_PATIO.flatMap((b, i) => {
   const horizontal = Math.abs(Math.sin(b.mira)) < 0.5
   return [-1, 1].map((lado, j) => ({
@@ -147,7 +149,7 @@ export const JUEGOS = {
 // Sofá de la sala de juegos y sus dos asientos.
 export const SOFA_JUEGOS = { x: 113.5, y: 103.95, giro: 0, mira: MIRA.frente }
 export const ASIENTOS_JUEGOS = [-1, 1].map((lado, i) => ({
-  x: SOFA_JUEGOS.x + lado * 2, y: SOFA_JUEGOS.y, pose: 'sentado', mira: SOFA_JUEGOS.mira,
+  x: SOFA_JUEGOS.x + lado * SEPARACION_ASIENTO_SOFA, y: SOFA_JUEGOS.y, pose: 'sentado', mira: SOFA_JUEGOS.mira,
   asiento: ALTO_SOFA, siesta: true, sillon: true, clave: `juegos:sillon:${i + 1}`,
 }))
 // Máquinas expendedoras de la esquina inferior derecha, frente al sofá.
@@ -162,16 +164,18 @@ export const TELEFONO_RECEPCION = [53.4, 91.8]
 export const SOFAS_RECEPCION = [
   { x: 41, y: 110.25, giro: 1, mira: MIRA.der, modelo: 'sofa' },
   { x: 59, y: 110.25, giro: 3, mira: MIRA.izq, modelo: 'sofa' },
-  { x: 39.5, y: 104.75, giro: 1, mira: MIRA.der, modelo: 'sillon' },
-  { x: 60.5, y: 104.75, giro: 3, mira: MIRA.izq, modelo: 'sillon' },
+  // Los sillones pequeños comparten el eje de sus sofás para que la pareja quede alineada. Van un poco más al
+  // frente para que sus cajas de clic no se encimen con las esquinas del sofá.
+  { x: 41, y: 103.75, giro: 1, mira: MIRA.der, modelo: 'sillon' },
+  { x: 59, y: 103.75, giro: 3, mira: MIRA.izq, modelo: 'sillon' },
 ]
 // Los asientos se reparten por el eje largo real del sofá, no siempre en Y.
 export const ASIENTOS_RECEPCION = SOFAS_RECEPCION.flatMap((s, i) => {
   const lados = s.modelo === 'sofa' ? [-1, 1] : [0]
   const horizontal = Math.abs(Math.sin(s.mira)) < 0.5
   return lados.map((lado, j) => ({
-    x: s.x + (horizontal ? lado * 2 : 0),
-    y: s.y + (horizontal ? 0 : lado * 2),
+    x: s.x + (horizontal ? lado * SEPARACION_ASIENTO_SOFA : 0),
+    y: s.y + (horizontal ? 0 : lado * SEPARACION_ASIENTO_SOFA),
     pose: 'sentado', mira: s.mira, asiento: ALTO_SOFA, siesta: true, sillon: true,
     clave: `recepcion:sillon:${i + 1}:${j + 1}`,
   }))
@@ -368,7 +372,7 @@ const RESPALDOS = [
   ...SILLAS_CAFE.map((s) => respaldo(s, 1.7, 1.1)),
   ...SILLONES_CAFE.map((s) => respaldo(s, 3.0, 1.2)),
   ...SILLAS_JUNTAS.map((s) => respaldo(s, 1.7, 1.1)),
-  ...SOFAS_RECEPCION.map((s) => respaldo(s, s.modelo === 'sofa' ? 6 : 3, 1.2)),
+  ...SOFAS_RECEPCION.map((s) => respaldo(s, s.modelo === 'sofa' ? LARGO_SOFA : 4, 1.2)),
   respaldo({ x: SOFA_LECTURA.x, y: SOFA_LECTURA.y, mira: SOFA_LECTURA.mira }, 6, 1.2),
   ...SILLONES_LECTURA.map((s) => respaldo(s, 4, 1.2)),
   ...BANCAS_PATIO.map((b) => respaldo(b, 9, 1.0)),
