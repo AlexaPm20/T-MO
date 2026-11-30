@@ -208,20 +208,20 @@ function Plano({ datos, desfase, eventos = {}, escena = null, escenaInicial = nu
   sesion = '', esEspectador = false }) {
   const actores = useMemo(() => conEventos(datos, eventos), [datos, eventos])
   const { usuario } = useSesion()
-  const publicar = useCallback((posicion) => {
+  const publicar = useCallback((posicion) => (
     api(AGENTE_OFICINA_ESCENA(datos.proyecto.id), {
       metodo: 'POST', datos: { ...posicion, version_layout: VERSION_LAYOUT },
     }).catch(() => {
       // Si se cae la red, la escena local sigue moviéndose; el siguiente cuadro reintenta.
     })
-  }, [datos.proyecto.id])
-  const publicarCompartida = useCallback((actores) => {
+  ), [datos.proyecto.id])
+  const publicarCompartida = useCallback((actores) => (
     api(AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES(datos.proyecto.id), {
       metodo: 'POST', datos: { sesion, actores, version_layout: VERSION_LAYOUT },
     }).catch(() => {
       // Si otro navegador tomó el turno, el siguiente reclamo del director lo corrige.
     })
-  }, [datos.proyecto.id, sesion])
+  ), [datos.proyecto.id, sesion])
   const { posiciones, resumen, ordenar } = useMovimiento(
     actores, desfase, escena, publicar, usuario?.id, compartida, publicarCompartida, esDirector, esEspectador,
     escenaInicial)

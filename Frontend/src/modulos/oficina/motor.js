@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
-  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, FIESTA, GLOBOS, JUEGOS,
-  BOCINAS, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PESOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
+  ALTO_JUNTAS, ALTO_SILLA, BANCOS_BARRA, CAFETERA, DESTINOS, DORMIDEROS_MASCOTA, enPatio, GLOBOS, JUEGOS,
+  BOCINAS, LUGARES_LIBRERO, LUGARES_MAQUINA, MIRA, OBSTACULO_PATIO, OBSTACULOS_FIESTA, PUNTOS_FIESTA, REFRI, SILLAS_CAFE,
   SILLAS_JUNTAS, SONIDOS_SOLO, camasParaSlots,
 } from './datos'
 import {
   compatibleParaCharla, crearCharla, elegirGrupo, POSES_SOCIALES, puedeCharlar, turnoActual,
 } from './charlas'
-import { buscarRuta, crearRejilla, estaLibre, largoRuta, puntoEn } from './ruta'
+import {
+  Circulacion, debeReplanificar, elegirApartado, ordenarCaminantes, SEPARACION_CUERPO,
+} from './circulacion'
+import {
+  crearRejilla, estaLibre, largoRuta, LADO_REJILLA, puntoEn, rejillaConBloqueos, rutaHastaDestino,
+} from './ruta'
+import { acercarLimitado, elegirFuente, filasFrescas, RETENCION_FUENTE_MS, snapshotMasNuevo } from './sincronia'
+import { avanzarRelojVisible } from './tiempo'
+import { crearTransicionPose } from './transiciones'
 
 const PAUSA_MS = 16
 // No todos caminan a la vez: como máximo cinco monitos comparten pasillo. Las salidas espontáneas esperan
@@ -17,6 +25,11 @@ const MAX_CAMINANTES = 5
 const EN_CAMINO = new Set(['ida', 'vuelta'])
 // Paso al caminar, en unidades del plano por segundo (unos 1.3 m/s de la escena).
 const VELOCIDAD = { persona: 4.5, mascota: 6 }
+// Mientras se corrige una posición remota (cambio de fila, de instantánea o de director), el monito puede avanzar
+// hasta 1.8 veces su velocidad normal por cuadro. Nunca entra directo a la nueva posición.
+const CORRECCION = 1.8
+// Apartarse de un pasillo compartido puede requerir más de un paso; el tope evita desvíos grandes.
+const MAX_DESVIO = 2.4
 // Con la web abierta o el Stick encendido pasan casi todo el tiempo en su escritorio, con pausas cortas. Fuera de
 // línea pasean por la oficina y apenas se sientan un rato en su lugar.
 const DURACION = {
@@ -78,7 +91,7 @@ export function separar(actores, posiciones, rejillaDe, desvios = {}, anteriores
           const nx = anterior.x + ux * empuje * signo
           const ny = anterior.y + uy * empuje * signo
           const tamano = Math.hypot(nx, ny)
-          const escala = tamano > 1.1 ? 1.1 / tamano : 1
+          const escala = tamano > MAX_DESVIO ? MAX_DESVIO / tamano : 1
           desvios[id] = { x: nx * escala, y: ny * escala }
           quien.p = { ...quien.p, x, y }
           posiciones[id] = quien.p
@@ -554,6 +567,32 @@ function inicial(actor, ahora) {
            hasta: ahora + duracion(actor, 'trabajo', `${actor.id}:${Math.round(ahora / 1000)}`) }
 }
 
+// Estado con el que entra un actor nuevo a una simulación ya en marcha. Si la escena inicial trae su posición se
+// respeta; si no, empieza en su escritorio o en la fiesta sin mover a nadie más.
+function sembrarActor(actor, guardada, ahora, ocupados) {
+  if (guardada) {
+    const posicion = posicionSembrada(actor, guardada)
+    const destinoInicial = {
+      x: posicion.x, y: posicion.y, zona: posicion.zona, pose: posicion.pose, mira: posicion.mira,
+      asiento: posicion.asiento, estado: posicion.estado, clave: null,
+    }
+    return {
+      posicion,
+      agenda: { ...sello(actor), fase: 'estancia', inicio: ahora, destino: destinoInicial,
+        hasta: ahora + 1600 + azar(actor.id, 61) * 1400 },
+    }
+  }
+  if (actor.diaLibre && actor.tipo === 'persona') {
+    // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
+    const ir = destino(actor, `${actor.id}:inicio`, ocupados)
+    if (ir.clave) ocupados.set(ir.clave, actor.id)
+    const agenda = { ...sello(actor), fase: 'estancia', inicio: ahora, destino: ir,
+      hasta: ahora + entre(FIESTA_MS, azar(actor.id, 3)) }
+    return { posicion: enDestino(agenda, ahora), agenda }
+  }
+  return { posicion: enCasa(actor), agenda: inicial(actor, ahora) }
+}
+
 // Suelta el lugar que tenía apartado (solo si sigue siendo suyo) y, si jugaba, su lado de la mesa.
 function liberar(ocupados, agenda, id, partidas) {
   const d = agenda?.destino
@@ -590,27 +629,72 @@ function reservaLibre(ocupados, agendas, clave, actorId) {
 // hace una parte del trayecto mirando el celular; el tramo se guarda para que la escena cambie la postura sin
 // tocar la ruta y el teléfono se guarde al llegar.
 function caminar(rejilla, actor, desde, meta, ahora) {
-  const destinoRuta = meta.acceso ?? meta
-  const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, { x: destinoRuta.x, y: destinoRuta.y })
-  if (ruta.length) {
-    // Si el monito sale de una silla, una cama o un asiento bloqueado, la ruta de A* empieza en la celda libre
-    // más cercana. Se antepone su posición real para que el primer cuadro no lo teletransporte.
-    const salida = { x: desde.x, y: desde.y }
-    if (Math.hypot(ruta[0].x - salida.x, ruta[0].y - salida.y) > 0.05) ruta.unshift(salida)
-    // Y al llegar, el último tramo termina en el asiento/cama real, no en la celda libre cercana. El cambio de
-    // postura (sentarse/acostarse) ocurre ya en la posición final.
-    const asiento = meta.asiento != null || meta.pose === 'acostado'
-    const llegada = { x: meta.x, y: meta.y }
-    const ultimo = ruta[ruta.length - 1]
-    if (asiento && Math.hypot(ultimo.x - llegada.x, ultimo.y - llegada.y) > 0.05) ruta.push(llegada)
-  }
+  // La corrección vive en rutaHastaDestino: inicio exacto en la posición real, fin exacto en el asiento/cama si
+  // se llegó, y «completa: false» cuando el destino es inalcanzable (no se recorta el final en silencio).
+  const { ruta, completa } = rutaHastaDestino(rejilla, { x: desde.x, y: desde.y }, meta)
+  const ultimo = ruta[ruta.length - 1] ?? { x: desde.x, y: desde.y }
+  const asiento = meta.asiento != null || meta.pose === 'acostado'
+  // Los destinos de pie que caen dentro del área inflada de un mueble (fuente, mesas, respaldos) también deben
+  // terminar donde el cuerpo puede estar. Sin asiento/cama, el destino efectivo es el último punto de la ruta.
+  const destino = completa && asiento
+    ? meta
+    : {
+        ...meta, x: ultimo.x, y: ultimo.y,
+        asiento: asiento && completa ? meta.asiento : undefined,
+        pose: completa ? meta.pose : 'pie',
+      }
   const largo = largoRuta(ruta)
   const tiempo = Math.max(600, (largo / (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona)) * 1000)
   const semilla = `${actor.id}:${Math.round(ahora / 1000)}:${meta.clave ?? `${Math.round(meta.x)},${Math.round(meta.y)}`}`
   const celular = actor.tipo === 'persona' && azar(semilla, 63) < 0.38
     ? [0.12 + azar(semilla, 65) * 0.2, 0.55 + azar(semilla, 67) * 0.25]
     : null
-  return { inicio: ahora, hasta: ahora + tiempo, ruta, largo, destino: meta, celular }
+  return { inicio: ahora, hasta: ahora + tiempo, ruta, largo, completa, destino, celular, espera: 0 }
+}
+
+// Replanifica desde la última posición segura hasta el destino original, rodeando a los demás actores. No toca
+// el destino ni recorta el inicio: la nueva ruta vuelve a empezar en el punto visible.
+function replanificar(actor, agenda, desde, ahora, m) {
+  if (!agenda?.destino || !m.rejillas) return false
+  const fiesta = actor.tipo === 'persona' && Boolean(actor.diaLibre)
+  const base = rejillaPara(m.rejillas, desde, agenda.destino, fiesta)
+  const bloqueos = []
+  for (const otro of m.vigentes) {
+    if (otro.id === actor.id) continue
+    const p = m.posiciones[otro.id]
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) continue
+    // No se bloquea el arranque: si otro está pegado, primero se le deja salir del roce.
+    if (Math.hypot(p.x - desde.x, p.y - desde.y) <= SEPARACION_CUERPO + 1) continue
+    bloqueos.push({ x: p.x, y: p.y })
+  }
+  const rejilla = rejillaConBloqueos(base, bloqueos, 1)
+  const { ruta, completa } = rutaHastaDestino(rejilla, desde, agenda.destino)
+  const largo = largoRuta(ruta)
+  if (!ruta.length) return false
+  const tiempo = Math.max(600, (largo / (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona)) * 1000)
+  agenda.ruta = ruta
+  agenda.largo = largo
+  agenda.completa = completa
+  agenda.inicio = ahora
+  agenda.hasta = ahora + tiempo
+  agenda.espera = 0
+  agenda.ultimoReplan = ahora
+  agenda.replans = (agenda.replans ?? 0) + 1
+  return true
+}
+
+// Marca el cambio de postura para que el Actor interpole sentarse/levantarse o acostarse/despertar con más calma.
+// Las coordenadas no se tocan: la ruta ya terminó en el asiento/cama real.
+function conTransicionPose(anterior, posicion) {
+  if (!anterior || !posicion) return posicion
+  // La transición dura varios cuadros: se conserva mientras siga vigente y la postura final no haya cambiado.
+  const previa = anterior.transicion
+  if (previa && performance.now() < previa.hasta && posicion.pose === previa.hacia) {
+    return { ...posicion, transicion: previa }
+  }
+  if (anterior.pose === posicion.pose) return posicion
+  const transicion = crearTransicionPose(anterior.pose, posicion.pose, performance.now())
+  return transicion ? { ...posicion, transicion } : posicion
 }
 
 // Posición quieta en su destino: dormido después de un rato si toca siesta; en el refri, la puerta se abre al llegar
@@ -786,10 +870,13 @@ function semillaDeEscena(escena, miUsuario = null) {
 }
 
 function posicionSembrada(actor, guardada) {
-  const numero = (valor, anterior) => (Number.isFinite(valor) ? valor : anterior)
+  const enPlano = (valor, anterior) => {
+    if (!Number.isFinite(valor)) return anterior
+    return Math.max(0, Math.min(LADO_REJILLA, valor))
+  }
   return {
-    x: numero(guardada.x, actor.x),
-    y: numero(guardada.y, actor.y),
+    x: enPlano(guardada.x, actor.x),
+    y: enPlano(guardada.y, actor.y),
     zona: guardada.zona || null,
     pose: guardada.pose === 'camina' ? 'pie' : guardada.pose || (actor.tipo === 'mascota' ? 'pie' : 'sentado'),
     mira: guardada.mira ?? null,
@@ -832,18 +919,16 @@ function interpolarAngulo(desde, hasta, avance) {
 
 // Las posiciones centrales llegan varias veces por segundo; en vez de saltar en cada llegada, el monito
 // remoto se acerca a la última posición con una constante corta. Así camina fluido y sigue siendo el mismo
-// dato para todos. Si el cambio es enorme (cambió de actividad, entró a una reunión, volvió a su escritorio),
-// se coloca directo para no atravesar la oficina.
-function posicionRemotaSuave(suaves, actorId, local, remota, avance) {
+// dato para todos. El paso por cuadro tiene tope: ni un cambio de fuente ni un salto >18 entran directo.
+function posicionRemotaSuave(suaves, actorId, local, remota, avance, maxPaso) {
   const destino = fusionarEscena(local, remota)
   const previo = suaves.get(actorId)
   // Si ya hay una posición previa, nunca se salta directo: un cambio de fuente (fila, snapshot, director)
-  // se suaviza igual que un paso de red. Solo la primera aparición entra directa.
+  // se suaviza igual que un paso de red, con un tope de paso por cuadro. Solo la primera aparición entra directa.
   const base = !previo
     ? { x: destino.x, y: destino.y, mira: destino.mira, asiento: destino.asiento }
     : {
-        x: previo.x + (destino.x - previo.x) * avance,
-        y: previo.y + (destino.y - previo.y) * avance,
+        ...acercarLimitado(previo, destino, { factor: avance, maxPaso }),
         mira: interpolarAngulo(previo.mira, destino.mira, avance),
         asiento: Number.isFinite(destino.asiento) && Number.isFinite(previo.asiento)
           ? previo.asiento + (destino.asiento - previo.asiento) * avance
@@ -885,7 +970,6 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const ultimaPublicacion = useRef(0)
   const ultimaCompartida = useRef(0)
   const suavesRemotos = useRef(new Map())
-  const ultimoCuadro = useRef(0)
   // Lo que cada quien lleva en la mano (id → { que, hasta }) y los partidos en curso (juego → partida).
   const llevan = useRef(new Map())
   const partidas = useRef(new Map())
@@ -896,8 +980,46 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
   const vigentes = useRef(actores)
   const reloj = useRef(desfaseReloj)
   const inicialRef = useRef(escenaInicial)
-  const clave = actores.map((actor) => actor.id).join('|')
+  // Reloj de simulación (solo avanza con la pestaña visible) y control de las tres fuentes de posición.
+  const simReloj = useRef({ sim: 0, ultimoCrudo: null })
+  const iniciado = useRef(false)
+  const fuentes = useRef(new Map())
+  const ultimasFilas = useRef(new Map())
+  const ultimaFilaSello = useRef(new Map())
+  const ultimoCentralLatido = useRef(NaN)
+  const ultimoCentralVisto = useRef(-Infinity)
+  const ultimoCentral = useRef(null)
+  // Publicaciones serializadas: una petición en vuelo por vez y la última posición pendiente, para que una
+  // respuesta vieja no reemplace una nueva.
+  const publicando = useRef({ propia: false, compartida: false })
+  const pendientePublicacion = useRef({ propia: null, compartida: null })
+  const firmaActores = useRef('')
+  const semillaTardia = useRef(false)
+  const clave = actores.map((actor) => `${actor.id}:${actor.tipo}:${actor.x}:${actor.y}:${actor.camaSlot ?? ''}`).join('|')
   const refs = useMemo(() => ({ vigentes, agendas, posiciones, ocupados, rejillas, partidas }), [])
+
+  // Al perder una fuente remota (fila o instantánea), la simulación local puede haber avanzado por su cuenta.
+  // En vez de dejar al cuerpo cruzar la oficina, se congela la agenda en el último punto visible y se espera un
+  // instante antes de elegir un destino nuevo. No reinicia la simulación ni mueve a nadie más.
+  const reanclar = (actor, visible, ahora) => {
+    const agenda = agendas.current[actor.id]
+    if (!agenda || !visible) return
+    liberar(ocupados.current, agenda, actor.id, partidas.current)
+    const pose = visible.pose === 'camina' ? 'pie' : visible.pose || 'pie'
+    const destino = {
+      x: visible.x, y: visible.y, zona: visible.zona ?? null, pose, mira: visible.mira ?? null,
+      asiento: visible.asiento ?? null, estado: visible.estado || 'Descansando', clave: null,
+    }
+    agendas.current[actor.id] = {
+      ...sello(actor), fase: 'estancia', inicio: ahora,
+      hasta: ahora + 900 + azar(`${actor.id}:reancla:${Math.round(ahora / 1000)}`, 131) * 1200,
+      destino,
+    }
+    const sinRemoto = { ...visible }
+    delete sinRemoto.remoto
+    posiciones.current[actor.id] = { ...sinRemoto, pose }
+    delete desvios.current[actor.id]
+  }
 
   useEffect(() => {
     vigentes.current = actores
@@ -906,17 +1028,23 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
 
   useEffect(() => {
     escena.current = escenaRemota
+    // La semilla es la primera escena que llegó; no se pisa con respuestas posteriores.
+    if (escenaInicial) inicialRef.current = escenaInicial
     publicarRef.current = publicar
     miUsuarioRef.current = miUsuario
     compartidaRef.current = compartida
     publicarCompartidaRef.current = publicarCompartida
     esDirectorRef.current = esDirector
     esEspectadorRef.current = esEspectador
-  }, [escenaRemota, publicar, miUsuario, compartida, publicarCompartida, esDirector, esEspectador])
+  }, [escenaRemota, escenaInicial, publicar, miUsuario, compartida, publicarCompartida, esDirector, esEspectador])
 
   useEffect(() => {
     const reducir = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
     const arranque = performance.now()
+    simReloj.current = { sim: arranque, ultimoCrudo: null }
+    // Si la oficina abrió sin escena (el respaldo de 2 s), la semilla que llegue después se aplica caminando,
+    // nunca colocando al actor de golpe en otro lado.
+    semillaTardia.current = Boolean(inicialRef.current)
     const personas = vigentes.current.filter((a) => a.tipo === 'persona')
     rejillas.current = {
       normal: crearRejilla(personas),
@@ -940,36 +1068,30 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     ultimaPublicacion.current = 0
     ultimaCompartida.current = 0
     suavesRemotos.current = new Map()
-    ultimoCuadro.current = 0
+    fuentes.current = new Map()
+    ultimasFilas.current = new Map()
+    ultimaFilaSello.current = new Map()
+    ultimoCentralLatido.current = NaN
+    ultimoCentralVisto.current = -Infinity
+    ultimoCentral.current = null
+    publicando.current = { propia: false, compartida: false }
+    pendientePublicacion.current = { propia: null, compartida: null }
     // Al recargar, la simulación no empieza en el escritorio: retoma la última posición guardada. El breve
     // descanso inicial evita que el primer cuadro vuelva a elegir un destino antes de que la escena esté sembrada.
     const semilla = semillaDeEscena(inicialRef.current, miUsuarioRef.current)
     for (const actor of vigentes.current) {
-      const guardada = semilla.get(actor.id)
-      if (guardada) {
-        const posicion = posicionSembrada(actor, guardada)
-        const destinoInicial = {
-          x: posicion.x, y: posicion.y, zona: posicion.zona, pose: posicion.pose, mira: posicion.mira,
-          asiento: posicion.asiento, estado: posicion.estado, clave: null,
-        }
-        agendas.current[actor.id] = {
-          ...sello(actor), fase: 'estancia', inicio: arranque, destino: destinoInicial,
-          hasta: arranque + 1600 + azar(actor.id, 61) * 1400,
-        }
-        posiciones.current[actor.id] = posicion
-      } else if (actor.diaLibre && actor.tipo === 'persona') {
-        // Si la oficina abre con el día libre ya puesto, cada quien empieza en la fiesta (sin caminar desde su lugar).
-        const ir = destino(actor, `${actor.id}:inicio`, ocupados.current)
-        if (ir.clave) ocupados.current.set(ir.clave, actor.id)
-        const agenda = { ...sello(actor), fase: 'estancia', inicio: arranque, destino: ir,
-                         hasta: arranque + entre(FIESTA_MS, azar(actor.id, 3)) }
-        agendas.current[actor.id] = agenda
-        posiciones.current[actor.id] = enDestino(agenda, arranque)
-      } else {
-        agendas.current[actor.id] = inicial(actor, arranque)
-        posiciones.current[actor.id] = enCasa(actor)
-      }
+      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), arranque, ocupados.current)
+      agendas.current[actor.id] = agenda
+      posiciones.current[actor.id] = posicion
+      // La primera fila o instantánea remota también parte del punto visible: nunca entra directa si la escena
+      // llegó después que la simulación local.
+      suavesRemotos.current.set(actor.id, {
+        x: posicion.x, y: posicion.y, mira: posicion.mira, asiento: posicion.asiento,
+      })
     }
+    firmaActores.current = vigentes.current
+      .map((actor) => `${actor.id}:${actor.tipo}:${actor.x}:${actor.y}:${actor.camaSlot ?? ''}`).join('|')
+    iniciado.current = true
     const resumir = () => {
       let cambio = false
       const nuevo = {}
@@ -993,24 +1115,68 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
 
     let cuadro = 0
     let ultimo = 0
-    const mover = (ahora) => {
+    const mover = (crudo) => {
       cuadro = requestAnimationFrame(mover)
-      if (document.hidden || ahora - ultimo < PAUSA_MS) return
-      ultimo = ahora
-      const delta = ultimoCuadro.current
-        ? Math.min(0.12, Math.max(0, (ahora - ultimoCuadro.current) / 1000))
-        : 0.05
-      ultimoCuadro.current = ahora
+      if (document.hidden || crudo - ultimo < PAUSA_MS) return
+      ultimo = crudo
+      // El reloj de la simulación solo avanza con la pestaña visible y como máximo DELTA_MAXIMO_S por cuadro:
+      // volver de una pestaña oculta no salta al final de la ruta ni al siguiente destino.
+      const delta = avanzarRelojVisible(simReloj.current, crudo)
+      const ahora = simReloj.current.sim
       const avanceRemoto = 1 - Math.exp(-delta / SUAVIZADO_ESCENA)
       const horaServidor = Date.now() + reloj.current
       const lugares = ocupados.current
       limpiarOcupados(lugares, agendas.current, vigentes.current)
       const m = contextoDe(refs)
       // Posiciones seguras del cuadro anterior: si dos caminos se cruzan y no hay hueco, uno se detiene aquí.
+      // Se guarda también la postura para poder marcar las transiciones de sentarse/levantarse y acostarse/despertar.
       const anteriores = {}
       for (const actor of vigentes.current) {
         const p = posiciones.current[actor.id]
-        if (p) anteriores[actor.id] = { x: p.x, y: p.y }
+        if (p) anteriores[actor.id] = { x: p.x, y: p.y, pose: p.pose, asiento: p.asiento, transicion: p.transicion }
+      }
+
+      // Fuentes de posición del cuadro. Se resuelven antes de mover para que los actores que se dibujan desde
+      // una fila o desde la instantánea del director no participen en las reservas de los caminantes locales.
+      const soyDirector = Boolean(esDirectorRef.current)
+      const ahoraEscena = Date.parse(escena.current?.ahora)
+      const referencia = Number.isFinite(ahoraEscena) ? ahoraEscena : Date.now()
+      const mapaEscena = filasFrescas(escena.current?.actores, referencia, { ultimos: ultimaFilaSello.current })
+      for (const [usuario, fila] of mapaEscena) ultimasFilas.current.set(usuario, { fila, visto: ahora })
+      const central = compartidaRef.current
+      const latido = Date.parse(central?.latido)
+      if (Number.isFinite(latido) && referencia - latido < ESCENA_FRESCA_MS) {
+        if (snapshotMasNuevo(central, ultimoCentralLatido.current)) {
+          ultimoCentralLatido.current = latido
+          ultimoCentral.current = { latido, actores: central?.actores ?? [] }
+        }
+        ultimaCentralVisto.current = ahora
+      }
+      const centralVigente = !soyDirector && ultimoCentral.current
+        && ahora - ultimaCentralVisto.current <= RETENCION_FUENTE_MS
+      const mapaCentral = new Map()
+      if (centralVigente) {
+        for (const fila of ultimoCentral.current.actores ?? []) {
+          if (fila?.actor) mapaCentral.set(fila.actor, fila)
+        }
+      }
+      // La fila de un integrante en línea manda; si una respuesta se pierde un instante se conserva la última
+      // fila válida durante RETENCION_FUENTE_MS en vez de devolverlo de golpe a la simulación local.
+      const filaDe = (actor) => {
+        if (actor.tipo !== 'persona' || !actor.usuario || !actor.enLinea) return null
+        const fila = mapaEscena.get(actor.usuario)
+        if (fila) return fila
+        const guardada = ultimasFilas.current.get(actor.usuario)
+        return guardada && ahora - guardada.visto <= RETENCION_FUENTE_MS ? guardada.fila : null
+      }
+      const esMiActor = (actor) => !esEspectadorRef.current && actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
+        && actor.usuario === miUsuarioRef.current
+      const fuentesCuadro = new Map()
+      for (const actor of vigentes.current) {
+        const esMia = esMiActor(actor)
+        const fila = esMia ? null : filaDe(actor)
+        const centralFila = !esMia && centralVigente ? (mapaCentral.get(actor.id) ?? null) : null
+        fuentesCuadro.set(actor.id, elegirFuente({ esMia, fila, central: centralFila, soyDirector }))
       }
       const hayTurno = (actor) => caminantesDe(agendas.current, actor.id) < MAX_CAMINANTES
       // Espera corta y distinta por persona antes de volver a intentar salir; así no se forma una fila sincronizada.
@@ -1050,14 +1216,27 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         }
 
         // Una reunión o petición interrumpe lo que esté haciendo; al terminar, regresa a su escritorio (o a la fiesta).
-        const deber = persona ? obligacion(actor, horaServidor, lugares, posicion, camas.current) : null
+        // Si una obligación no tiene ruta, se deja de reintentar unos segundos para no quedar atrapado en un bucle:
+        // el actor espera en el último punto seguro y después lo intenta otra vez.
+        const deberReal = persona ? obligacion(actor, horaServidor, lugares, posicion, camas.current) : null
+        const bloqueoDeber = Boolean(deberReal && agenda.bloqueoDeber === deberReal.clave
+          && ahora < (agenda.bloqueoHasta ?? 0))
+        const deber = bloqueoDeber ? null : deberReal
         const fiesta = persona && Boolean(actor.diaLibre)
         if ((deber?.clave ?? null) !== (agenda.deber ?? null)) {
           liberar(lugares, agenda, actor.id, partidas.current)
           if (deber) {
             agenda = ir(deber.destino, { deber: deber.clave })
             if (deber.destino.clave) lugares.set(deber.destino.clave, actor.id)
-          } else agenda = fiesta ? elegir() : regresar()
+          } else {
+            // Si se acaba de declarar inalcanzable una obligación, se conserva el bloqueo temporal aunque el
+            // actor vuelva a pasear; así no reintenta la misma ruta en cada cuadro.
+            const bloqueo = bloqueoDeber
+              ? { bloqueoDeber: agenda.bloqueoDeber, bloqueoHasta: agenda.bloqueoHasta }
+              : null
+            agenda = fiesta ? elegir() : regresar()
+            if (bloqueo) agenda = { ...agenda, ...bloqueo }
+          }
         } else if (persona && !agenda.deber && agenda.fiesta !== fiesta) {
           // Empieza o termina el día libre: caminan a la fiesta o de regreso a su escritorio desde donde estén.
           // Si ya hay cinco en el pasillo, esperan su turno sin soltar el lugar que tenían.
@@ -1085,7 +1264,20 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
             } else agenda = elegir()
           } else if (agenda.fase === 'ida') {
             const d = agenda.destino
-            if (d.escritorio) {
+            if (agenda.completa === false) {
+              // La ruta no llegó al destino. No se coloca al actor al otro lado del obstáculo ni se le sienta en
+              // un asiento inalcanzable: se queda en el último punto seguro y reintenta más tarde.
+              const ultimo = agenda.ruta?.[agenda.ruta.length - 1] ?? { x: posicion.x, y: posicion.y }
+              const seguro = {
+                x: ultimo.x, y: ultimo.y, zona: d.zona ?? null, pose: 'pie', mira: d.mira,
+                estado: 'Sin ruta', clave: null,
+              }
+              agenda = {
+                ...sello(actor), fase: 'estancia', inicio: ahora,
+                hasta: ahora + 2500 + azar(`${actor.id}:sinruta`, 137) * 2500, destino: seguro,
+                bloqueoDeber: agenda.deber ?? null, bloqueoHasta: ahora + 6000,
+              }
+            } else if (d.escritorio) {
               agenda = { ...inicial(actor, ahora), orden: true }
               agenda.hasta = Math.max(agenda.hasta, ahora + 60000)
             } else {
@@ -1138,11 +1330,20 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
               }
             }
           } else if (agenda.fase === 'vuelta') {
-            // Al volver a su escritorio, si traía el teléfono en la mano, revisa pendientes antes de retomar.
-            const volviaConCelular = Boolean(agenda.celular)
-            agenda = inicial(actor, ahora)
-            if (persona && volviaConCelular && !agenda.deber) {
-              agenda = { ...agenda, revision: ahora + entre(DURACION_REVISION, azar(semilla, 87)) }
+            if (agenda.completa === false) {
+              const ultimo = agenda.ruta?.[agenda.ruta.length - 1] ?? { x: posicion.x, y: posicion.y }
+              const seguro = { x: ultimo.x, y: ultimo.y, zona: null, pose: 'pie', mira: MIRA.frente,
+                estado: 'Sin ruta', clave: null }
+              agenda = { ...sello(actor), fase: 'estancia', inicio: ahora,
+                hasta: ahora + 2000 + azar(`${actor.id}:sinruta:${Math.round(ahora / 1000)}`, 139) * 2000,
+                destino: seguro }
+            } else {
+              // Al volver a su escritorio, si traía el teléfono en la mano, revisa pendientes antes de retomar.
+              const volviaConCelular = Boolean(agenda.celular)
+              agenda = inicial(actor, ahora)
+              if (persona && volviaConCelular && !agenda.deber) {
+                agenda = { ...agenda, revision: ahora + entre(DURACION_REVISION, azar(semilla, 87)) }
+              }
             }
           } else {
             agenda = inicial(actor, ahora)
@@ -1191,6 +1392,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
         } else if (desvios.current[actor.id]) {
           delete desvios.current[actor.id]
         }
+        posicion = conTransicionPose(anteriores[actor.id], posicion)
         let modo = 'automatico'
         const enReunionAhora = persona && (actor.reuniones ?? []).some((r) => ahora >= r.inicio && ahora < r.fin)
         if (persona && fiesta) modo = 'dia_libre'
@@ -1206,6 +1408,97 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
       }
       separar(vigentes.current, posiciones.current,
         (actor) => (actor.tipo === 'persona' && actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal), desvios.current, anteriores)
+
+      // Reservas de celdas y segmentos. Los caminantes se procesan en orden determinista (obligación, espera
+      // acumulada, id). El que gana avanza; el que pierde se queda en su último punto seguro y acumula espera.
+      // Si lo bloquea otro caminante de menor prioridad, este se aparta; si el bloqueo persiste, se replanifica
+      // desde la posición visible hasta el destino original.
+      const caminantes = []
+      for (const actor of vigentes.current) {
+        const agenda = agendas.current[actor.id]
+        const desde = anteriores[actor.id]
+        const hasta = posiciones.current[actor.id]
+        if (!agenda || !desde || !hasta || !EN_CAMINO.has(agenda.fase)) continue
+        if (fuentesCuadro.get(actor.id) !== 'local') continue
+        caminantes.push({
+          id: actor.id, actor, agenda, desde, hasta,
+          prioridad: { id: actor.id, deber: Boolean(agenda.deber), espera: agenda.espera ?? 0, fase: agenda.fase },
+        })
+      }
+      const circulacion = new Circulacion()
+      circulacion.reiniciar(vigentes.current, anteriores)
+      const congelar = (c) => {
+        const previo = anteriores[c.id]
+        if (!previo) return
+        const actual = posiciones.current[c.id] ?? {}
+        posiciones.current[c.id] = {
+          ...actual, x: previo.x, y: previo.y,
+          pose: previo.pose ?? actual.pose, asiento: previo.asiento ?? actual.asiento,
+        }
+        const deltaMs = delta * 1000
+        c.agenda.inicio += deltaMs
+        c.agenda.hasta += deltaMs
+        c.agenda.espera = (c.agenda.espera ?? 0) + deltaMs
+      }
+      const apartar = new Map()
+      const procesados = new Set()
+      for (const c of ordenarCaminantes(caminantes)) {
+        procesados.add(c.id)
+        if (apartar.has(c.id)) {
+          // Cedió el paso: se queda quieto y se corre un poco hacia un costado libre, sin abandonar la ruta.
+          congelar(c)
+          const orden = apartar.get(c.id)
+          const rejilla = c.actor.tipo === 'persona' && c.actor.diaLibre
+            ? rejillas.current.fiesta : rejillas.current.normal
+          const cuerpos = caminantes
+            .filter((otro) => otro.id !== c.id)
+            .map((otro) => ({ id: otro.id, ...(posiciones.current[otro.id] ?? otro.desde) }))
+          const punto = elegirApartado({
+            x: c.desde.x, y: c.desde.y, direccion: orden.direccion, rejilla, cuerpos,
+          })
+          if (punto) {
+            const d = desvios.current[c.id] ?? { x: 0, y: 0 }
+            d.x += punto.x - c.desde.x
+            d.y += punto.y - c.desde.y
+            const tamano = Math.hypot(d.x, d.y)
+            if (tamano > MAX_DESVIO) {
+              d.x *= MAX_DESVIO / tamano
+              d.y *= MAX_DESVIO / tamano
+            }
+            desvios.current[c.id] = d
+            posiciones.current[c.id] = {
+              ...posiciones.current[c.id], x: c.desde.x + d.x, y: c.desde.y + d.y, pose: 'camina',
+            }
+          }
+          if (debeReplanificar({
+            espera: c.agenda.espera, ahora, ultimoReplan: c.agenda.ultimoReplan,
+          })) {
+            replanificar(c.actor, c.agenda, c.desde, ahora, m)
+          }
+          continue
+        }
+        const resultado = circulacion.intentar({ id: c.id, desde: c.desde, hasta: c.hasta })
+        if (resultado.ok) {
+          circulacion.confirmar({ id: c.id, desde: c.desde, hasta: c.hasta })
+          c.agenda.espera = 0
+          continue
+        }
+        congelar(c)
+        const bloqueador = resultado.bloqueadoPor
+          && caminantes.find((otro) => otro.id === resultado.bloqueadoPor)
+        if (bloqueador && !procesados.has(bloqueador.id) && !bloqueador.agenda.deber && !apartar.has(bloqueador.id)) {
+          apartar.set(bloqueador.id, {
+            por: c.id,
+            direccion: { x: c.hasta.x - c.desde.x, y: c.hasta.y - c.desde.y },
+          })
+        }
+        if (debeReplanificar({
+          espera: c.agenda.espera, ahora, ultimoReplan: c.agenda.ultimoReplan,
+        })) {
+          replanificar(c.actor, c.agenda, c.desde, ahora, m)
+        }
+      }
+
       coordinarCharlas({
         vigentes: vigentes.current, agendas: agendas.current, posiciones: posiciones.current,
         charlas: charlas.current, ultimaCharla: ultimaCharla.current,
@@ -1213,56 +1506,85 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
 
       // Escena compartida: el director dibuja a todos y publica una instantánea; los demás usan esa misma
       // instantánea. Mi monito siempre es local para que responda al instante; el director mezcla mi posición
-      // publicada y la reparte. Así también los agentes sin conexión quedan iguales en todos los dispositivos.
-      const mapaEscena = new Map()
-      const ahoraEscena = Date.parse(escena.current?.ahora)
-      const referencia = Number.isFinite(ahoraEscena) ? ahoraEscena : Date.now()
-      for (const fila of escena.current?.actores ?? []) {
-        const edad = referencia - Date.parse(fila.actualizado)
-        if (Number.isFinite(edad) && edad < FILA_FRESCA_MS) mapaEscena.set(fila.usuario, fila)
-      }
-      // La instantánea del director es la escena oficial para todos los demás: incluye a los agentes sin
-      // conexión y a las mascotas, así que no dependemos de la simulación local de cada navegador.
-      const central = compartidaRef.current
-      const latidoCentral = Date.parse(central?.latido)
-      const centralFresca = Number.isFinite(latidoCentral) && referencia - latidoCentral < ESCENA_FRESCA_MS
-      const mapaCentral = new Map()
-      if (centralFresca) {
-        for (const fila of central?.actores ?? []) {
-          if (fila?.actor) mapaCentral.set(fila.actor, fila)
+      // publicada y la reparte. Las peticiones se serializan: una respuesta vieja no puede reemplazar una posición
+      // nueva, y mientras hay una en vuelo solo se guarda la última pendiente.
+      const enviarPropia = (datos) => {
+        const enviar = publicarRef.current
+        if (!enviar) return
+        if (publicando.current.propia) {
+          pendientePublicacion.current.propia = datos
+          return
+        }
+        publicando.current.propia = true
+        const terminar = () => {
+          publicando.current.propia = false
+          const pendiente = pendientePublicacion.current.propia
+          pendientePublicacion.current.propia = null
+          if (pendiente) enviarPropia(pendiente)
+        }
+        try {
+          Promise.resolve(enviar(datos)).catch(() => {}).finally(terminar)
+        } catch {
+          terminar()
         }
       }
-      const soyDirector = Boolean(esDirectorRef.current)
+      const enviarCompartida = (datos) => {
+        const enviar = publicarCompartidaRef.current
+        if (!enviar) return
+        if (publicando.current.compartida) {
+          pendientePublicacion.current.compartida = datos
+          return
+        }
+        publicando.current.compartida = true
+        const terminar = () => {
+          publicando.current.compartida = false
+          const pendiente = pendientePublicacion.current.compartida
+          pendientePublicacion.current.compartida = null
+          if (pendiente) enviarCompartida(pendiente)
+        }
+        try {
+          Promise.resolve(enviar(datos)).catch(() => {}).finally(terminar)
+        } catch {
+          terminar()
+        }
+      }
       for (const actor of vigentes.current) {
         const posicion = posiciones.current[actor.id]
         if (!posicion) continue
-        const esMia = !esEspectadorRef.current && actor.tipo === 'persona' && actor.usuario && miUsuarioRef.current
-          && actor.usuario === miUsuarioRef.current
+        const esMia = esMiActor(actor)
+        const fuente = fuentesCuadro.get(actor.id) ?? 'local'
+        const previa = fuentes.current.get(actor.id)
+        if (previa && previa !== fuente) {
+          if (fuente === 'local') {
+            // Se perdió la fila o la instantánea: se conserva el último punto visible y se reancla la agenda ahí.
+            reanclar(actor, posicion, ahora)
+          } else {
+            // Se ganó una fuente remota: el suavizado parte del punto que ya se veía, no de una posición vieja.
+            suavesRemotos.current.set(actor.id, {
+              x: posicion.x, y: posicion.y, mira: posicion.mira, asiento: posicion.asiento,
+            })
+          }
+        }
+        fuentes.current.set(actor.id, fuente)
         if (esMia) {
           suavesRemotos.current.delete(actor.id)
           if (publicarRef.current && ahora - ultimaPublicacion.current >= 400) {
             ultimaPublicacion.current = ahora
-            publicarRef.current(posicionPublica(posicion))
+            enviarPropia(posicionPublica(posicion))
           }
           continue
         }
         // Quien está en línea manda con su propia fila: llega antes que la instantánea del director y baja
         // el retraso entre dispositivos. Los desconectados y las mascotas salen de la instantánea completa.
-        if (actor.tipo === 'persona' && actor.usuario && actor.enLinea) {
-          const remota = mapaEscena.get(actor.usuario)
-          if (remota) {
-            posiciones.current[actor.id] = posicionRemotaSuave(
-              suavesRemotos.current, actor.id, posicion, remota, avanceRemoto)
-            continue
-          }
-        }
-        if (!soyDirector && centralFresca) {
-          const remota = mapaCentral.get(actor.id)
-          if (remota) {
-            posiciones.current[actor.id] = posicionRemotaSuave(
-              suavesRemotos.current, actor.id, posicion, remota, avanceRemoto)
-            continue
-          }
+        let remota = null
+        if (fuente === 'fila') remota = filaDe(actor)
+        else if (fuente === 'central') remota = mapaCentral.get(actor.id) ?? null
+        if (remota) {
+          const maxPasoRemoto = (VELOCIDAD[actor.tipo] ?? VELOCIDAD.persona) * CORRECCION * delta
+          const suave = posicionRemotaSuave(
+            suavesRemotos.current, actor.id, posicion, remota, avanceRemoto, maxPasoRemoto)
+          posiciones.current[actor.id] = conTransicionPose(anteriores[actor.id], suave)
+          continue
         }
         suavesRemotos.current.delete(actor.id)
       }
@@ -1273,13 +1595,95 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           const posicion = posiciones.current[actor.id]
           if (posicion) instantanea.push({ actor: actor.id, ...posicionPublica(posicion) })
         }
-        publicarCompartidaRef.current(instantanea)
+        enviarCompartida(instantanea)
       }
       resumir()
     }
     cuadro = requestAnimationFrame(mover)
-    return () => cancelAnimationFrame(cuadro)
-  }, [clave, refs])
+    return () => {
+      cancelAnimationFrame(cuadro)
+      iniciado.current = false
+    }
+  }, [refs])
+
+  // Cambiar la lista de integrantes (4 ↔ 18) no reinicia la simulación: se reconstruyen las rejillas y las camas,
+  // se conservan las agendas y posiciones de quienes siguen y solo se siembran los actores nuevos.
+  useEffect(() => {
+    if (!iniciado.current) return
+    const firma = actores.map((actor) => `${actor.id}:${actor.tipo}:${actor.x}:${actor.y}:${actor.camaSlot ?? ''}`).join('|')
+    if (firma === firmaActores.current) return
+    const personas = actores.filter((actor) => actor.tipo === 'persona')
+    rejillas.current = {
+      normal: crearRejilla(personas),
+      fiesta: crearRejilla(personas, OBSTACULOS_FIESTA),
+      sinPatio: crearRejilla(personas, OBSTACULO_PATIO),
+    }
+    const listaCamas = camasParaSlots(personas.map((actor) => actor.camaSlot))
+    const camaPorSlot = new Map(listaCamas.map((cama) => [cama.slot, cama]))
+    camas.current = new Map(personas.map((actor) => [actor.id, {
+      ...(camaPorSlot.get(actor.camaSlot) ?? listaCamas[0]), zona: 'dormitorio',
+    }]))
+    const vivos = new Set(actores.map((actor) => actor.id))
+    for (const id of Object.keys(posiciones.current)) {
+      if (vivos.has(id)) continue
+      delete posiciones.current[id]
+      delete agendas.current[id]
+      delete desvios.current[id]
+      fuentes.current.delete(id)
+      suavesRemotos.current.delete(id)
+      llevan.current.delete(id)
+    }
+    for (const partida of partidas.current.values()) {
+      partida.jugadores = partida.jugadores.map((id) => (id && vivos.has(id) ? id : null))
+    }
+    limpiarOcupados(ocupados.current, agendas.current, actores)
+    // Actores nuevos: se siembran una sola vez desde la escena fresca o desde su escritorio/cama.
+    const semilla = semillaDeEscena(inicialRef.current, miUsuarioRef.current)
+    const ahora = simReloj.current.sim || performance.now()
+    for (const actor of actores) {
+      if (posiciones.current[actor.id]) continue
+      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), ahora, ocupados.current)
+      agendas.current[actor.id] = agenda
+      posiciones.current[actor.id] = posicion
+      suavesRemotos.current.set(actor.id, {
+        x: posicion.x, y: posicion.y, mira: posicion.mira, asiento: posicion.asiento,
+      })
+    }
+    firmaActores.current = firma
+  }, [clave, actores])
+
+  // La escena puede llegar después del respaldo de 2 s. En ese caso se aplica una sola vez, y los actores que
+  // todavía están en su estado inicial caminan hacia la posición guardada en vez de aparecer en ella.
+  useEffect(() => {
+    if (!iniciado.current || !escenaInicial || semillaTardia.current) return
+    semillaTardia.current = true
+    const semilla = semillaDeEscena(escenaInicial, miUsuarioRef.current)
+    const ahora = simReloj.current.sim || performance.now()
+    for (const actor of vigentes.current) {
+      const guardada = semilla.get(actor.id)
+      const agenda = agendas.current[actor.id]
+      const actual = posiciones.current[actor.id]
+      if (!guardada || !agenda || !actual) continue
+      if (agenda.deber || (agenda.fase !== 'trabajo' && agenda.fase !== 'descanso')) continue
+      const destino = posicionSembrada(actor, guardada)
+      const meta = {
+        x: destino.x, y: destino.y, zona: destino.zona, pose: destino.pose, mira: destino.mira,
+        asiento: destino.asiento, estado: destino.estado, clave: null,
+      }
+      if (Math.hypot(meta.x - actual.x, meta.y - actual.y) <= 1.2) {
+        agendas.current[actor.id] = {
+          ...sello(actor), fase: 'estancia', inicio: ahora, destino: meta,
+          hasta: ahora + 1600 + azar(actor.id, 61) * 1400,
+        }
+        posiciones.current[actor.id] = destino
+      } else {
+        const viaje = caminar(
+          rejillaPara(rejillas.current, actual, meta, actor.tipo === 'persona' && actor.diaLibre),
+          actor, actual, meta, ahora)
+        agendas.current[actor.id] = { ...sello(actor), fase: 'ida', ...viaje }
+      }
+    }
+  }, [escenaInicial])
 
   // Manda a un agente a un mueble (clic en la escena). Devuelve un mensaje si no puede ir.
   const ordenar = useCallback((actorId, orden) => {
@@ -1288,7 +1692,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     const posicion = posiciones.current[actorId]
     if (!actor || !agenda || !posicion || !rejillas.current) return { mensaje: 'Tu agente todavía no está listo' }
     if (agenda.deber) return { mensaje: 'Tu agente está ocupado en este momento' }
-    const ahora = performance.now()
+    const ahora = simReloj.current.sim || performance.now()
     const lugares = ocupados.current
     limpiarOcupados(lugares, agendas.current, vigentes.current)
     const rejilla = actor.diaLibre ? rejillas.current.fiesta : rejillas.current.normal

@@ -125,23 +125,23 @@ export const BILLAR = { x: 89.5, y: 117.17, largo: 7.3, ancho: 4, giro: 0 }
 export const JUEGOS = {
   futbolito: {
     pose: 'futbolito', estado: 'Jugando futbolito',
-    lados: [{ x: 72.8, y: FUTBOLITO.y, mira: MIRA.der },
-      { x: 78.2, y: FUTBOLITO.y, mira: MIRA.izq }],
+    lados: [{ x: 71.3, y: FUTBOLITO.y, mira: MIRA.der },
+      { x: 79.7, y: FUTBOLITO.y, mira: MIRA.izq }],
   },
   pingpong: {
     pose: 'pingpong', estado: 'Jugando ping-pong',
-    lados: [{ x: 84.4, y: PINGPONG.y, mira: MIRA.der },
-      { x: 94.6, y: PINGPONG.y, mira: MIRA.izq }],
+    lados: [{ x: 83.4, y: PINGPONG.y, mira: MIRA.der },
+      { x: 95.6, y: PINGPONG.y, mira: MIRA.izq }],
   },
   hockey: {
     pose: 'juega', estado: 'Jugando air hockey',
-    lados: [{ x: 71, y: HOCKEY.y, mira: MIRA.der },
-      { x: 80, y: HOCKEY.y, mira: MIRA.izq }],
+    lados: [{ x: 70, y: HOCKEY.y, mira: MIRA.der },
+      { x: 80.5, y: HOCKEY.y, mira: MIRA.izq }],
   },
   billar: {
     pose: 'juega', estado: 'Jugando billar',
-    lados: [{ x: 84.8, y: BILLAR.y, mira: MIRA.der },
-      { x: 94.2, y: BILLAR.y, mira: MIRA.izq }],
+    lados: [{ x: 83.3, y: BILLAR.y, mira: MIRA.der },
+      { x: 95.7, y: BILLAR.y, mira: MIRA.izq }],
   },
 }
 // Sofá de la sala de juegos y sus dos asientos.

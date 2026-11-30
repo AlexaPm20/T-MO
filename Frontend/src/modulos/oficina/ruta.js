@@ -4,6 +4,8 @@ import { BANCOS_BARRA, CAMA_MEDIDAS, MUROS, OBSTACULOS, camasPara, camasParaSlot
 import { ESCALA as ESCALA_PLANO, LADO_LOGICO } from './plano.js'
 
 const LADO = LADO_LOGICO
+// El lado lógico se exporta para validar posiciones venidas de la escena sin duplicar el número en motor.js.
+export const LADO_REJILLA = LADO
 // Radio con el que se inflan muros, muebles y camas. Un monito nunca debe quedar a menos de esta distancia.
 export const RADIO_PERSONAJE = 2
 const HOLGURA = RADIO_PERSONAJE
@@ -145,6 +147,27 @@ export function estaLibre(rejilla, x, y, opciones = 0) {
   const cy = Math.round(y)
   if (cx < 0 || cy < 0 || cx >= LADO || cy >= LADO) return false
   return libreRadio(rejilla, cx, cy, Math.max(0, Number(radio) || 0))
+}
+
+// Copia de la rejilla con celdas temporales bloqueadas alrededor de otros actores. Se usa para replanificar una
+// ruta cuando el pasillo está ocupado, sin modificar la rejilla permanente de muebles y muros.
+export function rejillaConBloqueos(rejilla, puntos = [], radio = 1) {
+  const copia = new Uint8Array(rejilla)
+  const alcance = Math.max(0, Math.round(Number(radio) || 0))
+  for (const punto of puntos ?? []) {
+    if (!punto || !Number.isFinite(punto.x) || !Number.isFinite(punto.y)) continue
+    const cx = Math.max(0, Math.min(LADO - 1, Math.round(punto.x)))
+    const cy = Math.max(0, Math.min(LADO - 1, Math.round(punto.y)))
+    for (let dy = -alcance; dy <= alcance; dy++) {
+      for (let dx = -alcance; dx <= alcance; dx++) {
+        if (dx * dx + dy * dy > alcance * alcance) continue
+        const x = cx + dx
+        const y = cy + dy
+        if (x >= 0 && y >= 0 && x < LADO && y < LADO) copia[y * LADO + x] = 1
+      }
+    }
+  }
+  return copia
 }
 
 // La celda libre más cercana al punto, en distancia euclidiana. Si no hay ninguna, devuelve la celda original.
@@ -359,6 +382,28 @@ export function buscarRuta(rejilla, desde, hasta, opciones = {}) {
   if (rutaLibre(rejilla, ruta, { radio })) return ruta
   // Si la simplificación falló, se usa el camino crudo del A*; sus celdas consecutivas sí son seguras.
   return puntos
+}
+
+// Ruta completa hasta un destino real: empieza exactamente en la posición actual (aunque esté dentro de una silla
+// o una cama) y, si el destino es un asiento/cama y la ruta llegó, termina exactamente en ese punto. Devuelve
+// además «completa» para que el motor no coloque a nadie en un destino inalcanzable: en ese caso la ruta se queda
+// en el último punto seguro y el llamador decide esperar o replanificar.
+export function rutaHastaDestino(rejilla, desde, meta, opciones = {}) {
+  if (!rejilla || !desde || !meta) return { ruta: [], completa: false, llegada: null }
+  const op = opcionesDe(opciones, { radio: 0 })
+  const objetivo = meta.acceso
+    ?? (estaLibre(rejilla, meta.x, meta.y, op) ? { x: meta.x, y: meta.y } : puntoLlegada(rejilla, meta.x, meta.y, op))
+  const ruta = buscarRuta(rejilla, { x: desde.x, y: desde.y }, objetivo, opciones)
+  const fin = ruta[ruta.length - 1]
+  const completa = Boolean(fin) && Math.hypot(fin.x - objetivo.x, fin.y - objetivo.y) <= 1.05
+  const salida = { x: desde.x, y: desde.y }
+  if (ruta.length && Math.hypot(ruta[0].x - salida.x, ruta[0].y - salida.y) > 0.05) ruta.unshift(salida)
+  const asiento = meta.asiento != null || meta.pose === 'acostado'
+  if (completa && asiento) {
+    const ultimo = ruta[ruta.length - 1]
+    if (Math.hypot(ultimo.x - meta.x, ultimo.y - meta.y) > 0.05) ruta.push({ x: meta.x, y: meta.y })
+  }
+  return { ruta, completa }
 }
 
 export function largoRuta(ruta) {

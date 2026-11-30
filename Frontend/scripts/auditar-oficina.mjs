@@ -821,16 +821,6 @@ function rutaMuestreadaLibre(rejilla, puntos, paso = 0.25) {
   return puntos.length > 0
 }
 
-function rutaConExtremos(puntos, origen, destino) {
-  const copia = puntos.map((punto) => ({ ...punto }))
-  if (copia.length && distancia(copia[0], origen) > TOL) copia.unshift({ x: origen.x, y: origen.y })
-  const esAsiento = destino.asiento != null || destino.pose === 'acostado'
-  if (esAsiento && copia.length && distancia(copia[copia.length - 1], destino) > TOL) {
-    copia.push({ x: destino.x, y: destino.y })
-  }
-  return copia
-}
-
 function ejemploRuta(origen, destino, datosRuta) {
   return `${origen.id} (${red(origen.x)}, ${red(origen.y)}) → ${destino.id} `
     + `(${red(destino.x)}, ${red(destino.y)}): inicio ${red(datosRuta.inicioDist)}, `
@@ -863,22 +853,20 @@ function auditarRutas(registro, contexto) {
   for (const origen of origenes) {
     for (const destino of destinos) {
       const rejilla = rejillaParaRuta(origen, destino, contexto)
-      const accesoDestino = accesoDe(destino)
-      const objetivo = destino.acceso ?? accesoDestino ?? destino
-      const puntos = ruta.buscarRuta(rejilla, origen, objetivo)
-      const fin = puntos[puntos.length - 1]
-      const esperado = ruta.estaLibre(rejilla, objetivo.x, objetivo.y)
-        ? objetivo
-        : ruta.puntoLlegada(rejilla, objetivo.x, objetivo.y)
-      const salida = origen.acceso ?? origen
-      const inicioDist = distancia(puntos[0], salida)
-      const finDist = distancia(fin, esperado)
+      // La simulación usa rutaHastaDestino: conserva el inicio real y, si el destino es asiento/cama y llega,
+      // añade el punto exacto. La auditoría debe probar esa misma función, no el recorte de buscarRuta.
+      const { ruta: puntos, completa } = ruta.rutaHastaDestino(rejilla, origen, destino)
+      const fin = puntos[puntos.length - 1] ?? origen
+      const esAsiento = destino.asiento != null || destino.pose === 'acostado'
+      const salida = { x: origen.x, y: origen.y }
+      const inicioDist = distancia(puntos[0] ?? salida, salida)
       const finDestinoDist = distancia(fin, destino)
+      const finDist = esAsiento ? finDestinoDist : 0
       const hayRuta = puntos.length > 1 || (origen.x === destino.x && origen.y === destino.y)
       const metro = {
-        inicioDist, finDist, finDestinoDist, puntos: puntos.length,
-        inicioRealDist: distancia(puntos[0], origen),
-        finAsientoDist: distancia(fin, destino),
+        inicioDist, finDist, finDestinoDist, completa, puntos: puntos.length,
+        inicioRealDist: inicioDist,
+        finAsientoDist: finDestinoDist,
         finX: fin.x, finY: fin.y,
       }
       const propios = []
@@ -886,22 +874,16 @@ function auditarRutas(registro, contexto) {
         propios.push('sinRuta')
         origenesSinRuta.add(origen.id)
       }
-      if (!ruta.rutaLibre(rejilla, puntos) || !rutaMuestreadaLibre(rejilla, puntos)) propios.push('rutaNoLibre')
-      if (inicioDist > (origen.toleranciaInicio ?? 2.5)) propios.push('inicioLejos')
-      if (hayRuta && finDist > TOL) propios.push('finNoAcceso')
-      if (hayRuta && finDist <= TOL && (destino.asiento != null || destino.pose === 'acostado')
-        && finDestinoDist > 4.5) propios.push('finLejos')
-      if (!ruta.estaLibre(rejilla, origen.x, origen.y) && !origen.acceso) propios.push('sinAccesoSalida')
-      if ((destino.asiento != null || destino.pose === 'acostado') && !destino.acceso && !accesoDestino
-        && !ruta.estaLibre(rejilla, destino.x, destino.y)) propios.push('sinAccesoLlegada')
-      if (accesoDestino && !ruta.estaLibre(rejilla, accesoDestino.x, accesoDestino.y)) propios.push('accesoBloqueado')
-      const conExtremos = rutaConExtremos(puntos, origen, destino)
-      if (!ruta.rutaLibre(rejilla, conExtremos)) {
-        motivos.cruceExtremos += 1
-        if (ejemplos.cruceExtremos.length < MAX_EJEMPLOS) {
-          ejemplos.cruceExtremos.push(ejemploRuta(origen, destino, metro))
-        }
-      }
+      if (!completa) propios.push('finNoAcceso')
+      // El primer punto es el asiento/cama real (bloqueado a propósito) y el último puede entrar al mueble;
+      // se valida el pasillo entre ambos, que es lo que realmente recorre el monito.
+      const desdePasillo = 1
+      const hastaPasillo = esAsiento && puntos.length > 2 ? -1 : undefined
+      const rutaPasillo = puntos.length > 2 ? puntos.slice(desdePasillo, hastaPasillo) : []
+      if (rutaPasillo.length && (!ruta.rutaLibre(rejilla, rutaPasillo)
+        || !rutaMuestreadaLibre(rejilla, rutaPasillo))) propios.push('rutaNoLibre')
+      if (inicioDist > TOL) propios.push('inicioLejos')
+      if (esAsiento && completa && finDestinoDist > TOL) propios.push('finLejos')
       for (const motivo of propios) {
         motivos[motivo] += 1
         if (ejemplos[motivo].length < MAX_EJEMPLOS) ejemplos[motivo].push(ejemploRuta(origen, destino, metro))
