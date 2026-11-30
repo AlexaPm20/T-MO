@@ -7,9 +7,9 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {
-  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, CAFETERA_LUGAR, CAMA_MEDIDAS, camasParaSlots, FUENTE, FUTBOLITO, GABINETES_CAFE,
-  JUEGOS, LIBREROS, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG, SILLAS_CAFE, SILLAS_JUNTAS,
-  SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
+  BANCAS_PATIO, BANCOS_BARRA, BARRA_Y, CAFETERA_LUGAR, CAMA_MEDIDAS, CUADROS_CAFE, camasParaSlots, FUENTE, FUTBOLITO,
+  GABINETES_CAFE, JUEGOS, LIBREROS, MACETAS_CAFE, MAQUINAS, MESA_LECTURA, MESAS_CAFE, MODULOS_BARRA, PINGPONG,
+  SILLAS_CAFE, SILLAS_JUNTAS, SILLONES_CAFE, SILLONES_LECTURA, SOFA_LECTURA,
 } from './datos'
 import urlModelos from './modelos/oficina.glb?url'
 import urlKaykit from './modelos/kaykit.glb?url'
@@ -55,6 +55,10 @@ const FIJOS = [
   ...MESAS_CAFE.map(([x, y]) => m('tableRound', x, y)),
   ...SILLAS_CAFE.map((s) => k('chair_A_wood', s.x, s.y, KK.silla, { giro: s.giro })),
   ...SILLONES_CAFE.map((s) => k('armchair_pillows', s.x, s.y, KK.sillon, { giro: s.giro })),
+  // Decoración de la esquina izquierda de la cafetería.
+  ...MACETAS_CAFE.map(([x, y]) => maceta(x, y)),
+  ...CUADROS_CAFE.map(([x, y, giro], i) => k(i % 2 ? 'pictureframe_large_A' : 'pictureframe_large_B',
+    x, y, KK.cuadro, { alto: 1.45, giro })),
   // Biblioteca: sillones en L de cara a la cámara (el largo de espaldas a los libreros), mesa de centro y lámpara
   ...LIBREROS.map((l) => m(l.modelo, l.x, l.y)),
   k('rug_rectangle_stripes_A', MESA_LECTURA[0], MESA_LECTURA[1] - 1.5, KK.tapete),

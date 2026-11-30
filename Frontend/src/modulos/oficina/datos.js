@@ -71,7 +71,7 @@ export const BANCOS_BARRA = MODULOS_BARRA.map((x) => ({ x, y: 5.5 }))
 // Lugares frente al refrigerador y la cafetera; «uso» le dice a la escena que abra la puerta o que salga vapor.
 export const REFRI = { x: 4, y: 7.5, pose: 'refri', mira: MIRA.atras, uso: 'refri', luego: 'cafeteria' }
 // Solo dos gabinetes, juntos y pegados al refrigerador; la cafetera va encima del primero.
-export const GABINETES_CAFE = [10.5, 15]
+export const GABINETES_CAFE = [10.5, 14.2]
 export const CAFETERA_LUGAR = [GABINETES_CAFE[0], 3.5]
 export const CAFETERA = { x: GABINETES_CAFE[0], y: 5.5, pose: 'sirve', mira: MIRA.atras, uso: 'cafetera', luego: 'cafeteria' }
 // Sofás del patio normal y del día libre: cuatro posiciones, sin bancas.
@@ -308,6 +308,9 @@ export const SILLAS_JUNTAS = [
 // Lugares de las macetas (los mismos puntos que usa Muebles.jsx)
 export const MACETAS = [[64, 3.5], [96, 3.5], [42, 97], [58, 97], [96, 80], [4, 95], [96, 32]]
 export const MACETAS_CHICAS = [[34, 23.5]]
+// Decoración de la esquina izquierda de la cafetería: macetas en el piso y cuadros en la pared.
+export const MACETAS_CAFE = [[3, 6], [3, 15], [3, 26]]
+export const CUADROS_CAFE = [[0.45, 10, 1], [0.45, 20, 1]]
 
 // Respaldo de un asiento: bloquea la parte de atrás, pero deja libre el asiento y su frente para llegar a él.
 const respaldo = ({ x, y, mira = 0 }, ancho = 1.8, fondo = 1.2) => {
@@ -342,7 +345,7 @@ const PLANTAS = [
 // Muebles grandes que los agentes rodean al caminar: rectángulos (x1, y1, x2, y2) del plano. Los escritorios se
 // agregan según el equipo (ver ruta.js). Los respaldos de las sillas y las plantas también cuentan.
 export const OBSTACULOS = [
-  [2, 1, 8, 6], [8, 1, 17.25, 4], // refrigerador y dos gabinetes juntos
+  [2, 1, 8, 6], [8, 1, 16.5, 4], // refrigerador y dos gabinetes juntos
   [18.5, BARRA_Y - 1.5, 29, BARRA_Y + 1.5], // barra
   ...MESAS_CAFE.map(([x, y]) => [x - 3.3, y - 3.3, x + 3.3, y + 3.3]), // mesa redonda
   // Biblioteca: libreros, respaldos de los sillones en L (el frente del asiento queda libre para llegar a él), mesa
@@ -362,6 +365,7 @@ export const OBSTACULOS = [
   [72.5, 88.8, 74.2, 97.2],
   // Macetas (cactus): nadie las atraviesa
   ...MACETAS.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),
+  ...MACETAS_CAFE.map(([x, y]) => [x - 1.4, y - 1.4, x + 1.4, y + 1.4]),
   ...MACETAS_CHICAS.map(([x, y]) => [x - 0.8, y - 0.8, x + 0.8, y + 0.8]),
   ...RESPALDOS,
   ...PLANTAS,
