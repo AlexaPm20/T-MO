@@ -74,9 +74,9 @@ const FIJOS = [
   ...[[44, 34.2], [56, 34.2]].map(([x, y]) => planta('plant_bushLarge', x, y)),
   ...[[39.5, 49.8, 'flower_purpleA'], [60.5, 49.8, 'flower_redA']].map(([x, y, n]) => planta(n, x, y)),
   ...BANCAS_PATIO.map((b) => k('couch_pillows', b.x, b.y, KK.sofa, { giro: b.giro, alto: ALTO_PATIO })),
-  // Recepción: un escritorio normal, teléfono a mano y los sillones y el letrero de siempre
-  m('desk', 50, 87.7, { giro: 2 }), m('computerScreen', 50, 87.2, { giro: 2, alto: 0.99 }),
-  m('computerKeyboard', 50, 86.7, { giro: 2, alto: 0.99 }), m('chairDesk', 50, 85, { giro: 0 }),
+  // Recepción: escritorio centrado, silla frente a la computadora, teléfono a mano y sillones laterales.
+  m('desk', 50, 93, { giro: 2 }), m('computerScreen', 47.7, 92.6, { giro: 2, alto: 0.99 }),
+  m('computerKeyboard', 48.5, 91.9, { giro: 2, alto: 0.99 }), m('chairDesk', 48.6, 89.2, { giro: 0 }),
   k('armchair_pillows', 37, 93, KK.sillon, { giro: 1 }), k('armchair_pillows', 37, 88, KK.sillon, { giro: 1 }),
   // Sala de juegos (el futbolito y la mesa de ping-pong se arman aparte)
   k('couch_pillows', 76, 93, KK.sofa, { giro: 1 }),
@@ -156,7 +156,7 @@ export default memo(function Muebles({ puestos, posiciones }) {
       <MesaJuntas />
       <Camas camas={camasParaSlots(puestos.map((p) => p.camaSlot))} />
       <Fuente x={FUENTE[0]} y={FUENTE[1]} />
-      <Letrero x={50} y={81} />
+      <Letrero x={50} y={83.6} />
       <Futbolito x={FUTBOLITO.x} y={FUTBOLITO.y} posiciones={posiciones} />
       <PingPong posiciones={posiciones} />
       {MAQUINAS.map((maquina) => <Maquina key={maquina.id} maquina={maquina} posiciones={posiciones} />)}

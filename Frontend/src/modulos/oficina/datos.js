@@ -132,8 +132,8 @@ export const JUEGOS = {
 }
 
 // Recepción: la recepcionista (no es integrante) se sienta en su escritorio, de cara a la cámara; el teléfono queda a mano.
-export const RECEPCIONISTA = { x: 50, y: 85, mira: MIRA.frente }
-export const TELEFONO_RECEPCION = [52.2, 87.4]
+export const RECEPCIONISTA = { x: 48.6, y: 89.2, mira: MIRA.frente }
+export const TELEFONO_RECEPCION = [53.4, 91.8]
 
 const asientoBanca = (b, i = 0) => ({ x: b.x, y: b.y, pose: 'sentado', mira: b.mira, asiento: ALTO_BANCA, siesta: true,
   sillon: true, clave: `banca:${i}` })
@@ -353,7 +353,7 @@ export const OBSTACULOS = [
   ...MAQUINAS.map(({ x, y }) => [x - 1.5, y - 1.3, x + 1.5, y + 1.3]),
   [65.7, 10.4, 94.3, 18], [77, 0.5, 83, 3], // mesa de juntas y TV
   [45.8, 38.8, 54.2, 47.2], [36.5, 32.5, 40.5, 36.5], [59.5, 32.5, 63.5, 36.5], [36.5, 69.5, 40.5, 73.5], [59.5, 69.5, 63.5, 73.5], // fuente y troncos
-  [46.8, 86.2, 53.2, 88.7], [44.7, 80.5, 55.3, 81.5], // escritorio y letrero de recepción
+  [46.8, 91.2, 53.2, 94.2], [44.7, 83.1, 55.3, 84.1], // escritorio y letrero de recepción
   // Sala de juegos: futbolito, mesa de ping-pong y respaldo del sillón largo
   [FUTBOLITO.x - 3.2, FUTBOLITO.y - 1.8, FUTBOLITO.x + 3.2, FUTBOLITO.y + 1.8],
   [PINGPONG.x - PINGPONG.largo / 2, PINGPONG.y - PINGPONG.ancho / 2, PINGPONG.x + PINGPONG.largo / 2,
