@@ -1,7 +1,7 @@
 from drf_spectacular.utils import inline_serializer
 from rest_framework import serializers
 
-from .models import Agente, EscenaAgente, PeticionAgente
+from .models import Agente, EscenaAgente, LADO_ESCENA, PeticionAgente
 
 
 class AgenteSerializer(serializers.ModelSerializer):
@@ -40,18 +40,18 @@ class EscenaAgenteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EscenaAgente
-        fields = ['usuario', 'usuario_nombre', 'x', 'y', 'pose', 'estado', 'globo', 'modo', 'mira', 'asiento',
-                  'zona', 'lleva', 'celular', 'dormido', 'actualizado']
-        read_only_fields = ['usuario', 'usuario_nombre', 'actualizado']
+        fields = ['usuario', 'usuario_nombre', 'x', 'y', 'version_layout', 'pose', 'estado', 'globo', 'modo',
+                  'mira', 'asiento', 'zona', 'lleva', 'celular', 'dormido', 'actualizado']
+        read_only_fields = ['usuario', 'usuario_nombre', 'version_layout', 'actualizado']
 
     def validate_x(self, valor):
-        if not 0 <= valor <= 120:
-            raise serializers.ValidationError('La posición x debe estar entre 0 y 120.')
+        if not 0 <= valor <= LADO_ESCENA:
+            raise serializers.ValidationError(f'La posición x debe estar entre 0 y {LADO_ESCENA}.')
         return valor
 
     def validate_y(self, valor):
-        if not 0 <= valor <= 120:
-            raise serializers.ValidationError('La posición y debe estar entre 0 y 120.')
+        if not 0 <= valor <= LADO_ESCENA:
+            raise serializers.ValidationError(f'La posición y debe estar entre 0 y {LADO_ESCENA}.')
         return valor
 
 

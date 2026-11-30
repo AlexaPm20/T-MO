@@ -25,7 +25,8 @@ from proyectos.models import Proyecto, ProyectoMiembro
 
 from . import aprendizaje, banco, chat, eventos_oficina, oficina, puente, servicio, sugerencias, tools
 from .autenticacion import AutenticacionDispositivo
-from .models import Agente, DiaLibre, EscenaAgente, EscenaProyecto, PeticionAgente, PreguntaAgente
+from .models import (Agente, DiaLibre, EscenaAgente, EscenaProyecto, LADO_ESCENA, PeticionAgente, PreguntaAgente,
+                     VERSION_LAYOUT)
 from .serializers import (AgenteSerializer, ClaveSerializer, ConexionSerializer, EntradaSerializer,
                           EscenaAgenteSerializer, PeticionSerializer, ResolverSerializer, RespuestaAgenteSerializer)
 
@@ -279,6 +280,8 @@ class OficinaProyectoView(APIView):
 
 PRESTAMO_ESCENA = 8  # segundos sin latido antes de que otro navegador pueda ser director
 MAX_ACTORES_ESCENA = 80
+# Debe coincidir con los ids de MASCOTAS en Frontend/src/modulos/oficina/datos.js.
+ACTORES_MASCOTAS = frozenset({'luna', 'toby'})
 
 
 def _texto_escena(dato, nombre, limite):
@@ -297,19 +300,49 @@ def _numero_escena(dato, nombre):
     return numero if math.isfinite(numero) else None
 
 
-def _actor_escena(dato):
-    """Normaliza una posición de la instantánea; una fila mala no tumba toda la escena."""
+def _version_layout(datos):
+    """Exige la versión del layout en cada escritura de la escena.
+
+    CONTRATO FRONTEND: los POST de `/escena/`, `/escena/director/` y `/escena/director/posiciones/` deben incluir
+    `version_layout: VERSION_LAYOUT` (2 para la oficina 120 x 120). Una pestaña del layout viejo (100 x 100) no
+    envía el campo: se rechaza y no puede publicar posiciones ni quedarse con el turno de director.
+    """
+    version = _numero_escena(datos, 'version_layout')
+    if version is None or version != VERSION_LAYOUT:
+        raise ValidationError({
+            'version_layout': f'La escena usa el layout {VERSION_LAYOUT}; recarga la oficina.',
+        })
+    return VERSION_LAYOUT
+
+
+def _miembros_ids(proyecto):
+    return ProyectoMiembro.objects.filter(proyecto=proyecto).values_list('usuario_id', flat=True)
+
+
+def _actores_permitidos(proyecto):
+    """Ids que puede dibujar la escena: una persona por integrante y las mascotas fijas del frontend."""
+    return {f'persona-{usuario_id}' for usuario_id in _miembros_ids(proyecto)} | set(ACTORES_MASCOTAS)
+
+
+def _actor_escena(dato, permitidos):
+    """Normaliza una posición de la instantánea; una fila mala no tumba toda la escena.
+
+    Se descartan coordenadas fuera de 0..LADO_ESCENA y actores que no pertenecen al proyecto (o que ya salieron):
+    una escena vieja o manipulada no debe sembrar monitos ajenos ni posiciones fuera del piso.
+    """
     if not isinstance(dato, dict):
         return None
-    actor = str(dato.get('actor') or '')[:80]
+    actor = str(dato.get('actor') or '')
     x = _numero_escena(dato, 'x')
     y = _numero_escena(dato, 'y')
-    if not actor or x is None or y is None:
+    if actor not in permitidos or x is None or y is None:
+        return None
+    if not (0 <= x <= LADO_ESCENA and 0 <= y <= LADO_ESCENA):
         return None
     return {
         'actor': actor,
-        'x': min(120, max(0, x)),
-        'y': min(120, max(0, y)),
+        'x': x,
+        'y': y,
         'pose': _texto_escena(dato, 'pose', 20) or 'pie',
         'estado': _texto_escena(dato, 'estado', 80),
         'globo': (_texto_escena(dato, 'globo', 180) or None),
@@ -321,6 +354,25 @@ def _actor_escena(dato):
         'celular': bool(dato.get('celular')),
         'dormido': bool(dato.get('dormido')),
     }
+
+
+def _snapshot_vigente(fila):
+    return (isinstance(fila.snapshot, dict)
+            and fila.snapshot.get('version_layout') == VERSION_LAYOUT
+            and isinstance(fila.snapshot.get('actores'), list))
+
+
+def _director_vigente(proyecto, fila):
+    """Un director que ya salió del proyecto no puede mantener la escena ni su instantánea."""
+    return bool(fila.director_id
+                and ProyectoMiembro.objects.filter(proyecto=proyecto, usuario_id=fila.director_id).exists())
+
+
+def _limpiar_escena(proyecto):
+    """Borra posiciones de exmiembros y del layout viejo; es idempotente y solo toca datos efímeros de la escena."""
+    miembros = _miembros_ids(proyecto)
+    EscenaAgente.objects.filter(proyecto=proyecto).exclude(usuario_id__in=miembros).delete()
+    EscenaAgente.objects.filter(proyecto=proyecto).exclude(version_layout=VERSION_LAYOUT).delete()
 
 
 class OficinaEscenaView(APIView):
@@ -342,20 +394,27 @@ class OficinaEscenaView(APIView):
 
     def _compartida(self, proyecto):
         fila = EscenaProyecto.objects.filter(proyecto=proyecto).first()
-        if not fila or not fila.snapshot:
+        if (not fila or fila.version_layout != VERSION_LAYOUT or not _snapshot_vigente(fila)
+                or not _director_vigente(proyecto, fila)):
             return None
+        permitidos = _actores_permitidos(proyecto)
+        actores = [actor for actor in fila.snapshot.get('actores', [])
+                   if isinstance(actor, dict) and actor.get('actor') in permitidos]
         return {
             'director': fila.director_id,
             'latido': fila.latido,
-            'actores': fila.snapshot.get('actores', []),
+            'version_layout': VERSION_LAYOUT,
+            'actores': actores,
         }
 
     def get(self, request, pk):
         proyecto = self._proyecto(request, pk)
-        filas = (EscenaAgente.objects.filter(proyecto=proyecto)
+        filas = (EscenaAgente.objects.filter(proyecto=proyecto, version_layout=VERSION_LAYOUT,
+                                            usuario_id__in=_miembros_ids(proyecto))
                  .select_related('usuario').order_by('usuario_id'))
         return Response({
             'ahora': timezone.now(),
+            'version_layout': VERSION_LAYOUT,
             'actores': EscenaAgenteSerializer(filas, many=True).data,
             'compartida': self._compartida(proyecto),
         }, headers={'Cache-Control': 'private, no-store'})
@@ -363,11 +422,14 @@ class OficinaEscenaView(APIView):
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
-        datos = {k: v for k, v in datos.items() if k not in ('usuario', 'usuario_nombre', 'actualizado')}
+        _version_layout(datos)
+        datos = {k: v for k, v in datos.items()
+                 if k not in ('usuario', 'usuario_nombre', 'version_layout', 'actualizado')}
         escena = EscenaAgenteSerializer(data=datos)
         escena.is_valid(raise_exception=True)
         fila, _ = EscenaAgente.objects.update_or_create(
-            proyecto=proyecto, usuario=request.user, defaults=escena.validated_data)
+            proyecto=proyecto, usuario=request.user,
+            defaults={**escena.validated_data, 'version_layout': VERSION_LAYOUT})
         return Response(EscenaAgenteSerializer(fila).data, headers={'Cache-Control': 'private, no-store'})
 
 
@@ -377,10 +439,24 @@ class OficinaEscenaDirectorView(OficinaEscenaView):
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
+        _version_layout(datos)
         sesion = str(datos.get('sesion') or '')[:64]
         ahora = timezone.now()
         with transaction.atomic():
             fila, _ = EscenaProyecto.objects.select_for_update().get_or_create(proyecto=proyecto)
+            # Escena de otro layout, instantánea vieja o director que ya salió del proyecto: se descarta el relevo
+            # anterior antes de reclamar, para que una pestaña vieja no reescriba la oficina nueva.
+            if (fila.version_layout != VERSION_LAYOUT
+                    or (fila.snapshot is not None and not _snapshot_vigente(fila))
+                    or (fila.director_id and not _director_vigente(proyecto, fila))):
+                fila.version_layout = VERSION_LAYOUT
+                fila.director = None
+                fila.director_sesion = ''
+                fila.latido = None
+                fila.snapshot = None
+                fila.save(update_fields=['version_layout', 'director', 'director_sesion', 'latido', 'snapshot',
+                                         'actualizado'])
+            _limpiar_escena(proyecto)
             vencido = fila.latido is None or (ahora - fila.latido).total_seconds() > PRESTAMO_ESCENA
             es_director = fila.director_id == request.user.id and fila.director_sesion == sesion and not vencido
             misma_sesion = fila.director_id == request.user.id and fila.director_sesion == sesion
@@ -388,12 +464,14 @@ class OficinaEscenaDirectorView(OficinaEscenaView):
                 fila.director = request.user
                 fila.director_sesion = sesion
                 fila.latido = ahora
-                fila.save(update_fields=['director', 'director_sesion', 'latido', 'actualizado'])
+                fila.version_layout = VERSION_LAYOUT
+                fila.save(update_fields=['director', 'director_sesion', 'latido', 'version_layout', 'actualizado'])
                 es_director = True
         return Response({
             'director': fila.director_id,
             'es_director': es_director,
             'latido': fila.latido,
+            'version_layout': VERSION_LAYOUT,
         }, headers={'Cache-Control': 'private, no-store'})
 
 
@@ -403,22 +481,32 @@ class OficinaEscenaDirectorPosicionesView(OficinaEscenaView):
     def post(self, request, pk):
         proyecto = self._proyecto(request, pk)
         datos = request.data if isinstance(request.data, dict) else {}
+        _version_layout(datos)
         sesion = str(datos.get('sesion') or '')[:64]
         crudos = datos.get('actores')
         if not isinstance(crudos, list):
             raise ValidationError({'actores': 'Envía una lista de posiciones.'})
         if len(crudos) > MAX_ACTORES_ESCENA:
             raise ValidationError({'actores': f'La escena admite hasta {MAX_ACTORES_ESCENA} monitos.'})
-        actores = [normalizado for normalizado in (_actor_escena(dato) for dato in crudos) if normalizado]
+        permitidos = _actores_permitidos(proyecto)
+        actores = []
+        vistos = set()
+        for dato in crudos:
+            normalizado = _actor_escena(dato, permitidos)
+            if normalizado and normalizado['actor'] not in vistos:
+                vistos.add(normalizado['actor'])
+                actores.append(normalizado)
         ahora = timezone.now()
         with transaction.atomic():
             fila = EscenaProyecto.objects.select_for_update().filter(proyecto=proyecto).first()
-            if not fila or fila.director_id != request.user.id or fila.director_sesion != sesion:
+            if (not fila or fila.director_id != request.user.id or fila.director_sesion != sesion
+                    or fila.version_layout != VERSION_LAYOUT):
                 return Response({'detail': 'Otro navegador tiene el turno de la escena.'}, status=409)
-            fila.snapshot = {'actores': actores}
+            fila.snapshot = {'version_layout': VERSION_LAYOUT, 'actores': actores}
             fila.latido = ahora
-            fila.save(update_fields=['snapshot', 'latido', 'actualizado'])
-        return Response({'ok': True, 'actores': len(actores), 'latido': ahora},
+            fila.save(update_fields=['snapshot', 'latido', 'version_layout', 'actualizado'])
+        return Response({'ok': True, 'actores': len(actores), 'latido': ahora,
+                         'version_layout': VERSION_LAYOUT},
                         headers={'Cache-Control': 'private, no-store'})
 
 

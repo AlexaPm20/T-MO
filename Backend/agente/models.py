@@ -10,6 +10,12 @@ from django.db.models.functions import Now
 
 from comun.modelos import DB_RESTRICT, check_choices
 
+# Contrato de la escena de la oficina. El layout 2 es la oficina de 120 x 120; el 1 (implícito) era la de 100.
+# Las filas y las instantáneas sin la versión actual se descartan: una pestaña vieja no puede sembrar ni dirigir
+# la oficina nueva. El cliente debe enviar «version_layout» en cada POST de la escena (ver views.py).
+LADO_ESCENA = 120
+VERSION_LAYOUT = 2
+
 
 class EstadoConexionAgente(models.TextChoices):
     """Estados de conexión del agente."""
@@ -436,6 +442,8 @@ class EscenaAgente(models.Model):
                                 related_name='escena_agente')
     x = models.FloatField()
     y = models.FloatField()
+    # Versión del layout con el que se publicó esta posición. 0 = fila anterior a la oficina 120.
+    version_layout = models.PositiveSmallIntegerField(default=0, db_default=0, db_column='versionLayout')
     pose = models.CharField(max_length=20, blank=True, default='pie')
     estado = models.CharField(max_length=80, blank=True, default='')
     globo = models.CharField(max_length=200, blank=True, null=True)
@@ -469,6 +477,8 @@ class EscenaProyecto(models.Model):
     director_sesion = models.CharField(max_length=64, blank=True, default='', db_column='directorSesion')
     latido = models.DateTimeField(null=True, blank=True)
     snapshot = models.JSONField(null=True, blank=True)
+    # Versión del layout de la instantánea. 0 = escena anterior a la oficina 120; no se reutiliza.
+    version_layout = models.PositiveSmallIntegerField(default=0, db_default=0, db_column='versionLayout')
     actualizado = models.DateTimeField(auto_now=True)
 
     class Meta:
