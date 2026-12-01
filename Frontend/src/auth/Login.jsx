@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { X } from 'lucide-react'
 import { api } from '../conexion/cliente'
 import { AUTH_SESION_CODIGO, AUTH_SESION_LIBERAR } from '../modulos/api'
 import { useSesion } from './contexto'
@@ -57,14 +58,29 @@ export default function Login() {
     }
   }
 
+  function cerrarAvisoSesion() {
+    setSesionActiva(false)
+    setCodigoEnviado(false)
+    setCodigo('')
+    setAvisoSesion('')
+    general('')
+  }
+
   async function enviarCodigo() {
     setEnviandoCodigo(true)
     setAvisoSesion('')
     try {
       await api(AUTH_SESION_CODIGO, { metodo: 'POST', datos: { correo: correo.trim() }, reintento: false })
       setCodigoEnviado(true)
-      setAvisoSesion(`Enviamos un código a ${correo.trim()}. Vence en 10 minutos.`)
+      setAvisoSesion(`Enviamos un código a ${correo.trim()}. Vence en 10 minutos. Revisa también la carpeta de spam.`)
     } catch (err) {
+      if (err.status === 409) {
+        setSesionActiva(false)
+        setCodigoEnviado(false)
+        setCodigo('')
+        setAvisoSesion(err.message)
+        return
+      }
       setAvisoSesion(err.message)
     } finally {
       setEnviandoCodigo(false)
@@ -108,7 +124,10 @@ export default function Login() {
       {sinVerificar && <ReenviarVerificacion correo={correo.trim()} />}
       {sesionActiva && (
         <div className="login-sesion-activa" role="alert">
-          <b>Ya hay una sesión activa</b>
+          <div className="login-sesion-cab">
+            <b>Ya hay una sesión activa</b>
+            <button type="button" className="login-sesion-cerrar" onClick={cerrarAvisoSesion} aria-label="Cerrar aviso de sesión"><X size={16} /></button>
+          </div>
           <p>{avisoSesion}</p>
           {!codigoEnviado ? (
             <button type="button" className="btn ghost" disabled={enviandoCodigo} onClick={enviarCodigo}>
@@ -128,6 +147,7 @@ export default function Login() {
               </div>
             </div>
           )}
+          <button type="button" className="enlace login-sesion-volver" onClick={cerrarAvisoSesion}>Ya cerré la sesión en el otro dispositivo</button>
         </div>
       )}
       {avisoSesion && !sesionActiva && <p className="login-aviso" role="status">{avisoSesion}</p>}

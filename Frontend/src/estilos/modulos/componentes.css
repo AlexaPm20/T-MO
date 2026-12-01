@@ -939,3 +939,9 @@ button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
 .login-codigo label { font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo) }
 .login-codigo input { width: 100%; max-width: none; margin: 0; text-align: center; letter-spacing: .18em; font-weight: 700 }
 .login-codigo .row { justify-content: space-between; gap: 8px }
+
+.login-sesion-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.login-sesion-cerrar { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--mu); cursor: pointer }
+.login-sesion-cerrar:hover { background: var(--card); color: var(--tx) }
+.login-sesion-volver { align-self: flex-start; font-size: var(--t-xs); margin-top: 2px }

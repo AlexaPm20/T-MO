@@ -80,14 +80,19 @@ class CodigoSesionView(APIView):
         datos.is_valid(raise_exception=True)
         correo = Usuario.objects.normalize_email(datos.validated_data['correo'])
         usuario = Usuario.objects.filter(correo=correo, estado=Usuario.Estado.ACTIVO, sesion_activa=True).first()
-        if usuario:
-            codigo = crear_codigo_sesion(usuario)
-            enviar(usuario.correo, "Libera tu sesión de T'MO",
-                   ['Recibimos una solicitud para cerrar la sesión activa de tu cuenta en otro dispositivo.',
-                    'Usa este código en la pantalla de inicio de sesión. Vence en 10 minutos.'],
-                   nombre=usuario.nombre_pila, datos=[('Código', codigo)],
-                   nota='Si no solicitaste esto, ignora el mensaje: la sesión anterior sigue abierta.',
-                   motivo='Recibes este correo porque se intentó acceder a tu cuenta desde otro dispositivo.')
+        if not usuario:
+            return Response({'detail': 'La sesión anterior ya está cerrada. Intenta iniciar sesión de nuevo.',
+                             'codigo': 'sesion_cerrada'}, status=409)
+        codigo = crear_codigo_sesion(usuario)
+        enviado = enviar(usuario.correo, "Libera tu sesión de T'MO",
+                         ['Recibimos una solicitud para cerrar la sesión activa de tu cuenta en otro dispositivo.',
+                          'Usa este código en la pantalla de inicio de sesión. Vence en 10 minutos.'],
+                         nombre=usuario.nombre_pila, datos=[('Código', codigo)],
+                         nota='Si no solicitaste esto, ignora el mensaje: la sesión anterior sigue abierta.',
+                         motivo='Recibes este correo porque se intentó acceder a tu cuenta desde otro dispositivo.')
+        if not enviado:
+            return Response({'detail': 'No se pudo enviar el código. Intenta de nuevo en unos minutos.',
+                             'codigo': 'correo_fallido'}, status=503)
         return Response(status=204)
 
 
