@@ -134,7 +134,7 @@ export async function api(ruta, { metodo = 'GET', datos, reintento = true, forma
   if (respuesta.status === 401 && reintento && tokens?.refresh) {
     const resultado = await refrescar()
     if (resultado === true) return api(ruta, { metodo, datos, reintento: false, formato })
-    if (resultado === 'auth' || (typeof navigator === 'undefined' || navigator.onLine)) {
+    if (resultado === 'auth') {
       guardarTokens(null)
       window.dispatchEvent(new Event('sesion-expirada'))
     }
