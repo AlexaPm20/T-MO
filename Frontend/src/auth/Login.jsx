@@ -71,8 +71,7 @@ export default function Login() {
     }
   }
 
-  async function liberarSesion(e) {
-    e.preventDefault()
+  async function liberarSesion() {
     if (codigo.trim().length !== 6) return setAvisoSesion('Escribe el código de 6 dígitos.')
     setEnviandoCodigo(true)
     setAvisoSesion('')
@@ -116,17 +115,18 @@ export default function Login() {
               {enviandoCodigo ? 'Enviando…' : 'Cerrar sesión en otro dispositivo'}
             </button>
           ) : (
-            <form className="login-codigo" onSubmit={liberarSesion}>
+            <div className="login-codigo">
               <label htmlFor="codigo-sesion">Código de 6 dígitos</label>
               <input id="codigo-sesion" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo}
-                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} />
+                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); liberarSesion() } }} />
               <div className="row envuelve">
                 <button type="button" className="btn ghost chico" disabled={enviandoCodigo} onClick={enviarCodigo}>Reenviar</button>
-                <button className="btn chico" disabled={enviandoCodigo || codigo.length !== 6}>
+                <button type="button" className="btn chico" disabled={enviandoCodigo || codigo.length !== 6} onClick={liberarSesion}>
                   {enviandoCodigo ? 'Verificando…' : 'Cerrar sesión anterior'}
                 </button>
               </div>
-            </form>
+            </div>
           )}
         </div>
       )}
