@@ -9,7 +9,7 @@ from rest_framework.exceptions import NotFound, ValidationError
 from .descargas import descargar_archivo
 
 from .models import Proyecto
-from .serializers import ProyectoSerializer
+from .serializers import ColaboradorSerializer, ProyectoSerializer
 
 
 class ValidacionProyectoTests(SimpleTestCase):
@@ -140,3 +140,20 @@ class DescargasProyectoTests(SimpleTestCase):
             with self.subTest(url=url), self.assertRaises(ValidationError):
                 descargar_archivo(SimpleNamespace(tipo='archivo', nombre='Archivo.pdf', url=url))
         abrir.assert_not_called()
+
+
+class ColaboradorSerializerTests(SimpleTestCase):
+    def test_ignora_membresias_sin_equipo_y_de_otros_proyectos(self):
+        equipo = SimpleNamespace(nombre='Backend', proyecto_id=1)
+        huerfana = SimpleNamespace(equipo_id=2)
+        otro_proyecto = SimpleNamespace(nombre='Legal', proyecto_id=2)
+        miembro = SimpleNamespace(
+            proyecto_id=1,
+            usuario=SimpleNamespace(membresias=SimpleNamespace(all=lambda: [
+                SimpleNamespace(equipo=equipo),
+                huerfana,
+                SimpleNamespace(equipo=otro_proyecto),
+            ])),
+        )
+
+        self.assertEqual(ColaboradorSerializer().get_equipos(miembro), ['Backend'])

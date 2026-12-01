@@ -135,7 +135,13 @@ class ColaboradorSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_equipos(self, miembro) -> list[str]:
-        return [m.equipo.nombre for m in miembro.usuario.membresias.all() if m.equipo.proyecto_id == miembro.proyecto_id]
+        # Una membresía huérfana (equipo borrado sin cascada) no debe tumbar el listado de colaboradores.
+        equipos = []
+        for membresia in miembro.usuario.membresias.all():
+            equipo = getattr(membresia, 'equipo', None)
+            if equipo and equipo.proyecto_id == miembro.proyecto_id:
+                equipos.append(equipo.nombre)
+        return equipos
 
 
 class DecisionSalidaSerializer(serializers.Serializer):
