@@ -185,8 +185,13 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
     requestAnimationFrame(() => caja.current?.focus())
   }
   const soloResumen = mensajes.length <= 1
-  const ultima = mensajes.length - 1
-  const atajos = usePresencia(soloResumen && activo && !texto) // los atajos de inicio se desvanecen al escribir
+  // Las sugerencias para seguir viven fuera de la burbuja, encima de la caja de escribir.
+  const ultimoMensaje = mensajes.at(-1)
+  const sugerenciasFinales = activo && !dictando && !texto
+    ? (ultimoMensaje?.de === 'agente' && ultimoMensaje.sugerencias?.length
+        ? ultimoMensaje.sugerencias
+        : soloResumen ? inicio(todas) : [])
+    : []
 
   return (
     <section className="agente-chat aparece">
@@ -223,13 +228,16 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
             )}
             {m.de === 'agente' && m.pregunta != null && <Calificar pregunta={m.pregunta} onCalificado={alCalificar(m.pregunta)} />}
             {m.enlaces?.length > 0 && (
-              <div className="row envuelve agente-botones" aria-label="Abrir en la aplicación">
-                {m.enlaces.map((e) => (
-                  <button key={e.ruta} className="chip chico agente-enlace" onClick={() => navegar(e.ruta)}
-                    title={e.proyecto ? `Abrir en ${e.proyecto}` : e.texto}>
-                    <ArrowUpRight size={14} /> {e.texto}{e.proyecto && <small>{e.proyecto}</small>}
-                  </button>
-                ))}
+              <div className="agente-accesos-msg" aria-label="Abrir en la aplicación">
+                <span className="agente-bloque-titulo"><ArrowUpRight size={13} /> Abrir en la aplicación</span>
+                <div className="row envuelve agente-botones">
+                  {m.enlaces.map((e) => (
+                    <button key={e.ruta} className="chip chico agente-enlace" onClick={() => navegar(e.ruta)}
+                      title={e.proyecto ? `Abrir en ${e.proyecto}` : e.texto}>
+                      <ArrowUpRight size={14} /> {e.texto}{e.proyecto && <small>{e.proyecto}</small>}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {m.accion?.propuesta && <span className="tag warn">Propuesta; la aprueba un líder</span>}
@@ -246,17 +254,21 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
                 ))}
               </div>
             )}
-            {i === ultima && m.sugerencias?.length > 0 && (
-              <div className="row envuelve agente-botones" aria-label="Siguientes pasos">
-                {m.sugerencias.map((s) => (
-                  <button key={s.id} className="chip chico sugerida" disabled={enviar.isPending} onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>
-                ))}
-              </div>
-            )}
           </li>
         ))}
         {enviar.isPending && <li className="burbuja agente pensando burbuja-entra"><span /><span /><span /></li>}
       </ol>
+
+      {sugerenciasFinales.length > 0 && (
+        <div className="agente-sugerencias-bloque" aria-label="Sugerencias para continuar">
+          <span className="agente-bloque-titulo">Sugerencias</span>
+          <div className="agente-sugerencias">
+            {sugerenciasFinales.map((s) => (
+              <button key={s.id} className="chip chico" disabled={enviar.isPending} onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <form className="agente-entrada" onSubmit={(e) => { e.preventDefault(); pedir(texto) }}>
         {autocompletar.montado && listaSugerida.length > 0 && (
@@ -278,11 +290,6 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
         <Microfono bloqueo={!activo ? 'El agente aún no está disponible. Comprueba que la web esté conectada al backend actualizado.' : ''} onOcupado={setDictando} onTexto={alDictar} />
         <button className="btn" aria-label="Enviar" disabled={!activo || dictando || enviar.isPending || !texto.trim()}><ArrowUp size={18} /></button>
       </form>
-      {atajos.montado && (
-        <div className={`agente-sugerencias${atajos.saliendo ? ' cerrando' : ''}`}>
-          {inicio(todas).map((s) => <button key={s.id} className="chip chico" onClick={() => elegir(s)}><Resaltado texto={s.texto} /></button>)}
-        </div>
-      )}
     </section>
   )
 }

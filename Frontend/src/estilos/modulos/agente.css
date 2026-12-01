@@ -393,3 +393,9 @@
 
 .red-aviso { animation: anim-mensaje-entra var(--anim-media) var(--curva) backwards }
 .agente-autocompletar { transform-origin: bottom center; animation: anim-mod-crece-arriba var(--anim-media) var(--curva) backwards }
+
+/* Accesos y sugerencias: los accesos pertenecen a la respuesta; las sugerencias viven sobre la caja de escribir. */
+.agente-accesos-msg { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--ln) }
+.agente-bloque-titulo { display: inline-flex; align-items: center; gap: 5px; color: var(--mu); font-size: var(--t-xs); font-weight: 700; letter-spacing: .02em }
+.agente-sugerencias-bloque { display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 0; flex: none }
+.agente-sugerencias-bloque .agente-sugerencias { justify-content: flex-start }
