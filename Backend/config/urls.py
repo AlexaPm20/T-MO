@@ -3,7 +3,6 @@ from django.conf.urls.static import static
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
-from rest_framework_simplejwt.views import TokenRefreshView
 
 from actividades.views import ActividadViewSet, EntregableViewSet
 from agente.views import (ClaveAgenteView, DiaLibreView, DispositivoConexionView, DispositivoEntradaView,
@@ -29,8 +28,8 @@ from proyectos.views import (ArchivoProyectoViewSet, EquipoViewSet, FuncionViewS
                              ProyectoViewSet)
 from reuniones.views import ReunionViewSet
 from usuarios.views import (AparienciaView, BootstrapView, CambiarPasswordView, LoginView, PerfilView,
-                            RecuperarPasswordView, ReenviarVerificacionView, RegistroView, RestablecerPasswordView,
-                            UsuarioViewSet, VerificarCorreoView)
+                            RecuperarPasswordView, RefreshConSesionView, ReenviarVerificacionView, RegistroView,
+                            RestablecerPasswordView, UsuarioViewSet, VerificarCorreoView)
 
 router = DefaultRouter()
 router.register('usuarios', UsuarioViewSet, basename='usuario')
@@ -59,7 +58,7 @@ auth = [
     path('registro/', RegistroView.as_view(), name='registro'),
     path('verificar/', VerificarCorreoView.as_view(), name='verificar'),
     path('reenviar-verificacion/', ReenviarVerificacionView.as_view(), name='reenviar-verificacion'),
-    path('refresh/', TokenRefreshView.as_view(), name='refresh'),
+    path('refresh/', RefreshConSesionView.as_view(), name='refresh'),
     path('yo/', PerfilView.as_view(), name='perfil'),
     path('yo/apariencia/', AparienciaView.as_view(), name='apariencia'),
     path('cambiar-password/', CambiarPasswordView.as_view(), name='cambiar-password'),

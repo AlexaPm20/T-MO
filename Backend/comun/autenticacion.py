@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
+from rest_framework.exceptions import AuthenticationFailed
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
 from usuarios.models import Usuario
@@ -14,6 +15,15 @@ class JWTConActividad(JWTAuthentication):
 
     Usa un UPDATE directo de una sola columna: no dispara los triggers de USUARIO (son de otras columnas).
     """
+
+    def get_user(self, validated_token):
+        usuario = super().get_user(validated_token)
+        if validated_token.get('sv') != usuario.sesion_version:
+            raise AuthenticationFailed({
+                'detail': 'La sesión se abrió en otro navegador. Inicia sesión de nuevo.',
+                'codigo': 'sesion_reemplazada',
+            })
+        return usuario
 
     def authenticate(self, request):
         resultado = super().authenticate(request)

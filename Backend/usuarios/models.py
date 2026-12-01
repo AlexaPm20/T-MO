@@ -59,6 +59,8 @@ class Usuario(AbstractBaseUser):
     apariencia = models.JSONField(null=True, blank=True, db_column='apariencia')
     # Preferencia personal: los avisos de la app siempre llegan; este campo solo controla el correo
     recibir_correos = models.BooleanField(default=True, db_default=True, db_column='recibirCorreos')
+    # Se incrementa en cada inicio de sesión: invalida el navegador anterior y sus tokens.
+    sesion_version = models.PositiveBigIntegerField(default=0, db_default=0, db_column='sesionVersion')
 
     objects = UsuarioManager()
 

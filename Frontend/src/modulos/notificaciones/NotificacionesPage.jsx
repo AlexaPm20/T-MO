@@ -29,6 +29,8 @@ export default function NotificacionesPage() {
   const { data: lista = [], isLoading, error } = useQuery({
     queryKey: ['notificaciones', 'lista', noLeidas, orden],
     queryFn: () => api(NOTIFICACIONES({ noLeidas, orden })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   })
   const { todas } = useLeer()
   const visibles = lista.filter((n) => !tipo || n.tipo === tipo)

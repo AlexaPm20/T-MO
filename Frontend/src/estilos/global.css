@@ -112,3 +112,9 @@ button, input, select { font: inherit; color: inherit }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1 }
 :focus-visible { outline: 3px solid var(--p); outline-offset: 2px }
 a { color: var(--p) }
+
+/* La pestaña anterior se bloquea cuando la misma sesión se abre en otra pestaña del navegador. */
+.pantalla-bloqueada { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg) }
+.bloqueo-pestana { max-width: 520px; padding: 28px; text-align: center }
+.bloqueo-pestana h1 { margin: 0 0 10px; font-size: var(--t-lg); color: var(--tx) }
+.bloqueo-pestana p { margin: 0; color: var(--mu); line-height: 1.55 }

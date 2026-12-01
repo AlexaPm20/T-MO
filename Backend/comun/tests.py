@@ -63,6 +63,16 @@ class Autenticacion(ApiTestCase):
         self.assertEqual(r.status_code, 401)
         self.assertIn('incorrectos', self.detalle(r))
 
+    def test_el_nuevo_login_invalida_la_sesion_anterior(self):
+        primero = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD}).json()
+        segundo = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD}).json()
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + primero['access'])
+        self.assertEqual(self.client.get('/api/auth/yo/').status_code, 401)
+        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': primero['refresh']}).status_code, 401)
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + segundo['access'])
+        self.assertEqual(self.client.get('/api/auth/yo/').status_code, 200)
+        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': segundo['refresh']}).status_code, 200)
+
     def test_sin_token_no_hay_acceso(self):
         self.assertEqual(self.client.get('/api/proyectos/').status_code, 401)
 

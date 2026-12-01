@@ -1,8 +1,11 @@
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
-from rest_framework.exceptions import APIException
+from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework.validators import UniqueValidator
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.tokens import RefreshToken
 
 from .apariencia import (ACCESORIOS, ACCESORIOS_CABEZA, CABELLOS, CAMISAS, ESTILOS_LENTES, PANTALONES, PEINADOS,
                          PIELES, PRENDAS, TIPOS_PANTALON)
@@ -92,7 +95,43 @@ class LoginSerializer(TokenObtainPairSerializer):
         if not self.user.correo_verificado:
             raise CorreoNoVerificado({'detail': 'Verifica tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.',
                                       'codigo': 'correo_no_verificado'})
+        # Cada inicio de sesión invalida el navegador anterior. Los tokens viejos dejan de servir porque
+        # llevan un número de sesión que ya no coincide con el de la cuenta.
+        with transaction.atomic():
+            usuario = Usuario.objects.select_for_update().get(pk=self.user.pk)
+            usuario.sesion_version += 1
+            usuario.save(update_fields=['sesion_version'])
+        self.user.sesion_version = usuario.sesion_version
+        refresh = RefreshToken.for_user(self.user)
+        refresh['sv'] = self.user.sesion_version
+        access = refresh.access_token
+        access['sv'] = self.user.sesion_version
+        datos['access'] = str(access)
+        datos['refresh'] = str(refresh)
         datos['usuario'] = UsuarioSerializer(self.user).data
+        return datos
+
+
+class RefreshConSesionSerializer(TokenRefreshSerializer):
+    """Rechaza los refresh tokens de una sesión que fue reemplazada por otro navegador."""
+
+    def validate(self, attrs):
+        datos = super().validate(attrs)
+        refresh = self.token_class(attrs['refresh'])
+        usuario = Usuario.objects.filter(
+            **{api_settings.USER_ID_FIELD: refresh.payload.get(api_settings.USER_ID_CLAIM)}).first()
+        if not usuario or refresh.payload.get('sv') != usuario.sesion_version:
+            raise AuthenticationFailed({
+                'detail': 'La sesión se abrió en otro navegador. Inicia sesión de nuevo.',
+                'codigo': 'sesion_reemplazada',
+            })
+        access = refresh.access_token
+        access['sv'] = usuario.sesion_version
+        datos['access'] = str(access)
+        if 'refresh' in datos:
+            nueva = self.token_class(datos['refresh'])
+            nueva['sv'] = usuario.sesion_version
+            datos['refresh'] = str(nueva)
         return datos
 
 

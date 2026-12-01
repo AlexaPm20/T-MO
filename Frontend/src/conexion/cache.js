@@ -1,5 +1,6 @@
 // Caché persistente de las lecturas estables. Se guarda en IndexedDB para que la segunda visita pinte al instante
-// y luego revalide. Nunca se guardan mutaciones, errores, chat/SSE ni formularios a medio llenar.
+// y luego revalide. La red sigue siendo necesaria para escribir; esto solo acelera la lectura. Nunca se guardan
+// mutaciones, errores, chat/SSE ni formularios a medio llenar.
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
 import { del, get, set } from 'idb-keyval'
 

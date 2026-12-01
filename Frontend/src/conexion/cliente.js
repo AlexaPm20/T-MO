@@ -14,7 +14,7 @@ export function leerTokens() {
   }
 }
 
-// Guarda o borra los tokens JWT
+// Guarda o borra los tokens JWT y reprograma la renovación anticipada.
 export function guardarTokens(tokens) {
   try {
     if (tokens) localStorage.setItem(CLAVE, JSON.stringify(tokens))
@@ -22,6 +22,8 @@ export function guardarTokens(tokens) {
   } catch {
     // almacenamiento bloqueado: la sesión dura lo que la pestaña
   }
+  if (tokens) programarRefresco()
+  else if (temporizador) { clearTimeout(temporizador); temporizador = null }
 }
 
 export class ErrorApi extends Error {
@@ -41,23 +43,71 @@ function mensajeDe(datos) {
 }
 
 let refrescando = null
+let temporizador = null
+const MARGEN_REFRESCO = 5 * 60 * 1000
 
-// Renueva el token access con el refresh
+function expiracion(token) {
+  try {
+    const base = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const conRelleno = base + '='.repeat((4 - (base.length % 4)) % 4)
+    return JSON.parse(atob(conRelleno)).exp * 1000
+  } catch { return 0 }
+}
+
+// Renueva el pase de acceso antes de que caduque. Una sola petición aunque coincidan varias llamadas.
 async function refrescar() {
   const tokens = leerTokens()
-  if (!tokens?.refresh) return false
+  if (!tokens?.refresh) return 'auth'
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return false
   refrescando ??= fetch(`${PREFIJO_API}${AUTH_REFRESH}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refresh: tokens.refresh }),
   })
     .then(async (r) => {
+      if (r.status === 401 || r.status === 403) return 'auth'
       if (!r.ok) return false
       guardarTokens({ ...tokens, ...(await r.json()) })
       return true
     })
+    .catch(() => false)
     .finally(() => { refrescando = null })
   return refrescando
+}
+
+function manejarRenovacion(resultado) {
+  if (resultado === true) return
+  if (resultado === 'auth' && typeof window !== 'undefined') {
+    guardarTokens(null)
+    window.dispatchEvent(new Event('sesion-expirada'))
+    return
+  }
+  // Un fallo de red se reintenta; no se cierra la sesión por un corte momentáneo.
+  if (typeof navigator === 'undefined' || navigator.onLine) {
+    temporizador = setTimeout(programarRefresco, 30_000)
+  }
+}
+
+// Programa una renovación cinco minutos antes (o al 20 % si falta menos) del vencimiento.
+export function programarRefresco() {
+  if (temporizador) { clearTimeout(temporizador); temporizador = null }
+  const tokens = leerTokens()
+  if (!tokens?.access) return
+  const restante = expiracion(tokens.access) - Date.now()
+  if (!restante) return
+  if (restante <= 0) {
+    refrescar().then(manejarRenovacion)
+    return
+  }
+  const margen = Math.min(MARGEN_REFRESCO, Math.max(15_000, restante * 0.2))
+  const espera = Math.max(5_000, restante - margen)
+  temporizador = setTimeout(() => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      temporizador = setTimeout(programarRefresco, 30_000)
+      return
+    }
+    refrescar().then(manejarRenovacion)
+  }, espera)
 }
 
 // Petición a la API con el token; reintenta una vez si expiró
@@ -82,9 +132,12 @@ export async function api(ruta, { metodo = 'GET', datos, reintento = true, forma
   }
 
   if (respuesta.status === 401 && reintento && tokens?.refresh) {
-    if (await refrescar()) return api(ruta, { metodo, datos, reintento: false, formato })
-    guardarTokens(null)
-    window.dispatchEvent(new Event('sesion-expirada'))
+    const resultado = await refrescar()
+    if (resultado === true) return api(ruta, { metodo, datos, reintento: false, formato })
+    if (resultado === 'auth' || (typeof navigator === 'undefined' || navigator.onLine)) {
+      guardarTokens(null)
+      window.dispatchEvent(new Event('sesion-expirada'))
+    }
   }
   if (respuesta.status === 204) return null
   if (!respuesta.ok) throw new ErrorApi(respuesta.status, await respuesta.json().catch(() => null))
@@ -92,6 +145,12 @@ export async function api(ruta, { metodo = 'GET', datos, reintento = true, forma
 }
 
 // Descarga un archivo de la API con el token y lo guarda con su nombre
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', programarRefresco)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) programarRefresco() })
+  programarRefresco()
+}
+
 export async function descargar(ruta, nombre) {
   const url = URL.createObjectURL(await api(ruta, { formato: 'blob' }))
   const enlace = document.createElement('a')

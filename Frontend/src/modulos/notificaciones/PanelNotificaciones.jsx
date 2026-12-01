@@ -24,6 +24,8 @@ export default function PanelNotificaciones({ noLeidas, onCerrar }) {
   const { data: lista = [], isLoading, error } = useQuery({
     queryKey: ['notificaciones', 'recientes', MAXIMO],
     queryFn: () => api(NOTIFICACIONES({ limite: MAXIMO })),
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   })
   const { todas } = useLeer()
   const filas = useListaPresente(lista)

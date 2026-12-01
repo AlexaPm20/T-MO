@@ -32,6 +32,8 @@ export default function DashboardPage() {
     queryKey: ['dashboard', proyecto?.id],
     queryFn: () => api(PROYECTO_DASHBOARD(proyecto.id)),
     enabled: !!proyecto,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   })
   useAparecerAlScroll('.bento-dashboard > *', data)
   // Las cifras que cambian (al volver de otra sección o al recargar) hacen un relevo corto

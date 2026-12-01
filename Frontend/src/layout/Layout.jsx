@@ -8,6 +8,7 @@ import AvisoConexion from '../componentes/AvisoConexion'
 import Cabecera from './Cabecera'
 import { RanuraCabecera } from './ranuraCabecera'
 import ProyectoProvider from './ProyectoProvider'
+import Precalentador from './Precalentador'
 import Sidebar from './Sidebar'
 import Esqueleto from '../componentes/Esqueleto'
 import EstadoContenido from '../componentes/EstadoContenido'
@@ -80,6 +81,7 @@ export default function Layout() {
   if (!usuario) return <Navigate to="/login" replace />
   return (
     <ProyectoProvider>
+      <Precalentador />
       <div className={`app${colapsado ? ' menu-colapsado' : ''}${animandoMenu ? ' menu-anima' : ''}${pieColapsado ? ' pie-colapsado' : ''}`}>
         {/* Velo del cajón: siempre montado (transparente y sin clics cerrado), así se desvanece al cerrar y nunca sale del DOM a
             media transición de página (el navegador la cancelaría) */}

@@ -84,6 +84,7 @@ function nombreDeUrl(url) {
 export function Evidencia({ url, grande = false }) {
   const [viendo, setViendo] = useState(false)
   const [miniaturaRota, setMiniaturaRota] = useState(false)
+  const [pdfRoto, setPdfRoto] = useState(false)
   const tipo = tipoArchivo({ url })
   const urlLocal = useArchivoLocal(url)
   const { dominio, nombre } = nombreDeUrl(url)
@@ -110,7 +111,35 @@ export function Evidencia({ url, grande = false }) {
     )
   }
 
-  // Documentos: ficha ligera. El PDF/Word/Excel se carga solo al pulsar Ver, no al abrir el ticket.
+  // PDF: portada ligera de la primera página; el documento completo se carga solo al pulsar Ver.
+  if (tipo === 'pdf') {
+    return (
+      <>
+        <div className="evidencia-pdf">
+          <button type="button" className="evidencia-pdf-portada" onClick={() => setViendo(true)}
+            aria-label="Ver el PDF completo">
+            {pdfRoto
+              ? <IconoArchivo archivo={{ url }} size={42} />
+              : <img src={MINIATURA_ARCHIVO(url)} alt="Primera página del PDF" loading="lazy" decoding="async"
+                  onError={() => setPdfRoto(true)} />}
+          </button>
+          <div className="evidencia-pdf-info">
+            <span className="archivo-texto">
+              <b className="archivo-nombre">{archivo.nombre}</b>
+              <small title={url}>PDF · {nombre}</small>
+            </span>
+            <div className="row envuelve evidencia-pdf-acciones">
+              <button type="button" className="btn sec chico" onClick={() => setViendo(true)}><Eye size={16} /> Ver PDF</button>
+              <a className="btn ghost chico" href={url} target="_blank" rel="noreferrer"><Download size={16} /> Descargar</a>
+            </div>
+          </div>
+        </div>
+        {vista}
+      </>
+    )
+  }
+
+  // Word, Excel y enlaces: ficha ligera; el archivo se carga solo al pulsar Ver.
   return (
     <div className="evidencia-tarjeta">
       {esArchivo || subido ? <IconoArchivo archivo={{ url }} size={20} /> : <span className="icono-archivo enlace"><Link2 size={20} /></span>}

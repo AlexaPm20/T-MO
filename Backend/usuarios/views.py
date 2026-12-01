@@ -10,7 +10,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.views import TokenObtainPairView
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from basedatos import procedimientos
 from comun.api import proyectos_visibles
@@ -22,8 +22,8 @@ from proyectos.serializers import ProyectoSerializer
 
 from .models import Usuario
 from .serializers import (AparienciaSerializer, CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer,
-                          PerfilSerializer, RecuperarSerializer, RegistroSerializer, RestablecerSerializer,
-                          UsuarioSerializer, VerificarSerializer, validar_nueva)
+                          PerfilSerializer, RecuperarSerializer, RefreshConSesionSerializer, RegistroSerializer,
+                          RestablecerSerializer, UsuarioSerializer, VerificarSerializer, validar_nueva)
 
 SAL_VERIFICAR = 'verificar-correo'
 
@@ -42,6 +42,11 @@ def enviar_verificacion(usuario):
 class LoginView(TokenObtainPairView):
     """Inicia sesión y devuelve los tokens JWT."""
     serializer_class = LoginSerializer
+
+
+class RefreshConSesionView(TokenRefreshView):
+    """Renueva el acceso solo si la sesión sigue siendo la del navegador actual."""
+    serializer_class = RefreshConSesionSerializer
 
 
 class RegistroView(APIView):

@@ -11,6 +11,7 @@ from django.core.files.storage import FileSystemStorage
 from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
 from PIL import Image, ImageOps
+import pypdfium2 as pdfium
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
@@ -77,12 +78,21 @@ class MiniaturaArchivoView(APIView):
     def get(self, request):
         url = (request.query_params.get('url') or '').strip()
         if not url:
-            raise ValidationError({'url': 'Indica la URL de la imagen.'})
+            raise ValidationError({'url': 'Indica la URL del archivo.'})
         try:
-            datos, destino = self._leer_imagen(url)
-            miniatura = Image.open(io.BytesIO(datos))
-            miniatura = ImageOps.exif_transpose(miniatura)
-            miniatura.thumbnail((640, 640), Image.Resampling.LANCZOS)
+            datos = self._leer_bytes(url)
+            es_pdf = urlparse(url).path.lower().endswith('.pdf')
+            if es_pdf:
+                # Solo la primera página: el PDF completo se abre al pulsar Ver.
+                pdf = pdfium.PdfDocument(io.BytesIO(datos))
+                pagina = pdf[0]
+                ancho, alto = pagina.get_size()
+                escala = min(2.0, 720 / max(ancho, alto))
+                miniatura = pagina.render(scale=escala).to_pil()
+            else:
+                miniatura = Image.open(io.BytesIO(datos))
+                miniatura = ImageOps.exif_transpose(miniatura)
+            miniatura.thumbnail((640, 900), Image.Resampling.LANCZOS)
             if miniatura.mode not in ('RGB', 'RGBA'):
                 miniatura = miniatura.convert('RGB')
             carpeta = Path(settings.MEDIA_ROOT) / 'miniaturas'
@@ -91,13 +101,13 @@ class MiniaturaArchivoView(APIView):
             if not salida.exists():
                 miniatura.save(salida, 'WEBP', quality=82, method=4)
             respuesta = HttpResponse(salida.read_bytes(), content_type='image/webp')
-            respuesta['Cache-Control'] = 'public, max-age=86400'
+            respuesta['Cache-Control'] = 'public, max-age=31536000, immutable'
             return respuesta
         except Exception:
-            raise ValidationError({'url': 'La imagen no se pudo preparar.'})
+            raise ValidationError({'url': 'El archivo no se pudo preparar.'})
 
     @staticmethod
-    def _leer_imagen(url):
+    def _leer_bytes(url):
         parsed = urlparse(url)
         backend = urlparse(settings.BACKEND_URL)
         if parsed.netloc in ('', backend.netloc) and parsed.path.startswith(settings.MEDIA_URL):
@@ -105,11 +115,11 @@ class MiniaturaArchivoView(APIView):
             ruta = (carpeta / parsed.path.removeprefix(settings.MEDIA_URL)).resolve()
             if not ruta.is_relative_to(carpeta) or not ruta.is_file():
                 raise FileNotFoundError(url)
-            return ruta.read_bytes(), ruta
+            return ruta.read_bytes()
         if parsed.scheme == 'https' and parsed.hostname == 'res.cloudinary.com':
             with urllib.request.urlopen(url, timeout=20) as respuesta:
-                return respuesta.read(), None
-        raise ValueError('URL de imagen no permitida.')
+                return respuesta.read()
+        raise ValueError('URL de archivo no permitida.')
 
 
 class SubirArchivoView(APIView):

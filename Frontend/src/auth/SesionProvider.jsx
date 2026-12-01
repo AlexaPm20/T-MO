@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 // Conexión con el backend (API)
 import { api, guardarTokens, leerTokens } from '../conexion/cliente'
 import { limpiarCache } from '../conexion/cache'
+import { reclamarPestana } from '../conexion/pestanaUnica'
+import { olvidarPrecalentamiento } from '../conexion/precalentamiento'
 
 // Variables de la API (rutas del backend)
 import { AUTH_LOGIN, BOOTSTRAP } from '../modulos/api'
@@ -17,6 +19,7 @@ import { SesionContext } from './contexto'
 export default function SesionProvider({ children }) {
   const queryClient = useQueryClient()
   const [conToken, setConToken] = useState(() => Boolean(leerTokens()?.access))
+  const [pestanaBloqueada, setPestanaBloqueada] = useState(false)
   const restaurando = useIsRestoring()
 
   const { data: bootstrap, isLoading, isError, error, refetch } = useQuery({
@@ -45,8 +48,17 @@ export default function SesionProvider({ children }) {
   const salir = useCallback(() => {
     guardarTokens(null)
     setConToken(false)
+    setPestanaBloqueada(false)
+    olvidarPrecalentamiento()
     limpiarCache()
   }, [])
+
+  // La pestaña nueva toma el control; la anterior deja de mostrar la app.
+  useEffect(() => {
+    if (!conToken) return undefined
+    setPestanaBloqueada(false)
+    return reclamarPestana(() => setPestanaBloqueada(true))
+  }, [conToken])
 
   useEffect(() => {
     window.addEventListener('sesion-expirada', salir)
@@ -71,7 +83,8 @@ export default function SesionProvider({ children }) {
     reintentar: refetch,
     entrar,
     salir,
-  }), [usuario, cargando, conToken, isError, error, refetch, entrar, salir])
+    pestanaBloqueada,
+  }), [usuario, cargando, conToken, isError, error, refetch, entrar, salir, pestanaBloqueada])
 
   return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>
 }

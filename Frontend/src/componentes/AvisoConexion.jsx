@@ -1,4 +1,4 @@
-// Aviso discreto cuando el navegador pierde la red: la caché sigue mostrando lo último guardado.
+// Aviso discreto cuando el navegador pierde la red: no se permiten cambios hasta recuperar la conexión.
 import { WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -16,6 +16,6 @@ export default function AvisoConexion() {
   }, [])
   if (enLinea) return null
   return <div className="aviso-conexion" role="status" aria-live="polite">
-    <WifiOff size={16} aria-hidden="true" /> Sin conexión · mostrando datos guardados
+    <WifiOff size={16} aria-hidden="true" /> Sin conexión · los cambios están deshabilitados
   </div>
 }
