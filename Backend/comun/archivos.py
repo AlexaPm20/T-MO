@@ -68,7 +68,7 @@ def subir(archivo, carpeta):
 
 
 class MiniaturaArchivoView(APIView):
-    """Miniatura optimizada de una imagen pública de media/ o Cloudinary.
+    """Miniatura de una imagen o de la primera página de un PDF público de media/ o Cloudinary.
 
     Se genera una sola vez, se guarda en media/miniaturas y se reutiliza. No acepta URLs arbitrarias.
     """
@@ -81,6 +81,8 @@ class MiniaturaArchivoView(APIView):
             raise ValidationError({'url': 'Indica la URL del archivo.'})
         try:
             datos = self._leer_bytes(url)
+            if len(datos) > TAMANO_MAXIMO:
+                raise ValueError('Archivo demasiado grande.')
             es_pdf = urlparse(url).path.lower().endswith('.pdf')
             if es_pdf:
                 # Solo la primera página: el PDF completo se abre al pulsar Ver.

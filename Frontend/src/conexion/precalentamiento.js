@@ -31,10 +31,10 @@ function rangoMes() {
 // La primera visita no puede pintar desde caché; esta preparación deja lista la segunda y las pantallas del proyecto.
 export async function precalentarProyecto(proyectoId, rol) {
   if (!proyectoId || ultimoProyecto === proyectoId) return
-  ultimoProyecto = proyectoId
   const conexion = navigator.connection
   if (conexion?.saveData || ['slow-2g', '2g'].includes(conexion?.effectiveType)) return
   if (!navigator.onLine) return
+  ultimoProyecto = proyectoId
 
   // Los módulos son pequeños comparados con los visores de documentos; se piden sin bloquear la pantalla actual.
   precargarRutas(RUTAS).catch(() => undefined)
