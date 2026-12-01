@@ -21,7 +21,7 @@ from agente.saludo import SaludoAudioView, SaludoDispositivoView
 from agente.voz import DispositivoEscuchandoView, DispositivoHablarView, DispositivoVozView
 from analitica.views import (AlgoritmosView, AnalizarView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
-from comun.archivos import SubirArchivoView
+from comun.archivos import MiniaturaArchivoView, SubirArchivoView
 from documentos.views import ComentarioViewSet, MinutaViewSet, PlantillaViewSet, ReporteViewSet
 from incidentes.views import IncidenteViewSet
 from notificaciones.views import NotificacionViewSet
@@ -93,6 +93,7 @@ urlpatterns = [
     path('api/dispositivo/saludo/audio/', SaludoAudioView.as_view(), name='dispositivo-saludo-audio'),
     path('api/dispositivo/puente/tomar/', DispositivoPuenteTomarView.as_view(), name='puente-tomar'),
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
+    path('api/archivos/miniatura/', MiniaturaArchivoView.as_view(), name='archivo-miniatura'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
     path('api/agente/oficina/', OficinaView.as_view(), name='agente-oficina'),
     path('api/agente/oficina/<int:pk>/', OficinaProyectoView.as_view(), name='agente-oficina-proyecto'),

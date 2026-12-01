@@ -192,9 +192,17 @@ class ArchivoProyecto(models.Model):
                        check_choices('tipo', TipoArchivoProyecto, 'ck_archivo_proyecto_tipo')]
 
 
+class EstadoGasto(models.TextChoices):
+    """Validación de un gasto por el líder del proyecto."""
+    PENDIENTE = 'pendiente', 'Pendiente'
+    APROBADO = 'aprobado', 'Aprobado'
+    RECHAZADO = 'rechazado', 'Rechazado'
+
+
 class Gasto(models.Model):
     """Gasto registrado contra el presupuesto del proyecto."""
 
+    Estado = EstadoGasto
     monto = models.DecimalField(max_digits=12, decimal_places=2)
     concepto = models.CharField(max_length=200)
     detalles = models.TextField(null=True, blank=True)
@@ -205,13 +213,23 @@ class Gasto(models.Model):
     proyecto = models.ForeignKey(Proyecto, DB_RESTRICT, db_column='proyectoId', related_name='gastos')
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, DB_RESTRICT, db_column='usuarioId',
                                 related_name='gastos')
-    # Archivado por el líder: deja de verse en la lista, pero sigue contando en el presupuesto
+    # Archivado por el líder: deja de verse en la lista, pero sigue contando en el presupuesto si está aprobado
     archivado = models.BooleanField(default=False, db_default=False)
+    estado = models.CharField(max_length=20, choices=EstadoGasto, default=EstadoGasto.PENDIENTE,
+                              db_default=EstadoGasto.PENDIENTE)
+    validado_por = models.ForeignKey(settings.AUTH_USER_MODEL, models.DB_SET_NULL, null=True, blank=True,
+                                     db_column='validadoPor', related_name='gastos_validados')
+    fecha_validacion = models.DateTimeField(null=True, blank=True, db_column='fechaValidacion')
+    nota_validacion = models.TextField(null=True, blank=True, db_column='notaValidacion')
 
     class Meta:
         db_table = 'GASTO'
         constraints = [
             models.CheckConstraint(condition=Q(monto__gt=0), name='ck_gasto_monto'),
             models.CheckConstraint(condition=Q(evidencia__regex=URL_HTTP), name='ck_gasto_evidencia'),
+            check_choices('estado', EstadoGasto, 'ck_gasto_estado'),
         ]
-        indexes = [models.Index(fields=['proyecto', '-fecha_gasto'], name='ix_gasto_proyecto')]
+        indexes = [
+            models.Index(fields=['proyecto', '-fecha_gasto'], name='ix_gasto_proyecto'),
+            models.Index(fields=['proyecto', 'estado'], name='ix_gasto_proyecto_estado'),
+        ]

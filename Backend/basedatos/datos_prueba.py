@@ -193,7 +193,7 @@ def cargar():
     # ===================== Presupuesto e incidentes =====================
     Gasto.objects.bulk_create([
         Gasto(id=i, concepto=c, categoria=cat, monto=Decimal(m), fecha_gasto=d(f), detalles=det,
-              evidencia=f'{CDN}/image/upload/{ev}', proyecto_id=1, usuario_id=u)
+              evidencia=f'{CDN}/image/upload/{ev}', proyecto_id=1, usuario_id=u, estado='aprobado')
         for i, (c, cat, m, f, det, ev, u) in enumerate([
             ('Hosting en Render', 'Hosting', '1200.00', '2026-10-12', None, 'ticket-render.jpg', 2),
             ('Dominio web', 'Servicios', '350.00', '2026-10-08', 'Registro por un año.', 'ticket-dominio.jpg', 2),

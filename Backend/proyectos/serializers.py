@@ -195,12 +195,22 @@ class AgregarIntegranteSerializer(serializers.Serializer):
 
 
 class GastoSerializer(serializers.ModelSerializer):
-    """Serializa los gastos."""
+    """Serializa los gastos y su estado de validación."""
+    validado_por_nombre = serializers.CharField(source='validado_por.nombre_completo', read_only=True, default=None)
+
     class Meta:
         model = Gasto
         fields = ['id', 'monto', 'concepto', 'detalles', 'fecha_registro', 'evidencia', 'categoria', 'fecha_gasto',
-                  'proyecto', 'usuario', 'archivado']
-        read_only_fields = ['fecha_registro', 'usuario', 'archivado']
+                  'proyecto', 'usuario', 'archivado', 'estado', 'validado_por', 'validado_por_nombre',
+                  'fecha_validacion', 'nota_validacion']
+        read_only_fields = ['fecha_registro', 'usuario', 'archivado', 'estado', 'validado_por',
+                            'fecha_validacion', 'nota_validacion']
+
+
+class GastoRechazoSerializer(serializers.Serializer):
+    """Motivo obligatorio para rechazar un gasto."""
+    nota = serializers.CharField(allow_blank=False, trim_whitespace=True,
+                                 error_messages={'blank': 'Escribe el motivo del rechazo.'})
 
 
 class ArchivoProyectoSerializer(serializers.ModelSerializer):

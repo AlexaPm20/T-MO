@@ -47,6 +47,8 @@ http://:8080 {
 		file_server
 	}
 	handle_path /media/* {
+		# Los archivos subidos tienen nombres únicos; un día de caché acelera evidencias y previsualizaciones.
+		header Cache-Control "public, max-age=86400"
 		root * __RAIZ__/Backend/media
 		file_server
 	}

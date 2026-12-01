@@ -62,7 +62,7 @@ export default function VistaPrevia({ archivo, onCerrar }) {
     <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1100} onCerrar={onCerrar} extra={abrir}
       documento={t === 'word' || t === 'pdf'} className="dlg-vista-previa">
       {t === 'imagen' && <img className="vista-previa-imagen" src={urlLocal} alt={archivo.nombre} />}
-      {t === 'pdf' && <iframe className="vista-previa-pdf" src={urlLocal} title={archivo.nombre} />}
+      {t === 'pdf' && <iframe className="vista-previa-pdf" src={urlLocal} title={archivo.nombre} loading="lazy" />}
       {t === 'word' && (
         <Suspense fallback={<Esqueleto forma="detalle" filas={8} etiqueta="Cargando documento" />}>
           <EditorWord documento={archivo.url} soloLectura />

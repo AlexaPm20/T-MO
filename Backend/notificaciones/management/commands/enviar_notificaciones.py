@@ -17,6 +17,7 @@ TIPOS = {
     Notificacion.Tipo.COMENTARIO,
     Notificacion.Tipo.INCIDENTE,
     Notificacion.Tipo.PROYECTO,
+    Notificacion.Tipo.GASTO,
 }
 
 ASUNTOS = {
@@ -26,6 +27,7 @@ ASUNTOS = {
     Notificacion.Tipo.COMENTARIO: 'Nuevo comentario',
     Notificacion.Tipo.INCIDENTE: 'Incidente',
     Notificacion.Tipo.PROYECTO: 'Proyecto por terminar',
+    Notificacion.Tipo.GASTO: 'Gasto del proyecto',
 }
 
 

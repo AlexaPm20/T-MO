@@ -84,7 +84,7 @@ export default function UsuariosEquiposPage() {
   })
   const quitar = useMutation({
     mutationFn: (persona) => api(PROYECTO_COLABORADOR(id, persona.usuario), { metodo: 'DELETE' }),
-    onSuccess: (_, persona) => { refrescar(); aviso(`${persona.nombre} ya no es parte del proyecto`) },
+    onSuccess: (_, persona) => { refrescar(); aviso(`${persona.nombre} fue expulsado del proyecto`) },
     onError: (e) => aviso(e.message),
   })
   const decidirSalida = useMutation({
@@ -132,8 +132,8 @@ export default function UsuariosEquiposPage() {
   if (!proyecto) return <EstadoContenido titulo="Elige o crea un proyecto para administrar a su equipo."
     descripcion="Las personas, áreas y equipos del proyecto aparecerán aquí." />
   const confirmarQuitar = async (persona) => {
-    if (await confirmar({ titulo: 'Quitar del proyecto', mensaje: `¿Quitar a ${persona.nombre} de «${proyecto.nombre}»? También saldrá de sus equipos.`,
-      aceptar: 'Quitar', peligro: true })) quitar.mutate(persona)
+    if (await confirmar({ titulo: 'Expulsar del proyecto', mensaje: `¿Expulsar a ${persona.nombre} de «${proyecto.nombre}»? También saldrá de sus equipos.`,
+      aceptar: 'Expulsar', peligro: true })) quitar.mutate(persona)
   }
 
   const tablaPersonas = (
@@ -212,7 +212,7 @@ export default function UsuariosEquiposPage() {
                           <button className="btn ghost chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: false })}>Rechazar</button>
                           <button className="btn chico" disabled={decidirSalida.isPending} aria-busy={decidirSalida.isPending} onClick={() => decidirSalida.mutate({ persona: p, aprobar: true })}>Aprobar salida</button>
                         </div>
-                      ) : <button className="btn ghost chico" disabled={quitar.isPending} aria-busy={quitar.isPending} onClick={() => confirmarQuitar(p)}>Quitar</button>)}
+                      ) : <button className="btn ghost chico" disabled={quitar.isPending} aria-busy={quitar.isPending} onClick={() => confirmarQuitar(p)}>Expulsar</button>)}
                     </td>
                   )}
                 </tr>

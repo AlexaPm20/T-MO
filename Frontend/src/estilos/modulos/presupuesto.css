@@ -21,3 +21,10 @@
 }
 
 .filtros-gasto { gap: 10px }
+
+/* Detalle del gasto: estado, validación y acciones del líder o del miembro. */
+.ticket-pie-gasto { display: flex; flex-direction: column; gap: 10px }
+.ticket-estado { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.ticket-estado .btn-icono-ticket { margin-left: auto }
+.nota-gasto { flex: 1 1 220px }
+.acciones-gasto { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap }

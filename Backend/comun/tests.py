@@ -370,18 +370,56 @@ class Proyectos(ApiTestCase):
         r = self.client.post('/api/funciones/', {'nombre': 'Otra', 'color': '#2a8a68', 'proyecto': 1})
         self.assertEqual(r.status_code, 403)
 
-    def test_gasto_lo_registra_cualquiera_y_lo_consulta_el_lider(self):
+    def test_gasto_lo_registra_cualquiera_y_lo_valida_el_lider(self):
         self.entrar(2)
         r = self.client.post('/api/gastos/', {'monto': '100.00', 'concepto': 'Cables', 'categoria': 'Equipo',
                                               'fecha_gasto': '2026-10-20', 'proyecto': 1,
                                               'evidencia': 'https://res.cloudinary.com/demo/t.jpg'})
         self.assertEqual(r.status_code, 201, r.json())
-        self.assertEqual(self.client.get('/api/gastos/?proyecto=1').status_code, 403)
+        gasto = r.json()
+        self.assertEqual(gasto['estado'], 'pendiente')
+        # El miembro ya puede consultar los gastos del proyecto y su resumen.
+        self.assertEqual(self.client.get('/api/gastos/?proyecto=1').status_code, 200)
+        self.assertIn(gasto['id'], [g['id'] for g in self.client.get('/api/gastos/?proyecto=1').json()])
+        self.assertEqual(self.client.get('/api/proyectos/1/presupuesto/').status_code, 200)
+        # Un gasto pendiente no descuenta el presupuesto.
+        self.assertEqual(self.client.get('/api/proyectos/1/presupuesto/').json()['resumen']['disponible'], '38400.00')
+        # Solo el líder lo aprueba y entonces sí cuenta.
+        self.assertEqual(self.client.post(f'/api/gastos/{gasto["id"]}/aprobar/').status_code, 403)
+        self.entrar(1)
+        aprobado = self.client.post(f'/api/gastos/{gasto["id"]}/aprobar/')
+        self.assertEqual(aprobado.status_code, 200, aprobado.json())
+        self.assertEqual(aprobado.json()['estado'], 'aprobado')
+        self.assertEqual(self.client.get('/api/proyectos/1/presupuesto/').json()['resumen']['disponible'], '38300.00')
+        # Un gasto aprobado ya no se corrige ni se elimina; solo se archiva.
+        self.entrar(2)
+        self.assertEqual(self.client.patch(f'/api/gastos/{gasto["id"]}/', {'concepto': 'Otro'}).status_code, 400)
+        self.assertEqual(self.client.delete(f'/api/gastos/{gasto["id"]}/').status_code, 400)
         r = self.client.post('/api/gastos/', {'monto': '0', 'concepto': 'x', 'categoria': 'Otros',
                                               'fecha_gasto': '2026-10-20', 'proyecto': 1,
                                               'evidencia': 'https://res.cloudinary.com/demo/t.jpg'})
         self.assertEqual(r.status_code, 400)
         self.assertEqual(self.detalle(r), 'El monto debe ser mayor a cero.')
+
+    def test_gasto_rechazado_se_corrige_y_vuelve_a_pendiente(self):
+        self.entrar(2)
+        r = self.client.post('/api/gastos/', {'monto': '75.00', 'concepto': 'Transporte', 'categoria': 'Viáticos',
+                                              'fecha_gasto': '2026-10-21', 'proyecto': 1,
+                                              'evidencia': 'https://res.cloudinary.com/demo/t.jpg'})
+        gasto = r.json()
+        self.entrar(1)
+        sin_motivo = self.client.post(f'/api/gastos/{gasto["id"]}/rechazar/', {})
+        self.assertEqual(sin_motivo.status_code, 400)
+        rechazado = self.client.post(f'/api/gastos/{gasto["id"]}/rechazar/', {'nota': 'Falta la factura'})
+        self.assertEqual(rechazado.status_code, 200, rechazado.json())
+        self.assertEqual((rechazado.json()['estado'], rechazado.json()['nota_validacion']),
+                         ('rechazado', 'Falta la factura'))
+        self.entrar(2)
+        corregido = self.client.patch(f'/api/gastos/{gasto["id"]}/',
+                                      {'concepto': 'Transporte corregido', 'nota_validacion': 'ignorar'})
+        self.assertEqual(corregido.status_code, 200, corregido.json())
+        self.assertEqual(corregido.json()['estado'], 'pendiente')
+        self.assertIsNone(corregido.json()['nota_validacion'])
 
 
 class ArchivosDeActividades(ApiTestCase):

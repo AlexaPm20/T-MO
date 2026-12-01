@@ -1,14 +1,20 @@
+import hashlib
+import io
 import urllib.request
 import uuid
 import zipfile
 from pathlib import Path
+from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.files.storage import FileSystemStorage
+from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema, inline_serializer
+from PIL import Image, ImageOps
 from rest_framework import serializers
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import MultiPartParser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -58,6 +64,52 @@ def subir(archivo, carpeta):
     nombre = f'{carpeta}/{uuid.uuid4().hex}{Path(archivo.name).suffix.lower()}'
     guardado = FileSystemStorage().save(nombre, archivo)
     return settings.BACKEND_URL + settings.MEDIA_URL + guardado
+
+
+class MiniaturaArchivoView(APIView):
+    """Miniatura optimizada de una imagen pública de media/ o Cloudinary.
+
+    Se genera una sola vez, se guarda en media/miniaturas y se reutiliza. No acepta URLs arbitrarias.
+    """
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        url = (request.query_params.get('url') or '').strip()
+        if not url:
+            raise ValidationError({'url': 'Indica la URL de la imagen.'})
+        try:
+            datos, destino = self._leer_imagen(url)
+            miniatura = Image.open(io.BytesIO(datos))
+            miniatura = ImageOps.exif_transpose(miniatura)
+            miniatura.thumbnail((640, 640), Image.Resampling.LANCZOS)
+            if miniatura.mode not in ('RGB', 'RGBA'):
+                miniatura = miniatura.convert('RGB')
+            carpeta = Path(settings.MEDIA_ROOT) / 'miniaturas'
+            carpeta.mkdir(parents=True, exist_ok=True)
+            salida = carpeta / f'{hashlib.sha256(url.encode()).hexdigest()[:24]}.webp'
+            if not salida.exists():
+                miniatura.save(salida, 'WEBP', quality=82, method=4)
+            respuesta = HttpResponse(salida.read_bytes(), content_type='image/webp')
+            respuesta['Cache-Control'] = 'public, max-age=86400'
+            return respuesta
+        except Exception:
+            raise ValidationError({'url': 'La imagen no se pudo preparar.'})
+
+    @staticmethod
+    def _leer_imagen(url):
+        parsed = urlparse(url)
+        backend = urlparse(settings.BACKEND_URL)
+        if parsed.netloc in ('', backend.netloc) and parsed.path.startswith(settings.MEDIA_URL):
+            carpeta = Path(settings.MEDIA_ROOT).resolve()
+            ruta = (carpeta / parsed.path.removeprefix(settings.MEDIA_URL)).resolve()
+            if not ruta.is_relative_to(carpeta) or not ruta.is_file():
+                raise FileNotFoundError(url)
+            return ruta.read_bytes(), ruta
+        if parsed.scheme == 'https' and parsed.hostname == 'res.cloudinary.com':
+            with urllib.request.urlopen(url, timeout=20) as respuesta:
+                return respuesta.read(), None
+        raise ValueError('URL de imagen no permitida.')
 
 
 class SubirArchivoView(APIView):

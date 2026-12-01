@@ -17,6 +17,7 @@ class TipoNotificacion(models.TextChoices):
     AVISO = 'aviso', 'Aviso'
     COMENTARIO = 'comentario', 'Comentario'
     PROYECTO = 'proyecto', 'Proyecto'
+    GASTO = 'gasto', 'Gasto'
 
 
 class CanalNotificacion(models.TextChoices):

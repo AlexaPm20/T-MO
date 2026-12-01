@@ -1,4 +1,4 @@
-// Rutas del módulo Presupuesto (solo líder)
+// Rutas del módulo Presupuesto (líder y miembro)
 
 /**
  * GET · Resumen del presupuesto del proyecto: asignado, gastado y disponible.
@@ -25,7 +25,19 @@ export const GASTOS_DEL_PROYECTO = (proyectoId, archivados) => `gastos/?proyecto
 export const GASTO_ARCHIVAR = (id) => `gastos/${id}/archivar/`
 
 /**
- * GET · Detalle de un gasto.
- * Módulo: Presupuesto · Parte: detalle de una fila de la tabla «Gastos».
+ * GET · Detalle de un gasto. PATCH · Corrige un gasto pendiente o rechazado (vuelve a pendiente). DELETE · Lo elimina.
+ * Módulo: Presupuesto · Parte: detalle y edición de un gasto.
  */
 export const GASTO = (id) => `gastos/${id}/`
+
+/**
+ * POST · El líder aprueba un gasto pendiente.
+ * Módulo: Presupuesto · Parte: botón Aprobar del ticket.
+ */
+export const GASTO_APROBAR = (id) => `gastos/${id}/aprobar/`
+
+/**
+ * POST {nota} · El líder rechaza un gasto pendiente; el motivo es obligatorio.
+ * Módulo: Presupuesto · Parte: modal Rechazar gasto.
+ */
+export const GASTO_RECHAZAR = (id) => `gastos/${id}/rechazar/`

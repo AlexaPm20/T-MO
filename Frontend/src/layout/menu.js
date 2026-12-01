@@ -10,7 +10,7 @@ export const MODULOS = [
   { ruta: 'minutas', etiqueta: 'Minutas', icono: 'note', roles: ['lider', 'miembro'], seccion: 'Documentos' },
   { ruta: 'archivos', etiqueta: 'Archivos', icono: 'clip', roles: ['lider', 'miembro'], seccion: 'Documentos' },
   { ruta: 'usuarios-equipos', etiqueta: 'Usuarios y equipos', icono: 'user', roles: ['lider'], seccion: 'Gestión' },
-  { ruta: 'presupuesto', etiqueta: 'Presupuesto', icono: 'money', roles: ['lider'], seccion: 'Gestión' },
+  { ruta: 'presupuesto', etiqueta: 'Presupuesto', icono: 'money', roles: ['lider', 'miembro'], seccion: 'Gestión' },
   { ruta: 'agente', etiqueta: 'Agente', etiquetaMiembro: 'Mi agente', icono: 'bot', roles: ['lider', 'miembro'], cabecera: true },
   { ruta: 'perfil', etiqueta: 'Mi perfil', icono: 'me', roles: ['lider', 'miembro'], cabecera: true },
 ]

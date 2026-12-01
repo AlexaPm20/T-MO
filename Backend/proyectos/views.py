@@ -10,7 +10,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serial
 from rest_framework import mixins, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import MethodNotAllowed, ValidationError
+from rest_framework.exceptions import MethodNotAllowed, PermissionDenied, ValidationError
 from rest_framework.response import Response
 
 from actividades.models import Actividad
@@ -27,13 +27,13 @@ from usuarios.models import Usuario
 
 from .consultas import proyectos_con_rol
 from .descargas import descargar_archivo
-from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro, UsuarioEquipo
+from .models import (ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro,
+                     UsuarioEquipo)
 from .serializers import (AgregarIntegranteSerializer, AreaColaboradorSerializer, ArchivoProyectoSerializer,
                           CalendarioSerializer, CargaTrabajoSerializer, ColaboradorSerializer, DashboardSerializer,
-                          DecisionSalidaSerializer,
-                          EquipoSerializer, FuncionSerializer, GastosCategoriaSerializer, GastoSerializer,
-                          InvitacionSerializer, MiembroProyectoSerializer, PorVencerSerializer, PresupuestoSerializer,
-                          ProyectoSerializer)
+                          DecisionSalidaSerializer, EquipoSerializer, FuncionSerializer, GastosCategoriaSerializer,
+                          GastoRechazoSerializer, GastoSerializer, InvitacionSerializer, MiembroProyectoSerializer,
+                          PorVencerSerializer, PresupuestoSerializer, ProyectoSerializer)
 
 
 def contar(modelo):
@@ -128,7 +128,7 @@ class ProyectoViewSet(viewsets.ModelViewSet):
 
     @extend_schema(responses=inline_serializer('Presupuesto', {
         'resumen': PresupuestoSerializer(), 'categorias': GastosCategoriaSerializer(many=True)}))
-    @action(detail=True, permission_classes=[EsLiderDelProyecto])
+    @action(detail=True, permission_classes=[IsAuthenticated])
     def presupuesto(self, request, pk=None):
         proyecto = self.get_object()
         return Response({
@@ -327,32 +327,117 @@ class EquipoViewSet(BorradoRestringidoMixin, FiltroProyectoMixin, viewsets.Model
 
 
 class GastoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.CreateModelMixin,
-                   mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    """API de gastos del proyecto."""
+                   mixins.RetrieveModelMixin, mixins.UpdateModelMixin, mixins.DestroyModelMixin,
+                   viewsets.GenericViewSet):
+    """API de gastos del proyecto y su validación por el líder."""
     serializer_class = GastoSerializer
-    queryset = Gasto.objects.order_by('-fecha_gasto', '-id')
-
-    def get_permissions(self):
-        return [EsLiderDelProyecto()] if self.action in ('list', 'retrieve') else super().get_permissions()
-
-    def perform_create(self, serializer):
-        if serializer.validated_data['proyecto'] not in proyectos_visibles(self.request.user):
-            raise ValidationError({'proyecto': 'No tienes acceso a ese proyecto.'})
-        serializer.save(usuario=self.request.user)
+    permission_classes = [IsAuthenticated]
+    queryset = Gasto.objects.select_related('usuario', 'validado_por').order_by('-fecha_gasto', '-id')
 
     def get_queryset(self):
         qs = super().get_queryset()
-        # Por defecto sin los archivados; ?archivados=1 lista solo los archivados
         if self.action == 'list':
             qs = qs.filter(archivado=self.request.query_params.get('archivados') == '1')
+            estado = self.request.query_params.get('estado')
+            if estado:
+                qs = qs.filter(estado=estado)
         return qs
+
+    @staticmethod
+    def _mensaje_gasto(gasto, texto):
+        return f'{texto}: «{gasto.concepto}» (${gasto.monto:,.2f}).'
+
+    def _avisar_lideres(self, gasto):
+        lideres = (gasto.proyecto.miembros
+                   .filter(rol=ProyectoMiembro.Rol.LIDER, usuario__estado=Usuario.Estado.ACTIVO)
+                   .exclude(usuario_id=self.request.user.pk)
+                   .select_related('usuario'))
+        mensaje = self._mensaje_gasto(
+            gasto, f'{self.request.user.nombre_completo} registró un gasto pendiente de validación')
+        Notificacion.objects.bulk_create([
+            Notificacion(usuario=lider.usuario, tipo=Notificacion.Tipo.GASTO, mensaje=mensaje,
+                         enlace=f'/presupuesto?gasto={gasto.pk}', proyecto_id=gasto.proyecto_id)
+            for lider in lideres
+        ])
+
+    def _avisar_creador(self, gasto, texto):
+        if gasto.usuario_id == self.request.user.pk:
+            return
+        Notificacion.objects.create(
+            usuario=gasto.usuario, tipo=Notificacion.Tipo.GASTO, mensaje=self._mensaje_gasto(gasto, texto),
+            enlace=f'/presupuesto?gasto={gasto.pk}', proyecto_id=gasto.proyecto_id)
+
+    def perform_create(self, serializer):
+        proyecto = serializer.validated_data['proyecto']
+        if proyecto not in proyectos_visibles(self.request.user):
+            raise ValidationError({'proyecto': 'No tienes acceso a ese proyecto.'})
+        es_lider = self.request.user.es_lider_de(proyecto)
+        gasto = serializer.save(
+            usuario=self.request.user,
+            estado=Gasto.Estado.APROBADO if es_lider else Gasto.Estado.PENDIENTE,
+            validado_por=self.request.user if es_lider else None,
+            fecha_validacion=timezone.now() if es_lider else None,
+        )
+        if not es_lider:
+            self._avisar_lideres(gasto)
+
+    def perform_update(self, serializer):
+        gasto = self.get_object()
+        if gasto.usuario_id != self.request.user.pk:
+            raise PermissionDenied('Solo quien registró el gasto puede editarlo.')
+        if gasto.estado == Gasto.Estado.APROBADO:
+            raise ValidationError({'detail': 'Un gasto aprobado ya no se puede editar; solo archivar.'})
+        gasto = serializer.save(estado=Gasto.Estado.PENDIENTE, validado_por=None,
+                                fecha_validacion=None, nota_validacion=None)
+        self._avisar_lideres(gasto)
+
+    def perform_destroy(self, instance):
+        if instance.usuario_id != self.request.user.pk:
+            raise PermissionDenied('Solo quien registró el gasto puede eliminarlo.')
+        if instance.estado == Gasto.Estado.APROBADO:
+            raise ValidationError({'detail': 'Un gasto aprobado ya no se puede eliminar; solo archivar.'})
+        instance.delete()
+
+    @extend_schema(request=None, responses=GastoSerializer)
+    @action(detail=True, methods=['post'])
+    def aprobar(self, request, pk=None):
+        gasto = self.get_object()
+        exigir_lider(request.user, gasto.proyecto)
+        if gasto.estado != Gasto.Estado.PENDIENTE:
+            raise ValidationError({'detail': 'Solo se pueden aprobar gastos pendientes.'})
+        gasto.estado = Gasto.Estado.APROBADO
+        gasto.validado_por = request.user
+        gasto.fecha_validacion = timezone.now()
+        gasto.nota_validacion = None
+        gasto.save(update_fields=['estado', 'validado_por', 'fecha_validacion', 'nota_validacion'])
+        self._avisar_creador(gasto, f'{request.user.nombre_completo} aprobó tu gasto')
+        return Response(self.get_serializer(gasto).data)
+
+    @extend_schema(request=GastoRechazoSerializer, responses=GastoSerializer)
+    @action(detail=True, methods=['post'])
+    def rechazar(self, request, pk=None):
+        gasto = self.get_object()
+        exigir_lider(request.user, gasto.proyecto)
+        if gasto.estado != Gasto.Estado.PENDIENTE:
+            raise ValidationError({'detail': 'Solo se pueden rechazar gastos pendientes.'})
+        datos = GastoRechazoSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        gasto.estado = Gasto.Estado.RECHAZADO
+        gasto.validado_por = request.user
+        gasto.fecha_validacion = timezone.now()
+        gasto.nota_validacion = datos.validated_data['nota']
+        gasto.save(update_fields=['estado', 'validado_por', 'fecha_validacion', 'nota_validacion'])
+        self._avisar_creador(gasto, f'{request.user.nombre_completo} rechazó tu gasto: {gasto.nota_validacion}')
+        return Response(self.get_serializer(gasto).data)
 
     @extend_schema(request=ArchivarSerializer, responses=GastoSerializer)
     @action(detail=True, methods=['post'])
     def archivar(self, request, pk=None):
-        """Archiva o desarchiva el gasto (solo un líder del proyecto); archivado sigue contando en el presupuesto."""
+        """Archiva o desarchiva un gasto aprobado; archivado sigue contando en el presupuesto."""
         gasto = self.get_object()
         exigir_lider(request.user, gasto.proyecto)
+        if gasto.estado != Gasto.Estado.APROBADO:
+            raise ValidationError({'detail': 'Solo se pueden archivar gastos aprobados.'})
         datos = ArchivarSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
         gasto.archivado = datos.validated_data['archivado']

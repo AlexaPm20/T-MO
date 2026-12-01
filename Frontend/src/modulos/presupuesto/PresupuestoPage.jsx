@@ -1,16 +1,18 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Archive, CircleDollarSign, PiggyBank, Plus, Receipt, TrendingUp, Wallet } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Archive, CircleDollarSign, Pencil, PiggyBank, Plus, Receipt, Trash2, TrendingUp, Wallet } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 import { useMiembros } from '../../conexion/consultas'
 
 // Variables de la API (rutas del backend)
-import { GASTO_ARCHIVAR, GASTOS, GASTOS_DEL_PROYECTO, PROYECTO_PRESUPUESTO } from '../api'
+import { GASTO, GASTO_APROBAR, GASTO_ARCHIVAR, GASTO_RECHAZAR, GASTOS, GASTOS_DEL_PROYECTO, PROYECTO_PRESUPUESTO } from '../api'
 
-// Proyecto activo
+// Sesión y proyecto activo
+import { useSesion } from '../../auth/contexto'
 import { useProyectoActivo } from '../../layout/proyectoActivo'
 
 // Componentes
@@ -38,13 +40,23 @@ import Indicador from '../../layout/Indicador'
 import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
 
 const URL_VALIDA = /^https?:\/\/\S+$/i
+const ESTADOS_GASTO = {
+  pendiente: { etiqueta: 'Pendiente', clase: 'warn' },
+  aprobado: { etiqueta: 'Aprobado', clase: 'ok' },
+  rechazado: { etiqueta: 'Rechazado', clase: 'bad' },
+}
+const estadoDe = (gasto) => gasto?.estado ?? 'aprobado'
 
-// Presupuesto del proyecto activo: resumen, gastos registrados y alta de gastos (solo líderes)
+// Presupuesto del proyecto activo: resumen, gastos registrados, validación y alta de gastos.
 export default function PresupuestoPage() {
-  const { proyecto } = useProyectoActivo()
+  const { proyecto, rol } = useProyectoActivo()
+  const esLider = rol === 'lider'
   const miembros = useMiembros(proyecto?.id)
+  const [params, setParams] = useSearchParams()
   const [registrando, setRegistrando] = useState(false)
+  const [editando, setEditando] = useState(null)
   const [viendo, setViendo] = useState(null)
+  const [rechazando, setRechazando] = useState(null)
   const [categoria, setCategoria] = useState('')
   const [archivados, setArchivados] = useState(false)
 
@@ -64,6 +76,18 @@ export default function PresupuestoPage() {
   const cambioTotal = useCambio(resumen?.presupuesto)
   const cambioUsado = useCambio(resumen?.utilizado)
   const cambioDisponible = useCambio(resumen?.disponible)
+  const pendientes = gastos.filter((g) => estadoDe(g) === 'pendiente')
+  const totalPendiente = pendientes.reduce((suma, g) => suma + Number(g.monto || 0), 0)
+
+  // Una notificación de gasto puede abrir directamente su ticket.
+  useEffect(() => {
+    const id = Number(params.get('gasto'))
+    if (!id || !gastos.length) return
+    const gasto = gastos.find((g) => g.id === id)
+    if (!gasto) return
+    setViendo(gasto)
+    setParams({}, { replace: true })
+  }, [params, gastos, setParams])
 
   if (!proyecto) {
     return <><Encabezado titulo="Presupuesto" /><EstadoContenido titulo="Aún no participas en ningún proyecto."
@@ -101,6 +125,11 @@ export default function PresupuestoPage() {
         <div className="card columna">
           <div className="row entre envuelve filtros-gasto">
             <h2 className="op-tit"><Receipt size={16} aria-hidden="true" />{archivados ? 'Gastos archivados' : 'Gastos'}{categoria && <span className="sub"> ({visibles.length} de {gastos.length})</span>}</h2>
+            {!archivados && pendientes.length > 0 && (
+              <span className="tag warn" title="No descuentan presupuesto hasta que el líder los apruebe">
+                {pendientes.length} por validar · {moneda(totalPendiente)}
+              </span>
+            )}
             <span className="flex1" />
             <Selector className="chico filtro-categoria" value={categoria} onChange={(e) => setCategoria(e.target.value)} aria-label="Filtrar por categoría">
               <option value="">Todas las categorías</option>
@@ -112,18 +141,21 @@ export default function PresupuestoPage() {
             descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="tabla" className="mt" etiqueta="Cargando gastos" /> : filas.length ? (
             <div className="tabla desplaza mt">
               <table className="tabla-media">
-                <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th className="num">Monto</th></tr></thead>
+                <thead><tr><th>Concepto</th><th>Categoría</th><th>Registró</th><th>Fecha</th><th>Estado</th><th className="num">Monto</th></tr></thead>
                 <tbody className="escalonada">
-                  {filas.map(({ item: g, clave, ...p }) => (
-                    <tr key={clave} className={`clic${g.id === elegido?.id ? ' elegido' : ''}${clasePresencia(p)}`} tabIndex={0} onClick={() => setViendo(g)}
+                  {filas.map(({ item: g, clave, ...p }) => {
+                    const estado = estadoDe(g)
+                    const etiqueta = ESTADOS_GASTO[estado] ?? ESTADOS_GASTO.aprobado
+                    return <tr key={clave} className={`clic${g.id === elegido?.id ? ' elegido' : ''}${clasePresencia(p)}`} tabIndex={0} onClick={() => setViendo(g)}
                       onKeyDown={(e) => e.key === 'Enter' && setViendo(g)}>
                       <td><b>{g.concepto}</b></td>
                       <td><span className="tag">{g.categoria}</span></td>
                       <td><div className="fila-gasto"><Avatar nombre={miembros.nombre(g.usuario)} />{miembros.nombre(g.usuario)}</div></td>
                       <td className="fecha-num">{fechaNumerica(g.fecha_gasto)}</td>
+                      <td><span className={`tag ${etiqueta.clase}`}>{etiqueta.etiqueta}</span></td>
                       <td className="num"><b>{moneda(g.monto, 2)}</b></td>
                     </tr>
-                  ))}
+                  })}
                 </tbody>
               </table>
             </div>
@@ -134,38 +166,82 @@ export default function PresupuestoPage() {
               descripcion={gastos.length ? 'Prueba con otra categoría.' : 'Registra uno con el botón Registrar gasto.'} />
           )}
         </div>
-        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} proyectoId={proyecto.id} onCerrar={() => setViendo(null)} />}
+        {elegido && <DetalleGasto key={elegido.id} gasto={elegido} esLider={esLider} proyectoId={proyecto.id}
+          onCerrar={() => setViendo(null)} onEditar={(g) => { setViendo(null); setEditando(g) }} onRechazar={(g) => setRechazando(g)} />}
       </div>
       </div>
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
+      {editando && <FormGasto gasto={editando} proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setEditando(null)} />}
+      {rechazando && <RechazarGasto gasto={rechazando} onCerrar={() => setRechazando(null)} />}
     </>
   )
 }
 
-// Detalle de un gasto: ticket a la derecha de la tabla donde resalta la evidencia (lo demás ya está en la tabla)
-function DetalleGasto({ gasto, proyectoId, onCerrar }) {
+// Detalle de un gasto: ticket a la derecha de la tabla donde resalta la evidencia
+function DetalleGasto({ gasto, proyectoId, esLider, onCerrar, onEditar, onRechazar }) {
+  const { usuario } = useSesion()
   const cliente = useQueryClient()
+  const estado = estadoDe(gasto)
+  const etiqueta = ESTADOS_GASTO[estado] ?? ESTADOS_GASTO.aprobado
+  const propio = gasto.usuario === usuario?.id
+  const puedeEditar = propio && ['pendiente', 'rechazado'].includes(estado)
+  const puedeAprobar = esLider && estado === 'pendiente'
+  const puedeArchivar = esLider && estado === 'aprobado'
+
+  const refrescar = () => {
+    for (const clave of ['gastos', 'presupuesto', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
+  }
+  const aprobar = useMutation({
+    mutationFn: () => api(GASTO_APROBAR(gasto.id), { metodo: 'POST' }),
+    onSuccess: () => { refrescar(); aviso('Gasto aprobado; ya cuenta en el presupuesto'); onCerrar() },
+    onError: (e) => aviso(e.message),
+  })
+  const eliminar = useMutation({
+    mutationFn: () => api(GASTO(gasto.id), { metodo: 'DELETE' }),
+    onSuccess: () => { refrescar(); aviso('Gasto eliminado'); onCerrar() },
+    onError: (e) => aviso(e.message),
+  })
   const archivar = useMutation({
     mutationFn: () => api(GASTO_ARCHIVAR(gasto.id), { metodo: 'POST', datos: { archivado: !gasto.archivado } }),
     onSuccess: (g) => {
-      cliente.invalidateQueries({ queryKey: ['gastos', proyectoId] })
+      refrescar()
       aviso(g.archivado ? 'Gasto archivado (sigue contando en el presupuesto)' : 'Gasto desarchivado')
       onCerrar()
     },
     onError: (e) => aviso(e.message),
   })
-  // Archivar pide confirmación; desarchivar no
   const alternarArchivo = async () => {
     if (!gasto.archivado && !await confirmar({ titulo: 'Archivar gasto', aceptar: 'Archivar',
       mensaje: `¿Archivar «${gasto.concepto}»? Seguirá contando en el presupuesto y podrás desarchivarlo.` })) return
     archivar.mutate()
   }
+  const confirmarEliminar = async () => {
+    if (await confirmar({ titulo: 'Eliminar gasto', aceptar: 'Eliminar', peligro: true,
+      mensaje: `¿Eliminar «${gasto.concepto}»? Esta acción no se puede deshacer.` })) eliminar.mutate()
+  }
+
   return (
     <Ticket titulo={gasto.concepto} onCerrar={onCerrar}
-      pie={<div className="ticket-estado"><span className="sub nota-gasto">
-        {gasto.archivado ? 'Archivado; sigue contando en el presupuesto' : 'Registrado en el presupuesto'}</span>
-        <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={alternarArchivo} /></div>}
+      etiquetas={<span className={`tag ${etiqueta.clase}`}>{etiqueta.etiqueta}</span>}
+      pie={
+        <div className="ticket-pie-gasto">
+          <div className="ticket-estado">
+            <span className="sub nota-gasto">
+              {estado === 'pendiente' ? 'Esperando validación del líder'
+                : estado === 'rechazado' ? `Rechazado: ${gasto.nota_validacion || 'sin motivo'}`
+                  : gasto.archivado ? 'Aprobado y archivado; sigue contando' : `Aprobado${gasto.validado_por_nombre ? ` por ${gasto.validado_por_nombre}` : ''}`}
+            </span>
+            {puedeArchivar && <BotonArchivar archivado={gasto.archivado} cargando={archivar.isPending} onClick={alternarArchivo} />}
+          </div>
+          {(puedeEditar || puedeAprobar) && <div className="acciones-gasto">
+            {puedeEditar && <button type="button" className="btn ghost chico" onClick={() => onEditar(gasto)}><Pencil size={15} /> Corregir</button>}
+            {puedeEditar && <button type="button" className="btn ghost chico peligro-suave" onClick={confirmarEliminar} disabled={eliminar.isPending}><Trash2 size={15} /> Eliminar</button>}
+            {puedeAprobar && <button type="button" className="btn chico" onClick={() => aprobar.mutate()} disabled={aprobar.isPending}>Aprobar</button>}
+            {puedeAprobar && <button type="button" className="btn ghost chico peligro-suave" onClick={() => onRechazar(gasto)}>Rechazar</button>}
+          </div>}
+        </div>
+      }
       destacado={moneda(gasto.monto, 2)}>
       <TicketParte titulo="Evidencia">
         <Evidencia url={gasto.evidencia} grande />
@@ -179,10 +255,51 @@ function DetalleGasto({ gasto, proyectoId, onCerrar }) {
   )
 }
 
-// Registra un gasto contra el presupuesto del proyecto
-function FormGasto({ proyectoId, categorias, onCerrar }) {
+// Motivo obligatorio para rechazar un gasto
+function RechazarGasto({ gasto, onCerrar }) {
   const cliente = useQueryClient()
-  const [v, setV] = useState({ concepto: '', monto: '', categoria: '', fecha_gasto: hoyIso(), evidencia: '', detalles: '' })
+  const [nota, setNota] = useState('')
+  const [error, setError] = useState('')
+  const rechazar = useMutation({
+    mutationFn: () => api(GASTO_RECHAZAR(gasto.id), { metodo: 'POST', datos: { nota: nota.trim() } }),
+    onSuccess: () => {
+      for (const clave of ['gastos', 'presupuesto', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, gasto.proyecto] })
+      aviso('Gasto rechazado; el miembro puede corregirlo')
+      onCerrar()
+    },
+    onError: (e) => setError(e.message),
+  })
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!nota.trim()) return setError('Escribe el motivo del rechazo.')
+    setError('')
+    rechazar.mutate()
+  }
+  return (
+    <Modal titulo="Rechazar gasto" ancho={520} onCerrar={onCerrar}>
+      <form onSubmit={enviar} noValidate>
+        <p className="sub">Explica por qué no se puede validar «{gasto.concepto}». El miembro podrá corregirlo y reenviarlo.</p>
+        <div className="frm">
+          <label className="w">Motivo *<textarea rows={3} autoFocus value={nota} maxLength={1000} onChange={(e) => { setNota(e.target.value); setError('') }} />
+            {error && <span className="error">{error}</span>}</label>
+        </div>
+        <div className="acciones">
+          <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn peligro" disabled={rechazar.isPending}>{rechazar.isPending ? 'Rechazando…' : 'Rechazar gasto'}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// Registra o corrige un gasto contra el presupuesto del proyecto
+function FormGasto({ proyectoId, categorias, gasto, onCerrar }) {
+  const cliente = useQueryClient()
+  const esEdicion = Boolean(gasto?.id)
+  const [v, setV] = useState({
+    concepto: gasto?.concepto ?? '', monto: gasto?.monto ?? '', categoria: gasto?.categoria ?? '',
+    fecha_gasto: gasto?.fecha_gasto ?? hoyIso(), evidencia: gasto?.evidencia ?? '', detalles: gasto?.detalles ?? '',
+  })
   const revisar = () => ({
     concepto: obligatorio(v.concepto, 'Escribe el concepto del gasto.'),
     monto: monto(v.monto),
@@ -196,13 +313,13 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
   const [subiendo, setSubiendo] = useState(false)
 
   const guardar = useMutation({
-    mutationFn: () => api(GASTOS, { metodo: 'POST', datos: {
+    mutationFn: () => api(esEdicion ? GASTO(gasto.id) : GASTOS, { metodo: esEdicion ? 'PATCH' : 'POST', datos: {
       concepto: v.concepto.trim(), monto: v.monto, categoria: v.categoria.trim(), fecha_gasto: v.fecha_gasto,
       evidencia: v.evidencia.trim(), detalles: v.detalles.trim() || null, proyecto: proyectoId,
     } }),
-    onSuccess: () => {
+    onSuccess: (g) => {
       for (const clave of ['gastos', 'presupuesto', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, proyectoId] })
-      aviso('Gasto registrado')
+      aviso(esEdicion ? 'Gasto corregido; queda pendiente de validación' : (g?.estado === 'aprobado' ? 'Gasto registrado' : 'Gasto registrado; el líder debe validarlo'))
       onCerrar()
     },
     onError: (e) => deApi(e, { concepto: 'concepto', monto: 'monto', categoria: 'categoria', fecha_gasto: 'fecha_gasto', evidencia: 'evidencia', detalles: 'detalles' }),
@@ -215,7 +332,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
   }
 
   return (
-    <Modal titulo="Registrar gasto" onCerrar={onCerrar}>
+    <Modal titulo={esEdicion ? 'Corregir gasto' : 'Registrar gasto'} onCerrar={onCerrar}>
       <form onSubmit={enviar} noValidate {...formulario}>
         <div className="frm op-form">
           <label className="w">Concepto *<input value={v.concepto} maxLength={200} placeholder="Ej. Hosting del servidor" autoFocus
@@ -232,7 +349,6 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
             <ErrorCampo campo="fecha_gasto" errores={errores} /></label>
         </div>
         <div className="frm op-form">
-          {/* div y no label: dentro hay botones (archivo / enlace) */}
           <div className="w lbl">Evidencia *
             <CampoEvidencia valor={v.evidencia} onCambio={asignar('evidencia')} onSubiendo={setSubiendo} invalido={invalido(errores, 'evidencia')} />
             <ErrorCampo campo="evidencia" errores={errores} /></div>
@@ -241,7 +357,7 @@ function FormGasto({ proyectoId, categorias, onCerrar }) {
         <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
           <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
-          <button className="btn" disabled={guardar.isPending || subiendo}>{guardar.isPending ? 'Guardando…' : subiendo ? 'Subiendo evidencia…' : 'Registrar gasto'}</button>
+          <button className="btn" disabled={guardar.isPending || subiendo}>{guardar.isPending ? 'Guardando…' : subiendo ? 'Subiendo evidencia…' : esEdicion ? 'Guardar cambios' : 'Registrar gasto'}</button>
         </div>
       </form>
     </Modal>
