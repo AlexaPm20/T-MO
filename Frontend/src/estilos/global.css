@@ -12,7 +12,7 @@
   --superficie-2: #fafbfe; --superficie-3: #f7f8fc;
   --tx: #191338; --cuerpo: #2E2A4A; --mu: #5f5b78; --ln: #d9dbe8; --ln-fuerte: #C3C6DB;
   --ln-light: var(--ln); --ln-suave: #eceef5; --bg-secondary: #f8f9fa; --text-main: #333; --text-muted: #666;
-  --tenue: #aaa; --deshabilitado: #b4b8c8; --guia: #fff;
+  --tenue: #6b7085; --deshabilitado: #b4b8c8; --guia: #fff;
   --ok: #1F7A5C; --warn: #9A6210; --bad: #B3362B;
   --placeholder: #757575; --sobre-p-suave: rgba(255, 255, 255, .78);
   --nota-texto: var(--p-dark); --tag-ticket-fondo: rgba(255, 255, 255, .92);
@@ -102,9 +102,11 @@
 html.sin-transiciones, html.sin-transiciones *, html.sin-transiciones *::before, html.sin-transiciones *::after {
   transition: none !important;
 }
-html { background: var(--bg) }
+html { background: var(--bg); -webkit-text-size-adjust: 100%; text-rendering: optimizeLegibility }
 * { box-sizing: border-box; margin: 0 }
-body { font: var(--t-base)/1.5 var(--font); color: var(--cuerpo); background: var(--fondo) }
+body { font: var(--t-base)/1.5 var(--font); color: var(--cuerpo); background: var(--fondo);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale }
+h1, h2, h3 { text-wrap: balance }
 main::before { display: none }
 button, input, select { font: inherit; color: inherit }
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1 }

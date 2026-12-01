@@ -30,6 +30,7 @@ export default function Cabecera({ menuAbierto, onMenu, ranura, botonMenu }) {
     queryKey: ['notificaciones', 'resumen'],
     queryFn: () => api(NOTIFICACIONES_RESUMEN),
     refetchInterval: 60_000,
+    staleTime: 60_000,
   })
   const noLeidas = avisos?.no_leidas ?? 0
   const [avisosAbiertos, setAvisosAbiertos] = useState(false)

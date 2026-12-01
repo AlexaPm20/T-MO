@@ -68,6 +68,10 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
 .usuario-lateral b { display: block; font-size: 13px; line-height: 1.3; overflow-wrap: anywhere }
 .usuario-lateral small { display: block; font-size: 12px; line-height: 1.3; opacity: .65 }
 .version-app { text-align: center; font-size: 11px; opacity: .5; letter-spacing: .02em }
+.aviso-conexion { position: fixed; left: 50%; bottom: 18px; z-index: 90; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 7px; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 99px;
+  background: var(--tx); color: var(--card); font-size: var(--t-xs); font-weight: 600; box-shadow: var(--sombra-flotante) }
+.aviso-conexion svg { flex: none }
 
 /* Globo con el nombre de la opción (menú colapsado): flota a la derecha del menú, fuera de su recorte. Sidebar.jsx lo ubica
    con transform (así se desliza de una opción a la siguiente); entra con un desvanecido (animaciones.css) y sale igual */

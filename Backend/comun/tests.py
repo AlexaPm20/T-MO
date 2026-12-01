@@ -66,6 +66,15 @@ class Autenticacion(ApiTestCase):
     def test_sin_token_no_hay_acceso(self):
         self.assertEqual(self.client.get('/api/proyectos/').status_code, 401)
 
+    def test_bootstrap_trae_usuario_proyectos_y_avisos(self):
+        self.entrar(3)
+        r = self.client.get('/api/bootstrap/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['usuario']['id'], 3)
+        self.assertEqual([p['id'] for p in r.json()['proyectos']], [1, 3])
+        self.assertIsInstance(r.json()['no_leidas'], int)
+        self.assertEqual(r['Cache-Control'], 'private, no-store')
+
     def test_cambio_de_contrasena_temporal_sin_la_actual(self):
         self.entrar(3)
         r = self.client.post('/api/auth/cambiar-password/', {'nueva': 'NuevaClave2026'})

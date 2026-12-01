@@ -15,7 +15,10 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from basedatos import procedimientos
 from comun.api import proyectos_visibles
 from comun.correo import DIAS_INVITACION, DIAS_VERIFICACION, enlace, enviar, firmar, leer_token
+from notificaciones.models import Notificacion
+from proyectos.consultas import proyectos_con_rol
 from proyectos.models import Invitacion
+from proyectos.serializers import ProyectoSerializer
 
 from .models import Usuario
 from .serializers import (AparienciaSerializer, CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer,
@@ -120,6 +123,21 @@ class PerfilView(generics.RetrieveUpdateAPIView):
 
     def get_object(self):
         return self.request.user
+
+
+class BootstrapView(APIView):
+    """Datos mínimos para arrancar la app en una sola petición: usuario, proyectos y avisos sin leer."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        proyectos = ProyectoSerializer(proyectos_con_rol(request.user), many=True, context={'request': request}).data
+        no_leidas = Notificacion.objects.filter(
+            usuario=request.user, canal=Notificacion.Canal.APP, leida=False).count()
+        respuesta = Response({'usuario': PerfilSerializer(request.user).data,
+                              'proyectos': proyectos,
+                              'no_leidas': no_leidas})
+        respuesta['Cache-Control'] = 'private, no-store'
+        return respuesta
 
 
 class CambiarPasswordView(APIView):

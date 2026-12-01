@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
 import Recuperar from './auth/Recuperar'
@@ -5,46 +6,37 @@ import Registro from './auth/Registro'
 import Restablecer from './auth/Restablecer'
 import Verificar from './auth/Verificar'
 import Esqueleto from './componentes/Esqueleto'
-import AprendizajeConsola from './consola/AprendizajeConsola'
-import BancoConsola from './consola/BancoConsola'
-import ChatConsola from './consola/ChatConsola'
-import ConsolaLayout from './consola/ConsolaLayout'
-import DetalleConocimiento from './consola/conocimiento/DetalleConocimiento'
-import InicioConsola from './consola/InicioConsola'
-import RegistroConsola from './consola/RegistroConsola'
+import EstadoContenido from './componentes/EstadoContenido'
 import Layout from './layout/Layout'
 import SoloRoles from './layout/SoloRoles'
 import { MODULOS, inicioDe, requiereProyecto } from './layout/menu'
 import { useProyectoActivo } from './layout/proyectoActivo'
-import ActividadesPage from './modulos/actividades/ActividadesPage'
-import AgentePage from './modulos/agente/AgentePage'
-import ArchivosPage from './modulos/archivos/ArchivosPage'
-import HistorialAgentePage from './modulos/agente/HistorialAgentePage'
-import CalendarioPage from './modulos/calendario/CalendarioPage'
-import DashboardPage from './modulos/dashboard/DashboardPage'
-import IncidentesPage from './modulos/incidentes/IncidentesPage'
-import InvitacionesPage from './modulos/invitaciones/InvitacionesPage'
-import MinutasPage from './modulos/minutas/MinutasPage'
-import NotificacionesPage from './modulos/notificaciones/NotificacionesPage'
-import PerfilPage from './modulos/perfil/PerfilPage'
-import PresupuestoPage from './modulos/presupuesto/PresupuestoPage'
-import ProyectosPage from './modulos/proyectos/ProyectosPage'
-import ReportesPage from './modulos/reportes/ReportesPage'
-import UsuariosEquiposPage from './modulos/usuarios-equipos/UsuariosEquiposPage'
+import { cargadores } from './rutas/paginas'
+
+const ConsolaLayout = lazy(cargadores.consolaLayout)
+const InicioConsola = lazy(cargadores.consolaInicio)
+const ChatConsola = lazy(cargadores.consolaChat)
+const BancoConsola = lazy(cargadores.consolaBanco)
+const RegistroConsola = lazy(cargadores.consolaRegistro)
+const AprendizajeConsola = lazy(cargadores.consolaAprendizaje)
+const DetalleConocimiento = lazy(cargadores.consolaConocimiento)
+const HistorialAgentePage = lazy(cargadores['agente/historial'])
+const NotificacionesPage = lazy(cargadores.notificaciones)
+const InvitacionesPage = lazy(cargadores.invitaciones)
 
 const PAGINAS = {
-  dashboard: DashboardPage,
-  proyectos: ProyectosPage,
-  actividades: ActividadesPage,
-  calendario: CalendarioPage,
-  'usuarios-equipos': UsuariosEquiposPage,
-  reportes: ReportesPage,
-  minutas: MinutasPage,
-  archivos: ArchivosPage,
-  incidentes: IncidentesPage,
-  presupuesto: PresupuestoPage,
-  agente: AgentePage,
-  perfil: PerfilPage,
+  dashboard: lazy(cargadores.dashboard),
+  proyectos: lazy(cargadores.proyectos),
+  actividades: lazy(cargadores.actividades),
+  calendario: lazy(cargadores.calendario),
+  'usuarios-equipos': lazy(cargadores['usuarios-equipos']),
+  reportes: lazy(cargadores.reportes),
+  minutas: lazy(cargadores.minutas),
+  archivos: lazy(cargadores.archivos),
+  incidentes: lazy(cargadores.incidentes),
+  presupuesto: lazy(cargadores.presupuesto),
+  agente: lazy(cargadores.agente),
+  perfil: lazy(cargadores.perfil),
 }
 
 // Mientras llegan mis proyectos (de ellos sale el rol), cada pantalla muestra el boceto de su contenido
@@ -58,8 +50,16 @@ const ESQUELETOS = {
   agente: { forma: 'conversacion', className: 'card llena' },
   perfil: { forma: 'detalle', className: 'card' },
 }
+function ErrorProyectos({ error, reintentar }) {
+  return <EstadoContenido error className="card" titulo="No pudimos cargar tus proyectos"
+    descripcion={error?.message || 'Revisa tu conexión y vuelve a intentarlo.'}>
+    <button type="button" className="btn" onClick={() => reintentar?.()}>Reintentar</button>
+  </EstadoContenido>
+}
+
 function EsperaProyectos({ ruta, children }) {
-  const { cargando } = useProyectoActivo()
+  const { proyectos = [], cargando, error, reintentar } = useProyectoActivo()
+  if (error && !proyectos.length) return <ErrorProyectos error={error} reintentar={reintentar} />
   if (!cargando) return children
   const { forma = 'tabla', className = 'card' } = ESQUELETOS[ruta] ?? {}
   return <Esqueleto forma={forma} className={className} />
@@ -67,8 +67,9 @@ function EsperaProyectos({ ruta, children }) {
 
 // Pantalla inicial según mi rol en el proyecto activo; sin proyectos, a Proyectos para crear uno o aceptar invitaciones
 function Inicio() {
-  const { proyectos, rol, cargando } = useProyectoActivo()
+  const { proyectos, rol, cargando, error, reintentar } = useProyectoActivo()
   if (cargando) return <Esqueleto forma="tabla" className="card" />
+  if (error && !proyectos.length) return <ErrorProyectos error={error} reintentar={reintentar} />
   return <Navigate to={proyectos.length ? inicioDe(rol) : '/proyectos'} replace />
 }
 
@@ -82,7 +83,9 @@ export default function App() {
       <Route path="/registro" element={<Registro />} />
       <Route path="/verificar" element={<Verificar />} />
       {/* Consola de Tmo-T AI: solo para quien administra el agente */}
-      <Route path="/consola" element={<ConsolaLayout />}>
+      <Route path="/consola" element={
+        <Suspense fallback={<Esqueleto forma="pagina" />}><ConsolaLayout /></Suspense>
+      }>
         <Route index element={<InicioConsola />} />
         <Route path="chat" element={<ChatConsola />} />
         <Route path="banco" element={<BancoConsola />} />

@@ -28,9 +28,9 @@ from notificaciones.views import NotificacionViewSet
 from proyectos.views import (ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, InvitacionViewSet,
                              ProyectoViewSet)
 from reuniones.views import ReunionViewSet
-from usuarios.views import (AparienciaView, CambiarPasswordView, LoginView, PerfilView, RecuperarPasswordView,
-                            ReenviarVerificacionView, RegistroView, RestablecerPasswordView, UsuarioViewSet,
-                            VerificarCorreoView)
+from usuarios.views import (AparienciaView, BootstrapView, CambiarPasswordView, LoginView, PerfilView,
+                            RecuperarPasswordView, ReenviarVerificacionView, RegistroView, RestablecerPasswordView,
+                            UsuarioViewSet, VerificarCorreoView)
 
 router = DefaultRouter()
 router.register('usuarios', UsuarioViewSet, basename='usuario')
@@ -68,6 +68,7 @@ auth = [
 ]
 
 urlpatterns = [
+    path('api/bootstrap/', BootstrapView.as_view(), name='bootstrap'),
     path('api/auth/', include(auth)),
     path('api/agente/', MiAgenteView.as_view(), name='mi-agente'),
     path('api/agente/clave/', ClaveAgenteView.as_view(), name='agente-clave'),

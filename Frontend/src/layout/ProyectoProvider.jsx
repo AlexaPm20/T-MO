@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { PROYECTOS } from '../modulos/api'
+import { BOOTSTRAP } from '../modulos/api'
 
 // Proyecto activo
 import { ProyectoContext } from './proyectoActivo'
@@ -22,10 +22,15 @@ function leerGuardado() {
   }
 }
 
-// Mantiene el proyecto activo
+// Mantiene el proyecto activo. Proyectos viene del mismo arranque que la sesión: una sola petición.
 export default function ProyectoProvider({ children }) {
-  // La API solo devuelve los proyectos de los que soy parte, con mi rol en cada uno
-  const { data: proyectos = [], isLoading } = useQuery({ queryKey: ['proyectos'], queryFn: () => api(PROYECTOS) })
+  const { data: bootstrap, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['bootstrap'],
+    queryFn: () => api(BOOTSTRAP),
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: false,
+  })
+  const proyectos = useMemo(() => bootstrap?.proyectos ?? [], [bootstrap?.proyectos])
   const [elegido, setElegido] = useState(leerGuardado)
 
   const valor = useMemo(() => {
@@ -38,8 +43,9 @@ export default function ProyectoProvider({ children }) {
         // sin almacenamiento: la elección dura lo que la pestaña
       }
     }
-    return { proyectos, proyecto, setProyectoId, rol: proyecto?.mi_rol ?? 'miembro', cargando: isLoading }
-  }, [proyectos, elegido, isLoading])
+    return { proyectos, proyecto, setProyectoId, rol: proyecto?.mi_rol ?? 'miembro', cargando: isLoading,
+      error: isError ? error : null, reintentar: refetch }
+  }, [proyectos, elegido, isLoading, isError, error, refetch])
 
   return <ProyectoContext.Provider value={valor}>{children}</ProyectoContext.Provider>
 }

@@ -54,7 +54,10 @@ function useGuardarPerfil() {
   const cliente = useQueryClient()
   return useMutation({
     mutationFn: (datos) => api(PERFIL, { metodo: 'PATCH', datos }),
-    onSuccess: (yo) => cliente.setQueryData(['yo'], yo),
+    onSuccess: (yo) => {
+      cliente.setQueryData(['yo'], yo)
+      cliente.setQueryData(['bootstrap'], (anterior) => anterior ? { ...anterior, usuario: yo } : anterior)
+    },
   })
 }
 

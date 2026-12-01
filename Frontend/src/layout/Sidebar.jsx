@@ -16,6 +16,7 @@ import { agruparMenu, etiquetaDe, menuLateral, requiereProyecto } from './menu'
 import { esMovil, useEsMovil } from './menuColapsado'
 import { usePastillaMenu } from './pastillaMenu'
 import { usePresencia } from '../utilidades/presencia'
+import { precargarRuta } from '../rutas/paginas'
 
 const ROLES = { lider: 'Líder', miembro: 'Miembro' }
 // Iniciales del nombre
@@ -51,9 +52,9 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
     clearTimeout(esperaGlobo.current)
     esperaGlobo.current = setTimeout(() => setGlobo(null), 60)
   }
-  const conGlobo = (texto) => ({
-    onMouseEnter: (e) => mostrarGlobo(e, texto), onMouseLeave: ocultarGlobo,
-    onFocus: (e) => mostrarGlobo(e, texto), onBlur: ocultarGlobo,
+  const conGlobo = (texto, ruta) => ({
+    onMouseEnter: (e) => { if (ruta) precargarRuta(ruta); mostrarGlobo(e, texto) }, onMouseLeave: ocultarGlobo,
+    onFocus: (e) => { if (ruta) precargarRuta(ruta); mostrarGlobo(e, texto) }, onBlur: ocultarGlobo,
   })
   // Lo último que mostró el globo, para dibujarlo mientras sale
   const { montado: globoMontado, saliendo: globoSaliendo } = usePresencia(Boolean(globo))
@@ -109,7 +110,7 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
             {g.modulos.map((m) => {
               const texto = etiquetaDe(m, rol)
               return (
-                <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={() => { porClic(); if (abierto) onCerrar() }} {...conGlobo(texto)}>
+                <NavLink key={m.ruta} to={`/${m.ruta}`} onClick={() => { porClic(); if (abierto) onCerrar() }} {...conGlobo(texto, m.ruta)}>
                   <Icono nombre={m.icono} /><span className="menu-texto">{texto}</span>
                 </NavLink>
               )

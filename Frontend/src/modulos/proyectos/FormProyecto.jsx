@@ -46,7 +46,10 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
   const progreso = useRef({ subidas: new Map(), registradas: new Set(), borradas: new Set() })
   const archivos = useQuery({ queryKey: ['archivos-proyecto', proyecto.id], queryFn: () => api(ARCHIVOS_DEL_PROYECTO(proyecto.id)), enabled: Boolean(proyecto.id), retry: false })
   const cambiar = (campo) => (e) => setV((prev) => ({ ...prev, [campo]: e.target.value }))
-  const actualizarCache = (p) => cliente.setQueryData(['proyectos'], (anteriores = []) => [...anteriores.filter((item) => item.id !== p.id), p].sort((a, b) => a.id - b.id))
+  const actualizarCache = (p) => cliente.setQueryData(['bootstrap'], (anterior) => anterior ? {
+    ...anterior,
+    proyectos: [...anterior.proyectos.filter((item) => item.id !== p.id), p].sort((a, b) => a.id - b.id),
+  } : anterior)
   const guardar = useMutation({
     mutationFn: async ({ adjuntos }) => {
       infoGuardada.current = false
@@ -85,7 +88,7 @@ export default function FormProyecto({ proyecto, onCerrar, onGuardado }) {
       return p
     },
     onSuccess: (p) => {
-      cliente.invalidateQueries({ queryKey: ['proyectos'] })
+      cliente.invalidateQueries({ queryKey: ['bootstrap'] })
       aviso(proyecto.id ? 'Proyecto actualizado' : 'Proyecto creado: eres su líder')
       onGuardado(p)
     },

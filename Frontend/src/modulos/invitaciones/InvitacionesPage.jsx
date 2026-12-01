@@ -37,7 +37,7 @@ export default function InvitacionesPage() {
       cliente.invalidateQueries({ queryKey: ['invitaciones'] })
       cliente.invalidateQueries({ queryKey: ['notificaciones'] })
       if (respuesta === 'rechazar') return aviso('Invitación rechazada')
-      await cliente.invalidateQueries({ queryKey: ['proyectos'] })
+      await cliente.invalidateQueries({ queryKey: ['bootstrap'] })
       setProyectoId(invitacion.proyecto)
       aviso(`Te uniste a «${invitacion.proyecto_nombre}»`)
       navegar('/')

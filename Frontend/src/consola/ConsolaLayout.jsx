@@ -1,5 +1,5 @@
 // Librerías
-import { useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft, BookOpenText, Brain, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, X } from 'lucide-react'
 
@@ -9,6 +9,7 @@ import { useSesion } from '../auth/contexto'
 // Componentes
 import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
+import AvisoConexion from '../componentes/AvisoConexion'
 import Avatar from '../componentes/Avatar'
 import { RanuraCabecera } from '../layout/ranuraCabecera'
 import MenuPerfil from '../layout/MenuPerfil'
@@ -131,18 +132,21 @@ export default function ConsolaLayout() {
           {/* Al cambiar de sección la página se cruza con la anterior, como en la app (layout/transicionPagina.js) */}
           <ViewTransition key={pathname.split('/')[2] ?? ''} {...CLASES_PAGINA}>
             <main className={claseEntradaPagina}>
-              {usuario.admin_agente ? <Outlet /> : (
-                <EstadoContenido icono={LockKeyhole} className="card consola-sin-acceso" titulo="Sin acceso a la consola"
-                  descripcion="La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T'MO.">
-                  <Link className="btn" to="/">Volver a T&apos;MO</Link>
-                </EstadoContenido>
-              )}
+              <Suspense fallback={<Esqueleto forma="detalle" etiqueta="Cargando consola" />}>
+                {usuario.admin_agente ? <Outlet /> : (
+                  <EstadoContenido icono={LockKeyhole} className="card consola-sin-acceso" titulo="Sin acceso a la consola"
+                    descripcion="La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T'MO.">
+                    <Link className="btn" to="/">Volver a T&apos;MO</Link>
+                  </EstadoContenido>
+                )}
+              </Suspense>
             </main>
           </ViewTransition>
         </RanuraCabecera.Provider>
       </div>
       <Toast />
       <Confirmacion />
+      <AvisoConexion />
     </div>
   )
 }

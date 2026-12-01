@@ -1,20 +1,39 @@
-import { useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
 import { useLatido } from '../utilidades/latido'
 import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
+import AvisoConexion from '../componentes/AvisoConexion'
 import Cabecera from './Cabecera'
 import { RanuraCabecera } from './ranuraCabecera'
 import ProyectoProvider from './ProyectoProvider'
 import Sidebar from './Sidebar'
 import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
 import { CONSULTA_MOVIL, useMenuColapsado } from './menuColapsado'
 import { CLASES_PAGINA, claseEntradaPagina } from './transicionPagina'
 
 // Estructura de la app: sidebar y contenido
+const ESQUELETOS_RUTA = {
+  dashboard: { forma: 'dashboard' },
+  proyectos: { forma: 'tarjetas' },
+  actividades: { forma: 'tablero' },
+  calendario: { forma: 'calendario', className: 'card llena' },
+  'usuarios-equipos': { forma: 'tabla' },
+  reportes: { forma: 'tarjetas' },
+  minutas: { forma: 'tarjetas' },
+  archivos: { forma: 'tabla' },
+  incidentes: { forma: 'tabla' },
+  presupuesto: { forma: 'dashboard' },
+  agente: { forma: 'conversacion', className: 'card llena' },
+  perfil: { forma: 'detalle', className: 'card' },
+  notificaciones: { forma: 'lista' },
+  invitaciones: { forma: 'tarjetas' },
+}
+
 export default function Layout() {
-  const { usuario, cargando } = useSesion()
+  const { usuario, cargando, error, reintentar } = useSesion()
   // En pantallas angostas el sidebar se oculta y se abre con el botón de menú
   const [menuAbierto, setMenuAbierto] = useState(false)
   // En escritorio el menú se puede colapsar a solo íconos (se recuerda la elección)
@@ -54,6 +73,10 @@ export default function Layout() {
   }, [])
 
   if (cargando) return <Esqueleto forma="pagina" />
+  if (!usuario && error) return <EstadoContenido error className="card" titulo="No pudimos abrir tu sesión"
+    descripcion="Revisa tu conexión y vuelve a intentarlo. Tus datos guardados siguen en este equipo.">
+    <button type="button" className="btn" onClick={() => reintentar?.()}>Reintentar</button>
+  </EstadoContenido>
   if (!usuario) return <Navigate to="/login" replace />
   return (
     <ProyectoProvider>
@@ -68,13 +91,19 @@ export default function Layout() {
           <Cabecera menuAbierto={menuAbierto} onMenu={() => setMenuAbierto(true)} ranura={setRanura} botonMenu={botonMenu} />
           <RanuraCabecera.Provider value={ranura}>
             <ViewTransition key={seccion} {...CLASES_PAGINA}>
-              <main className={claseEntradaPagina}><Outlet /></main>
+              <main className={claseEntradaPagina}>
+                <Suspense fallback={<Esqueleto {...(ESQUELETOS_RUTA[seccion] ?? { forma: 'detalle' })}
+                  etiqueta="Cargando página" />}>
+                  <Outlet />
+                </Suspense>
+              </main>
             </ViewTransition>
           </RanuraCabecera.Provider>
         </div>
       </div>
       <Toast />
       <Confirmacion />
+      <AvisoConexion />
     </ProyectoProvider>
   )
 }

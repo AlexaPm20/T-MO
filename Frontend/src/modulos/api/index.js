@@ -1,6 +1,7 @@
 // Todas las rutas del backend agrupadas por módulo. Son relativas a PREFIJO_API y se usan con api() de conexion/cliente.js.
 export * from './config'
 export * from './auth'
+export * from './inicio'
 export * from './perfil'
 export * from './dashboard'
 export * from './proyectos'

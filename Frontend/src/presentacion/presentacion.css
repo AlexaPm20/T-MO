@@ -1,0 +1,18 @@
+.preparar-intro { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px }
+.preparar-intro p { margin: 0; color: var(--mu); font-size: var(--t-sm); line-height: 1.5 }
+.preparar-barra { height: 8px; overflow: hidden; border-radius: 99px; background: var(--p-soft) }
+.preparar-barra i { display: block; height: 100%; border-radius: inherit; background: var(--p); transition: width var(--anim-rapida) var(--curva) }
+.preparar-lista { list-style: none; display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0 }
+.preparar-paso { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: var(--r-s); color: var(--tx); font-size: var(--t-sm) }
+.preparar-paso small { margin-left: auto; color: var(--mu); font-size: var(--t-xs) }
+.preparar-paso svg { flex: none; color: var(--tenue) }
+.preparar-paso.cargando { background: var(--p-soft) }
+.preparar-paso.cargando svg { color: var(--p) }
+.preparar-paso.listo svg { color: var(--ok) }
+.preparar-paso.omitido { color: var(--mu) }
+.preparar-paso.error svg { color: var(--bad) }
+.preparar-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--ln) }
+.preparar-pie .sub { margin: 0; font-size: var(--t-xs) }
+@media (max-width: 520px) {
+  .preparar-pie { align-items: flex-start; flex-direction: column }
+}

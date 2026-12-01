@@ -2,9 +2,8 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import CharField, Count, IntegerField, OuterRef, Subquery, Value
+from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
 from django.db.models.functions import Coalesce
-from django.db.models.expressions import RawSQL
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
@@ -26,6 +25,7 @@ from incidentes.serializers import ArchivarSerializer
 from notificaciones.models import Notificacion
 from usuarios.models import Usuario
 
+from .consultas import proyectos_con_rol
 from .descargas import descargar_archivo
 from .models import ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro, UsuarioEquipo
 from .serializers import (AgregarIntegranteSerializer, AreaColaboradorSerializer, ArchivoProyectoSerializer,
@@ -93,13 +93,7 @@ class ProyectoViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'put', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        mi_rol = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('rol')[:1]
-        salida = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('salida_solicitada')[:1]
-        qs = (proyectos_visibles(self.request.user)
-              .prefetch_related('miembros__usuario')
-              .annotate(avance=RawSQL('fn_avance_proyecto("PROYECTO"."id")', []),
-                        mi_rol=Subquery(mi_rol, output_field=CharField()),
-                        salida_pendiente=Subquery(salida)).order_by('id'))
+        qs = proyectos_con_rol(self.request.user)
         estado = self.request.query_params.get('estado')
         return qs.filter(estado=estado) if estado else qs
 

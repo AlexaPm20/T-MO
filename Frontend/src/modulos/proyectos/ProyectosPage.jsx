@@ -53,7 +53,7 @@ export default function ProyectosPage() {
   const salir = useMutation({
     mutationFn: (p) => api(PROYECTO_COLABORADOR(p.id, usuario.id), { metodo: 'DELETE' }),
     onSuccess: (_, p) => {
-      cliente.invalidateQueries({ queryKey: ['proyectos'] })
+      cliente.invalidateQueries({ queryKey: ['bootstrap'] })
       aviso(`Le pedimos al líder de «${p.nombre}» que apruebe tu salida; te avisaremos cuando responda`)
     },
     onError: (e) => aviso(e.message),

@@ -28,7 +28,7 @@ import { useCambio } from '../presenciaLista'
 // Dashboard del proyecto activo
 export default function DashboardPage() {
   const { proyecto } = useProyectoActivo()
-  const { data, isLoading, error } = useQuery({
+  const { data, isPending, error } = useQuery({
     queryKey: ['dashboard', proyecto?.id],
     queryFn: () => api(PROYECTO_DASHBOARD(proyecto.id)),
     enabled: !!proyecto,
@@ -47,9 +47,11 @@ export default function DashboardPage() {
     </EstadoContenido></>
   }
   const sub = `${proyecto.nombre}, estado al ${fechaLarga(hoyIso())}.`
-  if (isLoading) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="dashboard" etiqueta="Cargando el dashboard" /></>
+  if (isPending) return <><Encabezado titulo="Dashboard" sub={sub} /><Esqueleto forma="dashboard" etiqueta="Cargando el dashboard" /></>
   if (error) return <><Encabezado titulo="Dashboard" sub={sub} /><EstadoContenido error
     titulo="No se pudo cargar el dashboard" descripcion="Revisa tu conexión y vuelve a intentarlo." /></>
+  if (!data) return <><Encabezado titulo="Dashboard" sub={sub} /><EstadoContenido error
+    titulo="El dashboard no devolvió datos" descripcion="Vuelve a intentarlo en unos segundos." /></>
 
   const { resumen: r, carga, burndown, por_vencer: porVencer, peticiones_pendientes: peticiones } = data
   const avance = Math.round(Number(r.avance))
