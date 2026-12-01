@@ -550,6 +550,17 @@ class Documentos(ApiTestCase):
         self.assertNotIn(2, reportes[1]['vistos_por'])
         self.assertIn(2, self.client.get('/api/reportes/1/').json()['vistos_por'])
 
+    def test_comentario_avisa_al_autor_del_documento(self):
+        self.entrar(3)
+        self.assertEqual(self.client.post('/api/comentarios/', {'contenido': 'Revisado', 'reporte': 1}).status_code, 201)
+        self.assertTrue(Notificacion.objects.filter(
+            tipo=Notificacion.Tipo.COMENTARIO, usuario_id=4,
+            mensaje__contains='Avance semanal').exists())
+        self.assertEqual(self.client.post('/api/comentarios/', {'contenido': 'Acuerdos', 'minuta': 1}).status_code, 201)
+        self.assertTrue(Notificacion.objects.filter(
+            tipo=Notificacion.Tipo.COMENTARIO, usuario_id=1,
+            mensaje__contains='Reunión de arranque').exists())
+
     def test_minuta_valida_los_campos_de_la_plantilla(self):
         Reunion.objects.create(titulo='Daily', fecha='2026-11-03', hora='09:00', modalidad='virtual', proyecto_id=1,
                                creado_por_id=1)

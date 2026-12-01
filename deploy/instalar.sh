@@ -130,7 +130,12 @@ if [[ -e /etc/tmo-respaldo-remoto ]]; then
 else
   sudo systemctl enable --now tmo-respaldo.timer
 fi
-sudo systemctl reload-or-restart caddy
+# Caddy 2.6.2 puede hacer panic al recargar; si pasa, se reinicia para recuperar el sitio.
+if ! sudo systemctl reload-or-restart caddy; then
+  echo "Caddy no pudo recargar la configuración; reiniciando el servicio..."
+  sudo systemctl restart caddy
+fi
+sudo systemctl is-active caddy >/dev/null
 
 paso "Comprobación"
 sleep 3
