@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Eye, FileText, LayoutGrid, LayoutTemplate, List, MessageSquare, Plus, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
@@ -24,7 +24,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, fechaHora, fechaLarga } from '../../utilidades/formato'
-import { pdfDeWord } from '../../utilidades/word'
+import { cargarSuperDoc, pdfDeWord } from '../../utilidades/word'
 
 // Archivos del módulo
 import EditorDocumento from './EditorDocumento'
@@ -37,6 +37,7 @@ import { clasePresencia, useListaPresente } from '../presenciaLista'
 // Vista elegida (tarjetas o lista); se recuerda en este navegador
 const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
 const guardarVista = (tipo, vista) => { try { localStorage.setItem(`vista-${tipo}`, vista) } catch { /* sin almacenamiento */ } }
+let visorWordPrecargado = false
 
 // Reportes o minutas del proyecto activo
 export default function DocumentosPage({ tipo }) {
@@ -72,6 +73,22 @@ export default function DocumentosPage({ tipo }) {
   }, [documentos, busqueda, miembros])
   // Lo que se publica o se elimina entra y sale de la lista o del mosaico
   const presentes = useListaPresente(filtrados)
+
+  // Al entrar a documentos, deja listo el visor Word si hay algún .docx. Así el primer clic no espera los 10 MB del motor.
+  useEffect(() => {
+    if (isLoading || !documentos.some((d) => d.archivo)) return undefined
+    const cargar = () => {
+      if (visorWordPrecargado) return
+      visorWordPrecargado = true
+      cargarSuperDoc().catch(() => undefined)
+    }
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(cargar, { timeout: 4000 })
+      return () => window.cancelIdleCallback?.(id)
+    }
+    const id = setTimeout(cargar, 1500)
+    return () => clearTimeout(id)
+  }, [documentos, isLoading])
 
   // Eliminar un reporte o minuta; la lista y el calendario de minutas se vuelven a pedir
   const eliminar = useMutation({

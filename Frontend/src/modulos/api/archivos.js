@@ -1,7 +1,7 @@
 import { PREFIJO_API } from './config'
 
 /**
- * GET · Miniatura optimizada de una imagen pública de media/ o Cloudinary.
+ * GET · Miniatura de una imagen o de la primera página de un PDF público de media/ o Cloudinary.
  * Módulo: Incidentes, Presupuesto y evidencias · Parte: miniatura del ticket (Ticket.jsx).
  */
 export const MINIATURA_ARCHIVO = (url) => `${PREFIJO_API}archivos/miniatura/?url=${encodeURIComponent(url)}`
