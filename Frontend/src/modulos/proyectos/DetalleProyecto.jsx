@@ -1,5 +1,5 @@
 // Librerías
-import { AlignLeft, Book, CalendarDays, Target, Wallet } from 'lucide-react'
+import { AlignLeft, Book, CalendarDays, Target, Users, Wallet } from 'lucide-react'
 
 // Componentes
 import Modal from '../../componentes/Modal'
@@ -46,6 +46,13 @@ export default function DetalleProyecto({ proyecto, onCerrar, onEditar }) {
                 <div>
                   <dt>Presupuesto</dt>
                   <dd>{moneda(proyecto.presupuesto)}</dd>
+                </div>
+              </div>
+              <div className="proyecto-dato-item">
+                <Users size={18} />
+                <div>
+                  <dt>{proyecto.lideres?.length === 1 ? 'Líder del proyecto' : 'Líderes del proyecto'}</dt>
+                  <dd>{proyecto.lideres?.length ? proyecto.lideres.join(', ') : 'Sin líder asignado'}</dd>
                 </div>
               </div>
             </div>

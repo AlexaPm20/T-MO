@@ -1,0 +1,9 @@
+[Unit]
+Description=TMO - avisos diarios de vencimientos y fin de proyecto (12:30)
+
+[Timer]
+OnCalendar=*-*-* 12:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

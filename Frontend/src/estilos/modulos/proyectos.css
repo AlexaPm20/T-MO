@@ -118,6 +118,7 @@
 .adjunto-detalle-texto b { display: block; font-size: var(--t-md); color: var(--tx); overflow-wrap: anywhere }
 .adjunto-detalle-texto small { display: block; color: var(--mu); font-size: var(--t-2xs); margin-top: 3px }
 .adjunto-detalle .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; text-decoration: none; flex: none }
+.adjunto-detalle-acciones { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex: none; flex-wrap: wrap }
 .proyecto-enlaces-form { padding: 18px; border: 0; border-radius: var(--r); margin: 18px 0; background: var(--card) }
 .proyecto-enlaces-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap }
 .proyecto-enlaces-cab h4 { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-md); color: var(--p) }
@@ -158,7 +159,8 @@
 @media (max-width: 600px) {
   .adjunto-detalle { flex-wrap: wrap }
   .adjunto-detalle-texto { flex-basis: calc(100% - 54px) }
-  .adjunto-detalle .btn { margin-left: 54px }
+  .adjunto-detalle-acciones { flex-basis: 100%; justify-content: flex-start; padding-left: 54px }
+  .adjunto-detalle-acciones .btn { margin-left: 0 }
   .proyecto-enlaces-form { padding: 12px }
   .proyecto-enlace-fila .frm { grid-template-columns: minmax(0, 1fr) auto }
   .proyecto-enlace-fila label { grid-column: 1 / -1 }

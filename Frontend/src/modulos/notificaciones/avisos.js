@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarDays, ClipboardCheck, Clock, RefreshCw, TriangleAlert, UserPlus } from 'lucide-react'
+import { CalendarDays, ClipboardCheck, Clock, FolderKanban, MessageSquare, RefreshCw, TriangleAlert, UserPlus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
 // Conexión con el backend (API)
@@ -24,6 +24,8 @@ export const TIPOS_NOTIFICACION = {
   reunion: { etiqueta: 'Reunión', icono: CalendarDays, ruta: '/calendario' },
   incidente: { etiqueta: 'Incidente', icono: TriangleAlert, ruta: '/incidentes' },
   invitacion: { etiqueta: 'Invitación', icono: UserPlus, ruta: '/invitaciones' },
+  comentario: { etiqueta: 'Comentario', icono: MessageSquare, ruta: '/notificaciones' },
+  proyecto: { etiqueta: 'Proyecto', icono: FolderKanban, ruta: '/proyectos' },
 }
 
 const relativo = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })

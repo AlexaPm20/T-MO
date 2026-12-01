@@ -9,6 +9,8 @@ from basedatos import procedimientos
 from comun.api import (BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider, proyecto_param,
                         proyectos_visibles)
 
+from notificaciones.servicio import notificar_comentario
+
 from .models import Comentario, Minuta, PlantillaDocumento, Reporte
 from .serializers import ComentarioSerializer, MinutaSerializer, PlantillaSerializer, ReporteSerializer
 
@@ -118,7 +120,8 @@ class ComentarioViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.D
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(usuario=self.request.user)
+        comentario = serializer.save(usuario=self.request.user)
+        notificar_comentario(comentario)
 
     def perform_destroy(self, instance):
         procedimientos.eliminar_comentario(instance, self.request.user)

@@ -78,6 +78,12 @@ class Recordatorios(ConReunion):
         self.assertIn('Presencial', mail.outbox[0].body)
         self.assertIn('/calendario?reunion=', mail.outbox[0].body)
 
+    def test_preferencia_de_correo_desactiva_el_recordatorio(self):
+        Usuario.objects.filter(pk=2).update(recibir_correos=False)
+        reunion = self._reunion(timedelta(minutes=10), virtual=False)
+        self._recordatorios(reunion)
+        self.assertEqual([m.to[0] for m in mail.outbox], ['elias@ut-tijuana.edu.mx'])
+
 
 class Edicion(ConReunion):
     def _editor(self):

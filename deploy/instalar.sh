@@ -93,6 +93,10 @@ plantilla tmo-gunicorn.service /etc/systemd/system/tmo-gunicorn.service
 plantilla tmo-respaldo.service /etc/systemd/system/tmo-respaldo.service
 plantilla tmo-respaldo.timer /etc/systemd/system/tmo-respaldo.timer
 plantilla tmo-recordatorios.service /etc/systemd/system/tmo-recordatorios.service
+plantilla tmo-notificaciones.service /etc/systemd/system/tmo-notificaciones.service
+plantilla tmo-notificaciones.timer /etc/systemd/system/tmo-notificaciones.timer
+plantilla tmo-avisos.service /etc/systemd/system/tmo-avisos.service
+plantilla tmo-avisos.timer /etc/systemd/system/tmo-avisos.timer
 plantilla tmo-eventos.service /etc/systemd/system/tmo-eventos.service
 plantilla tmo-evidencias.service /etc/systemd/system/tmo-evidencias.service
 plantilla tmo-evidencias.timer /etc/systemd/system/tmo-evidencias.timer
@@ -101,8 +105,9 @@ sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 sudo systemctl daemon-reload
 # El servicio antiguo de un solo proyecto no debe seguir publicando: ahora hay una instancia por proyecto.
 sudo systemctl disable --now tmo-oficina.service 2>/dev/null || true
-sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina-control caddy tmo-evidencias.timer
-sudo systemctl start tmo-evidencias.timer
+sudo systemctl enable tmo-gunicorn tmo-recordatorios tmo-eventos tmo-oficina-control caddy tmo-evidencias.timer \
+  tmo-notificaciones.timer tmo-avisos.timer
+sudo systemctl start tmo-evidencias.timer tmo-notificaciones.timer tmo-avisos.timer
 sudo systemctl restart tmo-gunicorn tmo-recordatorios tmo-eventos
 sudo systemctl restart tmo-oficina-control
 # El controlador debe quedar vivo antes de dar por buena la instalación.

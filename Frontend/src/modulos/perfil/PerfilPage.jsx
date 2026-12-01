@@ -2,7 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, Trash2, UserRound } from 'lucide-react'
+import { BadgeCheck, Camera, FolderKanban, KeyRound, LoaderCircle, Mail, Trash2, UserRound } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -156,6 +156,18 @@ function DatosPersonales({ usuario }) {
           <button className="btn" disabled={!cambiado || guardar.isPending}>{guardar.isPending ? 'Guardando…' : 'Guardar cambios'}</button>
         </div>
       </form>
+      <div className="perfil-preferencia">
+        <div className="perfil-preferencia-texto">
+          <b><Mail size={16} /> Avisos por correo</b>
+          <small>Recibe un correo cuando te asignen una actividad, creen una reunión, venza una actividad o te comenten. Los avisos de la app siempre llegan.</small>
+        </div>
+        <button type="button" className="chip alternar" aria-pressed={usuario.recibir_correos !== false}
+          disabled={guardar.isPending} onClick={() => guardar.mutate({ recibir_correos: usuario.recibir_correos === false },
+            { onSuccess: (yo) => aviso(yo.recibir_correos ? 'Avisos por correo activados' : 'Avisos por correo desactivados'),
+              onError: (e) => aviso(e.message) })}>
+          {usuario.recibir_correos !== false ? 'Activados' : 'Desactivados'}
+        </button>
+      </div>
     </section>
   )
 }

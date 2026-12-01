@@ -15,6 +15,8 @@ class TipoNotificacion(models.TextChoices):
     INCIDENTE = 'incidente', 'Incidente'
     INVITACION = 'invitacion', 'Invitación'
     AVISO = 'aviso', 'Aviso'
+    COMENTARIO = 'comentario', 'Comentario'
+    PROYECTO = 'proyecto', 'Proyecto'
 
 
 class CanalNotificacion(models.TextChoices):
@@ -33,6 +35,8 @@ class Notificacion(models.Model):
     mensaje = models.TextField()
     canal = models.CharField(max_length=15, choices=Canal, default=Canal.APP, db_default=Canal.APP)
     leida = models.BooleanField(default=False, db_default=False)
+    # Marca del vigilante de correo: las notificaciones que ya existían al activar el envío quedan como enviadas
+    correo_enviado = models.BooleanField(default=False, db_default=False, db_column='correoEnviado')
     fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
     # Ruta de la web a la que lleva al abrirla (p. ej. /actividades?actividad=15); sin enlace, la del tipo
     enlace = models.CharField(max_length=200, null=True, blank=True)
@@ -52,4 +56,5 @@ class Notificacion(models.Model):
         indexes = [
             models.Index(fields=['usuario', '-fecha_registro'], name='ix_notificacion_usuario'),
             models.Index(fields=['usuario'], name='ix_notificacion_no_leida', condition=Q(leida=False)),
+            models.Index(fields=['correo_enviado'], name='ix_notificacion_correo', condition=Q(correo_enviado=False)),
         ]

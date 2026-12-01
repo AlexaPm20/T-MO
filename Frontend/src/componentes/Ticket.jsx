@@ -102,9 +102,9 @@ export function Evidencia({ url, grande = false }) {
       </>
     )
   }
-  const esArchivo = tipo === 'pdf' || tipo === 'word'
+  const esArchivo = ['pdf', 'word', 'hoja'].includes(tipo)
   // PDF y Word: vista previa dentro del ticket, como las imágenes, con su botón «Ver completo»
-  if (esArchivo && grande) {
+  if ((tipo === 'pdf' || tipo === 'word') && grande) {
     return (
       <>
         <div className="evidencia-documento">

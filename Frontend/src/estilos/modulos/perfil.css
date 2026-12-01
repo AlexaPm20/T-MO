@@ -22,6 +22,15 @@
 .perfil-tags { gap: 6px }
 .perfil-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: var(--t-base); color: var(--p) }
 .perfil-datos { grid-column: span 5 }
+.perfil-preferencia { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 16px; padding-top: 16px;
+  border-top: 1px solid var(--ln) }
+.perfil-preferencia-texto { min-width: 0 }
+.perfil-preferencia-texto b { display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-sm); color: var(--p) }
+.perfil-preferencia-texto small { display: block; margin-top: 4px; color: var(--mu); font-size: var(--t-xs); line-height: 1.45 }
+.perfil-preferencia .chip { flex: none }
+@media (max-width: 600px) {
+  .perfil-preferencia { align-items: flex-start; flex-direction: column; gap: 10px }
+}
 .perfil-clave { grid-column: 1 / span 8; grid-row: 2 }
 .perfil-mis-proyectos { grid-column: 9 / -1; grid-row: 1 / span 2; container-type: inline-size }
 .perfil-mis-proyectos .sub { margin: 0 }

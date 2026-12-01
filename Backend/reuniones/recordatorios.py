@@ -133,6 +133,8 @@ def _correos(reunion, participantes):
         datos.append(('Notas', reunion.notas))
     agenda = correo.enlace('/calendario', reunion=reunion.id)
     for usuario in participantes:
+        if not usuario.recibir_correos:
+            continue
         correo.enviar(usuario.correo, f'Recordatorio: {reunion.titulo}', ['Te recuerdo tu reunión.'],
                       nombre=usuario.nombre_pila, datos=datos, boton=('Ver en el calendario', agenda),
                       motivo='Recibes este correo porque participas en esta reunión.')

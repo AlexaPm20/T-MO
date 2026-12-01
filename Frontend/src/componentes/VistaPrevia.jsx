@@ -10,8 +10,9 @@ import { rutaDe } from '../utilidades/word'
 import EstadoContenido from './EstadoContenido'
 import Esqueleto from './Esqueleto'
 
-// SuperDoc pesa: solo se carga cuando se previsualiza un Word
+// SuperDoc y SheetJS pesan: solo se cargan cuando se previsualiza ese tipo de archivo
 const EditorWord = lazy(() => import('./EditorWord'))
+const VistaPreviaHoja = lazy(() => import('./VistaPreviaHoja'))
 
 const EXTENSIONES = {
   imagen: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'avif'],
@@ -44,7 +45,7 @@ export function IconoArchivo({ archivo, size = 18 }) {
 }
 
 // Se puede ver dentro de la página (las demás se abren o descargan)
-export const tieneVistaPrevia = (archivo) => ['imagen', 'pdf', 'word'].includes(tipoArchivo(archivo))
+export const tieneVistaPrevia = (archivo) => ['imagen', 'pdf', 'word', 'hoja'].includes(tipoArchivo(archivo))
 
 // Vista previa de un archivo ({nombre, url}) en una ventana: imágenes, PDF y Word se ven sin salir de la página
 export default function VistaPrevia({ archivo, onCerrar }) {
@@ -56,7 +57,7 @@ export default function VistaPrevia({ archivo, onCerrar }) {
     </a>
   )
   return (
-    <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1000} onCerrar={onCerrar} extra={abrir}
+    <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1100} onCerrar={onCerrar} extra={abrir}
       documento={t === 'word' || t === 'pdf'} className="dlg-vista-previa">
       {t === 'imagen' && <img className="vista-previa-imagen" src={url} alt={archivo.nombre} />}
       {t === 'pdf' && <iframe className="vista-previa-pdf" src={url} title={archivo.nombre} />}
@@ -65,7 +66,12 @@ export default function VistaPrevia({ archivo, onCerrar }) {
           <EditorWord documento={archivo.url} soloLectura />
         </Suspense>
       )}
-      {!['imagen', 'pdf', 'word'].includes(t) && (
+      {t === 'hoja' && (
+        <Suspense fallback={<Esqueleto forma="detalle" filas={8} etiqueta="Cargando hoja de cálculo" />}>
+          <VistaPreviaHoja key={archivo.url} archivo={archivo} />
+        </Suspense>
+      )}
+      {!['imagen', 'pdf', 'word', 'hoja'].includes(t) && (
         <EstadoContenido icono={FileText} className="vista-previa-sin" titulo="Este tipo de archivo no se puede ver aquí.">
           {abrir}
         </EstadoContenido>

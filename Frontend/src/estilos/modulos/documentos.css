@@ -106,16 +106,8 @@
   --sd-border-default: var(--ln);
 }
 [data-tema="oscuro"] .word-barra { background: var(--card) }
-[data-tema="oscuro"] .word-hoja { background: var(--bg) } /* el espacio alrededor de la hoja */
-/* Hoja del Word en modo oscuro: se invierte en pantalla (blanco → gris oscuro, texto negro → claro).
-   Las imágenes se vuelven a invertir para verse normales. Al imprimir se quita el filtro (ver @media print). */
-[data-tema="oscuro"] .word-hoja .superdoc-page { filter: invert(.92) hue-rotate(180deg); box-shadow: 0 0 0 1px var(--ln-fuerte) }
-[data-tema="oscuro"] .word-hoja .superdoc-page img,
-[data-tema="oscuro"] .word-hoja .superdoc-page svg image { filter: invert(1) hue-rotate(180deg) }
-/* En la vista con comentarios SuperDoc usa el layout web (sin hojas): se invierte el documento completo */
-[data-tema="oscuro"] .word-hoja .superdoc--web-layout { filter: invert(.92) hue-rotate(180deg) }
-[data-tema="oscuro"] .word-hoja .superdoc--web-layout img,
-[data-tema="oscuro"] .word-hoja .superdoc--web-layout svg image { filter: invert(1) hue-rotate(180deg) }
+/* La página del documento siempre se ve en claro, también con el tema oscuro de la app. */
+[data-tema="oscuro"] .word-hoja { background: #e9ebf2; color-scheme: light }
 /* SuperDoc monta menús y tooltips fuera de .word (position: fixed): heredan estas variables desde la raíz.
    Se usa html[data-tema] para ganarle a las variables :root que la librería carga después. */
 html[data-tema="oscuro"] {
@@ -179,8 +171,28 @@ html[data-tema="oscuro"] {
 .dlg-documento .word-hoja { flex: 1; min-height: 0; max-height: none }
 .dlg-documento .dlg-cuerpo > .ver-word { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px }
 .dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
-/* PDF en modo oscuro: el visor se invierte en pantalla (no se puede cambiar el color de un PDF por dentro) */
-[data-tema="oscuro"] .vista-previa-pdf { filter: invert(.92) hue-rotate(180deg); background: #fff }
+/* Hoja de cálculo: siempre sobre fondo claro, como el Word y el PDF */
+.vista-previa-hoja { display: flex; flex-direction: column; min-height: 320px; max-height: calc(100vh - 220px); overflow: hidden;
+  border: 1px solid #D9DBE8; border-radius: 12px; background: #fff; color: #191338 }
+.hoja-pestanas { display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px 0; background: #F0F1F7; scrollbar-width: thin }
+.hoja-pestanas button { flex: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 7px 14px;
+  background: transparent; color: #5F5B78; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer }
+.hoja-pestanas button:hover { background: #E4E9F6; color: #244CA5 }
+.hoja-pestanas button.activa { background: #fff; border-color: #D9DBE8; color: #244CA5 }
+.hoja-tabla-envoltura { min-height: 0; overflow: auto; scrollbar-width: thin }
+.hoja-tabla { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; color: #191338 }
+.hoja-tabla td { max-width: 320px; padding: 5px 9px; border-right: 1px solid #E4E9F6; border-bottom: 1px solid #E4E9F6;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top }
+.hoja-tabla tr:first-child td { position: sticky; top: 0; z-index: 1; background: #E4E9F6; font-weight: 700; color: #191338 }
+.hoja-tabla tr:nth-child(even) td { background: #FAFBFE }
+.hoja-tabla tr:nth-child(even):first-child td { background: #E4E9F6 }
+.hoja-aviso { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid #E4E9F6; background: #F0F1F7; color: #5F5B78; font-size: 12px }
+.vista-previa-hoja-cargando, .vista-previa-hoja-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 320px; padding: 28px; border: 1px solid #D9DBE8; border-radius: 12px; background: #fff; color: #191338; text-align: center }
+.vista-previa-hoja-cargando .gira { color: #244CA5 }
+.vista-previa-hoja-error svg { color: #B3362B }
+.vista-previa-hoja-cargando b, .vista-previa-hoja-error b { font-size: 14px }
+.vista-previa-hoja-cargando .sub, .vista-previa-hoja-error .sub { color: #5F5B78; font-size: 13px }
 .ver-word > .columna { min-height: 0 }
 .ver-papel { padding: 12px 4px 4px }
 .ver-papel .paper { min-height: 0 }

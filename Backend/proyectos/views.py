@@ -95,9 +95,11 @@ class ProyectoViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         mi_rol = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('rol')[:1]
         salida = ProyectoMiembro.objects.filter(proyecto=OuterRef('pk'), usuario=self.request.user).values('salida_solicitada')[:1]
-        qs = proyectos_visibles(self.request.user).annotate(
-            avance=RawSQL('fn_avance_proyecto("PROYECTO"."id")', []),
-            mi_rol=Subquery(mi_rol, output_field=CharField()), salida_pendiente=Subquery(salida)).order_by('id')
+        qs = (proyectos_visibles(self.request.user)
+              .prefetch_related('miembros__usuario')
+              .annotate(avance=RawSQL('fn_avance_proyecto("PROYECTO"."id")', []),
+                        mi_rol=Subquery(mi_rol, output_field=CharField()),
+                        salida_pendiente=Subquery(salida)).order_by('id'))
         estado = self.request.query_params.get('estado')
         return qs.filter(estado=estado) if estado else qs
 

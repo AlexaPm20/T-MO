@@ -1,0 +1,12 @@
+[Unit]
+Description=TMO - avisos diarios de vencimientos y fin de proyecto
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USUARIO__
+WorkingDirectory=__RAIZ__/Backend
+ExecStart=__RAIZ__/Backend/.venv/bin/python manage.py generar_avisos
+Environment=PYTHONUNBUFFERED=1
+UMask=0022

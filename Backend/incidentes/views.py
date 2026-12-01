@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from basedatos import procedimientos
 from comun.api import FiltroProyectoMixin, exigir_lider, proyectos_visibles
+from notificaciones.models import Notificacion
 
 from .models import Incidente
 from .serializers import ArchivarSerializer, EstadoIncidenteSerializer, EvidenciaIncidenteSerializer, IncidenteSerializer
@@ -53,7 +54,24 @@ class IncidenteViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
     def estado(self, request, pk=None):
         datos = EstadoIncidenteSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
-        procedimientos.cambiar_estado_incidente(self.get_object(), request.user, datos.validated_data['estado'])
+        incidente = self.get_object()
+        anterior = incidente.estado
+        procedimientos.cambiar_estado_incidente(incidente, request.user, datos.validated_data['estado'])
+        incidente.refresh_from_db()
+        if incidente.estado != anterior:
+            # El trigger ya avisa a quien reportó; aquí se suma el resto de líderes del proyecto.
+            lideres = (incidente.equipo.proyecto.miembros
+                       .filter(rol='lider', usuario__estado='activo')
+                       .exclude(usuario_id__in=[request.user.pk, incidente.reportado_por_id])
+                       .select_related('usuario'))
+            Notificacion.objects.bulk_create([
+                Notificacion(usuario=lider.usuario, tipo=Notificacion.Tipo.INCIDENTE,
+                             mensaje=f'El incidente «{incidente.nombre}» cambió a {incidente.estado}.',
+                             canal=Notificacion.Canal.APP,
+                             enlace=f'/incidentes?incidente={incidente.pk}',
+                             proyecto_id=incidente.equipo.proyecto_id)
+                for lider in lideres
+            ])
         return Response(self.get_serializer(self.get_object()).data)
 
     @extend_schema(request=EvidenciaIncidenteSerializer, responses=IncidenteSerializer)

@@ -41,14 +41,16 @@ class ProyectoSerializer(serializers.ModelSerializer):
     mi_rol = serializers.SerializerMethodField()
     # Pedí salir de este proyecto y espero la aprobación del líder
     salida_pendiente = serializers.SerializerMethodField()
+    # Todas las personas que lideran el proyecto; el detalle las muestra a cualquier miembro
+    lideres = serializers.SerializerMethodField()
     presupuesto = serializers.DecimalField(max_digits=12, decimal_places=2, min_value=0, required=False)
     dias_alerta = serializers.IntegerField(min_value=1, max_value=365, required=False)
 
     class Meta:
         model = Proyecto
         fields = ['id', 'nombre', 'archivado', 'prioridad', 'objetivos', 'estado', 'presupuesto', 'fecha_inicio', 'fecha_fin',
-                  'descripcion', 'dias_alerta', 'creado_por', 'avance', 'mi_rol', 'salida_pendiente']
-        read_only_fields = ['creado_por', 'fecha_inicio']
+                  'descripcion', 'dias_alerta', 'creado_por', 'avance', 'mi_rol', 'salida_pendiente', 'lideres']
+        read_only_fields = ['creado_por', 'fecha_inicio', 'lideres']
 
     def validate_objetivos(self, valor):
         try:
@@ -75,6 +77,10 @@ class ProyectoSerializer(serializers.ModelSerializer):
             return bool(proyecto.salida_pendiente)
         return ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=self.context['request'].user,
                                               salida_solicitada__isnull=False).exists()
+
+    def get_lideres(self, proyecto) -> list[str]:
+        return [miembro.usuario.nombre_completo for miembro in proyecto.miembros.all()
+                if miembro.rol == ProyectoMiembro.Rol.LIDER and miembro.usuario.estado == Usuario.Estado.ACTIVO]
 
     def validate(self, attrs):
         if self.instance is None:

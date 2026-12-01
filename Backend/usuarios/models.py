@@ -57,6 +57,8 @@ class Usuario(AbstractBaseUser):
     ultima_actividad = models.DateTimeField(null=True, blank=True, db_column='ultimaActividad')
     # Apariencia elegida para su monito de la oficina; vacía = la automática (por su id)
     apariencia = models.JSONField(null=True, blank=True, db_column='apariencia')
+    # Preferencia personal: los avisos de la app siempre llegan; este campo solo controla el correo
+    recibir_correos = models.BooleanField(default=True, db_default=True, db_column='recibirCorreos')
 
     objects = UsuarioManager()
 

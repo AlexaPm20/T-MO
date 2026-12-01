@@ -1,5 +1,5 @@
 // Librerías
-import { Folder, TriangleAlert, X } from 'lucide-react'
+import { Folder, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 
@@ -9,9 +9,6 @@ import { useProyectoActivo } from './proyectoActivo'
 
 // Logos
 import isotipo from '../assets/logos/tmo-isotipo-oscuro.svg'
-
-// Utilidades
-import { deIso, fechaLarga } from '../utilidades/formato'
 
 // Archivos del layout
 import Icono from './Icono'
@@ -24,24 +21,12 @@ const ROLES = { lider: 'Líder', miembro: 'Miembro' }
 // Iniciales del nombre
 const iniciales = (u) => `${u.nombre_pila[0] ?? ''}${u.pri_ape[0] ?? ''}`
 
-// Aviso cuando faltan «días de aviso» o menos para el fin estimado de un proyecto en curso
-function avisoFin(p) {
-  if (!p?.fecha_fin || ['completado', 'cancelado'].includes(p.estado)) return null
-  const hoy = new Date()
-  const dias = Math.round((deIso(p.fecha_fin) - new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) / 86400000)
-  if (dias > (p.dias_alerta ?? 5)) return null
-  if (dias < 0) return `El fin estimado (${fechaLarga(p.fecha_fin)}) ya pasó.`
-  if (dias === 0) return 'El fin estimado del proyecto es hoy.'
-  return `Faltan ${dias} ${dias === 1 ? 'día' : 'días'} para el fin estimado (${fechaLarga(p.fecha_fin)}).`
-}
-
 // Menú lateral: módulos por sección y, abajo, el proyecto activo (informativo; se elige en el módulo Proyectos) y la cuenta.
 // Escritorio: tarjeta oscura flotante que se colapsa a solo íconos con un clic en el logo o el nombre (con globos de ayuda
 // al pasar el mouse o con el foco). Teléfono: cajón que entra desde la izquierda; se cierra con la X, con Escape, con clic fuera y al navegar.
 export default function Sidebar({ abierto, onCerrar, colapsado, animando, onColapsar }) {
   const { usuario } = useSesion()
   const { proyecto, rol } = useProyectoActivo()
-  const aviso = avisoFin(proyecto)
   const grupos = agruparMenu(menuLateral(rol).filter((m) => proyecto || !requiereProyecto(m)))
   const firmaMenu = grupos.map((g) => g.modulos.map((m) => m.ruta).join(',')).join('|')
 
@@ -134,13 +119,10 @@ export default function Sidebar({ abierto, onCerrar, colapsado, animando, onCola
       </nav>
 
       <div className="pie-lateral">
-        <div className="proyecto-lateral" {...(colapsado ? { onMouseEnter: (e) => mostrarGlobo(e, aviso ? `${textoProyecto}. ${aviso}` : textoProyecto), onMouseLeave: ocultarGlobo } : {})}>
-          <span className={`proyecto-icono${aviso ? ' con-aviso' : ''}`} aria-hidden="true">
-            {aviso ? <TriangleAlert size={18} /> : <Folder size={18} />}
-          </span>
+        <div className="proyecto-lateral" {...(colapsado ? { onMouseEnter: (e) => mostrarGlobo(e, textoProyecto), onMouseLeave: ocultarGlobo } : {})}>
+          <span className="proyecto-icono" aria-hidden="true"><Folder size={18} /></span>
           <small className="menu-texto">Proyecto activo</small>
           <b className="proyecto-actual menu-texto" title={proyecto?.nombre}>{textoProyecto}</b>
-          {aviso && <p className="aviso-fin menu-texto" role="status"><TriangleAlert size={15} aria-hidden="true" />{aviso}</p>}
         </div>
         <div className="usuario-lateral">
           <span className="av" style={usuario.foto ? { backgroundImage: `url(${usuario.foto})` } : undefined}>

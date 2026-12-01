@@ -46,6 +46,8 @@ h3 { font-size: var(--t-base); font-weight: 700 }
 .notif-icono.tipo-vencimiento { color: var(--warn) }
 .notif-icono.tipo-incidente { color: var(--bad) }
 .notif-icono.tipo-reunion { color: var(--a-texto) }
+.notif-icono.tipo-comentario { color: var(--p) }
+.notif-icono.tipo-proyecto { color: var(--warn) }
 .notif-icono.tipo-cambio_estado { color: var(--ok) }
 .notif-icono.tipo-invitacion { color: var(--a-texto) }
 .notif.nueva .notif-icono { background: var(--card) }

@@ -73,7 +73,7 @@ export default function CampoEvidencia({ valor, onCambio, onSubiendo, carpeta = 
         </button>
       )}
       {viendo && valor && <VistaPrevia archivo={{ nombre: archivo?.nombre ?? 'Evidencia', url: valor }} onCerrar={() => setViendo(false)} />}
-      <input ref={selector} type="file" hidden accept="image/*,.pdf,.doc,.docx,.xlsx,.xls" onChange={(e) => { subir(e.target.files[0]); e.target.value = '' }} />
+      <input ref={selector} type="file" hidden accept="image/*,.pdf,.doc,.docx,.xlsx,.xls,.csv,.ods" onChange={(e) => { subir(e.target.files[0]); e.target.value = '' }} />
     </div>
   )
 }

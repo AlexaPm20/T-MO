@@ -34,16 +34,12 @@ aside { display: flex; flex-direction: column; gap: 14px; height: calc(100vh - 2
 /* Proyecto activo: dato informativo al pie del menú (se elige en el módulo Proyectos) */
 .proyecto-lateral { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 12px; color: #fff;
   background: rgba(255, 255, 255, .07) }
-.proyecto-lateral .aviso-fin { margin-top: 6px }
-/* Ícono del proyecto: solo se ve con el menú colapsado (con el triángulo si hay aviso de fin) */
+/* Ícono del proyecto: solo se ve con el menú colapsado */
 .proyecto-icono { display: none }
 .proyecto-lateral small { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .6 }
 /* El nombre del proyecto se acomoda en el ancho del menú: hasta 2 líneas y luego puntos suspensivos */
 .proyecto-actual { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   overflow-wrap: anywhere; font-size: 14px; line-height: 1.3; font-weight: 700 }
-.aviso-fin { display: flex; gap: 6px; align-items: flex-start; margin-top: -6px; padding: 8px 10px; border-radius: var(--r-s);
-  background: rgba(255, 196, 92, .16); color: #ffe2b0; font-size: 12px; line-height: 1.35 }
-.aviso-fin svg { flex: none; margin-top: 1px }
 
 /* Módulos por sección: enlaces de 46 px, radio de 12 px, texto blanco al 70 % y blanco al pasar el mouse */
 aside nav { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 14px; margin-top: 22px }
@@ -126,7 +122,7 @@ aside :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
      ancho termina de cambiar. Contenido de 48 px: ícono de 18 px a 15 px y avatar de 36 px a 6 px */
   .pie-colapsado .proyecto-lateral { align-items: flex-start; padding: 10px 15px }
   .pie-colapsado .proyecto-icono { display: grid; place-items: center }
-  .pie-colapsado .proyecto-icono.con-aviso { color: #ffe2b0 }
+
   .pie-colapsado .usuario-lateral { flex-direction: column; align-items: flex-start; padding: 12px 0 0 6px }
   .pie-colapsado .usuario-lateral > div { flex: none }
   /* Durante la animación: ancho de su modo y los textos del pie siguen su desvanecido (no el de las opciones) */

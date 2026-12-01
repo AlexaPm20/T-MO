@@ -142,6 +142,20 @@ class DescargasProyectoTests(SimpleTestCase):
         abrir.assert_not_called()
 
 
+class ProyectoSerializerTests(SimpleTestCase):
+    def test_lideres_incluye_solo_lideres_activos(self):
+        activo = SimpleNamespace(nombre_completo='Ana Líder', estado='activo')
+        inactivo = SimpleNamespace(nombre_completo='Beto Líder', estado='inactivo')
+        miembro = SimpleNamespace(nombre_completo='Ceci Miembro', estado='activo')
+        proyecto = SimpleNamespace(miembros=SimpleNamespace(all=lambda: [
+            SimpleNamespace(rol='lider', usuario=activo),
+            SimpleNamespace(rol='lider', usuario=inactivo),
+            SimpleNamespace(rol='miembro', usuario=miembro),
+        ]))
+
+        self.assertEqual(ProyectoSerializer().get_lideres(proyecto), ['Ana Líder'])
+
+
 class ColaboradorSerializerTests(SimpleTestCase):
     def test_ignora_membresias_sin_equipo_y_de_otros_proyectos(self):
         equipo = SimpleNamespace(nombre='Backend', proyecto_id=1)

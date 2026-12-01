@@ -80,8 +80,6 @@
 .evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: var(--r-s); overflow: hidden; background: var(--hoja); box-shadow: none }
 .evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
 .evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
-/* PDF de la evidencia en modo oscuro: se invierte en pantalla, igual que la vista previa de archivos */
-[data-tema="oscuro"] .evidencia-hoja iframe { filter: invert(.92) hue-rotate(180deg); background: #fff }
 .evidencia-hoja .word { zoom: .55; min-height: 0 }
 .evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: transparent; cursor: zoom-in; padding: 0 }
 .evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }

@@ -48,8 +48,10 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = ['id', 'nombre_pila', 'pri_ape', 'seg_ape', 'nombre_completo', 'correo', 'foto', 'estado',
-                  'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia', 'membresias']
-        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia']
+                  'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia', 'recibir_correos',
+                  'membresias']
+        read_only_fields = ['estado', 'correo_verificado', 'debe_cambiar_password', 'admin_agente', 'apariencia',
+                            'recibir_correos']
         extra_kwargs = {'correo': {'validators': [UniqueValidator(
             Usuario.objects.all(), lookup='iexact', message='Ya existe un usuario con ese correo.')]}}
 
@@ -62,7 +64,7 @@ class PerfilSerializer(UsuarioSerializer):
 
     class Meta(UsuarioSerializer.Meta):
         read_only_fields = [f for f in UsuarioSerializer.Meta.fields
-                            if f not in ('nombre_pila', 'pri_ape', 'seg_ape', 'foto')]
+                            if f not in ('nombre_pila', 'pri_ape', 'seg_ape', 'foto', 'recibir_correos')]
 
     def validate(self, attrs):
         for campo in ('nombre_pila', 'pri_ape'):

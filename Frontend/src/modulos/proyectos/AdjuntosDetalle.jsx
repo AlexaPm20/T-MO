@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Download, ExternalLink, FileText, Link, LoaderCircle, Paperclip } from 'lucide-react'
-import { useEffect } from 'react'
+import { Download, ExternalLink, Eye, FileText, Link, LoaderCircle, Paperclip } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 // Conexión con el backend (API)
 import { api, descargar } from '../../conexion/cliente'
@@ -12,6 +12,7 @@ import { ARCHIVOS_DEL_PROYECTO, DESCARGAR_ARCHIVO_PROYECTO } from '../api'
 // Componentes
 import { aviso } from '../../componentes/aviso'
 import Esqueleto from '../../componentes/Esqueleto'
+import VistaPrevia, { tieneVistaPrevia } from '../../componentes/VistaPrevia'
 import { useAparece } from '../../componentes/cargaSuave'
 
 // URL con protocolo http o https
@@ -23,6 +24,7 @@ function urlWeb(valor) {
 export default function AdjuntosDetalle({ proyectoId }) {
   const consulta = useQuery({ queryKey: ['archivos-proyecto', proyectoId], queryFn: () => api(ARCHIVOS_DEL_PROYECTO(proyectoId)), retry: false })
   const descarga = useMutation({ mutationFn: (archivo) => descargar(DESCARGAR_ARCHIVO_PROYECTO(archivo.id), archivo.nombre), onError: (e) => aviso(`No se pudo descargar el archivo: ${e.message}`) })
+  const [viendo, setViendo] = useState(null)
   useEffect(() => { if (consulta.error) aviso(`No se pudieron consultar los adjuntos: ${consulta.error.message}`) }, [consulta.error])
   const entrada = useAparece(consulta.isPending)
   // Mientras consulta: la misma sección con su título y renglones grises en lugar de la lista
@@ -35,9 +37,13 @@ export default function AdjuntosDetalle({ proyectoId }) {
     <div className={`adjuntos-detalle-lista escalonada ${entrada}`}>{adjuntos.map((archivo) => <div className="adjunto-detalle" key={archivo.id}>
       <div className={`adjunto-detalle-icono ${archivo.tipo === 'archivo' ? '' : 'es-enlace'}`}>{archivo.tipo === 'archivo' ? <FileText size={21} /> : <Link size={21} />}</div>
       <div className="adjunto-detalle-texto"><b>{archivo.nombre}</b><small>{archivo.tipo === 'archivo' ? 'Archivo adjunto' : 'Enlace externo'}</small></div>
-      {archivo.tipo === 'archivo' ? <button type="button" className="btn ghost chico" disabled={descarga.isPending} aria-busy={descarga.isPending} onClick={() => descarga.mutate(archivo)} aria-label={`Descargar ${archivo.nombre}`}>
-        {descarga.isPending && descarga.variables?.id === archivo.id ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Descargar
-      </button> : urlWeb(archivo.url) ? <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir enlace ${archivo.nombre}`}><ExternalLink size={16} /> Abrir enlace</a> : <small className="error">Enlace no válido</small>}
+      {archivo.tipo === 'archivo' ? <div className="adjunto-detalle-acciones">
+        {tieneVistaPrevia(archivo) && <button type="button" className="btn sec chico" onClick={() => setViendo(archivo)} aria-label={`Ver ${archivo.nombre}`}><Eye size={16} /> Ver</button>}
+        <button type="button" className="btn ghost chico" disabled={descarga.isPending} aria-busy={descarga.isPending} onClick={() => descarga.mutate(archivo)} aria-label={`Descargar ${archivo.nombre}`}>
+          {descarga.isPending && descarga.variables?.id === archivo.id ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Descargar
+        </button>
+      </div> : urlWeb(archivo.url) ? <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noopener noreferrer" aria-label={`Abrir enlace ${archivo.nombre}`}><ExternalLink size={16} /> Abrir enlace</a> : <small className="error">Enlace no válido</small>}
     </div>)}</div>
+    {viendo && <VistaPrevia archivo={viendo} onCerrar={() => setViendo(null)} />}
   </section>
 }

@@ -230,6 +230,13 @@ class Usuarios(ApiTestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn('propia cuenta', self.detalle(r))
 
+    def test_mi_perfil_guarda_la_preferencia_de_correo(self):
+        self.entrar(1)
+        r = self.client.patch('/api/auth/yo/', {'recibir_correos': False}, format='json')
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertFalse(r.json()['recibir_correos'])
+        self.assertFalse(Usuario.objects.get(pk=1).recibir_correos)
+
 
 class Proyectos(ApiTestCase):
     """Pruebas de la API de proyectos y equipos."""
@@ -525,6 +532,9 @@ class Actividades(ApiTestCase):
         self.entrar(3)
         r = self.client.post('/api/comentarios/', {'contenido': 'Listo', 'actividad': 3})
         self.assertEqual(r.status_code, 201)
+        self.assertTrue(Notificacion.objects.filter(
+            tipo=Notificacion.Tipo.COMENTARIO, usuario_id=1,
+            mensaje__contains='Pantalla de inicio de sesión').exists())
         self.assertEqual(len(self.client.get('/api/comentarios/?actividad=2').json()), 2)
         self.assertEqual(self.client.delete('/api/comentarios/1/').status_code, 403)
         self.assertEqual(self.client.delete(f'/api/comentarios/{r.json()["id"]}/').status_code, 204)
