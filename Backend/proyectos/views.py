@@ -387,6 +387,9 @@ class GastoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.CreateMode
             raise PermissionDenied('Solo quien registró el gasto puede editarlo.')
         if gasto.estado == Gasto.Estado.APROBADO:
             raise ValidationError({'detail': 'Un gasto aprobado ya no se puede editar; solo archivar.'})
+        proyecto = serializer.validated_data.get('proyecto')
+        if proyecto is not None and proyecto.pk != gasto.proyecto_id:
+            raise ValidationError({'proyecto': 'El proyecto del gasto no se puede cambiar.'})
         gasto = serializer.save(estado=Gasto.Estado.PENDIENTE, validado_por=None,
                                 fecha_validacion=None, nota_validacion=None)
         self._avisar_lideres(gasto)
