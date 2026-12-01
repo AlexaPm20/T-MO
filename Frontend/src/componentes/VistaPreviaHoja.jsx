@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 
 // Utilidades
 import { rutaDe } from '../utilidades/word'
+import { useArchivoLocal } from '../utilidades/cacheArchivos'
 
 const MAX_FILAS = 300
 const MAX_COLUMNAS = 40
@@ -17,13 +18,14 @@ export default function VistaPreviaHoja({ archivo }) {
   const [error, setError] = useState('')
   const [hojas, setHojas] = useState([])
   const [activa, setActiva] = useState(0)
+  const url = useArchivoLocal(archivo.url)
 
   useEffect(() => {
     let activo = true
     const control = new AbortController()
     ;(async () => {
       try {
-        const respuesta = await fetch(rutaDe(archivo.url), { signal: control.signal })
+        const respuesta = await fetch(rutaDe(url), { signal: control.signal })
         if (!respuesta.ok) throw new Error('No se pudo descargar el archivo.')
         const modulo = await import('xlsx')
         const XLSX = modulo.default ?? modulo
@@ -49,7 +51,7 @@ export default function VistaPreviaHoja({ archivo }) {
       }
     })()
     return () => { activo = false; control.abort() }
-  }, [archivo.url])
+  }, [url])
 
   if (estado === 'cargando') {
     return <div className="vista-previa-hoja-cargando" role="status"><LoaderCircle className="gira" size={26} />

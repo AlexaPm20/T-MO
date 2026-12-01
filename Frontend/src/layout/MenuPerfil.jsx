@@ -52,7 +52,7 @@ export default function MenuPerfil() {
               <Bell size={17} aria-hidden="true" /> Notificaciones
             </Link>
             <button type="button" className="perfil-menu-item" onClick={() => { cerrar(); setPreparando(true) }}>
-              <MonitorPlay size={17} aria-hidden="true" /> Preparar presentación
+              <MonitorPlay size={17} aria-hidden="true" /> Preparar offline
             </button>
             <div className="perfil-menu-item perfil-menu-tema">
               <Palette size={17} aria-hidden="true" /> <span>Tema</span>

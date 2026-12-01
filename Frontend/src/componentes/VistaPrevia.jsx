@@ -7,6 +7,7 @@ import Modal from './Modal'
 
 // Utilidades
 import { rutaDe } from '../utilidades/word'
+import { useArchivoLocal } from '../utilidades/cacheArchivos'
 import EstadoContenido from './EstadoContenido'
 import Esqueleto from './Esqueleto'
 
@@ -51,6 +52,7 @@ export const tieneVistaPrevia = (archivo) => ['imagen', 'pdf', 'word', 'hoja'].i
 export default function VistaPrevia({ archivo, onCerrar }) {
   const t = tipoArchivo(archivo)
   const url = rutaDe(archivo.url)
+  const urlLocal = useArchivoLocal(url)
   const abrir = (
     <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noreferrer">
       {t === 'imagen' || t === 'pdf' ? <><ExternalLink size={14} /> Abrir</> : <><Download size={16} /> Descargar</>}
@@ -59,8 +61,8 @@ export default function VistaPrevia({ archivo, onCerrar }) {
   return (
     <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1100} onCerrar={onCerrar} extra={abrir}
       documento={t === 'word' || t === 'pdf'} className="dlg-vista-previa">
-      {t === 'imagen' && <img className="vista-previa-imagen" src={url} alt={archivo.nombre} />}
-      {t === 'pdf' && <iframe className="vista-previa-pdf" src={url} title={archivo.nombre} />}
+      {t === 'imagen' && <img className="vista-previa-imagen" src={urlLocal} alt={archivo.nombre} />}
+      {t === 'pdf' && <iframe className="vista-previa-pdf" src={urlLocal} title={archivo.nombre} />}
       {t === 'word' && (
         <Suspense fallback={<Esqueleto forma="detalle" filas={8} etiqueta="Cargando documento" />}>
           <EditorWord documento={archivo.url} soloLectura />

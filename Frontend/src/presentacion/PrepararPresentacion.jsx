@@ -13,6 +13,7 @@ const PASOS = [
   ['calendario', 'Calendario y reuniones'],
   ['documentos', 'Reportes, minutas y archivos'],
   ['incidentes', 'Incidentes y avisos'],
+  ['medios', 'Archivos y previsualizaciones'],
   ['motores', 'Word, PDF y Excel'],
   ['oficina', 'Oficina 3D'],
 ]
@@ -50,7 +51,7 @@ export default function PrepararPresentacion({ onCerrar }) {
 
   return <Modal titulo="Preparar presentación" ancho={620} onCerrar={cerrar} className="preparar-modal">
     <div className="preparar-intro">
-      <p>Dejamos listas las páginas y los datos que vas a mostrar. La app sigue funcionando mientras termina.</p>
+      <p>Dejamos listas las páginas, los datos y las previsualizaciones que vas a mostrar. La app sigue funcionando mientras termina. Si se cae la red, mantén esta pestaña abierta; el contenido guardado seguirá disponible.</p>
       <div className="preparar-barra" role="progressbar" aria-valuemin={0} aria-valuemax={PASOS.length}
         aria-valuenow={completados} aria-label="Avance de la preparación"><i style={{ width: `${(completados / PASOS.length) * 100}%` }} /></div>
     </div>

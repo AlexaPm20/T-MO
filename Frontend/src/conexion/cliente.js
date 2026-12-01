@@ -62,16 +62,24 @@ async function refrescar() {
 
 // Petición a la API con el token; reintenta una vez si expiró
 export async function api(ruta, { metodo = 'GET', datos, reintento = true, formato = 'json' } = {}) {
+  if (metodo !== 'GET' && typeof navigator !== 'undefined' && !navigator.onLine) {
+    throw new ErrorApi(0, { detail: 'Sin conexión. Los cambios no se guardaron; vuelve a intentarlo cuando regrese la red.' })
+  }
   const tokens = leerTokens()
   const esFormulario = datos instanceof FormData
-  const respuesta = await fetch(`${PREFIJO_API}${ruta}`, {
-    method: metodo,
-    headers: {
-      ...(datos && !esFormulario ? { 'Content-Type': 'application/json' } : {}),
-      ...(tokens?.access ? { Authorization: `Bearer ${tokens.access}` } : {}),
-    },
-    body: datos ? (esFormulario ? datos : JSON.stringify(datos)) : undefined,
-  })
+  let respuesta
+  try {
+    respuesta = await fetch(`${PREFIJO_API}${ruta}`, {
+      method: metodo,
+      headers: {
+        ...(datos && !esFormulario ? { 'Content-Type': 'application/json' } : {}),
+        ...(tokens?.access ? { Authorization: `Bearer ${tokens.access}` } : {}),
+      },
+      body: datos ? (esFormulario ? datos : JSON.stringify(datos)) : undefined,
+    })
+  } catch {
+    throw new ErrorApi(0, { detail: 'No se pudo conectar con el servidor. Revisa tu conexión y vuelve a intentarlo.' })
+  }
 
   if (respuesta.status === 401 && reintento && tokens?.refresh) {
     if (await refrescar()) return api(ruta, { metodo, datos, reintento: false, formato })

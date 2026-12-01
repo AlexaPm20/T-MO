@@ -1,12 +1,14 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { cargarSuperDoc, fuenteDe } from '../utilidades/word'
+import { useArchivoLocal } from '../utilidades/cacheArchivos'
 
 // Edita un .docx en la página; ref.current.exportar() devuelve el Blob
 export default function EditorWord({ documento, soloLectura = false, ref }) {
   const barra = useRef(null)
   const hoja = useRef(null)
   const instancia = useRef(null)
+  const url = useArchivoLocal(documento)
   // Se guarda para qué documento se terminó de cargar (o falló), así un documento nuevo vuelve a "cargando"
   const [listo, setListo] = useState(null)
   const [falla, setFalla] = useState({ documento: null, mensaje: '' })
@@ -26,7 +28,7 @@ export default function EditorWord({ documento, soloLectura = false, ref }) {
     const fallo = (mensaje) => activo && setFalla({ documento, mensaje })
     ;(async () => {
       try {
-        const [SuperDoc, fuente] = await Promise.all([cargarSuperDoc(), fuenteDe(documento)])
+        const [SuperDoc, fuente] = await Promise.all([cargarSuperDoc(), fuenteDe(url)])
         if (!activo) return
         editor = new SuperDoc({
           selector: hoja.current,
@@ -50,7 +52,7 @@ export default function EditorWord({ documento, soloLectura = false, ref }) {
       instancia.current = null
       editor?.destroy()
     }
-  }, [documento, soloLectura])
+  }, [documento, soloLectura, url])
 
   return (
     <div className="word" aria-busy={cargando}>

@@ -7,6 +7,7 @@ import { useCerrarConEscape } from './Modal'
 import { useEstable, useSalida } from './salida'
 import VistaPrevia, { IconoArchivo, tipoArchivo } from './VistaPrevia'
 import { rutaDe } from '../utilidades/word'
+import { useArchivoLocal } from '../utilidades/cacheArchivos'
 import Esqueleto from './Esqueleto'
 
 // El visor de Word pesa: solo se carga cuando la evidencia es un .docx
@@ -87,6 +88,7 @@ function nombreDeUrl(url) {
 export function Evidencia({ url, grande = false }) {
   const [viendo, setViendo] = useState(false)
   const tipo = tipoArchivo({ url })
+  const urlLocal = useArchivoLocal(url)
   const { dominio, nombre } = nombreDeUrl(url)
   const archivo = { nombre: tipo === 'otro' || tipo === 'hoja' ? nombre : `Evidencia (${tipo === 'imagen' ? 'imagen' : tipo === 'pdf' ? 'PDF' : 'Word'})`, url }
   const vista = viendo && <VistaPrevia archivo={archivo} onCerrar={() => setViendo(false)} />
@@ -95,7 +97,7 @@ export function Evidencia({ url, grande = false }) {
     return (
       <>
         <button type="button" className={`evidencia-miniatura${grande ? ' grande' : ''}`} onClick={() => setViendo(true)} aria-label="Ver la imagen de evidencia">
-          <img src={url} alt="Evidencia" loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.add('rota') }} />
+          <img src={urlLocal} alt="Evidencia" loading="lazy" onError={(e) => { e.currentTarget.parentElement.classList.add('rota') }} />
           <span><Eye size={15} /> Ver completa</span>
         </button>
         {vista}
@@ -109,8 +111,8 @@ export function Evidencia({ url, grande = false }) {
       <>
         <div className="evidencia-documento">
           <div className="evidencia-hoja" aria-hidden="true">
-            {tipo === 'pdf' ? <iframe src={`${rutaDe(url)}#toolbar=0&navpanes=0&view=FitH`} title="Vista previa de la evidencia" tabIndex={-1} />
-              : <Suspense fallback={<Esqueleto forma="detalle" className="esq-en-panel" etiqueta="Cargando vista previa" />}><EditorWord documento={url} soloLectura /></Suspense>}
+            {tipo === 'pdf' ? <iframe src={`${rutaDe(urlLocal)}#toolbar=0&navpanes=0&view=FitH`} title="Vista previa de la evidencia" tabIndex={-1} />
+              : <Suspense fallback={<Esqueleto forma="detalle" className="esq-en-panel" etiqueta="Cargando vista previa" />}><EditorWord documento={urlLocal} soloLectura /></Suspense>}
           </div>
           <button type="button" className="evidencia-documento-capa" onClick={() => setViendo(true)} aria-label="Ver la evidencia completa">
             <span><Eye size={15} /> Ver completo</span>

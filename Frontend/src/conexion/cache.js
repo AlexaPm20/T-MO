@@ -16,7 +16,7 @@ const PREFIJOS = new Set([
   'documentos', 'documento', 'reportes', 'reporte', 'minutas', 'minuta', 'plantillas',
   'archivos-proyecto', 'entregables', 'comentarios', 'colaboradores', 'invitaciones-proyecto',
   'presupuesto', 'gastos', 'incidentes', 'miembros', 'funciones', 'equipos',
-  'notificaciones', 'invitaciones',
+  'notificaciones', 'invitaciones', 'agente',
 ])
 
 // IndexedDB puede estar bloqueada por el navegador; en ese caso la app sigue funcionando sin persistencia.
