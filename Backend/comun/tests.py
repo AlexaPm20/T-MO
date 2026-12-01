@@ -74,6 +74,15 @@ class Autenticacion(ApiTestCase):
         self.assertEqual(self.client.get('/api/auth/yo/').status_code, 200)
         self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': tokens['refresh']}).status_code, 200)
 
+    def test_logout_cierra_la_sesion_en_el_servidor(self):
+        entrada = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        tokens = entrada.json()
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + tokens['access'])
+        self.assertEqual(self.client.post('/api/auth/logout/').status_code, 204)
+        self.assertEqual(self.client.get('/api/auth/yo/').status_code, 401)
+        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': tokens['refresh']}).status_code, 401)
+        self.assertEqual(self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD}).status_code, 200)
+
     def test_el_codigo_del_correo_libera_la_sesion_y_permite_entrar(self):
         from usuarios.serializers import crear_codigo_sesion
 
