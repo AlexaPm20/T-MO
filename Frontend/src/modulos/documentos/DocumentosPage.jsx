@@ -77,6 +77,8 @@ export default function DocumentosPage({ tipo }) {
   // Al entrar a documentos, deja listo el visor Word si hay algún .docx. Así el primer clic no espera los 10 MB del motor.
   useEffect(() => {
     if (isLoading || !documentos.some((d) => d.archivo)) return undefined
+    const conexion = navigator.connection
+    if (conexion?.saveData || ['slow-2g', '2g'].includes(conexion?.effectiveType)) return undefined
     const cargar = () => {
       if (visorWordPrecargado) return
       visorWordPrecargado = true
