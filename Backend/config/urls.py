@@ -27,9 +27,10 @@ from notificaciones.views import NotificacionViewSet
 from proyectos.views import (ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, InvitacionViewSet,
                              ProyectoViewSet)
 from reuniones.views import ReunionViewSet
-from usuarios.views import (AparienciaView, BootstrapView, CambiarPasswordView, LoginView, PerfilView,
-                            RecuperarPasswordView, RefreshConSesionView, ReenviarVerificacionView, RegistroView,
-                            RestablecerPasswordView, UsuarioViewSet, VerificarCorreoView)
+from usuarios.views import (AparienciaView, BootstrapView, CambiarPasswordView, CodigoSesionView, LiberarSesionView,
+                            LoginView, LogoutView, PerfilView, RecuperarPasswordView, RefreshConSesionView,
+                            ReenviarVerificacionView, RegistroView, RestablecerPasswordView, UsuarioViewSet,
+                            VerificarCorreoView)
 
 router = DefaultRouter()
 router.register('usuarios', UsuarioViewSet, basename='usuario')
@@ -59,6 +60,9 @@ auth = [
     path('verificar/', VerificarCorreoView.as_view(), name='verificar'),
     path('reenviar-verificacion/', ReenviarVerificacionView.as_view(), name='reenviar-verificacion'),
     path('refresh/', RefreshConSesionView.as_view(), name='refresh'),
+    path('logout/', LogoutView.as_view(), name='logout'),
+    path('sesion/codigo/', CodigoSesionView.as_view(), name='sesion-codigo'),
+    path('sesion/liberar/', LiberarSesionView.as_view(), name='sesion-liberar'),
     path('yo/', PerfilView.as_view(), name='perfil'),
     path('yo/apariencia/', AparienciaView.as_view(), name='apariencia'),
     path('cambiar-password/', CambiarPasswordView.as_view(), name='cambiar-password'),

@@ -1,5 +1,4 @@
 import { lazy, Suspense } from 'react'
-import { useSesion } from './auth/contexto'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Login from './auth/Login'
 import Recuperar from './auth/Recuperar'
@@ -74,19 +73,8 @@ function Inicio() {
   return <Navigate to={proyectos.length ? inicioDe(rol) : '/proyectos'} replace />
 }
 
-function PestanaBloqueada() {
-  return <div className="pantalla-bloqueada">
-    <div className="card bloqueo-pestana">
-      <h1>Esta sesión está abierta en otra pestaña</h1>
-      <p>Para seguir trabajando, usa la pestaña más reciente. Si ya la cerraste, recarga esta página para recuperar la sesión.</p>
-    </div>
-  </div>
-}
-
 // Rutas de la aplicación
 export default function App() {
-  const { pestanaBloqueada } = useSesion()
-  if (pestanaBloqueada) return <PestanaBloqueada />
   return (
     <Routes>
       <Route path="/login" element={<Login />} />

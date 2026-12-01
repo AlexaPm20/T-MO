@@ -352,11 +352,13 @@ function FormIncidente({ proyectoId, equipos, actividades, onCerrar }) {
               {Object.entries(PRIORIDADES).map(([clave, p]) => <option key={clave} value={clave} data-color={p.color}>{p.etiqueta}</option>)}
             </Selector>
           </label>
-          <label className="w2">Descripción *<textarea rows={2} value={v.descripcion} placeholder="¿Qué está pasando?" onChange={cambiar('descripcion')}
+          <label className="w2">Descripción *<textarea rows={2} maxLength={100} value={v.descripcion} placeholder="¿Qué está pasando?" onChange={cambiar('descripcion')}
             {...invalido(errores, 'descripcion')} />
-            <ErrorCampo campo="descripcion" errores={errores} /></label>
-          <label className="w2">Información adicional<textarea rows={2} value={v.contenido} placeholder="Pasos para reproducirlo, mensajes de error… (opcional)"
-            onChange={cambiar('contenido')} /></label>
+            <ErrorCampo campo="descripcion" errores={errores} />
+            <small className="contador-campo">{v.descripcion.length}/100</small></label>
+          <label className="w2">Información adicional<textarea rows={2} maxLength={200} value={v.contenido} placeholder="Pasos para reproducirlo, mensajes de error… (opcional)"
+            onChange={cambiar('contenido')} />
+            <small className="contador-campo">{v.contenido.length}/200</small></label>
         </div>
         <div className="frm op-form">
           <div className="w lbl">Evidencia *

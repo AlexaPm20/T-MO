@@ -411,6 +411,36 @@ export function Burndown({ datos }) {
   )
 }
 
+
+// Avance por área: barras horizontales con terminadas, en proceso y pendientes
+export function AvanceAreas({ areas = [] }) {
+  const maximo = Math.max(1, ...areas.map((a) => a.total))
+  return (
+    <div className="card columna b-atencion">
+      <h2>Avance por área</h2>
+      <Leyenda items={ESTADOS} />
+      {areas.length ? (
+        <div className="filas-graf">
+          {areas.map((a) => (
+            <div className="fila-graf" key={a.funcion_id}>
+              <span className="fila-etiqueta" title={a.funcion}>{a.funcion}</span>
+              <div className="fila-pista" data-tip={`${a.funcion}: ${a.terminadas} terminadas, ${a.en_proceso} en proceso, ${a.pendientes} pendientes`} tabIndex={0}>
+                <div className="partes" style={{ '--ancho': `${(a.total / maximo) * 100}%` }}>
+                  {ESTADOS.filter((e) => a[e.clave]).map((e) => (
+                    <i key={e.clave} style={{ '--crece': a[e.clave], '--color': e.color }} />
+                  ))}
+                </div>
+              </div>
+              <span className="fila-valor">{a.avance}% <span className="sub">({a.total})</span></span>
+            </div>
+          ))}
+        </div>
+      ) : <p className="sub">Aún no hay actividades repartidas por área.</p>}
+      <p className="sub nota-graf">Verde: terminadas · Azul: en proceso · Gris: pendientes.</p>
+    </div>
+  )
+}
+
 // Color según los días de retraso
 const severidad = (dias) => (dias >= 5 ? 'var(--bad)' : dias >= 3 ? 'var(--grafica-alerta)' : 'var(--warn)')
 

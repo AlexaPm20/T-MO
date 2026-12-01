@@ -18,7 +18,7 @@ class JWTConActividad(JWTAuthentication):
 
     def get_user(self, validated_token):
         usuario = super().get_user(validated_token)
-        if validated_token.get('sv') != usuario.sesion_version:
+        if not usuario.sesion_activa or validated_token.get('sv') != usuario.sesion_version:
             raise AuthenticationFailed({
                 'detail': 'La sesión se abrió en otro navegador. Inicia sesión de nuevo.',
                 'codigo': 'sesion_reemplazada',

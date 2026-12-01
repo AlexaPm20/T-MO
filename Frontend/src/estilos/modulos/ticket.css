@@ -14,8 +14,8 @@
 .fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
 
 /* Ticket */
-.ticket { min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--card); border: 1px solid transparent; border-radius: var(--r); box-shadow: none; animation: none }
-.ticket-cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden }
+.ticket { min-height: 0; display: flex; flex-direction: column; overflow: visible; background: var(--card); border: 1px solid transparent; border-radius: var(--r); box-shadow: none; animation: none }
+.ticket-cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: visible }
 .ticket-parte { position: relative; padding: 18px 22px }
 .ticket-cuerpo > .ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; border-top: 1px solid var(--ln) }
 .ticket-cab { flex: none; background: var(--p-fondo); color: #fff; padding-top: 12px; padding-bottom: 14px }
@@ -46,7 +46,7 @@
 .ticket-medio .evidencia-miniatura.grande img { height: 100% }
 .ticket-medio .evidencia-documento { flex: 1 1 0; min-height: 0; height: auto }
 .ticket-medio .evidencia-documento-pie { flex: none }
-.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande, .evidencia-documento)) { flex: 0 1 auto; min-height: 0; overflow: auto; scrollbar-width: thin }
+.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande, .evidencia-documento)) { flex: 0 1 auto; min-height: 0; overflow: visible }
 .ticket-cuerpo > .ticket-pie { padding-block: 12px }
 .btn-icono-ticket { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ln);
   border-radius: var(--r-s); background: var(--hoja); color: var(--mu); box-shadow: none; cursor: pointer; transition: color .15s, border-color .15s, background .15s }
@@ -100,7 +100,7 @@
   .con-detalle { flex: none }
   .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
   .con-detalle.abierto > .card.columna { display: flex }
-  .ticket-cuerpo { overflow: auto }
+  .ticket-cuerpo { overflow: visible }
   .ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: none }
   .ticket-medio .evidencia-miniatura.grande, .ticket-medio .evidencia-documento { flex: none; height: 240px }
 }

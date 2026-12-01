@@ -197,6 +197,8 @@ class AgregarIntegranteSerializer(serializers.Serializer):
 class GastoSerializer(serializers.ModelSerializer):
     """Serializa los gastos y su estado de validación."""
     validado_por_nombre = serializers.CharField(source='validado_por.nombre_completo', read_only=True, default=None)
+    detalles = serializers.CharField(max_length=250, allow_blank=True, allow_null=True, required=False,
+                                  trim_whitespace=True)
 
     class Meta:
         model = Gasto

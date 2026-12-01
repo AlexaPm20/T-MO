@@ -6,10 +6,10 @@ import { useProyectoActivo } from './proyectoActivo'
 // Prepara el proyecto activo en segundo plano, sin mostrar botones ni bloquear la pantalla.
 export default function Precalentador() {
   const { proyecto, rol, cargando } = useProyectoActivo()
-  const { usuario, pestanaBloqueada } = useSesion()
+  const { usuario } = useSesion()
   useEffect(() => {
-    if (!usuario || !proyecto?.id || cargando || pestanaBloqueada) return undefined
+    if (!usuario || !proyecto?.id || cargando) return undefined
     return programarPrecalentamiento(proyecto.id, rol)
-  }, [usuario, proyecto?.id, rol, cargando, pestanaBloqueada])
+  }, [usuario, proyecto?.id, rol, cargando])
   return null
 }

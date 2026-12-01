@@ -63,15 +63,28 @@ class Autenticacion(ApiTestCase):
         self.assertEqual(r.status_code, 401)
         self.assertIn('incorrectos', self.detalle(r))
 
-    def test_el_nuevo_login_invalida_la_sesion_anterior(self):
-        primero = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD}).json()
-        segundo = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD}).json()
-        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + primero['access'])
-        self.assertEqual(self.client.get('/api/auth/yo/').status_code, 401)
-        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': primero['refresh']}).status_code, 401)
-        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + segundo['access'])
+    def test_un_segundo_login_se_bloquea_si_la_sesion_sigue_activa(self):
+        primero = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        self.assertEqual(primero.status_code, 200, primero.content)
+        tokens = primero.json()
+        segundo = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        self.assertEqual(segundo.status_code, 409, segundo.content)
+        # La sesión anterior sigue funcionando.
+        self.client.credentials(HTTP_AUTHORIZATION='Bearer ' + tokens['access'])
         self.assertEqual(self.client.get('/api/auth/yo/').status_code, 200)
-        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': segundo['refresh']}).status_code, 200)
+        self.assertEqual(self.client.post('/api/auth/refresh/', {'refresh': tokens['refresh']}).status_code, 200)
+
+    def test_el_codigo_del_correo_libera_la_sesion_y_permite_entrar(self):
+        from usuarios.serializers import crear_codigo_sesion
+
+        primero = self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        self.assertEqual(primero.status_code, 200, primero.content)
+        usuario = Usuario.objects.get(pk=1)
+        codigo = crear_codigo_sesion(usuario)
+        self.assertEqual(self.client.post('/api/auth/sesion/liberar/',
+                                          {'correo': usuario.correo, 'codigo': codigo}).status_code, 204)
+        segundo = self.client.post('/api/auth/login/', {'correo': usuario.correo, 'password': PASSWORD})
+        self.assertEqual(segundo.status_code, 200, segundo.content)
 
     def test_sin_token_no_hay_acceso(self):
         self.assertEqual(self.client.get('/api/proyectos/').status_code, 401)

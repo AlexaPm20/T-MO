@@ -1,5 +1,9 @@
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.hashers import make_password
 from django.db import transaction
+from django.utils import timezone
+from datetime import timedelta
+import secrets
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework.validators import UniqueValidator
@@ -80,6 +84,11 @@ class PerfilSerializer(UsuarioSerializer):
         return attrs
 
 
+class SesionActiva(APIException):
+    status_code = 409
+    default_detail = 'Esta cuenta ya está activa en otro dispositivo. Cierra sesión allí para poder entrar aquí.'
+
+
 class CorreoNoVerificado(APIException):
     status_code = 403
     default_detail = 'Verifica tu correo antes de iniciar sesión.'
@@ -95,13 +104,18 @@ class LoginSerializer(TokenObtainPairSerializer):
         if not self.user.correo_verificado:
             raise CorreoNoVerificado({'detail': 'Verifica tu correo antes de iniciar sesión. Revisa tu bandeja de entrada.',
                                       'codigo': 'correo_no_verificado'})
-        # Cada inicio de sesión invalida el navegador anterior. Los tokens viejos dejan de servir porque
-        # llevan un número de sesión que ya no coincide con el de la cuenta.
+        # Solo puede haber una sesión activa. Si ya hay otra, este intento se rechaza y la anterior sigue viva.
         with transaction.atomic():
             usuario = Usuario.objects.select_for_update().get(pk=self.user.pk)
+            if usuario.sesion_activa:
+                raise SesionActiva()
             usuario.sesion_version += 1
-            usuario.save(update_fields=['sesion_version'])
+            usuario.sesion_activa = True
+            usuario.sesion_codigo_hash = None
+            usuario.sesion_codigo_expira = None
+            usuario.save(update_fields=['sesion_version', 'sesion_activa', 'sesion_codigo_hash', 'sesion_codigo_expira'])
         self.user.sesion_version = usuario.sesion_version
+        self.user.sesion_activa = True
         refresh = RefreshToken.for_user(self.user)
         refresh['sv'] = self.user.sesion_version
         access = refresh.access_token
@@ -120,7 +134,7 @@ class RefreshConSesionSerializer(TokenRefreshSerializer):
         refresh = self.token_class(attrs['refresh'])
         usuario = Usuario.objects.filter(
             **{api_settings.USER_ID_FIELD: refresh.payload.get(api_settings.USER_ID_CLAIM)}).first()
-        if not usuario or refresh.payload.get('sv') != usuario.sesion_version:
+        if not usuario or not usuario.sesion_activa or refresh.payload.get('sv') != usuario.sesion_version:
             raise AuthenticationFailed({
                 'detail': 'La sesión se abrió en otro navegador. Inicia sesión de nuevo.',
                 'codigo': 'sesion_reemplazada',
@@ -133,6 +147,26 @@ class RefreshConSesionSerializer(TokenRefreshSerializer):
             nueva['sv'] = usuario.sesion_version
             datos['refresh'] = str(nueva)
         return datos
+
+
+class CorreoSesionSerializer(serializers.Serializer):
+    correo = serializers.EmailField()
+
+
+class LiberarSesionSerializer(serializers.Serializer):
+    correo = serializers.EmailField()
+    codigo = serializers.CharField(min_length=6, max_length=6, trim_whitespace=True)
+
+
+def crear_codigo_sesion(usuario):
+    """Genera y guarda un código de un solo uso para cerrar la sesión abierta."""
+    codigo = f'{secrets.randbelow(1_000_000):06d}'
+    with transaction.atomic():
+        actual = Usuario.objects.select_for_update().get(pk=usuario.pk)
+        actual.sesion_codigo_hash = make_password(codigo)
+        actual.sesion_codigo_expira = timezone.now() + timedelta(minutes=10)
+        actual.save(update_fields=['sesion_codigo_hash', 'sesion_codigo_expira'])
+    return codigo
 
 
 class RegistroSerializer(serializers.ModelSerializer):

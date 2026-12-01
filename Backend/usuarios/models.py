@@ -61,6 +61,11 @@ class Usuario(AbstractBaseUser):
     recibir_correos = models.BooleanField(default=True, db_default=True, db_column='recibirCorreos')
     # Se incrementa en cada inicio de sesión: invalida el navegador anterior y sus tokens.
     sesion_version = models.PositiveBigIntegerField(default=0, db_default=0, db_column='sesionVersion')
+    # Hay una sesión web abierta y no se ha cerrado desde este u otro dispositivo.
+    sesion_activa = models.BooleanField(default=False, db_default=False, db_column='sesionActiva')
+    # Código temporal para liberar la sesión desde el login si se perdió el otro dispositivo.
+    sesion_codigo_hash = models.CharField(max_length=128, null=True, blank=True, db_column='sesionCodigoHash')
+    sesion_codigo_expira = models.DateTimeField(null=True, blank=True, db_column='sesionCodigoExpira')
 
     objects = UsuarioManager()
 

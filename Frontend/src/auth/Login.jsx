@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { api } from '../conexion/cliente'
+import { AUTH_SESION_CODIGO, AUTH_SESION_LIBERAR } from '../modulos/api'
 import { useSesion } from './contexto'
 import PantallaAuth from './PantallaAuth'
 import ReenviarVerificacion from './ReenviarVerificacion'
@@ -21,6 +23,11 @@ export default function Login() {
   const { errores, validar, limpiar, general, formulario } = useErrores(revisar)
   const [sinVerificar, setSinVerificar] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  const [sesionActiva, setSesionActiva] = useState(false)
+  const [codigoEnviado, setCodigoEnviado] = useState(false)
+  const [codigo, setCodigo] = useState('')
+  const [enviandoCodigo, setEnviandoCodigo] = useState(false)
+  const [avisoSesion, setAvisoSesion] = useState('')
 
   if (usuario) return <Navigate to="/" replace />
 
@@ -30,10 +37,19 @@ export default function Login() {
     if (!validar(revisar())) return
     setEnviando(true)
     setSinVerificar(false)
+    setAvisoSesion('')
     try {
       await entrar(limpio, password)
       navigate('/', { replace: true })
     } catch (err) {
+      if (err.status === 409) {
+        setSesionActiva(true)
+        setCodigoEnviado(false)
+        setCodigo('')
+        setAvisoSesion(err.message)
+        general('')
+        return
+      }
       setSinVerificar(err.datos?.codigo === 'correo_no_verificado')
       general(err.message)
     } finally {
@@ -41,11 +57,46 @@ export default function Login() {
     }
   }
 
+  async function enviarCodigo() {
+    setEnviandoCodigo(true)
+    setAvisoSesion('')
+    try {
+      await api(AUTH_SESION_CODIGO, { metodo: 'POST', datos: { correo: correo.trim() }, reintento: false })
+      setCodigoEnviado(true)
+      setAvisoSesion(`Enviamos un código a ${correo.trim()}. Vence en 10 minutos.`)
+    } catch (err) {
+      setAvisoSesion(err.message)
+    } finally {
+      setEnviandoCodigo(false)
+    }
+  }
+
+  async function liberarSesion(e) {
+    e.preventDefault()
+    if (codigo.trim().length !== 6) return setAvisoSesion('Escribe el código de 6 dígitos.')
+    setEnviandoCodigo(true)
+    setAvisoSesion('')
+    try {
+      await api(AUTH_SESION_LIBERAR, {
+        metodo: 'POST', datos: { correo: correo.trim(), codigo: codigo.trim() }, reintento: false,
+      })
+      setSesionActiva(false)
+      setCodigoEnviado(false)
+      setCodigo('')
+      setPassword('')
+      setAvisoSesion('Sesión anterior cerrada. Inicia sesión de nuevo.')
+    } catch (err) {
+      setAvisoSesion(err.message)
+    } finally {
+      setEnviandoCodigo(false)
+    }
+  }
+
   return (
     <PantallaAuth titulo="Bienvenido" sub="Inicia sesión en tu cuenta para continuar" onSubmit={enviar} formulario={formulario}>
       <label className="oculto" htmlFor="correo">Correo</label>
       <input id="correo" type="email" autoComplete="username" value={correo}
-        onChange={(e) => { setCorreo(e.target.value); limpiar('correo') }} placeholder="Correo"
+        onChange={(e) => { setCorreo(e.target.value); limpiar('correo'); setSesionActiva(false); setCodigoEnviado(false); setAvisoSesion('') }} placeholder="Correo"
         {...invalido(errores, 'correo')} />
       <ErrorCampo campo="correo" errores={errores} />
       <label className="oculto" htmlFor="password">Contraseña</label>
@@ -56,7 +107,31 @@ export default function Login() {
       <Link className="login-olvide" to="/recuperar">¿Olvidaste tu contraseña?</Link>
       <p className="error" role="alert">{errores.general}</p>
       {sinVerificar && <ReenviarVerificacion correo={correo.trim()} />}
-      <button className="btn" disabled={enviando}>{enviando ? 'Entrando…' : 'Iniciar sesión'}</button>
+      {sesionActiva && (
+        <div className="login-sesion-activa" role="alert">
+          <b>Ya hay una sesión activa</b>
+          <p>{avisoSesion}</p>
+          {!codigoEnviado ? (
+            <button type="button" className="btn ghost" disabled={enviandoCodigo} onClick={enviarCodigo}>
+              {enviandoCodigo ? 'Enviando…' : 'Cerrar sesión en otro dispositivo'}
+            </button>
+          ) : (
+            <form className="login-codigo" onSubmit={liberarSesion}>
+              <label htmlFor="codigo-sesion">Código de 6 dígitos</label>
+              <input id="codigo-sesion" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={codigo}
+                onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ''))} />
+              <div className="row envuelve">
+                <button type="button" className="btn ghost chico" disabled={enviandoCodigo} onClick={enviarCodigo}>Reenviar</button>
+                <button className="btn chico" disabled={enviandoCodigo || codigo.length !== 6}>
+                  {enviandoCodigo ? 'Verificando…' : 'Cerrar sesión anterior'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+      {avisoSesion && !sesionActiva && <p className="login-aviso" role="status">{avisoSesion}</p>}
+      {!sesionActiva && <button className="btn" disabled={enviando}>{enviando ? 'Entrando…' : 'Iniciar sesión'}</button>}
       <p className="login-pie">¿No tienes cuenta? <Link to="/registro">Crea una</Link></p>
     </PantallaAuth>
   )

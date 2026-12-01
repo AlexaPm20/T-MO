@@ -2,7 +2,7 @@ from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Count, IntegerField, OuterRef, Subquery, Value
+from django.db.models import Count, IntegerField, OuterRef, Q, Subquery, Value
 from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -116,8 +116,18 @@ class ProyectoViewSet(viewsets.ModelViewSet):
             VistaCargaTrabajo.objects.filter(proyecto_id=proyecto.pk).order_by('-activas'), many=True).data
         for c in carga:
             c['terminadas'] = terminadas.get(c['usuario_id'], 0)
+        areas = (Funcion.objects.filter(proyecto=proyecto)
+                 .annotate(total=Count('actividades'),
+                           terminadas=Count('actividades', filter=Q(actividades__estado=Actividad.Estado.TERMINADA)),
+                           en_proceso=Count('actividades', filter=Q(actividades__estado=Actividad.Estado.EN_PROCESO)),
+                           pendientes=Count('actividades', filter=Q(actividades__estado=Actividad.Estado.PENDIENTE)))
+                 .filter(total__gt=0).order_by('-total', 'nombre')[:5])
         return Response({
             'resumen': DashboardSerializer(VistaDashboardProyecto.objects.get(proyecto_id=proyecto.pk)).data,
+            'areas': [{'funcion_id': area.pk, 'funcion': area.nombre, 'color': area.color,
+                       'total': area.total, 'terminadas': area.terminadas, 'en_proceso': area.en_proceso,
+                       'pendientes': area.pendientes,
+                       'avance': round(area.terminadas * 100 / area.total, 1)} for area in areas],
             'carga': carga,
             'burndown': burndown(proyecto, actividades),
             'por_vencer': PorVencerSerializer(

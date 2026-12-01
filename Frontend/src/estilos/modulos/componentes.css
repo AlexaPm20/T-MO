@@ -925,3 +925,17 @@ button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
 .login-form .campo-contrasena > input { margin-bottom: 0; padding-left: 52px; padding-right: 52px }
 .login-form .campo-contrasena-ojo { right: 14px }
 .login-form.compacto .campo-contrasena { margin-bottom: 10px }
+
+/* Contador de caracteres de los campos con límite. */
+.contador-campo { display: block; margin-top: 4px; color: var(--mu); font-size: var(--t-xs); text-align: right; font-weight: 400 }
+
+/* Sesión activa: liberar el acceso desde el login con un código enviado al correo. */
+.login-sesion-activa { width: 100%; max-width: 400px; display: flex; flex-direction: column; align-items: stretch; gap: 8px;
+  padding: 14px 16px; margin: 0 0 14px; text-align: left; background: var(--p-soft); border-radius: var(--r-s) }
+.login-sesion-activa b { color: var(--p) }
+.login-sesion-activa p { margin: 0; font-size: var(--t-sm); line-height: 1.45; color: var(--cuerpo) }
+.login-sesion-activa .btn { align-self: center; margin-top: 2px }
+.login-codigo { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 4px }
+.login-codigo label { font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo) }
+.login-codigo input { width: 100%; max-width: none; margin: 0; text-align: center; letter-spacing: .18em; font-weight: 700 }
+.login-codigo .row { justify-content: space-between; gap: 8px }

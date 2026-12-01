@@ -576,9 +576,39 @@ function inicial(actor, ahora) {
            hasta: ahora + duracion(actor, 'trabajo', `${actor.id}:${Math.round(ahora / 1000)}`) }
 }
 
+const claveCama = (cama) => cama?.clave ?? `cama:${cama?.slot ?? `${cama?.x}:${cama?.y}`}`
+
+// Una cama libre: primero la asignada a la persona; si está ocupada, la primera disponible.
+function camaLibre(actor, camas, ocupados) {
+  const propia = camas?.get?.(actor.id)
+  if (propia && !ocupados.has(claveCama(propia))) return propia
+  for (const cama of camas?.values?.() ?? []) {
+    if (!ocupados.has(claveCama(cama))) return cama
+  }
+  return propia
+}
+
+// Si no hay escena guardada y la persona está desconectada, empieza dormida en su cama. Solo se llama al sembrar
+// por primera vez; una escena guardada siempre tiene prioridad.
+function enCama(actor, camas, ocupados, ahora) {
+  const cama = camaLibre(actor, camas, ocupados)
+  if (!cama) return enCasa(actor)
+  const clave = claveCama(cama)
+  if (clave) ocupados.set(clave, actor.id)
+  const destino = {
+    ...cama, x: cama.actorX ?? cama.x, y: cama.actorY ?? cama.y, pose: 'acostado',
+    estado: 'Dormido', mira: MIRA.frente, zona: 'dormitorio', clave,
+  }
+  const agenda = {
+    ...sello(actor), fase: 'estancia', inicio: ahora, destino,
+    hasta: ahora + 1600 + azar(actor.id, 61) * 1400,
+  }
+  return { posicion: enDestino(agenda, ahora), agenda }
+}
+
 // Estado con el que entra un actor nuevo a una simulación ya en marcha. Si la escena inicial trae su posición se
-// respeta; si no, empieza en su escritorio o en la fiesta sin mover a nadie más.
-function sembrarActor(actor, guardada, ahora, ocupados) {
+// respeta; si no, empieza en su escritorio, en su cama (desconectado) o en la fiesta sin mover a nadie más.
+function sembrarActor(actor, guardada, ahora, ocupados, camas) {
   if (guardada) {
     const posicion = posicionSembrada(actor, guardada)
     const destinoInicial = {
@@ -599,6 +629,7 @@ function sembrarActor(actor, guardada, ahora, ocupados) {
       hasta: ahora + entre(ir.actividad === 'baila' ? BAILE_MS : FIESTA_MS, azar(actor.id, 3)) }
     return { posicion: enDestino(agenda, ahora), agenda }
   }
+  if (actor.tipo === 'persona' && !estaActivo(actor)) return enCama(actor, camas, ocupados, ahora)
   return { posicion: enCasa(actor), agenda: inicial(actor, ahora) }
 }
 
@@ -1153,7 +1184,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     // descanso inicial evita que el primer cuadro vuelva a elegir un destino antes de que la escena esté sembrada.
     const semilla = semillaDeEscena(inicialRef.current, miUsuarioRef.current)
     for (const actor of vigentes.current) {
-      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), arranque, ocupados.current)
+      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), arranque, ocupados.current, camas.current)
       agendas.current[actor.id] = agenda
       posiciones.current[actor.id] = posicion
       // La primera fila o instantánea remota también parte del punto visible: nunca entra directa si la escena
@@ -1721,7 +1752,7 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
     const ahora = simReloj.current.sim || performance.now()
     for (const actor of actores) {
       if (posiciones.current[actor.id]) continue
-      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), ahora, ocupados.current)
+      const { agenda, posicion } = sembrarActor(actor, semilla.get(actor.id), ahora, ocupados.current, camas.current)
       agendas.current[actor.id] = agenda
       posiciones.current[actor.id] = posicion
       suavesRemotos.current.set(actor.id, {

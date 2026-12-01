@@ -13,6 +13,21 @@ export const AUTH_LOGIN = 'auth/login/'
 export const AUTH_REFRESH = 'auth/refresh/'
 
 /**
+ * POST · Cierra la sesión activa en el servidor.
+ */
+export const AUTH_LOGOUT = 'auth/logout/'
+
+/**
+ * POST {correo} · Envía un código al correo para liberar la sesión de otro dispositivo.
+ */
+export const AUTH_SESION_CODIGO = 'auth/sesion/codigo/'
+
+/**
+ * POST {correo, codigo} · Cierra la sesión anterior después de validar el código.
+ */
+export const AUTH_SESION_LIBERAR = 'auth/sesion/liberar/'
+
+/**
  * POST · Envía el correo para recuperar la contraseña.
  * Módulo: Login · Parte: pantalla «Recuperar contraseña» (enlace «¿Olvidaste tu contraseña?»).
  */

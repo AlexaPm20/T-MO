@@ -6,6 +6,9 @@ from .models import Incidente
 class IncidenteSerializer(serializers.ModelSerializer):
     """Serializa los incidentes; reportado_por_nombre sirve aunque esa persona ya no esté en el proyecto."""
     reportado_por_nombre = serializers.CharField(source='reportado_por.nombre_completo', read_only=True)
+    descripcion = serializers.CharField(max_length=100, trim_whitespace=True)
+    contenido = serializers.CharField(max_length=200, allow_blank=True, allow_null=True, required=False,
+                                      trim_whitespace=True)
 
     class Meta:
         model = Incidente

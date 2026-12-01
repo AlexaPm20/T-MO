@@ -15,7 +15,7 @@ import { useProyectoActivo } from '../../layout/proyectoActivo'
 // Componentes
 import Encabezado from '../../componentes/Encabezado'
 import EstadoContenido from '../../componentes/EstadoContenido'
-import { Burndown, CargaTrabajo, PorEstado, RequierenAtencion } from '../../componentes/graficas'
+import { AvanceAreas, Burndown, CargaTrabajo, PorEstado } from '../../componentes/graficas'
 
 // Utilidades
 import { fechaLarga, hoyIso, moneda } from '../../utilidades/formato'
@@ -55,7 +55,7 @@ export default function DashboardPage() {
   if (!data) return <><Encabezado titulo="Dashboard" sub={sub} /><EstadoContenido error
     titulo="El dashboard no devolvió datos" descripcion="Vuelve a intentarlo en unos segundos." /></>
 
-  const { resumen: r, carga, burndown, por_vencer: porVencer, peticiones_pendientes: peticiones } = data
+  const { resumen: r, areas, carga, burndown } = data
   const avance = Math.round(Number(r.avance))
   const disponible = Number(r.presupuesto_disponible)
 
@@ -78,11 +78,7 @@ export default function DashboardPage() {
         <CargaTrabajo carga={carga} />
         <PorEstado resumen={r} />
         <Burndown datos={burndown} />
-        <RequierenAtencion porVencer={porVencer} pendientes={[
-          r.reuniones_por_aprobar > 0 && { a: '/calendario', texto: `${r.reuniones_por_aprobar} reunión(es) por aprobar` },
-          peticiones > 0 && { a: '/agente', texto: `${peticiones} petición(es) del agente` },
-          r.incidentes_abiertos > 0 && { a: '/incidentes', texto: `${r.incidentes_abiertos} incidente(s) sin resolver` },
-        ].filter(Boolean)} />
+        <AvanceAreas areas={areas ?? []} />
       </div>
     </>
   )

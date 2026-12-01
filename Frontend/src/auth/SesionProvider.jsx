@@ -5,11 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 // Conexión con el backend (API)
 import { api, guardarTokens, leerTokens } from '../conexion/cliente'
 import { limpiarCache } from '../conexion/cache'
-import { reclamarPestana } from '../conexion/pestanaUnica'
 import { olvidarPrecalentamiento } from '../conexion/precalentamiento'
 
 // Variables de la API (rutas del backend)
-import { AUTH_LOGIN, BOOTSTRAP } from '../modulos/api'
+import { AUTH_LOGIN, AUTH_LOGOUT, BOOTSTRAP } from '../modulos/api'
 
 // Sesión
 import { SesionContext } from './contexto'
@@ -19,7 +18,6 @@ import { SesionContext } from './contexto'
 export default function SesionProvider({ children }) {
   const queryClient = useQueryClient()
   const [conToken, setConToken] = useState(() => Boolean(leerTokens()?.access))
-  const [pestanaBloqueada, setPestanaBloqueada] = useState(false)
   const restaurando = useIsRestoring()
 
   const { data: bootstrap, isLoading, isError, error, refetch } = useQuery({
@@ -45,25 +43,24 @@ export default function SesionProvider({ children }) {
     queryClient.setQueryData(['notificaciones', 'resumen'], { no_leidas: bootstrap.no_leidas })
   }, [bootstrap, queryClient])
 
-  const salir = useCallback(() => {
+  const limpiarSesion = useCallback(() => {
     guardarTokens(null)
     setConToken(false)
-    setPestanaBloqueada(false)
     olvidarPrecalentamiento()
     limpiarCache()
   }, [])
 
-  // La pestaña nueva toma el control; la anterior deja de mostrar la app.
-  useEffect(() => {
-    if (!conToken) return undefined
-    setPestanaBloqueada(false)
-    return reclamarPestana(() => setPestanaBloqueada(true))
-  }, [conToken])
+  // Cerrar sesión desde la interfaz también la libera en el servidor. Si la red falla, los tokens locales se borran
+  // igualmente y la sesión se puede liberar desde el login con el código del correo.
+  const salir = useCallback(async () => {
+    try { await api(AUTH_LOGOUT, { metodo: 'POST' }) } catch { /* se limpia localmente */ }
+    limpiarSesion()
+  }, [limpiarSesion])
 
   useEffect(() => {
-    window.addEventListener('sesion-expirada', salir)
-    return () => window.removeEventListener('sesion-expirada', salir)
-  }, [salir])
+    window.addEventListener('sesion-expirada', limpiarSesion)
+    return () => window.removeEventListener('sesion-expirada', limpiarSesion)
+  }, [limpiarSesion])
 
   const entrar = useCallback(async (correo, password) => {
     const { access, refresh, usuario: datos } = await api(AUTH_LOGIN, {
@@ -83,8 +80,7 @@ export default function SesionProvider({ children }) {
     reintentar: refetch,
     entrar,
     salir,
-    pestanaBloqueada,
-  }), [usuario, cargando, conToken, isError, error, refetch, entrar, salir, pestanaBloqueada])
+  }), [usuario, cargando, conToken, isError, error, refetch, entrar, salir])
 
   return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>
 }

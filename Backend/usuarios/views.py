@@ -1,7 +1,11 @@
+from datetime import timedelta
+
 from django.conf import settings
+from django.contrib.auth.hashers import check_password
 from django.db import transaction
 from django.contrib.auth.tokens import default_token_generator
 from django.utils.encoding import force_bytes, force_str
+from django.utils import timezone
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, mixins, serializers, viewsets
@@ -22,8 +26,9 @@ from proyectos.serializers import ProyectoSerializer
 
 from .models import Usuario
 from .serializers import (AparienciaSerializer, CambiarPasswordSerializer, EstadoUsuarioSerializer, LoginSerializer,
-                          PerfilSerializer, RecuperarSerializer, RefreshConSesionSerializer, RegistroSerializer,
-                          RestablecerSerializer, UsuarioSerializer, VerificarSerializer, validar_nueva)
+                          CorreoSesionSerializer, LiberarSesionSerializer, PerfilSerializer, RecuperarSerializer,
+                          RefreshConSesionSerializer, RegistroSerializer, RestablecerSerializer, UsuarioSerializer,
+                          VerificarSerializer, crear_codigo_sesion, validar_nueva)
 
 SAL_VERIFICAR = 'verificar-correo'
 
@@ -47,6 +52,67 @@ class LoginView(TokenObtainPairView):
 class RefreshConSesionView(TokenRefreshView):
     """Renueva el acceso solo si la sesión sigue siendo la del navegador actual."""
     serializer_class = RefreshConSesionSerializer
+
+
+class LogoutView(APIView):
+    """Cierra la sesión activa en el servidor; sus tokens dejan de servir."""
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        with transaction.atomic():
+            usuario = Usuario.objects.select_for_update().get(pk=request.user.pk)
+            usuario.sesion_activa = False
+            usuario.sesion_version += 1
+            usuario.sesion_codigo_hash = None
+            usuario.sesion_codigo_expira = None
+            usuario.save(update_fields=['sesion_activa', 'sesion_version', 'sesion_codigo_hash', 'sesion_codigo_expira'])
+        return Response(status=204)
+
+
+class CodigoSesionView(APIView):
+    """Envía un código al correo para liberar una sesión abierta en otro dispositivo."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=CorreoSesionSerializer, responses={204: None})
+    def post(self, request):
+        datos = CorreoSesionSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        correo = Usuario.objects.normalize_email(datos.validated_data['correo'])
+        usuario = Usuario.objects.filter(correo=correo, estado=Usuario.Estado.ACTIVO, sesion_activa=True).first()
+        if usuario:
+            codigo = crear_codigo_sesion(usuario)
+            enviar(usuario.correo, "Libera tu sesión de T'MO",
+                   ['Recibimos una solicitud para cerrar la sesión activa de tu cuenta en otro dispositivo.',
+                    'Usa este código en la pantalla de inicio de sesión. Vence en 10 minutos.'],
+                   nombre=usuario.nombre_pila, datos=[('Código', codigo)],
+                   nota='Si no solicitaste esto, ignora el mensaje: la sesión anterior sigue abierta.',
+                   motivo='Recibes este correo porque se intentó acceder a tu cuenta desde otro dispositivo.')
+        return Response(status=204)
+
+
+class LiberarSesionView(APIView):
+    """Cierra la sesión anterior después de validar el código enviado al correo."""
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=LiberarSesionSerializer, responses={204: None})
+    def post(self, request):
+        datos = LiberarSesionSerializer(data=request.data)
+        datos.is_valid(raise_exception=True)
+        correo = Usuario.objects.normalize_email(datos.validated_data['correo'])
+        with transaction.atomic():
+            usuario = Usuario.objects.select_for_update().filter(correo=correo, estado=Usuario.Estado.ACTIVO).first()
+            if (not usuario or not usuario.sesion_activa or not usuario.sesion_codigo_hash
+                    or not usuario.sesion_codigo_expira or usuario.sesion_codigo_expira < timezone.now()
+                    or not check_password(datos.validated_data['codigo'], usuario.sesion_codigo_hash)):
+                raise ValidationError({'codigo': 'El código no es válido o ya venció.'})
+            usuario.sesion_activa = False
+            usuario.sesion_version += 1
+            usuario.sesion_codigo_hash = None
+            usuario.sesion_codigo_expira = None
+            usuario.save(update_fields=['sesion_activa', 'sesion_version', 'sesion_codigo_hash', 'sesion_codigo_expira'])
+        return Response(status=204)
 
 
 class RegistroView(APIView):

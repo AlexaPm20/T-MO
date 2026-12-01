@@ -353,7 +353,8 @@ function FormGasto({ proyectoId, categorias, gasto, onCerrar }) {
           <div className="w lbl">Evidencia *
             <CampoEvidencia valor={v.evidencia} onCambio={asignar('evidencia')} onSubiendo={setSubiendo} invalido={invalido(errores, 'evidencia')} />
             <ErrorCampo campo="evidencia" errores={errores} /></div>
-          <label className="w">Descripción<textarea rows={3} value={v.detalles} placeholder="Detalles del gasto (opcional)" onChange={cambiar('detalles')} /></label>
+          <label className="w">Descripción<textarea rows={3} maxLength={250} value={v.detalles} placeholder="Detalles del gasto (opcional)" onChange={cambiar('detalles')} />
+            <small className="contador-campo">{v.detalles.length}/250</small></label>
         </div>
         <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
         <div className="acciones">
