@@ -1,7 +1,7 @@
 """Servicio de eventos de la oficina virtual (ASGI, separado de gunicorn).
 
 Escucha `LISTEN tmo_oficina` en un hilo con psycopg y entrega los eventos por SSE a las oficinas abiertas. Se ejecuta
-con uvicorn en el puerto 8001; Caddy manda ahí solo `/api/agente/oficina/<id>/eventos/`. El resto de la API sigue en
+con uvicorn en el puerto 8012; Caddy manda ahí solo `/api/agente/oficina/<id>/eventos/`. El resto de la API sigue en
 gunicorn, así una conexión SSE no ocupa uno de sus hilos.
 """
 import asyncio

@@ -239,6 +239,7 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - El módulo Extracción de conocimientos del menú de proyectos, la regresión logística y la ruta `/api/analitica/dataset/`. El conocimiento ahora vive en la consola del agente, sección Conocimiento.
 
 ### Corregido
+- El servicio de eventos de la oficina (`tmo-eventos`) usa el puerto 8012; antes chocaba con el controlador de oficinas en 8011 y se reiniciaba sin arrancar.
 - La voz del Stick ya mide el tiempo del agente (antes la etapa «Agente» salía en 0 s).
 - El StickS3 se recupera en uno o dos minutos cuando el servidor se reinicia durante un despliegue: rehace el Wi-Fi tras 3 errores de red seguidos y se reinicia tras 6, en lugar de quedarse varios minutos en «Sin conexión con T-MO».
 
