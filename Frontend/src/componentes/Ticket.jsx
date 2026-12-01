@@ -80,7 +80,7 @@ function nombreDeUrl(url) {
   } catch { return { dominio: '', nombre: url } }
 }
 
-// Evidencia: una imagen se ve en miniatura; PDF y Word con vista previa; un enlace, con su sitio
+// Evidencia: una imagen se ve en miniatura y los documentos se abren bajo demanda; un enlace, con su sitio
 export function Evidencia({ url, grande = false }) {
   const [viendo, setViendo] = useState(false)
   const [miniaturaRota, setMiniaturaRota] = useState(false)

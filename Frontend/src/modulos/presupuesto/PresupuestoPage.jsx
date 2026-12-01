@@ -173,7 +173,7 @@ export default function PresupuestoPage() {
 
       {registrando && <FormGasto proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setRegistrando(false)} />}
       {editando && <FormGasto gasto={editando} proyectoId={proyecto.id} categorias={categorias.map((c) => c.categoria)} onCerrar={() => setEditando(null)} />}
-      {rechazando && <RechazarGasto gasto={rechazando} onCerrar={() => setRechazando(null)} />}
+      {rechazando && <RechazarGasto gasto={rechazando} onCerrar={() => setRechazando(null)} onRechazado={() => setViendo(null)} />}
     </>
   )
 }
@@ -256,7 +256,7 @@ function DetalleGasto({ gasto, proyectoId, esLider, onCerrar, onEditar, onRechaz
 }
 
 // Motivo obligatorio para rechazar un gasto
-function RechazarGasto({ gasto, onCerrar }) {
+function RechazarGasto({ gasto, onCerrar, onRechazado }) {
   const cliente = useQueryClient()
   const [nota, setNota] = useState('')
   const [error, setError] = useState('')
@@ -265,6 +265,7 @@ function RechazarGasto({ gasto, onCerrar }) {
     onSuccess: () => {
       for (const clave of ['gastos', 'presupuesto', 'dashboard']) cliente.invalidateQueries({ queryKey: [clave, gasto.proyecto] })
       aviso('Gasto rechazado; el miembro puede corregirlo')
+      onRechazado?.()
       onCerrar()
     },
     onError: (e) => setError(e.message),
