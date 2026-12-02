@@ -297,11 +297,13 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
         # La consulta terminó con una pregunta («¿Los marco como leídos?»): el «sí» siguiente la ejecuta sin IA
         contexto['seguimiento'] = cuerpo['siguiente']
     datos = cuerpo.get('datos') if isinstance(cuerpo.get('datos'), dict) else {}
-    filas = [f for clave in ('actividades', 'retrasadas', 'por_vencer') if isinstance(datos.get(clave), list)
-             for f in datos[clave]]
-    if cuerpo.get('ok') and filas and all(isinstance(f, dict) and 'id' in f for f in filas):
-        # «márcala como terminada la segunda» se refiere a esta lista
-        contexto['entidades'] = {'tipo': 'actividad', 'ids': [f['id'] for f in filas][:10]}
+    # «márcala como terminada la segunda» o «la segunda reunión» se refieren a la lista que se acaba de mostrar.
+    for tipo, claves in (('actividad', ('actividades', 'retrasadas', 'por_vencer')), ('reunion', ('reuniones',))):
+        filas = [f for clave in claves if isinstance(datos.get(clave), list) for f in datos[clave]]
+        if cuerpo.get('ok') and filas and all(isinstance(f, dict) and 'id' in f for f in filas):
+            contexto['entidades'] = {'tipo': tipo, 'ids': [f['id'] for f in filas][:10],
+                                     'titulos': [f.get('titulo') or f.get('nombre') or '' for f in filas][:10]}
+            break
     preguntar_proyectos = None
     if canal_voz.get() and cuerpo.get('codigo') in A_MEDIAS:
         faltantes = cuerpo.get('faltantes') or []
@@ -1391,6 +1393,15 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             argumentos = {**pendiente['argumentos'], 'responsable': (responsable or correccion)[1].strip()}
             cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
             return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)
+
+    # «La segunda» o «esa» sobre una lista de reuniones: abre el detalle sin IA.
+    if (canal_web.get() and not pendiente and not contexto.get('accion') and entidades
+            and (referencia := extraer.referencia_reunion(mensaje, normal, entidades))):
+        nombre, argumentos = referencia
+        cuerpo, _ = tools.llamar(nombre, usuario, argumentos)
+        if cuerpo.get('ok'):
+            _registrar(usuario, mensaje, cuerpo['mensaje'], nombre, (0, 0))
+        return _de_tool(nombre, argumentos, cuerpo, contexto)
 
     # Petición frecuente dicha completa («agenda una reunión el jueves a las 4 virtual», «marca Login como terminada»,
     # «avísale a Ana que…», «¿qué tiene Luis?»): sin IA, la tool pregunta lo que falte y pide confirmación

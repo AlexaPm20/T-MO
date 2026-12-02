@@ -117,6 +117,17 @@ def reasignar(normal):
     return 'preparar_asignar_actividad', {'actividad': m[1].strip(), 'responsable': m[2].strip()}
 
 
+def referencia_reunion(mensaje, normal, entidades):
+    """«La segunda», «esa» o «la última» sobre la lista de reuniones del turno anterior."""
+    if (entidades or {}).get('tipo') != 'reunion' or not (ids := (entidades or {}).get('ids')):
+        return None
+    if (i := campos.posicion(normal, len(ids))) is not None:
+        return 'consultar_reunion', {'reunion': ids[i]}
+    if REFERENCIA.fullmatch(normal) and len(ids) == 1:
+        return 'consultar_reunion', {'reunion': ids[0]}
+    return None
+
+
 def aviso(original):
     texto = original.strip().rstrip('.!')
     if not (m := AVISA.match(texto)):
