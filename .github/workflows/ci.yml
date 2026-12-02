@@ -165,7 +165,13 @@ jobs:
         run: |
           git fetch origin main
           if git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
-            git push origin "$GITHUB_SHA:refs/heads/main"
+            # main exige los checks de este workflow; GitHub puede tardar en darlos por buenos tras
+            # terminar cada job, así que se reintenta unos minutos antes de rendirse.
+            for intento in 1 2 3 4 5 6; do
+              git push origin "$GITHUB_SHA:refs/heads/main" && break
+              [[ $intento == 6 ]] && exit 1
+              sleep 30
+            done
             echo "main → ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "::error::main tiene commits que dev no tiene; se promueve a mano."
