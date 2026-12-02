@@ -148,13 +148,17 @@ class HiloYConfirmacion(Flujos):
         self.assertFalse(AccionAgente.objects.exists())
         self.sin_ia()
 
-    def test_07_ok_gracias_confirma_y_por_favor_cambia_la_fecha_no(self):
+    def test_07_ok_gracias_no_confirma_y_si_confirma(self):
         c = self.reunion_preparada()
         cambio = self.chat('por favor cambia la fecha', c['contexto'])
         self.assertEqual(self.falta(cambio), 'fecha', cambio)
         self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
-        # «ok gracias», «listo» o «sí, adelante» confirman (decisión de la persona usuaria)
+        # «ok gracias» ya no ejecuta: mantiene la acción y la recuerda
         c = self.chat('ok gracias', self.reunion_preparada()['contexto'])
+        self.assertIn('De nada. Sigue pendiente', c['respuesta'])
+        self.assertIn('accion', c['contexto'])
+        self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+        c = self.chat('sí', c['contexto'])
         self.assertEqual(c['respuesta'], 'Reunión agendada y participantes notificados.', c)
         self.sin_ia()
 

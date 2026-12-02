@@ -8,8 +8,10 @@ from django.utils import timezone
 
 from reuniones.models import Reunion
 
+from . import campos
+from .interprete import normalizar
 from .models import AccionAgente, RespuestaBanco, TurnoAgente
-from .test_flujos import Flujos
+from .test_flujos import Flujos, proximo
 from .tests import ELIAS
 
 
@@ -123,4 +125,36 @@ class ControlesDeConversacion(Flujos):
         self.assertIn('Sigue pendiente', c['respuesta'])
         self.assertIn('Reunión de planeación', c['respuesta'])
         self.assertIn('accion', c['contexto'])
+        self.sin_ia()
+
+
+class ConfirmacionEstricta(Flujos):
+    def test_palabras_fuertes_y_debiles(self):
+        for frase in ('sí', 'sip', 'claro', 'confirmo', 'hazlo', 'adelante', 'dale', 'sí, adelante'):
+            with self.subTest(frase=frase):
+                self.assertTrue(campos.es_confirmacion(normalizar(frase)))
+        for frase in ('ok', 'listo', 'va', 'sale', 'perfecto', 'gracias', 'por favor'):
+            with self.subTest(frase=frase):
+                self.assertFalse(campos.es_confirmacion(normalizar(frase)))
+        for frase in ('ok', 'listo', 'va', 'sale', 'perfecto'):
+            with self.subTest(frase=frase):
+                self.assertTrue(campos.es_confirmacion_debil(normalizar(frase)))
+        self.assertFalse(campos.es_confirmacion_debil('gracias'))
+
+    def test_ok_pregunta_y_si_confirma(self):
+        c = self.reunion_preparada()
+        ok = self.chat('ok', c['contexto'])
+        self.assertIn('¿Confirmas?', ok['respuesta'])
+        self.assertIn('accion', ok['contexto'])
+        self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+        si = self.chat('sí', ok['contexto'])
+        self.assertEqual(si['respuesta'], 'Reunión agendada y participantes notificados.')
+        self.sin_ia()
+
+    def test_ok_con_correccion_corrige_sin_ejecutar(self):
+        c = self.reunion_preparada()
+        c = self.chat('ok, mejor el martes', c['contexto'])
+        self.assertIn('accion', c, c)
+        self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+        self.assertEqual(AccionAgente.objects.get().parametros['fecha'], proximo('martes').isoformat())
         self.sin_ia()

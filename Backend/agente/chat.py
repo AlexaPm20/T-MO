@@ -746,6 +746,8 @@ def _llenar(usuario, mensaje, normal, pendiente, contexto):
         nuevos = {campo: opcion['id']}
     elif campo in BOOLEANOS:
         if (valor := campos.booleano(normal)) is None:
+            if campos.es_confirmacion_debil(normal):
+                return _respuesta('¿Sí o no?', contexto, tool=nombre, codigo='datos_faltantes')
             return None
         nuevos = {campo: valor}
     elif campo.startswith('campos.') or campo in TEXTO_LIBRE:
@@ -855,6 +857,8 @@ def _seguimiento(usuario, normal, seguimiento, contexto):
         return _de_tool(nombre, argumentos, cuerpo, contexto)
     if campos.es_negacion(normal):
         return _respuesta('Entendido. ¿Te ayudo con algo más?', contexto)
+    if campos.es_confirmacion_debil(normal):
+        return _respuesta('¿Lo hago? Di «sí» o «no».', contexto)
     return None
 
 
@@ -1001,6 +1005,14 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             return resultado
         if corregida := _corregir(usuario, normal, pendiente, contexto):
             return corregida
+        if contexto.get('accion') and re.fullmatch(r'(?:ok |listo |perfecto )?(?:muchas )?gracias', normal):
+            resumen = _resumen_accion(usuario, contexto['accion']) or '¿Confirmas?'
+            return _respuesta(f'De nada. Sigue pendiente: {resumen} ¿Confirmas?', contexto, tool=pendiente.get('tool'),
+                              accion={'id': contexto['accion']})
+        if campos.es_confirmacion_debil(normal):
+            resumen = _resumen_accion(usuario, contexto['accion']) or '¿Confirmas?'
+            return _respuesta(f'¿Confirmas? {resumen}', contexto, tool=pendiente.get('tool'),
+                              accion={'id': contexto['accion']})
     elif pendiente.get('rehacer'):
         if campos.es_confirmacion(normal):
             nombre, argumentos = pendiente['tool'], pendiente.get('argumentos') or {}
@@ -1276,7 +1288,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _de_tool('listar_mis_proyectos', {}, cuerpo, contexto)
 
     # «Sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: se repite la tool con ese permiso
-    if pendiente.get('continuar') and SI.match(normal):
+    if pendiente.get('continuar') and campos.es_confirmacion(normal):
         argumentos = {**pendiente['argumentos'], pendiente['continuar']: True}
         cuerpo, _ = tools.llamar(pendiente['tool'], usuario, argumentos)
         return _de_tool(pendiente['tool'], argumentos, cuerpo, contexto)

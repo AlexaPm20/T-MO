@@ -15,14 +15,18 @@ from .interprete import DIAS, MESES, _fecha, _hora, normalizar
 
 # ===================== Sí y no =====================
 
-# Confirmaciones claras: bastan solas o con otras confirmaciones o cortesías («sí, gracias», «sí, adelante»)
-CONFIRMA = ['si', 'sip', 'sipi', 'claro', 'confirmo', 'confirma', 'confirmas', 'confirmado', 'confirmar', 'confirmalo', 'confirmala',
-            'claro que si', 'si confirmo', 'si quedo listo', 'quedo listo', 'adelante', 'dale',
-            'hazlo', 'envialo', 'mandalo', 'agendala', 'agendalo', 'asignala', 'reasignala', 'registralo', 'guardalo',
-            'proponla', 'proponlo', 'procede', 'si claro', 'si por favor', 'por supuesto', 'si hazlo']
-# Confirmaciones de una palabra; también con cortesías («ok gracias», «listo, gracias»): decisión de la persona usuaria
-DEBILES = ['ok', 'okay', 'okey', 'oki', 'va', 'sale', 'listo', 'hecho', 'perfecto', 'esta bien', 'de acuerdo',
-           'correcto', 'por favor', 'porfa', 'vale', 'exacto', 'eso es', 'asi es']
+# Confirmaciones fuertes: solo estas ejecutan una acción. «ok», «listo», «va» o «gracias» preguntan antes.
+CONFIRMA = ['si', 'sip', 'sipi', 'claro', 'confirmo', 'confirma', 'confirmas', 'confirmado', 'confirmar', 'confirmalo',
+            'confirmala', 'claro que si', 'si confirmo', 'si quedo listo', 'quedo listo', 'hazlo', 'hazla', 'envialo',
+            'mandalo', 'agendala', 'agendalo', 'asignala', 'reasignala', 'registralo', 'guardalo', 'proponla',
+            'proponlo', 'adelante', 'dale', 'procede', 'correcto', 'de acuerdo', 'por supuesto', 'si claro',
+            'si por favor', 'si hazlo']
+# Confirmaciones débiles: se aceptan como «quiero confirmar», pero piden un «sí» explícito.
+DEBILES = ['ok', 'okay', 'okey', 'oki', 'va', 'sale', 'listo', 'hecho', 'perfecto', 'esta bien', 'vale', 'exacto',
+           'eso es', 'asi es', 'por favor', 'porfa', 'gracias', 'andale', 'orale', 'aja', 'arre', 'chido', 'excelente',
+           'jalo', 'obvio', 'simon', 'simona', 'sobres', 'ya estas', 'eso mero']
+# Del banco de modismos solo estos cuentan como fuertes; el resto pide confirmación.
+MODISMOS_FUERTES = {'afirmativo', 'asi es', 'confirmado', 'por supuesto', 'procede', 'sipi', 'de una'}
 NIEGA = ['no', 'nop', 'nel', 'nopi', 'mejor no', 'no gracias', 'para nada', 'negativo', 'todavia no', 'aun no',
          'ahorita no', 'cancela', 'cancelar', 'cancelalo', 'cancelala', 'olvidalo', 'dejalo', 'mejor olvidalo']
 CORTESIA = ['gracias', 'muchas gracias', 'por favor', 'porfa', 'oye', 'ya', 'quedo']
@@ -44,8 +48,15 @@ def _solo(normal, permitidas):
 
 
 def es_confirmacion(normal):
-    debiles = set(DEBILES) | set(_modismos('confirmar'))
-    usadas = _solo(normal, CONFIRMA + list(debiles) + CORTESIA)
+    """Solo una confirmación fuerte ejecuta una acción."""
+    usadas = _solo(normal, CONFIRMA + [m for m in _modismos('confirmar') if m in MODISMOS_FUERTES] + CORTESIA)
+    return bool(usadas) and not set(usadas) <= set(CORTESIA)
+
+
+def es_confirmacion_debil(normal):
+    """«Ok», «listo», «va»…: no ejecutan, pero el agente pregunta «¿Confirmas?» en vez de tratarlos como un dato."""
+    debiles = [m for m in _modismos('confirmar') if m not in MODISMOS_FUERTES]
+    usadas = _solo(normal, DEBILES + debiles + CORTESIA)
     return bool(usadas) and not set(usadas) <= set(CORTESIA)
 
 
