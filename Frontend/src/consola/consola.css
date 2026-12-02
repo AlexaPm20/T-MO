@@ -95,3 +95,16 @@
 .submenu-consola { display: flex; flex-direction: column; gap: 1px; margin: -2px 0 4px }
 .submenu-consola a { padding: 5px 12px 5px 34px; font-size: var(--t-sm); opacity: .78 }
 .submenu-consola a.active, .submenu-consola a:hover { opacity: 1 }
+
+/* Guías: tarjetas de comandos, no una lista larga de texto */
+.guias-grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; align-content: start }
+.guia-card { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1px solid var(--ln);
+  border-radius: var(--r-s); background: var(--card); min-width: 0 }
+.guia-card-cab { display: flex; align-items: flex-start; gap: 8px; min-width: 0 }
+.guia-card-cab svg { flex: none; margin-top: 2px; color: var(--p) }
+.guia-card-cab b { min-width: 0; overflow-wrap: anywhere }
+.guia-comando { margin: 0 }
+.guia-comando code { display: block; padding: 8px 10px; border-radius: var(--r-s); background: var(--bg);
+  color: var(--tx); font-size: var(--t-sm); overflow-wrap: anywhere }
+.guia-card .btn { align-self: flex-start; margin-top: auto }

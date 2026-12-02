@@ -1,7 +1,7 @@
 // Librerías
 import { Suspense, useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, Mic, X } from 'lucide-react'
+import { ArrowLeft, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, Mic, X } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -29,11 +29,11 @@ import { CLASES_PAGINA, claseEntradaPagina } from '../layout/transicionPagina'
 const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
   { ruta: 'chat', etiqueta: 'Chat', icono: MessagesSquare },
-  { ruta: 'guias', etiqueta: 'Guías', icono: BookOpenText },
   { ruta: 'voz', etiqueta: 'Voz', icono: Mic },
   { ruta: 'registro', etiqueta: 'Registro de preguntas', icono: ListChecks, sub: [
     { ruta: 'banco', etiqueta: 'Respuestas fijas' },
     { ruta: 'aprendizaje', etiqueta: 'Enseñanzas' },
+    { ruta: 'guias', etiqueta: 'Guías' },
   ] },
   { ruta: 'conocimiento', etiqueta: 'Conocimiento', icono: Lightbulb },
 ]

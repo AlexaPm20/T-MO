@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpenText, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BookOpenText, Copy, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
@@ -10,7 +10,7 @@ import { api } from '../conexion/cliente'
 import { CONSOLA_GUIA, CONSOLA_GUIA_OPCIONES, CONSOLA_GUIAS, CONSOLA_GUIAS_INCLUIDAS } from '../modulos/api'
 
 // Componentes
-import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda, Interruptor } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Esqueleto from '../componentes/Esqueleto'
 import EstadoContenido from '../componentes/EstadoContenido'
@@ -20,16 +20,18 @@ import Selector from '../componentes/Selector'
 import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
 import TextoAviso from '../modulos/TextoAviso'
+import TabsRegistro from './TabsRegistro'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import { invalido, useErrores } from '../utilidades/validacion'
 import { obligatorio } from '../utilidades/reglas'
 
-// Frases extra que llevan a una guía. No pueden contradecir las guías del código.
+// Guías del sistema y frases personalizadas que llevan a una guía.
 export default function GuiaConsola() {
   const cliente = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
+  const [vista, setVista] = useState('incluidas')
   const [editando, setEditando] = useState(null)
   const { data: filas = [], isLoading, error } = useQuery({
     queryKey: ['consola', 'guias'], queryFn: () => api(CONSOLA_GUIAS),
@@ -37,7 +39,7 @@ export default function GuiaConsola() {
   const { data: opciones = [] } = useQuery({
     queryKey: ['consola', 'guias', 'opciones'], queryFn: () => api(CONSOLA_GUIA_OPCIONES), staleTime: Infinity,
   })
-  const { data: incluidas = [] } = useQuery({
+  const { data: incluidas = [], isLoading: cargandoIncluidas } = useQuery({
     queryKey: ['consola', 'guias', 'incluidas'], queryFn: () => api(CONSOLA_GUIAS_INCLUIDAS), staleTime: Infinity,
   })
 
@@ -61,73 +63,97 @@ export default function GuiaConsola() {
   const incluidasVisibles = incluidas.filter((g) => !q
     || `${g.titulo} ${g.comando} ${g.ejemplo}`.toLowerCase().includes(q))
 
+  const copiar = async (g) => {
+    try {
+      await navigator.clipboard.writeText(g.comando)
+      aviso('Comando copiado')
+    } catch {
+      aviso('No se pudo copiar; selecciona el comando y cópialo a mano.')
+    }
+  }
+
   return (
     <>
-      <Encabezado titulo="Guías" sub="Guías incluidas y frases personalizadas. Las guías del código siempre ganan">
+      <Encabezado titulo="Guías" sub="Comandos para recibir el paso a paso y frases que llevan a una guía; las guías del sistema siempre ganan">
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva frase</button>
       </Encabezado>
+      <TabsRegistro />
 
       <BarraFiltros etiqueta="Filtros de guías" derecha={
-        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar frase o guía…" />
-      } />
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar guía, comando o frase…" />
+      }>
+        <Interruptor etiqueta="Tipo de guía" valor={vista} onCambio={setVista} opciones={[
+          { valor: 'incluidas', etiqueta: 'Guías incluidas', cuenta: cargandoIncluidas ? null : incluidas.length },
+          { valor: 'personalizadas', etiqueta: 'Frases personalizadas', cuenta: isLoading ? null : filas.length },
+        ]} />
+      </BarraFiltros>
 
-      <section className="card columna llena">
-        <p className="sub consola-cuenta">
-          {incluidasVisibles.length} {incluidasVisibles.length === 1 ? 'guía incluida' : 'guías incluidas'} ·
-          di o escribe el comando para recibir el paso a paso
-        </p>
-        <ul className="consola-lista desplaza escalonada">
-          {incluidasVisibles.map((g) => (
-            <li key={g.id}>
-              <div className="flex1">
-                <b>{g.titulo}</b>
-                <p className="sub" style={{ margin: '4px 0' }}>
-                  Di o escribe: <code>{g.comando}</code>
-                </p>
-                {g.ejemplo !== g.comando && <small className="sub">También: «{g.ejemplo}»</small>}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="card columna llena">
-        <p className="sub consola-cuenta">
-          {isLoading ? 'Cargando frases…' : `${visibles.length} ${visibles.length === 1 ? 'frase personalizada' : 'frases personalizadas'}`}
-        </p>
-        {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las guías"
-          descripcion="Revisa tu conexión y vuelve a intentarlo." />
-          : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando frases de guías" />
-            : visibles.length ? (
-              <ul className="consola-lista desplaza escalonada">
-                {visibles.map((a) => (
-                  <li key={a.id} className={a.activa ? undefined : 'apagada'}>
-                    <div className="flex1">
-                      <b>{a.frase}</b>
-                      <p>{a.guia_titulo}</p>
-                      <small className="sub">
-                        {a.usos} {a.usos === 1 ? 'uso' : 'usos'} · {a.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(a.fecha_registro)}
-                      </small>
+      {vista === 'incluidas' ? (
+        <section className="card columna llena">
+          <p className="sub consola-cuenta">
+            {cargandoIncluidas ? 'Cargando guías…' : `${incluidasVisibles.length} ${incluidasVisibles.length === 1 ? 'guía' : 'guías'} · di o escribe el comando para recibir el paso a paso`}
+          </p>
+          {cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando guías incluidas" />
+            : incluidasVisibles.length ? (
+              <ul className="guias-grid">
+                {incluidasVisibles.map((g) => (
+                  <li className="guia-card" key={g.id}>
+                    <div className="guia-card-cab">
+                      <BookOpenText size={17} aria-hidden="true" />
+                      <b>{g.titulo}</b>
                     </div>
-                    <label className="interruptor" title={a.activa ? 'Activa' : 'Apagada'}>
-                      <input type="checkbox" checked={a.activa} disabled={cambiar.isPending}
-                        onChange={(e) => cambiar.mutate({ id: a.id, activa: e.target.checked })} />
-                      <span>{a.activa ? 'Activa' : 'Apagada'}</span>
-                    </label>
-                    <span className="acciones-fila">
-                      <button className="btn ghost chico" aria-label={`Editar ${a.frase}`} onClick={() => setEditando(a)}><Pencil size={16} /></button>
-                      <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} disabled={borrar.isPending}
-                        aria-busy={borrar.isPending} onClick={() => pedirBorrar(a)}><Trash2 size={16} /></button>
-                    </span>
+                    <p className="guia-comando"><code>{g.comando}</code></p>
+                    {g.ejemplo !== g.comando && <small className="sub">También: «{g.ejemplo}»</small>}
+                    <button className="btn ghost chico" onClick={() => copiar(g)}>
+                      <Copy size={15} /> Copiar comando
+                    </button>
                   </li>
                 ))}
               </ul>
             ) : (
               <EstadoContenido compacto icono={BookOpenText} className="aparece"
-                titulo={q ? 'Ninguna frase coincide con la búsqueda.' : 'Aún no hay frases extra.'}
-                descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una frase que pida una guía, por ejemplo «paso a paso para lo mío».'} />
+                titulo="Ninguna guía coincide con la búsqueda." descripcion="Prueba con otras palabras." />
             )}
-      </section>
+        </section>
+      ) : (
+        <section className="card columna llena">
+          <p className="sub consola-cuenta">
+            {isLoading ? 'Cargando frases…' : `${visibles.length} ${visibles.length === 1 ? 'frase personalizada' : 'frases personalizadas'}`}
+          </p>
+          {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las guías"
+            descripcion="Revisa tu conexión y vuelve a intentarlo." />
+            : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando frases de guías" />
+              : visibles.length ? (
+                <ul className="consola-lista desplaza escalonada">
+                  {visibles.map((a) => (
+                    <li key={a.id} className={a.activa ? undefined : 'apagada'}>
+                      <div className="flex1">
+                        <b>{a.frase}</b>
+                        <p>{a.guia_titulo}</p>
+                        <small className="sub">
+                          {a.usos} {a.usos === 1 ? 'uso' : 'usos'} · {a.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(a.fecha_registro)}
+                        </small>
+                      </div>
+                      <label className="interruptor" title={a.activa ? 'Activa' : 'Apagada'}>
+                        <input type="checkbox" checked={a.activa} disabled={cambiar.isPending}
+                          onChange={(e) => cambiar.mutate({ id: a.id, activa: e.target.checked })} />
+                        <span>{a.activa ? 'Activa' : 'Apagada'}</span>
+                      </label>
+                      <span className="acciones-fila">
+                        <button className="btn ghost chico" aria-label={`Editar ${a.frase}`} onClick={() => setEditando(a)}><Pencil size={16} /></button>
+                        <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} disabled={borrar.isPending}
+                          aria-busy={borrar.isPending} onClick={() => pedirBorrar(a)}><Trash2 size={16} /></button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EstadoContenido compacto icono={BookOpenText} className="aparece"
+                  titulo={q ? 'Ninguna frase coincide con la búsqueda.' : 'Aún no hay frases personalizadas.'}
+                  descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una frase que pida una guía, por ejemplo «paso a paso para lo mío».'} />
+              )}
+        </section>
+      )}
 
       {editando && <FormAlias alias={editando.id ? editando : undefined} opciones={opciones}
         onCerrar={() => setEditando(null)} />}
