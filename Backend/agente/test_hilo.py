@@ -7,7 +7,10 @@ from unittest import mock
 
 from usuarios.models import Usuario
 
+from proyectos.models import Proyecto
+
 from . import conversaciones
+from .models import PreguntaAgente
 from .tests import ALEXA, ELIAS, ToolsTestCase
 
 
@@ -81,6 +84,45 @@ class HiloConConsultaIntermedia(ToolsTestCase):
         self.assertEqual(lista.get('tool'), 'listar_mis_proyectos', lista)
         self.assertEqual(final.get('tool'), 'consultar_presupuesto', final)
         self.assertIn('App de inventario', final['respuesta'])
+
+    def test_en_voz_retoma_la_pregunta_tras_la_lista(self):
+        """En voz la falta se llama «mencionar_proyectos»; también debe sobrevivir a la lista y completarse."""
+        usuario = Usuario.objects.get(pk=ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            primero = conversaciones.responder(usuario, None, '¿Cuál es el presupuesto?', None, turnos=2,
+                                               canal=PreguntaAgente.Canal.VOZ)
+            self.assertEqual(primero['contexto']['pendiente']['falta'], 'mencionar_proyectos', primero)
+            conversacion = primero['conversacion']['id']
+            lista = conversaciones.responder(usuario, conversacion, '¿Cuáles proyectos tengo?', None, turnos=2,
+                                             canal=PreguntaAgente.Canal.VOZ)
+            self.assertEqual(lista.get('tool'), 'listar_mis_proyectos', lista)
+            self.assertIn('¿En qué proyecto quieres hacerlo?', lista['respuesta'])
+            final = conversaciones.responder(usuario, conversacion, 'de inventario', None, turnos=2,
+                                             canal=PreguntaAgente.Canal.VOZ)
+        ia.assert_not_called()
+        self.assertEqual(final.get('tool'), 'consultar_presupuesto', final)
+        self.assertIn('App de inventario', final['respuesta'])
+        self.assertNotIn('no lo puedo hacer', final['respuesta'].lower())
+        self.assertNotIn('pendiente', final['contexto'])
+        self.assertNotIn('pendiente_previo', final['contexto'])
+
+    def test_en_voz_el_nombre_repetido_completa_el_presupuesto(self):
+        """La transcripción puede repetir el nombre («gestión Gestión de expedientes»); debe completar la pregunta."""
+        Proyecto.objects.filter(pk=1).update(nombre='Gestión de expedientes')
+        usuario = Usuario.objects.get(pk=ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            primero = conversaciones.responder(usuario, None, '¿Cuál es el presupuesto?', None, turnos=2,
+                                               canal=PreguntaAgente.Canal.VOZ)
+            conversacion = primero['conversacion']['id']
+            lista = conversaciones.responder(usuario, conversacion, '¿Cuáles proyectos tengo?', None, turnos=2,
+                                             canal=PreguntaAgente.Canal.VOZ)
+            self.assertEqual(lista.get('tool'), 'listar_mis_proyectos', lista)
+            final = conversaciones.responder(usuario, conversacion, 'gestión Gestión de expedientes.', None,
+                                             turnos=2, canal=PreguntaAgente.Canal.VOZ)
+        ia.assert_not_called()
+        self.assertEqual(final.get('tool'), 'consultar_presupuesto', final)
+        self.assertIn('Gestión de expedientes', final['respuesta'])
+        self.assertNotIn('no lo puedo hacer', final['respuesta'].lower())
 
 
 class SaludoConNombre(ToolsTestCase):

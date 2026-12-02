@@ -116,7 +116,11 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
         ])
     canal = canal or (PreguntaAgente.Canal.CONSOLA if consola else PreguntaAgente.Canal.WEB)
     resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial, aclara=aclara)
-    proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
+    proyecto = (resultado.get('datos') or {}).get('proyecto_id')
+    # Solo se recuerda el proyecto cuando la petición se entendió: un nombre suelto que terminó en «no lo puedo hacer»
+    # no debe cambiar el proyecto de las preguntas siguientes.
+    if not proyecto and resultado.get('tool'):
+        proyecto = chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
     if proyecto:
         resultado['contexto']['proyecto_actual'] = proyecto
     elif sidebar and not resultado['contexto'].get('pendiente') and not resultado['contexto'].get('accion'):

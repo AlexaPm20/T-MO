@@ -371,13 +371,15 @@ class DispositivoVozView(DispositivoView):
             return self._error(error.codigo, error.mensaje, 503)
         # Incluye la espera si otro audio se estaba transcribiendo: es lo que de verdad espera el Stick
         ms_transcripcion = int((time.monotonic() - inicio) * 1000)
+        # Lo transcrito se corrige con las correcciones de voz y el vocabulario de la cuenta.
+        texto = vocabulario.corregir(texto, request.user)
+        # También se guarda cuando la transcripción quedó vacía: es la muestra que permite ver si el audio llegó
+        # silencioso o si el modelo no entendió.
+        guardar_muestra(request, request.body, texto, original, ms_transcripcion)
         if not texto:
             eventos_oficina.emitir(request.user, 'listo', origen='stick')
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
-        # Lo transcrito se corrige con las correcciones de voz y el vocabulario de la cuenta.
-        texto = vocabulario.corregir(texto, request.user)
-        guardar_muestra(request, request.body, texto, original, ms_transcripcion)
         conversacion = None
         if id_conv := request.query_params.get('conversacion'):
             try:

@@ -147,6 +147,9 @@ SALUDOS_HORA = (('buenos dias', 'Buenos días'), ('buen dia', 'Buen día'), ('bu
                 ('buenas noches', 'Buenas noches'))
 # Una pregunta pendiente que se interrumpió con otra consulta se recuerda estos turnos más
 TURNOS_PENDIENTE_PREVIO = 2
+# En la web la pregunta pendiente usa «proyecto»; en la voz se guarda como «mencionar_proyectos» para ofrecer la lista
+# sin depender del menú lateral. Las dos formas se contestan igual.
+FALTAS_PROYECTO = {'proyecto', 'mencionar_proyectos'}
 # Palabras de «crea una actividad en este proyecto»: si el mensaje no trae nada más, no hace falta la IA
 PALABRAS_CREACION = {'crea', 'cree', 'creo', 'crear', 'creame', 'creeme', 'nueva', 'nuevo', 'agrega', 'agregar', 'anade',
                      'registra', 'hacer', 'haz', 'hazme', 'realiza', 'realizar', 'genera', 'generar', 'una', 'un', 'la',
@@ -682,7 +685,7 @@ def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
     opciones = pendiente.get('opciones') or []
     if any(normalizar(o['texto']) == normal for o in opciones):
         return True
-    if pendiente.get('falta') != 'proyecto':
+    if pendiente.get('falta') not in FALTAS_PROYECTO:
         return False
     candidatos = [SimpleNamespace(pk=o['id'], nombre=o['texto']) for o in opciones] or proyectos_abiertos(usuario)
     return bool(proyectos_aproximados(mensaje, candidatos) or proyecto_mencionado(usuario, normal))
@@ -1005,7 +1008,7 @@ def _retomar(resultado, previo, normal):
         # La consulta interrumpió una acción por confirmar: se recuerda y el siguiente «sí» la confirma
         resultado['respuesta'] = f'{resultado["respuesta"]} Sigue pendiente: {previo["pregunta"]}'
         contexto['ultima'] = resultado['respuesta']
-    elif (previo['pendiente'].get('falta') == 'proyecto' and resultado.get('tool') == 'listar_mis_proyectos'
+    elif (previo['pendiente'].get('falta') in FALTAS_PROYECTO and resultado.get('tool') == 'listar_mis_proyectos'
             and not resultado.get('codigo')):
         preguntas = re.findall(r'¿[^¿?]*\?', previo.get('pregunta') or '')
         resultado['respuesta'] = f'{resultado["respuesta"]} {preguntas[-1] if preguntas else "¿De cuál proyecto?"}'
