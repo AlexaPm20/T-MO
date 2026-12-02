@@ -85,6 +85,8 @@ A_MEDIAS = {'datos_faltantes', 'ambiguo', 'ya_asignada', 'funcion_distinta', 'fe
             'invalido', 'sin_entregables'}
 MAX_TOOLS = 2
 MAX_HISTORIAL_IA = 200  # caracteres por mensaje previo que se mandan a la IA local
+MAX_HISTORIAL_MENSAJES = 4  # dos turnos: el último y el anterior, para no perder referencias
+MAX_HISTORIAL_TOTAL = 600  # presupuesto total de esos mensajes
 # Día libre del proyecto: no se atienden consultas ni acciones; solo se avisa y se cierra el estado de la oficina
 MENSAJE_DIA_LIBRE = ('Hoy el equipo está de día libre, así que no puedo atender solicitudes. '
                      'Mañana con gusto retomamos lo pendiente.')
@@ -158,7 +160,8 @@ SISTEMA = ('Eres Tmo-T AI, el asistente de gestión de proyectos. '
            'plantillas, reportes, minutas, incidentes, presupuesto o avance, llama una de las tools con los datos que '
            'dio el usuario; no inventes ni adivines datos que no dijo, deja fuera los argumentos que no conozcas. '
            'Pasa fechas y horas tal como las dijo el usuario (por ejemplo «el jueves», «a las 4»). Si te piden algo '
-           'fuera de eso y no es pedir ayuda con un bloqueo de trabajo, responde exactamente: «{fuera}»')
+           'fuera de eso y no es pedir ayuda con un bloqueo de trabajo, responde exactamente: «{fuera}». '
+           'No repitas la respuesta anterior si la petición es nueva; si no la entiendes, haz una pregunta concreta.')
 QUIEN = ' Hoy es {dia} {fecha}. El usuario es {nombre} ({rol}).'
 APOYO = ('Si el usuario está atorado con su trabajo, responde en máximo tres frases con una pregunta para entender el '
          'bloqueo o una sugerencia concreta, sin inventar datos del proyecto.')
@@ -388,6 +391,8 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
             or ('confirmar' if previo and contexto.get('accion') else None)}
     original = _por_aclarar(usuario, aclara)
     sidebar = contexto.get('proyecto_sidebar')
+    anterior = contexto.get('ultima')
+    anterior_mensaje = contexto.get('ultimo_mensaje')
     tiempos = {}
     token_medicion, token_memo = medicion.set(tiempos), aprendizaje.memo.set({})
     try:
@@ -404,6 +409,20 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
         aprendizaje.memo.reset(token_memo)
     tiempos['ms_cola'] = tiempos.get('ms_cola', puente.espera_cola.get(None))
     resultado['via'] = via_de(resultado)
+    normal = normalizar(mensaje or '')
+    # Red de seguridad: si una petición nueva recibe exactamente la respuesta anterior, no repetirla.
+    if (resultado.get('respuesta') and resultado['respuesta'] == anterior and mensaje and anterior_mensaje != mensaje
+            and not resultado.get('tool') and not resultado.get('accion') and resultado.get('codigo') not in A_MEDIAS
+            and not REPITE.match(normal) and not campos.es_confirmacion(normal) and not campos.es_negacion(normal)):
+        resultado['respuesta'] = ('No entendí esa consulta nueva. ¿Quieres que la trate como una consulta aparte '
+                                  'o retomamos lo pendiente?')
+        resultado['codigo'] = 'no_repetir'
+        resultado['contexto'] = {**resultado.get('contexto', {}), 'ultima': resultado['respuesta']}
+    if resultado.get('tool') and resultado.get('respuesta'):
+        resultado['contexto'] = {**(resultado.get('contexto') or {}),
+                                 'tema': {'tool': resultado['tool'], 'texto': resultado['respuesta'][:160]}}
+    if mensaje:
+        resultado['contexto'] = {**(resultado.get('contexto') or {}), 'ultimo_mensaje': mensaje[:500]}
     argumentos = resultado.pop('argumentos', None)
     # Se puede aprender si una tool respondió bien a un mensaje escrito que no completaba una acción a medias
     aprendible = bool(resultado.pop('tool_ok', False) and resultado.get('tool') and (mensaje or '').strip()
@@ -624,15 +643,19 @@ def _consulta_breve(usuario, normal, proyecto_objetivo, sidebar):
 
 
 def _historial_corto(historial):
-    """Para la IA local (modelo pequeño en CPU) solo el último turno, recortado: cada palabra de más alarga la espera y
-    casi no le ayuda a entender. De la respuesta del asistente se conserva el final, donde está su pregunta
-    («… ¿Confirmas?»); del mensaje de la persona, el principio."""
+    """Para la IA local (modelo pequeño en CPU) solo los dos últimos turnos, recortados y con un presupuesto total.
+    De la respuesta del asistente se conserva el final, donde está su pregunta («… ¿Confirmas?»); del mensaje de la
+    persona, el principio. Si hay que recortar, se van los mensajes más viejos, nunca la última pregunta."""
     def recorte(m):
         texto = m['content']
         if len(texto) <= MAX_HISTORIAL_IA:
             return texto
         return '…' + texto[-MAX_HISTORIAL_IA:] if m.get('role') == 'assistant' else texto[:MAX_HISTORIAL_IA]
-    return [{**m, 'content': recorte(m)} for m in list(historial or [])[-2:]]
+
+    mensajes = [{**m, 'content': recorte(m)} for m in list(historial or [])[-MAX_HISTORIAL_MENSAJES:]]
+    while len(mensajes) > 2 and sum(len(m['content']) for m in mensajes) > MAX_HISTORIAL_TOTAL:
+        mensajes.pop(0)
+    return mensajes
 
 
 def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
@@ -1434,6 +1457,10 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                     'Si solo piden información, elige una herramienta de lectura.')
     if historial:
         sistema += ' Usa los turnos previos para entender referencias. Consulta las herramientas para datos actuales.'
+    tema_anterior = contexto.get('tema') if isinstance(contexto.get('tema'), dict) else None
+    if tema_anterior and tema_anterior.get('texto'):
+        sistema += (f' Lo último que se habló fue: {tema_anterior["texto"]}. Si la petición es distinta, '
+                    'no repitas esa respuesta.')
     # Lo variable al final, para no romper el prefijo que Ollama ya tiene en caché
     proyecto_rol = (proyecto_objetivo.pk if proyecto_objetivo
                     else (pendiente.get('argumentos') or {}).get('proyecto') if pendiente else None) or sidebar

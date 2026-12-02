@@ -8,11 +8,12 @@ from django.utils import timezone
 
 from reuniones.models import Reunion
 
-from . import campos
+from . import campos, chat
 from .interprete import normalizar
 from .models import AccionAgente, RespuestaBanco, TurnoAgente
 from .test_flujos import Flujos, proximo
 from .tests import ELIAS
+from usuarios.models import Usuario
 
 
 class ContextoQueCaduca(Flujos):
@@ -158,3 +159,36 @@ class ConfirmacionEstricta(Flujos):
         self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
         self.assertEqual(AccionAgente.objects.get().parametros['fecha'], proximo('martes').isoformat())
         self.sin_ia()
+
+
+class HistorialYNoRepetir(Flujos):
+    def test_el_historial_corto_conserva_dos_turnos_y_el_presupuesto(self):
+        historial = [{'role': 'user' if i % 2 == 0 else 'assistant', 'content': f'mensaje {i} ' + 'x' * 180}
+                     for i in range(6)]
+        corto = chat._historial_corto(historial)
+        self.assertLessEqual(len(corto), 4)
+        self.assertLessEqual(sum(len(m['content']) for m in corto), chat.MAX_HISTORIAL_TOTAL)
+        self.assertEqual(corto[-1]['content'], historial[-1]['content'][-200:] if len(historial[-1]['content']) > 200
+                         else historial[-1]['content'])
+
+    def test_no_repite_la_respuesta_anterior_en_una_consulta_nueva(self):
+        self.entrar(ELIAS)
+        self.ia.return_value = ({'role': 'assistant', 'content': 'No sé qué hacer.'}, 10, 5)
+        primero = self.chat('estoy atorado con el login')
+        self.assertEqual(primero['respuesta'], 'No sé qué hacer.')
+        segundo = self.chat('estoy atorado con el correo', primero['contexto'])
+        self.assertIn('No entendí esa consulta nueva', segundo['respuesta'])
+        self.assertEqual(segundo['codigo'], 'no_repetir')
+
+    def test_el_tema_anterior_queda_en_el_contexto(self):
+        self.entrar(ELIAS)
+        c = self.chat('¿Qué actividades tengo?')
+        self.assertEqual(c['contexto']['tema']['tool'], 'consultar_actividades')
+
+    def test_el_puente_recibe_cuatro_mensajes_previos_como_maximo(self):
+        usuario = Usuario.objects.get(pk=ELIAS)
+        self.ia.return_value = ({'role': 'assistant', 'content': ''}, 1, 1)
+        historial = [{'role': 'user' if i % 2 == 0 else 'assistant', 'content': f'mensaje {i}'} for i in range(6)]
+        chat.conversar_web(usuario, 'consulta rara', {}, historial=historial)
+        mensajes = self.ia.call_args[0][0]
+        self.assertEqual(len(mensajes), 6)  # system + 4 previos + el mensaje actual
