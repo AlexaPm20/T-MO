@@ -19,6 +19,30 @@
 
 ---
 
+## 0.1 Estado de avance (2026-12-02)
+
+Implementado y mergeado a `dev` en la rama `feat/mejora-agente`, con `python verificar.py` en verde y **586 pruebas del agente**:
+
+- Contexto que caduca a los 10 minutos, acción de 15 minutos, «nueva consulta», «olvida lo anterior» y «¿en qué quedamos?».
+- Jerarquía **sistema > banco > aprendido**: las guías, atajos y consultas ganan; el banco y lo aprendido son el último apoyo antes de la IA.
+- Guías: «paso a paso», «dame la guía», «guíame», «tutorial»; opciones cuando no hay tema; título vs. guía.
+- Pestaña **Guías** en la consola para agregar frases a una guía sin contradecir las del código.
+- Detector de conflictos, pestaña de conflictos en Aprendizaje y comandos `revisar_conflictos` / `desactivar_conflictos` (desactivan, no borran).
+- Confirmación estricta: «ok», «listo», «va», «sale» y «gracias» preguntan; solo las fuertes ejecutan.
+- Proyecto del menú para consultas nuevas; una acción pendiente conserva su proyecto; «cambia al proyecto X» y «¿cuál es el proyecto activo?».
+- Dos turnos de historial para el puente, tema anterior y red de seguridad contra respuestas repetidas.
+- Referencias «la segunda» / «esa» para actividades y reuniones.
+- Atajos con `contiene` en el chat principal y capas deterministas siempre, también con OpenAI.
+- «Ayuda» y permisos no se guardan como título.
+- Día libre por proyecto: solo bloquea el proyecto que lo tiene; las consultas generales lo excluyen y avisan; el Stick recibe el aviso.
+- **Consola → Voz**: correcciones «se oye → debe decir», probar frase y muestras de audio para calibrar el M5.
+- Botón B mantenido 1.5 s en el Stick: nueva conversación; sesión por día y la anterior queda en el historial. Firmware actualizado por USB.
+- Transcripción configurable con `VOZ_WHISPER_MODELO` / `VOZ_WHISPER_BEAM`; descarte del micrófono 350 ms, grabación de hasta 15 s y pitido de «listo» después del descarte.
+
+Pendiente (fase 4, opcional): similitud/clasificador sin IA, embeddings, sincronización PC ↔ servidor, autoaprendizaje de la IA «por revisar», datos fijos y pasos encadenados. No se empieza hasta que la limpieza de producción esté revisada.
+
+---
+
 ## 1. Qué hay hoy y qué se conserva
 
 ### 1.1 Estado de partida

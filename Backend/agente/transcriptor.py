@@ -17,14 +17,14 @@ from pathlib import Path
 # El modelo se guarda dentro de T-MO, no en la caché compartida de la cuenta, para no cruzarse con otros proyectos
 CACHE_MODELOS = Path(__file__).resolve().parent.parent / 'voces' / 'hf'
 
-MODELO = 'base'
+MODELO = os.getenv('VOZ_WHISPER_MODELO', 'base')
 HILOS = 2
 PICO_MINIMO = 300
 GANANCIA = 0.9
 
 OPCIONES_TRANSCRIPCION = {
     'language': 'es',
-    'beam_size': 1,  # búsqueda directa: cerca de un segundo menos que la cuidadosa, casi la misma precisión
+    'beam_size': int(os.getenv('VOZ_WHISPER_BEAM', '1')),  # 1 es rápido; 3 mejora la precisión a cambio de tiempo
     'condition_on_previous_text': False,
     'temperature': (0.0, 0.2, 0.4),
     'vad_filter': True,

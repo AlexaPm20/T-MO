@@ -123,3 +123,28 @@ La prueba falla si:
 - Cada tool excepto `confirmar_accion` y `cancelar_accion` tiene al menos una intención o un control.
 - No hay frases duplicadas con distinta tool.
 - La Guía breve regenerada incluye los comandos nuevos.
+
+## 9. Comandos implementados en la primera ronda
+
+| Frase o caso | Resultado esperado |
+|---|---|
+| «paso a paso para crear una actividad» | Guía de actividad, sin IA |
+| «dame la guía para invitar a alguien» | Guía de invitaciones |
+| «guíame para asignar una tarea» | Guía de actividad |
+| «paso a paso» sin tema | Opciones de guías comunes, sin IA |
+| «cómo creo una nueva actividad» | Guía de actividad, nunca pedir datos |
+| Título pendiente + «cómo mejorar el reporte» | «¿Es el título o quieres la guía?» |
+| Frase aprendida que choca con una guía | Gana la guía; la frase se marca como conflicto |
+| Banco que choca con una guía o atajo | Gana el sistema; no se usa el banco |
+| «ok», «listo», «va», «sale», «gracias» con acción | No ejecuta; pregunta «¿Confirmas?» |
+| «sí», «confirmo», «hazlo», «adelante», «dale» | Ejecuta la acción preparada |
+| «cambia al proyecto Manual de usuario» | Cambia el proyecto de la conversación |
+| «¿cuál es el proyecto activo?» | Dice el proyecto real del menú |
+| «¿qué actividades tengo?» con un proyecto de día libre | Responde con los demás y avisa que no incluyó el de día libre |
+| Acción sobre el proyecto de día libre | Solo el aviso; no prepara nada |
+| Voz en día libre | El Stick dice el aviso, sin tools ni IA |
+| «amanda un aviso» | Se corrige a «manda un aviso» antes de atender |
+| «en via un aviso» | Se corrige a «envía un aviso» |
+| Consola → Voz → Probar frase | Muestra el texto original y el corregido |
+| Botón B mantenido 1.5 s | Nueva conversación; la anterior queda en el historial |
+| Consola → Aprendizaje → Conflictos | Lista y permite desactivar frases que el sistema ya cubre |

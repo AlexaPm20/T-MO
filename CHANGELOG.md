@@ -4,6 +4,20 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 
 ## [Sin publicar]
 
+### Agente
+- El sistema gana siempre a lo aprendido: las guías, los comandos y las consultas se revisan antes que el banco y las frases aprendidas; las que chocan se marcan como conflicto y se pueden desactivar sin borrarlas.
+- Nuevas guías por voz y texto: «paso a paso», «dame la guía», «guíame», «tutorial»; si no se dice el tema se ofrecen las guías comunes. La consola tiene una pestaña **Guías** para agregar frases sin contradecir el código.
+- Confirmación estricta: «ok», «listo», «va», «sale», «perfecto» y «gracias» ya no ejecutan una acción; preguntan «¿Confirmas?». «Sí», «confirmo», «hazlo», «adelante» y «dale» sí ejecutan.
+- El proyecto del menú manda para consultas nuevas; una acción pendiente conserva su proyecto. Se agrega «cambia al proyecto X» y «¿cuál es el proyecto activo?».
+- El puente recibe hasta dos turnos de historial, se guarda el tema anterior y una consulta nueva que recibe la misma respuesta pide aclaración en vez de repetirla.
+- «La segunda» o «esa» abre el detalle de la reunión de la lista anterior; las actividades conservan su referencia.
+- Los atajos con «contiene» funcionan en el chat principal y las capas sin IA se revisan antes del modelo aunque se use OpenAI. «Ayuda» y los permisos no se guardan como título.
+- El día libre es por proyecto: solo bloquea el proyecto que lo tiene; las consultas generales lo excluyen y avisan, y el Stick contesta el aviso en voz.
+- **Consola → Voz**: correcciones «se oye → debe decir», prueba de frases y muestras de audio para calibrar el M5. Las muestras se guardan solo con `VOZ_GUARDAR_MUESTRAS=1`, en una carpeta privada fuera de git.
+- El botón B del Stick, mantenido 1.5 s, pide una conversación nueva; la anterior queda en el historial. El firmware actualiza el descarte del micrófono a 350 ms, permite hasta 15 s de voz y avisa con un pitido cuando puede hablar.
+- La transcripción se puede calibrar con `VOZ_WHISPER_MODELO` y `VOZ_WHISPER_BEAM` sin cambiar código.
+
+
 ### Agregado
 - Agente: el chat detecta el hilo diario del Stick, lo abre cuando tiene un turno reciente y refresca la lista y el detalle para que el mensaje aparezca sin recargar.
 - Agente: consultas de solo lectura para calendario y reuniones, detalle de actividad, entregables, archivos del proyecto, personas, áreas y equipos, ficha del proyecto, gastos, reportes recientes, avisos y aprobaciones.

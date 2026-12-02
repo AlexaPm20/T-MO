@@ -17,7 +17,7 @@ REPRODUCIR = ((0x00, 0x80), (0x01, 0xB5), (0x02, 0x18), (0x0D, 0x01), (0x12, 0x0
               (0x37, 0x08))
 ESCUCHAR = ((0x00, 0x80), (0x01, 0xBA), (0x02, 0x18), (0x0D, 0x01), (0x0E, 0x02), (0x14, 0x10), (0x17, 0xFF),
             (0x1C, 0x6A))
-DESCARTE_MIC_MS = 200  # el códec tarda en estabilizarse al encender
+DESCARTE_MIC_MS = 350  # el códec tarda en estabilizarse al encender; no cortar la primera sílaba
 MAX_TONOS = 6  # pitidos guardados (los 4 que se usan suman unos 40 KB de la PSRAM)
 
 
@@ -174,8 +174,9 @@ class Placa:
             self._tonos[clave] = muestras
         self.reproducir(muestras)
 
-    def grabar(self, duracion_ms, seguir=None):
-        """Graba PCM de 16 bits mono a TASA_MIC. `seguir()` puede cortar la grabación antes de tiempo."""
+    def grabar(self, duracion_ms, seguir=None, al_listo=None):
+        """Graba PCM de 16 bits mono a TASA_MIC. `seguir()` puede cortar la grabación antes de tiempo;
+        `al_listo()` avisa cuando el códec ya se estabilizó y se puede hablar."""
         self._codec(ESCUCHAR)
         entrada = I2S(1, sck=Pin(BCLK), ws=Pin(LRCK), sd=Pin(ENTRADA), mode=I2S.RX, bits=16, format=I2S.STEREO,
                       rate=TASA_MIC, ibuf=16384)
@@ -184,6 +185,8 @@ class Placa:
             fin = time.ticks_add(time.ticks_ms(), DESCARTE_MIC_MS)
             while time.ticks_diff(fin, time.ticks_ms()) > 0:
                 entrada.readinto(bloque)
+            if al_listo is not None:
+                al_listo()
             # Se guarda crudo y se separa el canal al terminar: copiar muestra por muestra aquí perdería audio
             crudo = bytearray(TASA_MIC * duracion_ms // 1000 * 4)
             vista = memoryview(crudo)

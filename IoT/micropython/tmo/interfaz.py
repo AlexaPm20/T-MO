@@ -26,7 +26,7 @@ PAUSA_MS = 40
 CUADRO_MS = 90  # ritmo de las animaciones
 UMBRAL_VOZ_MS = 400
 UMBRAL_NUEVA_MS = 1500  # mantener B: nueva conversación
-MAX_VOZ_MS = 8000
+MAX_VOZ_MS = 15000
 MIN_AUDIO_BYTES = 16000
 BLOQUE_HABLA = 2048
 SIN_HABLA = ("sin_conexion", "voz_no_instalada", "voz_ocupada", "voz_en_pausa", "voz_error", "no_vinculado")
@@ -359,8 +359,8 @@ class Interfaz:
         voz.avisar_escuchando(True)
         # La carita de «escuchando» se dibuja una vez: redibujar mientras graba podría perder audio
         self.cara("escuchando")
-        placa.tono(1200, 90, porcentaje=volumen)
-        audio = placa.grabar(MAX_VOZ_MS, lambda: placa.boton_a.value() == 0)
+        audio = placa.grabar(MAX_VOZ_MS, lambda: placa.boton_a.value() == 0,
+                             al_listo=lambda: placa.tono(1200, 90, porcentaje=volumen))
         placa.tono(700, 90, porcentaje=volumen)
         if len(audio) < MIN_AUDIO_BYTES:  # muy corto: hay que mantener el botón mientras se habla
             voz.avisar_escuchando(False)

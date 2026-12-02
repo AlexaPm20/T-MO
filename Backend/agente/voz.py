@@ -87,7 +87,7 @@ def proyecto_de_voz(usuario, conversacion):
 TIPO_AUDIO = 'application/octet-stream'
 BYTES_POR_SEGUNDO = 32000
 MIN_BYTES = BYTES_POR_SEGUNDO // 4
-MAX_BYTES = BYTES_POR_SEGUNDO * 8
+MAX_BYTES = BYTES_POR_SEGUNDO * 15
 ESPERA_SEGUNDOS = 60
 ESPERA_VIGILANCIA = 0.5
 TRANSCRIPTOR = Path(__file__).with_name('transcriptor.py')
@@ -359,7 +359,7 @@ class DispositivoVozView(DispositivoView):
             return self._error('voz_formato', 'Envía el audio como PCM de 16 bits.', 415)
         largo = int(request.META.get('CONTENT_LENGTH') or 0)
         if not MIN_BYTES <= largo <= MAX_BYTES or largo % 2:
-            return self._error('voz_duracion', 'Habla entre medio segundo y ocho segundos.', 400)
+            return self._error('voz_duracion', 'Habla entre medio segundo y quince segundos.', 400)
         if en_pausa():
             return self._error('voz_en_pausa', 'La voz está en pausa por mantenimiento. Intenta más tarde.', 503)
         inicio = time.monotonic()

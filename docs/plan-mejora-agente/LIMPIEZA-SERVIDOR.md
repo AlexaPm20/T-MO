@@ -124,3 +124,12 @@ Verificar con el export actual antes de actuar. **No borrar por ID a ciegas.**
 - El banco no tiene respuestas con datos caducados.
 - Todo lo desactivado o borrado está exportado.
 - La medición posterior muestra menos consultas `fuera` y menos llamadas a la IA en los casos de la matriz de comandos.
+
+## 6. Conflictos y voz (segunda ronda)
+
+- `python manage.py revisar_conflictos` lista las frases aprendidas y respuestas del banco que el sistema ya cubre.
+- `python manage.py desactivar_conflictos` solo muestra lo que haría; con `--aplicar` apaga las frases conflictivas (no las borra). `--banco` incluye las respuestas fijas y `--todos` incluye las redundantes.
+- En la consola, **Aprendizaje → Conflictos** permite revisar y desactivar en lote.
+- **Consola → Voz** permite agregar correcciones «se oye → debe decir», probar una frase y escuchar las muestras.
+- Las muestras solo se guardan con `VOZ_GUARDAR_MUESTRAS=1`; quedan en `Backend/voces/muestras/` (fuera de git). Apaga la bandera al terminar y no publiques esa carpeta.
+- No borres correcciones ni frases: desactívalas para poder revisarlas después.

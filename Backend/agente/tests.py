@@ -1988,7 +1988,7 @@ class VozDispositivo(ToolsTestCase):
         with mock.patch('agente.voz.transcribir') as transcribir:
             self.assertEqual(self.enviar(tipo='audio/webm').status_code, 415)
             self.assertEqual(self.enviar(bytes(100)).status_code, 400)
-            self.assertEqual(self.enviar(bytes(32000 * 9)).status_code, 400)
+            self.assertEqual(self.enviar(bytes(32000 * 16)).status_code, 400)
             self.assertEqual(self.enviar(bytes(32001)).status_code, 400)
         transcribir.assert_not_called()
 
