@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpen, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BookOpen, LockKeyhole, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -97,7 +97,9 @@ export default function BancoConsola() {
                   <small className="sub">
                     {r.tipo === 'personalizada'
                       ? `${r.usos} ${r.usos === 1 ? 'uso' : 'usos'} · ${r.creada_por_nombre ?? 'Sin autor'} · ${fechaCorta(r.fecha_registro)}`
-                      : `Incluida en Tmo-T AI · intención ${r.intencion}`}
+                      : <><span className="tag" title="Respuesta predeterminada: no se elimina; puedes personalizarla">
+                        <LockKeyhole size={12} aria-hidden="true" /> Predeterminada
+                      </span> · intención {r.intencion}</>}
                     {r.reemplaza && <span className="tag warn" style={{ marginLeft: 8 }}>Reemplaza una incluida</span>}
                   </small>
                 </div>

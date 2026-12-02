@@ -64,3 +64,15 @@ class PreguntasNoEntendidas(ToolsTestCase):
         self.assertIn('actividad', guias)
         self.assertEqual(guias['actividad']['comando'], 'Guía: Crear, asignar o editar una actividad')
         self.assertIn('Cómo creo una actividad', guias['actividad']['ejemplo'])
+
+    def test_las_respuestas_incluidas_no_se_borran_y_las_personalizadas_si(self):
+        incluidas = self.client.get('/api/agente/consola/banco/incluidas/').json()
+        self.assertTrue(incluidas)
+        self.assertTrue(all('id' not in fila for fila in incluidas))
+        self.assertEqual(self.client.delete('/api/agente/consola/banco/incluidas/').status_code, 405)
+
+        creada = self.client.post('/api/agente/consola/banco/',
+                                  {'pregunta': 'pregunta temporal de prueba', 'respuesta': 'respuesta temporal'},
+                                  format='json')
+        self.assertEqual(creada.status_code, 201, creada.content)
+        self.assertEqual(self.client.delete(f'/api/agente/consola/banco/{creada.json()["id"]}/').status_code, 204)
