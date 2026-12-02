@@ -2,13 +2,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, PartyPopper, Pencil, Plus, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react'
+import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, PartyPopper, Pencil, Plus, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, AGENTE_OFICINA_DIA_LIBRE, AGENTE_OFICINA_PROYECTO, PETICIONES } from '../api'
+import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, AGENTE_OFICINA_DIA_LIBRE, AGENTE_OFICINA_PROYECTO } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -21,8 +21,8 @@ import ErrorCampo from '../../componentes/ErrorCampo'
 import Selector from '../../componentes/Selector'
 import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
-import { PeticionPendiente, useEsLider } from './comun'
-import { clasePresencia, useCambio, useListaPresente } from '../presenciaLista'
+import { useEsLider } from './comun'
+import { clasePresencia, useListaPresente } from '../presenciaLista'
 import Conversacion from './Conversacion'
 import PersonalizarAgente from '../oficina/PersonalizarAgente'
 import { MiDispositivo } from './Dispositivo'
@@ -59,7 +59,7 @@ function VistaAgente({ usuario }) {
   const [oficinaElegida, setOficinaElegida] = useState(leerOficinaGuardada)
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
-  const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos' | 'pendientes'
+  const [panel, setPanel] = useState('historial') // 'historial' | 'dispositivos'
   const [personalizando, setPersonalizando] = useState(false)
   const [cambiandoDiaLibre, setCambiandoDiaLibre] = useState(false)
   const [editando, setEditando] = useState(null)
@@ -155,13 +155,6 @@ function VistaAgente({ usuario }) {
     })) eliminarChat.mutate(p.id)
   }
 
-  const { data: pendientes = [], isLoading: cargandoPendientes } = useQuery({
-    queryKey: ['peticiones', { estado: 'pendiente' }], queryFn: () => api(PETICIONES({ estado: 'pendiente' })), enabled: esLider,
-  })
-  // Solo las que esperan a un líder y no son mías
-  const porAprobar = pendientes.filter((p) => p.usuario !== usuario.id)
-  const cambioPorAprobar = useCambio(porAprobar.length)
-
   // Proyectos de la oficina: se cargan al abrir la pestaña, no mientras se usa el chat.
   const { data: listaOficina, isLoading: cargandoOficina, error: errorOficina, dataUpdatedAt: oficinaActualizada } = useQuery({
     queryKey: ['agente', 'oficina'], queryFn: () => api(AGENTE_OFICINA), staleTime: 5 * 60 * 1000,
@@ -252,7 +245,7 @@ function VistaAgente({ usuario }) {
             cargandoLista={cargandoOficina} errorLista={errorOficina} />
         </Suspense>
       ) : (
-      /* El historial, los dispositivos y las peticiones por aprobar se turnan el mismo panel, bajo sus accesos */
+      /* El historial y los dispositivos se turnan el mismo panel, bajo sus accesos */
       <div className="agente-bento">
         {chat ? (
           <Conversacion key={chat.vista} nombre={usuario.nombre_pila ?? usuario.nombre}
@@ -266,17 +259,10 @@ function VistaAgente({ usuario }) {
             <button className="agente-acceso" aria-pressed={panel === 'dispositivos'} onClick={() => setPanel('dispositivos')}>
               <i className="kpi-ico"><Cpu size={20} /></i><b>Mis dispositivos</b>
             </button>
-            {esLider && (
-              <button className={`agente-acceso${porAprobar.length ? ' con-pendientes' : ''}`} aria-pressed={panel === 'pendientes'} onClick={() => setPanel('pendientes')}>
-                <i className="kpi-ico"><ShieldAlert size={20} /></i>
-                <b>Por aprobar{porAprobar.length > 0 && <span className={`contador-boton ${cambioPorAprobar}`}>{porAprobar.length}</span>}</b>
-              </button>
-            )}
           </div>
           {panel === 'historial' && <PanelHistorial consulta={historial} idActivo={chat?.idActivo} onAbrir={abrirChat}
             onEditar={setEditando} onEliminar={solicitarEliminar} ocupado={eliminarChat.isPending || tituloChat.isPending} />}
           {panel === 'dispositivos' && <PanelDispositivos esLider={esLider} />}
-          {panel === 'pendientes' && <PanelPorAprobar peticiones={porAprobar} cargando={cargandoPendientes} />}
         </div>
       </div>
       )}
@@ -390,25 +376,6 @@ function PanelDispositivos({ esLider }) {
         <div><h2 className="titulo">Mis dispositivos</h2><p className="sub">El M5Stack con el que le hablas a Tmo-T AI</p></div>
       </div>
       <div className="cajon-cuerpo"><MiDispositivo esLider={esLider} /></div>
-    </section>
-  )
-}
-
-// Panel lateral (el mismo lugar que el historial) con las acciones de alto riesgo que esperan a un líder
-function PanelPorAprobar({ peticiones, cargando }) {
-  const filas = useListaPresente(peticiones) // la que se acepta o deniega sale de la lista
-  return (
-    <section className="cajon aparece" aria-label="Peticiones por aprobar">
-      <div className="row entre cajon-cab">
-        <div><h2 className="titulo">Por aprobar</h2><p className="sub">Acciones de alto riesgo de tu equipo; al aceptarlas se ejecutan con tus permisos</p></div>
-      </div>
-      <div className="cajon-cuerpo" aria-busy={cargando || undefined}>
-        {cargando ? <Esqueleto forma="lista" filas={3} etiqueta="Cargando peticiones por aprobar" /> : filas.length ? (
-          <ul className="peticiones escalonada">
-            {filas.map(({ item: p, clave, ...presencia }) => <PeticionPendiente key={clave} peticion={p} clase={clasePresencia(presencia)} />)}
-          </ul>
-        ) : <EstadoContenido compacto icono={ShieldCheck} className="aparece" titulo="No hay peticiones esperando tu aprobación." />}
-      </div>
     </section>
   )
 }
