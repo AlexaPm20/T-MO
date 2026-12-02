@@ -62,8 +62,9 @@ class ResumenView(ConsolaMixin, APIView):
         hoy = ahora.date()
         desde = ahora - timedelta(days=DIAS_RESUMEN)
         recientes = PreguntaAgente.objects.filter(fecha_registro__gte=desde)
+        no_entendida = Q(via=PreguntaAgente.Via.FUERA) | Q(no_entendida=True)
         totales = recientes.aggregate(
-            preguntas=Count('id'), no_entendidas=Count('id', filter=Q(via=PreguntaAgente.Via.FUERA)),
+            preguntas=Count('id'), no_entendidas=Count('id', filter=no_entendida),
             usuarios=Count('usuario', distinct=True), entrada=Sum('tokens_entrada'), salida=Sum('tokens_salida'),
             milisegundos=Avg('milisegundos'))
 
@@ -71,7 +72,7 @@ class ResumenView(ConsolaMixin, APIView):
         por_dia = {f['dia']: f for f in PreguntaAgente.objects
                    .filter(fecha_registro__date__gte=inicio_dias)
                    .annotate(dia=TruncDate('fecha_registro', tzinfo=timezone.get_current_timezone()))
-                   .values('dia').annotate(total=Count('id'), fuera=Count('id', filter=Q(via=PreguntaAgente.Via.FUERA)))}
+                   .values('dia').annotate(total=Count('id'), fuera=Count('id', filter=no_entendida))}
         dias = [inicio_dias + timedelta(days=i) for i in range(DIAS_GRAFICA)]
 
         por_hora = dict(recientes.annotate(h=ExtractHour('fecha_registro', tzinfo=timezone.get_current_timezone()))
@@ -277,6 +278,13 @@ class GuiaOpcionesView(ConsolaMixin, APIView):
         return Response([{'id': t.id, 'titulo': t.titulo} for t in guias.repositorio()[1]])
 
 
+class GuiasIncluidasView(ConsolaMixin, APIView):
+    """Guías del código con el comando que las activa; se muestran junto a las frases personalizadas."""
+
+    def get(self, request):
+        return Response(guias.incluidas())
+
+
 class CorreccionVozSerializer(serializers.ModelSerializer):
     creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
 
@@ -341,7 +349,7 @@ class ProbarVozView(ConsolaMixin, APIView):
 
 
 class MuestrasVozView(ConsolaMixin, APIView):
-    """Lista las muestras de voz guardadas durante la calibración (solo si VOZ_GUARDAR_MUESTRAS está activo)."""
+    """Lista o borra todas las muestras de voz guardadas durante la calibración."""
 
     def get(self, request):
         carpeta = Path(settings.VOZ_MUESTRAS_DIR)
@@ -361,9 +369,21 @@ class MuestrasVozView(ConsolaMixin, APIView):
             filas.append(datos)
         return Response(filas)
 
+    def delete(self, request):
+        """Borra todas las muestras (WAV y JSON). No toca las preguntas del registro."""
+        carpeta = Path(settings.VOZ_MUESTRAS_DIR)
+        nombres = {ruta.stem for ruta in carpeta.glob('*.json')} | {ruta.stem for ruta in carpeta.glob('*.wav')}
+        for nombre in nombres:
+            for sufijo in ('.wav', '.json'):
+                try:
+                    (carpeta / f'{nombre}{sufijo}').unlink(missing_ok=True)
+                except OSError:
+                    pass
+        return Response({'borradas': len(nombres)})
+
 
 class MuestraVozAudioView(ConsolaMixin, APIView):
-    """Entrega el WAV de una muestra; solo administradores del agente."""
+    """Entrega o borra una muestra de voz; solo administradores del agente."""
 
     def get(self, request, nombre):
         nombre = Path(nombre).name
@@ -373,6 +393,21 @@ class MuestraVozAudioView(ConsolaMixin, APIView):
         if not ruta.is_file():
             raise NotFound('Muestra no encontrada.')
         return FileResponse(open(ruta, 'rb'), content_type='audio/wav')
+
+    def delete(self, request, nombre):
+        nombre = Path(nombre).name
+        if not nombre or '/' in nombre or '\\' in nombre:
+            raise NotFound('Muestra no encontrada.')
+        carpeta = Path(settings.VOZ_MUESTRAS_DIR)
+        borrada = False
+        for sufijo in ('.wav', '.json'):
+            ruta = carpeta / f'{nombre}{sufijo}'
+            if ruta.is_file():
+                ruta.unlink()
+                borrada = True
+        if not borrada:
+            raise NotFound('Muestra no encontrada.')
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class BancoViewSet(ConsolaMixin, viewsets.ModelViewSet):
@@ -401,15 +436,20 @@ class PreguntaSerializer(serializers.ModelSerializer):
     usuario_nombre = serializers.CharField(source='usuario.nombre_completo', read_only=True)
     via_etiqueta = serializers.CharField(source='get_via_display', read_only=True)
     en_banco = serializers.SerializerMethodField()
+    guia_posible = serializers.SerializerMethodField()
 
     class Meta:
         model = PreguntaAgente
         fields = ['id', 'fecha_registro', 'usuario', 'usuario_nombre', 'mensaje', 'respuesta', 'via', 'via_etiqueta',
                   'tool', 'canal', 'tokens_entrada', 'tokens_salida', 'milisegundos', 'ms_transcripcion', 'ms_habla',
-                  'ms_habla_total', 'bytes_habla', 'en_banco', 'calificacion']
+                  'ms_habla_total', 'bytes_habla', 'en_banco', 'calificacion', 'no_entendida', 'guia_posible']
 
     def get_en_banco(self, p):
         return normalizar(p.mensaje) in self.context.get('en_banco', set())
+
+    def get_guia_posible(self, p):
+        """Solo ofrece «Enseñar guía» cuando la pregunta pide pasos o una explicación."""
+        return guias.es_peticion(normalizar(p.mensaje))
 
 
 class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
@@ -425,6 +465,8 @@ class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewS
             consulta = consulta.filter(via=via)
         if canal := p.get('canal'):
             consulta = consulta.filter(canal=canal)
+        if p.get('no_entendida', '').strip().lower() in ('1', 'true', 'si'):
+            consulta = consulta.filter(Q(no_entendida=True) | Q(via=PreguntaAgente.Via.FUERA))
         if (usuario := p.get('usuario', '')).isdigit():
             consulta = consulta.filter(usuario_id=int(usuario))
         if q := p.get('q', '').strip():
@@ -457,6 +499,18 @@ class RegistroViewSet(ConsolaMixin, mixins.ListModelMixin, viewsets.GenericViewS
             return Response(aprendizaje.ensenar(pregunta, datos.get('tool'), datos.get('argumentos'), request.user))
         except aprendizaje.EnsenanzaInvalida as error:
             return Response({'detail': str(error)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['patch'])
+    def no_entendida(self, request, pk=None):
+        """{no_entendida: bool}: marca o desmarca la pregunta sin borrarla ni crear una guía/aprendizaje."""
+        pregunta = get_object_or_404(PreguntaAgente, pk=pk)
+        valor = request.data.get('no_entendida', True)
+        if not isinstance(valor, bool):
+            return Response({'detail': 'no_entendida debe ser verdadero o falso.'},
+                            status=status.HTTP_400_BAD_REQUEST)
+        pregunta.no_entendida = valor
+        pregunta.save(update_fields=['no_entendida'])
+        return Response(self.get_serializer(pregunta).data)
 
 
 class EnsenarOpcionesView(ConsolaMixin, APIView):

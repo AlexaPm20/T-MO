@@ -169,6 +169,39 @@ def opciones():
     return [{'id': f'guia:{tema.id}', 'texto': f'Guía: {tema.titulo}'} for tema in elegidos]
 
 
+# Ejemplos naturales para las guías más usadas. El comando «Guía: <título>» funciona para todas y es el que se muestra
+# como respaldo, así la consola no inventa frases que el patrón no reconozca.
+EJEMPLOS = {
+    'actividad': '¿Cómo creo una actividad?',
+    'ver_actividades': '¿Cómo veo mis actividades?',
+    'calendario': '¿Cómo agendo una reunión?',
+    'reporte': '¿Cómo creo un reporte?',
+    'minuta': '¿Cómo creo una minuta?',
+    'invitar': '¿Cómo invito a alguien al proyecto?',
+    'incidente': '¿Cómo reporto un incidente?',
+    'presupuesto': '¿Cómo consulto el presupuesto?',
+    'archivos': '¿Cómo subo un archivo?',
+    'perfil': '¿Cómo cambio mi contraseña?',
+    'dispositivo': '¿Cómo configuro mi Stick?',
+    'consola': '¿Cómo entro a la consola?',
+    'microfono': '¿Cómo dicto una petición?',
+    'historial': '¿Cómo retomo una conversación?',
+    'dashboard': '¿Cómo reviso el avance?',
+    'proyecto': '¿Cómo creo un proyecto?',
+    'oficina': '¿Cómo personalizo mi oficina?',
+    'pdf': '¿Cómo descargo el PDF de un reporte?',
+    'plantillas': '¿Cómo creo una plantilla?',
+    'entregables': '¿Cómo entrego una actividad?',
+}
+
+
+def incluidas():
+    """Guías del código con el comando que las activa, para mostrarlas en la consola."""
+    return [{'id': tema.id, 'titulo': tema.titulo, 'comando': f'Guía: {tema.titulo}',
+             'ejemplo': EJEMPLOS.get(tema.id, f'Guía: {tema.titulo}')}
+            for tema in repositorio()[1]]
+
+
 
 @lru_cache(maxsize=1)
 def mapa_consultas():

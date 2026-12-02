@@ -358,6 +358,8 @@ class PreguntaAgente(models.Model):
     respuesta_banco = models.ForeignKey(RespuestaBanco, models.SET_NULL, null=True, blank=True,
                                         db_column='respuestaBancoId', related_name='preguntas')
     calificacion = models.CharField(max_length=10, choices=CalificacionPregunta, null=True, blank=True)
+    # Marca manual de la consola: la pregunta se oyó o se interpretó mal, pero se conserva para medir y revisar.
+    no_entendida = models.BooleanField(default=False, db_default=False, db_column='noEntendida')
     # Argumentos con los que se ejecutó la tool (sin claves privadas «_…»). Solo se guardan si la tool respondió bien
     # y el mensaje no completaba una acción a medias: así se sabe si la frase se puede aprender con un like.
     argumentos = models.JSONField(null=True, blank=True)

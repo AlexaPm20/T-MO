@@ -1,7 +1,7 @@
 // Librerías
 import { Suspense, useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
-import { ArrowLeft, BookOpenText, Brain, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, Mic, X } from 'lucide-react'
+import { ArrowLeft, BookOpenText, ChartColumn, Lightbulb, ListChecks, LockKeyhole, Menu, MessagesSquare, Mic, X } from 'lucide-react'
 
 // Sesión
 import { useSesion } from '../auth/contexto'
@@ -29,11 +29,12 @@ import { CLASES_PAGINA, claseEntradaPagina } from '../layout/transicionPagina'
 const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
   { ruta: 'chat', etiqueta: 'Chat', icono: MessagesSquare },
-  { ruta: 'banco', etiqueta: 'Banco de respuestas', icono: BookOpenText },
   { ruta: 'guias', etiqueta: 'Guías', icono: BookOpenText },
   { ruta: 'voz', etiqueta: 'Voz', icono: Mic },
-  { ruta: 'registro', etiqueta: 'Registro de preguntas', icono: ListChecks },
-  { ruta: 'aprendizaje', etiqueta: 'Aprendizaje', icono: Brain },
+  { ruta: 'registro', etiqueta: 'Registro de preguntas', icono: ListChecks, sub: [
+    { ruta: 'banco', etiqueta: 'Respuestas fijas' },
+    { ruta: 'aprendizaje', etiqueta: 'Enseñanzas' },
+  ] },
   { ruta: 'conocimiento', etiqueta: 'Conocimiento', icono: Lightbulb },
 ]
 
@@ -100,10 +101,21 @@ export default function ConsolaLayout() {
         <nav ref={nav} aria-label="Secciones de la consola">
           <div className="grupo-menu">
             <span className="rotulo-menu">Tmo-T AI</span>
-            {SECCIONES.map(({ ruta, etiqueta, icono: Icono }) => (
-              <NavLink key={ruta} to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={cerrarMenu}>
-                <Icono aria-hidden="true" /><span>{etiqueta}</span>
-              </NavLink>
+            {SECCIONES.map(({ ruta, etiqueta, icono: Icono, sub }) => (
+              <div className="menu-con-sub" key={ruta || 'inicio'}>
+                <NavLink to={`/consola${ruta ? `/${ruta}` : ''}`} end={!ruta} onClick={cerrarMenu}>
+                  <Icono aria-hidden="true" /><span>{etiqueta}</span>
+                </NavLink>
+                {sub && (
+                  <div className="submenu-consola">
+                    {sub.map((hijo) => (
+                      <NavLink key={hijo.ruta} to={`/consola/${hijo.ruta}`} onClick={cerrarMenu}>
+                        <span>{hijo.etiqueta}</span>
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
           </div>
         </nav>

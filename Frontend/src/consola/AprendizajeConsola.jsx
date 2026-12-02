@@ -16,6 +16,7 @@ import { confirmar } from '../componentes/confirmar'
 import BarraFiltros, { Alternar, Busqueda } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import Selector from '../componentes/Selector'
+import TabsRegistro from './TabsRegistro'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
@@ -132,6 +133,7 @@ export default function AprendizajeConsola() {
   return (
     <>
       <Encabezado titulo="Aprendizaje" sub="Frases que Tmo-T AI aprendió de las respuestas bien calificadas y de las aclaraciones" />
+      <TabsRegistro />
 
       <BarraFiltros etiqueta="Filtros del aprendizaje" derecha={<>
         {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}

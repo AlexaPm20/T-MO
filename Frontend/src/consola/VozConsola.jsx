@@ -7,10 +7,10 @@ import { useState } from 'react'
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { CONSOLA_CORRECCION, CONSOLA_CORRECCIONES, CONSOLA_VOZ_MUESTRAS, CONSOLA_VOZ_PROBAR } from '../modulos/api'
+import { CONSOLA_CORRECCION, CONSOLA_CORRECCIONES, CONSOLA_VOZ_MUESTRA, CONSOLA_VOZ_MUESTRAS, CONSOLA_VOZ_PROBAR } from '../modulos/api'
 
 // Componentes
-import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda, Interruptor } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
 import ErrorCampo from '../componentes/ErrorCampo'
 import Esqueleto from '../componentes/Esqueleto'
@@ -32,6 +32,7 @@ export default function VozConsola() {
   const [editando, setEditando] = useState(null)
   const [prueba, setPrueba] = useState('')
   const [resultado, setResultado] = useState(null)
+  const [modoMuestras, setModoMuestras] = useState('audio')
   const { data: filas = [], isLoading, error } = useQuery({
     queryKey: ['consola', 'correcciones'], queryFn: () => api(CONSOLA_CORRECCIONES),
   })
@@ -58,6 +59,24 @@ export default function VozConsola() {
     onSuccess: (r) => setResultado(r),
     onError: (e) => aviso(e.message),
   })
+  const borrarMuestra = useMutation({
+    mutationFn: (m) => api(CONSOLA_VOZ_MUESTRA(m.nombre), { metodo: 'DELETE' }),
+    onSuccess: () => { cliente.invalidateQueries({ queryKey: ['consola', 'voz', 'muestras'] }); aviso('Muestra eliminada') },
+    onError: (e) => aviso(e.message),
+  })
+  const borrarMuestras = useMutation({
+    mutationFn: () => api(CONSOLA_VOZ_MUESTRAS, { metodo: 'DELETE' }),
+    onSuccess: () => { cliente.invalidateQueries({ queryKey: ['consola', 'voz', 'muestras'] }); aviso('Muestras eliminadas') },
+    onError: (e) => aviso(e.message),
+  })
+  const pedirBorrarMuestra = async (m) => {
+    if (await confirmar({ titulo: 'Eliminar muestra', mensaje: `¿Eliminar la muestra «${m.texto || 'sin texto'}» y su audio?`,
+      aceptar: 'Eliminar', peligro: true })) borrarMuestra.mutate(m)
+  }
+  const pedirBorrarMuestras = async () => {
+    if (await confirmar({ titulo: 'Borrar todas las muestras', mensaje: '¿Eliminar todos los audios y textos de calibración guardados?',
+      aceptar: 'Borrar todas', peligro: true })) borrarMuestras.mutate()
+  }
 
   const q = busqueda.trim().toLowerCase()
   const visibles = filas.filter((c) => !q || `${c.dice} ${c.debe_decir}`.toLowerCase().includes(q))
@@ -127,6 +146,15 @@ export default function VozConsola() {
       </section>
 
       <section className="card columna llena">
+        <div className="row entre envuelve" style={{ gap: 10, alignItems: 'center' }}>
+          <Interruptor etiqueta="Vista de muestras" valor={modoMuestras} onCambio={setModoMuestras} opciones={[
+            { valor: 'audio', etiqueta: 'Con audio' },
+            { valor: 'texto', etiqueta: 'Solo texto' }]} />
+          <button className="btn ghost chico peligro-suave" disabled={!muestras.length || borrarMuestras.isPending}
+            aria-busy={borrarMuestras.isPending} onClick={pedirBorrarMuestras}>
+            <Trash2 size={16} /> Borrar todas
+          </button>
+        </div>
         <p className="sub consola-cuenta">
           {cargandoMuestras ? 'Cargando muestras…' : `${muestras.length} ${muestras.length === 1 ? 'muestra' : 'muestras'} de calibración`}
         </p>
@@ -140,8 +168,13 @@ export default function VozConsola() {
                   <small className="sub">
                     {m.usuario_nombre ?? 'Sin usuario'} · {fechaCorta(m.fecha)} · {m.ms_transcripcion ?? 0} ms
                   </small>
-                  {m.audio_b64 && <audio controls preload="none" src={`data:audio/wav;base64,${m.audio_b64}`} style={{ width: '100%', marginTop: 8 }} />}
+                  {m.audio_b64 && modoMuestras === 'audio' && (
+                    <audio controls preload="none" src={`data:audio/wav;base64,${m.audio_b64}`} style={{ width: '100%', marginTop: 8 }} />
+                  )}
                 </div>
+                <button className="btn ghost chico" aria-label={`Eliminar muestra ${m.texto || m.nombre}`}
+                  title="Eliminar esta muestra y su audio" disabled={borrarMuestra.isPending}
+                  onClick={() => pedirBorrarMuestra(m)}><Trash2 size={16} /></button>
               </li>
             ))}
           </ul>

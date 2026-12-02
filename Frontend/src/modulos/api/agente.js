@@ -232,6 +232,9 @@ export const CONSOLA_REGISTRO = (filtros = {}) => {
   return `agente/consola/registro/${q.size ? `?${q}` : ''}`
 }
 
+/** PATCH {no_entendida} · Marca o desmarca una pregunta sin borrarla. Módulo: Consola · Registro de preguntas. */
+export const CONSOLA_REGISTRO_NO_ENTENDIDA = (id) => `agente/consola/registro/${id}/no_entendida/`
+
 /**
  * GET · Catálogo para enseñar, agrupado por rama: [{rama, tools: [{nombre, descripcion, modifica,
  * argumentos: [{nombre, tipo: 'texto' | 'numero' | 'booleano' | 'lista', opciones: [] | null, descripcion}]}]}].
@@ -273,7 +276,9 @@ export const CONSOLA_APRENDIZAJE_DESACTIVAR = 'agente/consola/aprendizaje/desact
 export const CONSOLA_GUIAS = 'agente/consola/guias/'
 export const CONSOLA_GUIA = (id) => `agente/consola/guias/${id}/`
 export const CONSOLA_GUIA_OPCIONES = 'agente/consola/guias/opciones/'
+export const CONSOLA_GUIAS_INCLUIDAS = 'agente/consola/guias/incluidas/'
 export const CONSOLA_CORRECCIONES = 'agente/consola/correcciones/'
 export const CONSOLA_CORRECCION = (id) => `agente/consola/correcciones/${id}/`
 export const CONSOLA_VOZ_PROBAR = 'agente/consola/voz/probar/'
 export const CONSOLA_VOZ_MUESTRAS = 'agente/consola/voz/muestras/'
+export const CONSOLA_VOZ_MUESTRA = (nombre) => `agente/consola/voz/muestras/${encodeURIComponent(nombre)}/audio/`

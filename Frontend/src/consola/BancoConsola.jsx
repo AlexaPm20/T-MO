@@ -15,6 +15,7 @@ import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
 import Encabezado from '../componentes/Encabezado'
 import FormRespuesta from './FormRespuesta'
+import TabsRegistro from './TabsRegistro'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
@@ -63,7 +64,7 @@ export default function BancoConsola() {
       <Encabezado titulo="Banco de respuestas" sub="Respuestas fijas que Tmo-T AI devuelve tal cual, al instante y de forma automatizada">
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva respuesta</button>
       </Encabezado>
-
+      <TabsRegistro />
 
       <BarraFiltros etiqueta="Filtros del banco" derecha={
         <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar en preguntas y respuestas…" />

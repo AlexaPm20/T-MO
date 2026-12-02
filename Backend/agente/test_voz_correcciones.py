@@ -86,6 +86,25 @@ class MuestrasVoz(Flujos):
             guardar_muestra(request, b'\x00\x00' * 10, 'hola', 'ola', 10)
             self.assertFalse(list(Path(carpeta).glob('*')))
 
+    def test_borra_una_muestra_con_su_audio(self):
+        with tempfile.TemporaryDirectory() as carpeta, override_settings(VOZ_GUARDAR_MUESTRAS=True, VOZ_MUESTRAS_DIR=carpeta):
+            request = SimpleNamespace(user=self.usuario(), auth=None)
+            guardar_muestra(request, b'\x00\x00' * 800, 'hola', 'ola', 123)
+            nombre = next(Path(carpeta).glob('*.json')).stem
+            r = self.client.delete(f'/api/agente/consola/voz/muestras/{nombre}/audio/')
+            self.assertEqual(r.status_code, 204, r.content)
+            self.assertFalse(list(Path(carpeta).glob('*')))
+
+    def test_borra_todas_las_muestras(self):
+        with tempfile.TemporaryDirectory() as carpeta, override_settings(VOZ_GUARDAR_MUESTRAS=True, VOZ_MUESTRAS_DIR=carpeta):
+            request = SimpleNamespace(user=self.usuario(), auth=None)
+            guardar_muestra(request, b'\x00\x00' * 800, 'hola', 'ola', 123)
+            guardar_muestra(request, b'\x00\x00' * 800, 'adiós', 'adios', 120)
+            r = self.client.delete('/api/agente/consola/voz/muestras/')
+            self.assertEqual(r.status_code, 200, r.content)
+            self.assertEqual(r.json()['borradas'], 2)
+            self.assertFalse(list(Path(carpeta).glob('*')))
+
     def usuario(self):
         from usuarios.models import Usuario
         return Usuario.objects.get(pk=ELIAS)

@@ -22,6 +22,7 @@ urlpatterns = [
     path('consola/chat/', consola.ChatConsolaView.as_view(), name='consola-chat'),
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
     path('consola/guias/opciones/', consola.GuiaOpcionesView.as_view(), name='consola-guias-opciones'),
+    path('consola/guias/incluidas/', consola.GuiasIncluidasView.as_view(), name='consola-guias-incluidas'),
     path('consola/voz/probar/', consola.ProbarVozView.as_view(), name='consola-voz-probar'),
     path('consola/voz/muestras/', consola.MuestrasVozView.as_view(), name='consola-voz-muestras'),
     path('consola/voz/muestras/<str:nombre>/audio/', consola.MuestraVozAudioView.as_view(), name='consola-voz-muestra'),

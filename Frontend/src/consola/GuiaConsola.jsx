@@ -7,7 +7,7 @@ import { useState } from 'react'
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { CONSOLA_GUIA, CONSOLA_GUIA_OPCIONES, CONSOLA_GUIAS } from '../modulos/api'
+import { CONSOLA_GUIA, CONSOLA_GUIA_OPCIONES, CONSOLA_GUIAS, CONSOLA_GUIAS_INCLUIDAS } from '../modulos/api'
 
 // Componentes
 import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
@@ -37,6 +37,9 @@ export default function GuiaConsola() {
   const { data: opciones = [] } = useQuery({
     queryKey: ['consola', 'guias', 'opciones'], queryFn: () => api(CONSOLA_GUIA_OPCIONES), staleTime: Infinity,
   })
+  const { data: incluidas = [] } = useQuery({
+    queryKey: ['consola', 'guias', 'incluidas'], queryFn: () => api(CONSOLA_GUIAS_INCLUIDAS), staleTime: Infinity,
+  })
 
   const cambiar = useMutation({
     mutationFn: ({ id, ...datos }) => api(CONSOLA_GUIA(id), { metodo: 'PATCH', datos }),
@@ -55,10 +58,12 @@ export default function GuiaConsola() {
 
   const q = busqueda.trim().toLowerCase()
   const visibles = filas.filter((a) => !q || `${a.frase} ${a.guia_titulo}`.toLowerCase().includes(q))
+  const incluidasVisibles = incluidas.filter((g) => !q
+    || `${g.titulo} ${g.comando} ${g.ejemplo}`.toLowerCase().includes(q))
 
   return (
     <>
-      <Encabezado titulo="Guías" sub="Frases extra que llevan a una guía. Las guías del código siempre ganan">
+      <Encabezado titulo="Guías" sub="Guías incluidas y frases personalizadas. Las guías del código siempre ganan">
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva frase</button>
       </Encabezado>
 
@@ -68,7 +73,27 @@ export default function GuiaConsola() {
 
       <section className="card columna llena">
         <p className="sub consola-cuenta">
-          {isLoading ? 'Cargando frases…' : `${visibles.length} ${visibles.length === 1 ? 'frase' : 'frases'}`}
+          {incluidasVisibles.length} {incluidasVisibles.length === 1 ? 'guía incluida' : 'guías incluidas'} ·
+          di o escribe el comando para recibir el paso a paso
+        </p>
+        <ul className="consola-lista desplaza escalonada">
+          {incluidasVisibles.map((g) => (
+            <li key={g.id}>
+              <div className="flex1">
+                <b>{g.titulo}</b>
+                <p className="sub" style={{ margin: '4px 0' }}>
+                  Di o escribe: <code>{g.comando}</code>
+                </p>
+                {g.ejemplo !== g.comando && <small className="sub">También: «{g.ejemplo}»</small>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card columna llena">
+        <p className="sub consola-cuenta">
+          {isLoading ? 'Cargando frases…' : `${visibles.length} ${visibles.length === 1 ? 'frase personalizada' : 'frases personalizadas'}`}
         </p>
         {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las guías"
           descripcion="Revisa tu conexión y vuelve a intentarlo." />
@@ -110,7 +135,7 @@ export default function GuiaConsola() {
   )
 }
 
-function FormAlias({ alias, opciones, onCerrar }) {
+export function FormAlias({ alias, opciones, onCerrar }) {
   const cliente = useQueryClient()
   const [v, setV] = useState(() => ({ frase: '', guia: '', activa: true, ...alias }))
   const revisar = () => ({
