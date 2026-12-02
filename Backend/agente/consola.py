@@ -23,7 +23,7 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import aprendizaje, banco, chat, guia as guias, puente, revision
+from . import aprendizaje, banco, chat, conflictos, guia as guias, puente, revision
 from .interprete import normalizar
 from .models import AliasGuia, AprendizajeAgente, PreguntaAgente, RespuestaBanco
 
@@ -179,6 +179,12 @@ class RespuestaBancoSerializer(serializers.ModelSerializer):
             otra = otra.exclude(pk=self.instance.pk)
         if otra.exists():
             raise serializers.ValidationError('Ya hay una respuesta para esa pregunta.')
+        from . import conflictos
+        usuario = self.context.get('request').user if self.context.get('request') else None
+        if usuario is not None:
+            choque = conflictos.revisar_banco(usuario, valor)
+            if choque['estado'] == 'conflicto':
+                raise serializers.ValidationError(choque['motivo'])
         return valor
 
     def validate_respuesta(self, valor):
@@ -407,6 +413,19 @@ class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModel
     def revision(self, request):
         """Lo que parece mal aprendido o mal guardado en el banco (no cambia nada)."""
         return Response(revision.revisar())
+
+    @action(detail=False, methods=['get'])
+    def conflictos(self, request):
+        """Frases activas que chocan con una capa del sistema (no cambia nada)."""
+        return Response(conflictos.revisar(request.user, incluir_redundantes=True))
+
+    @action(detail=False, methods=['post'])
+    def desactivar(self, request):
+        """{ids: [..]}: apaga varias frases aprendidas sin borrarlas."""
+        ids = request.data.get('ids') if isinstance(request.data, dict) else None
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids):
+            return Response({'detail': 'Elige al menos una frase.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(conflictos.desactivar(ids_aprendidas=ids))
 
     def perform_update(self, serializer):
         aprendida = serializer.save()

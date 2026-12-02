@@ -7,7 +7,8 @@ import { useState } from 'react'
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE, CONSOLA_APRENDIZAJE_BORRAR, CONSOLA_APRENDIZAJE_REVISION } from '../modulos/api'
+import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE, CONSOLA_APRENDIZAJE_BORRAR, CONSOLA_APRENDIZAJE_CONFLICTOS,
+         CONSOLA_APRENDIZAJE_DESACTIVAR, CONSOLA_APRENDIZAJE_REVISION } from '../modulos/api'
 
 // Componentes
 import { aviso } from '../componentes/aviso'
@@ -66,6 +67,26 @@ export default function AprendizajeConsola() {
   const { data: hallazgos = [] } = useQuery({
     queryKey: ['consola', 'aprendizaje', 'revision'], queryFn: () => api(CONSOLA_APRENDIZAJE_REVISION),
   })
+  const [verConflictos, setVerConflictos] = useState(false)
+  const { data: choques = [] } = useQuery({
+    queryKey: ['consola', 'aprendizaje', 'conflictos'], queryFn: () => api(CONSOLA_APRENDIZAJE_CONFLICTOS),
+  })
+  const desactivarChoques = useMutation({
+    mutationFn: (ids) => api(CONSOLA_APRENDIZAJE_DESACTIVAR, { metodo: 'POST', datos: { ids } }),
+    onSuccess: (r) => {
+      cliente.invalidateQueries({ queryKey: ['consola'] })
+      setVerConflictos(false)
+      aviso(`Se apagaron ${r?.aprendidas ?? 0} frases conflictivas`)
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const pedirDesactivarChoques = async () => {
+    const ids = choques.filter((c) => c.tipo === 'aprendida').map((c) => c.id)
+    if (!ids.length) return aviso('Solo hay respuestas del banco: corrígelas en Banco de respuestas.')
+    if (await confirmar({ titulo: 'Desactivar frases conflictivas',
+      mensaje: `¿Apagar ${ids.length} ${ids.length === 1 ? 'frase aprendida' : 'frases aprendidas'} que el sistema ya cubre? No se borran.`,
+      aceptar: 'Desactivar', peligro: true })) desactivarChoques.mutate(ids)
+  }
   const alternar = (id) => setElegidas((previas) => {
     const nuevas = new Set(previas)
     if (nuevas.has(id)) nuevas.delete(id)
@@ -132,6 +153,11 @@ export default function AprendizajeConsola() {
             titulo="Lo que parece mal aprendido: fechas fijas, errores de transcripción y respuestas fijas con datos que cambian"
             onCambio={setVerRevision} />
         )}
+        {choques.length > 0 && (
+          <Alternar activo={verConflictos} icono={ShieldAlert} etiqueta={`Conflictos ${choques.length}`}
+            titulo="Frases activas que el sistema ya cubre: lo aprendido nunca gana a una guía, un atajo o una consulta"
+            onCambio={setVerConflictos} />
+        )}
       </BarraFiltros>
 
       {verRevision && hallazgos.length > 0 && (
@@ -148,6 +174,28 @@ export default function AprendizajeConsola() {
                   <small className="sub" style={{ display: 'block', marginTop: 4 }}>{h.detalle}</small>
                 </div>
                 <span className="tag warn">{REVISION[h.tipo] ?? h.tipo}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {verConflictos && choques.length > 0 && (
+        <section className="card aprendizaje-revision">
+          <p className="sub">Estas frases ya las cubre el sistema; lo aprendido nunca gana. Puedes apagar las aprendidas sin borrarlas.</p>
+          {choques.some((c) => c.tipo === 'aprendida') && (
+            <button className="btn chico peligro" disabled={desactivarChoques.isPending} aria-busy={desactivarChoques.isPending}
+              onClick={pedirDesactivarChoques}>Desactivar conflictos aprendidos</button>
+          )}
+          <ul className="consola-lista">
+            {choques.map((c) => (
+              <li key={`${c.tipo}-${c.id}`}>
+                <div className="flex1">
+                  <b>{c.frase}</b>
+                  <small className="sub" style={{ display: 'block', marginTop: 4 }}>{c.motivo}</small>
+                </div>
+                <span className={`tag ${c.estado === 'conflicto' ? 'bad' : 'warn'}`}>{c.estado === 'conflicto' ? 'Conflicto' : 'Redundante'}</span>
+                <span className="tag">{c.tipo === 'banco' ? 'Banco' : 'Aprendida'}</span>
               </li>
             ))}
           </ul>

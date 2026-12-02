@@ -28,8 +28,9 @@ from django.db.models import F, Value
 from django.db.models.functions import Replace
 from django.utils import timezone
 
-from . import puente, tools
+from . import conflictos, puente, tools
 from .banco import banco
+from .conflictos import ConflictoAprendizaje
 from .interprete import normalizar
 from .models import AprendizajeAgente, CalificacionPregunta, OrigenAprendizaje, PreguntaAgente, TrabajoPuente
 from .puente import AgenteInactivo, IANoDisponible
@@ -108,6 +109,14 @@ def aprender(frase, tool, argumentos, origen, pregunta=None, creada_por=None):
     normal = normalizar(frase)[:300]
     if not aprendible(tool, normal, origen):
         return None
+    # El sistema siempre gana: no se aprende una frase que una guía, un atajo, una consulta o el banco ya cubren.
+    from . import conflictos
+
+    quien = creada_por or (pregunta.usuario if pregunta else None)
+    if quien is not None:
+        revisado = conflictos.revisar_aprendida(quien, frase, tool)
+        if revisado['estado'] != 'libre':
+            raise conflictos.ConflictoAprendizaje(revisado['motivo'])
     modifica = tools.TOOLS[tool].modifica
     tipo = AprendizajeAgente.Tipo.INTENCION if modifica else AprendizajeAgente.Tipo.CONSULTA
     argumentos = None if modifica else {k: fecha_relativa(v) for k, v in argumentos_publicos(argumentos).items()
@@ -160,9 +169,12 @@ def calificar(pregunta, valor, usuario):
                 'aclarar': f'¿Qué querías decir con «{pregunta.mensaje}»? Escríbelo de otra forma y lo aprenderé.',
                 'mensaje': 'Gracias. Dime qué querías decir para responder mejor la próxima vez.'}
 
-    aprendido = de_pregunta(pregunta, AprendizajeAgente.Origen.LIKE, creada_por=usuario)
-    if aprendido and pregunta.aclara_id:
-        de_pregunta(pregunta, AprendizajeAgente.Origen.ACLARACION, frase=pregunta.aclara.mensaje, creada_por=usuario)
+    try:
+        aprendido = de_pregunta(pregunta, AprendizajeAgente.Origen.LIKE, creada_por=usuario)
+        if aprendido and pregunta.aclara_id:
+            de_pregunta(pregunta, AprendizajeAgente.Origen.ACLARACION, frase=pregunta.aclara.mensaje, creada_por=usuario)
+    except ConflictoAprendizaje as error:
+        return {'calificacion': valor, 'aprendido': None, 'aclarar': None, 'mensaje': str(error)}
     if aprendido:
         disparar_variantes()
         que = 'consultar eso' if aprendido.tipo == AprendizajeAgente.Tipo.CONSULTA else 'preparar esa acción'
@@ -340,7 +352,10 @@ def ensenar(pregunta, tool, argumentos, usuario):
     """Aprende la frase de la pregunta del registro con la tool y opciones elegidas en la consola. Regresa la respuesta
     de la API; lanza EnsenanzaInvalida."""
     herramienta, argumentos = validar_ensenanza(tool, argumentos)
-    aprendido = aprender(pregunta.mensaje, herramienta.nombre, argumentos, OrigenAprendizaje.CONSOLA, pregunta, usuario)
+    try:
+        aprendido = aprender(pregunta.mensaje, herramienta.nombre, argumentos, OrigenAprendizaje.CONSOLA, pregunta, usuario)
+    except ConflictoAprendizaje as error:
+        raise EnsenanzaInvalida(str(error)) from error
     if aprendido is None:
         raise EnsenanzaInvalida('Esa frase no se puede enseñar: es muy corta o confirma, cancela o repite en el chat.')
     disparar_variantes()
@@ -473,6 +488,10 @@ def generar_variantes(aprendizaje):
             continue
         vistas.add(normal)
         if not _reservada(normal):
+            if aprendizaje.creada_por_id:
+                revisado = conflictos.revisar_aprendida(aprendizaje.creada_por, texto, aprendizaje.tool)
+                if revisado['estado'] != 'libre':
+                    continue
             nuevas.append((texto, normal))
     existentes = set(AprendizajeAgente.objects.filter(frase_normal__in=[n for _, n in nuevas])
                      .values_list('frase_normal', flat=True))

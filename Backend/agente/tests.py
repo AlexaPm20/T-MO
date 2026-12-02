@@ -1786,9 +1786,9 @@ class Consola(ToolsTestCase):
         for pregunta in ('Crea una actividad', 'sí', 'cancela'):
             r = self.client.post('/api/agente/consola/banco/', {'pregunta': pregunta, 'respuesta': 'x'}, format='json')
             self.assertEqual(r.status_code, 400, pregunta)
-        datos = {'pregunta': 'Hola', 'respuesta': 'Hola, ¿en qué te ayudo?'}
+        datos = {'pregunta': 'frase única de banco', 'respuesta': 'Respuesta de prueba'}
         self.assertEqual(self.client.post('/api/agente/consola/banco/', datos, format='json').status_code, 201)
-        self.assertEqual(self.client.post('/api/agente/consola/banco/', {**datos, 'pregunta': '¡hola!'},
+        self.assertEqual(self.client.post('/api/agente/consola/banco/', {**datos, 'pregunta': '¡frase única de banco!'},
                                           format='json').status_code, 400)
 
     def test_registro_y_resumen_cuentan_por_via(self):
