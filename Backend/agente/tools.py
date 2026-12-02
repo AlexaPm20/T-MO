@@ -30,7 +30,6 @@ from basedatos.excepciones import (NoEncontradoError, PermisoDenegadoError, Regl
 from basedatos.models import (VistaActividadPorVencer, VistaCargaTrabajo, VistaDashboardProyecto,
                               VistaGastosPorCategoria, VistaPresupuestoProyecto)
 from comun import correo
-from comun.api import proyectos_liderados, proyectos_visibles
 from documentos.models import Minuta, PlantillaDocumento, Reporte
 from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
@@ -38,7 +37,7 @@ from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
 from proyectos.models import (ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro)
 
-from . import eventos_oficina
+from . import dia_libre, eventos_oficina
 from reuniones.models import Reunion
 from reuniones.serializers import ReunionSerializer
 from usuarios.models import Usuario
@@ -47,8 +46,15 @@ from .canal import es_voz
 from . import permisos
 
 from . import banco, consultas
-from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos, proyectos_aproximados
+from .dia_libre import liderados as proyectos_liderados, visibles as proyectos_visibles
+from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos as _proyectos_abiertos, proyectos_aproximados
 from .models import AccionAgente, PeticionAgente
+
+def proyectos_abiertos(usuario):
+    """Como los abiertos, pero sin los proyectos de día libre durante una consulta de lectura."""
+    consulta = _proyectos_abiertos(usuario)
+    return consulta.exclude(pk__in=dia_libre.EXCLUIR.get()) if dia_libre.EXCLUIR.get() else consulta
+
 
 PRIORIDADES = ['baja', 'media', 'alta', 'urgente']
 ESTADOS_ACTIVIDAD = ['pendiente', 'en_proceso', 'terminada']
@@ -177,6 +183,19 @@ def llamar(nombre, usuario, argumentos):
     herramienta = TOOLS.get(nombre)
     if not herramienta:
         return FallaTool('fuera_de_alcance').respuesta(), 404
+    token = None
+    if not herramienta.modifica and 'proyecto' in herramienta.propiedades:
+        # Las consultas generales no mezclan los proyectos que hoy están de día libre.
+        token = dia_libre.EXCLUIR.set(dia_libre.ids(usuario))
+    try:
+        return _llamar(nombre, usuario, argumentos)
+    finally:
+        if token is not None:
+            dia_libre.EXCLUIR.reset(token)
+
+
+def _llamar(nombre, usuario, argumentos):
+    herramienta = TOOLS.get(nombre)
     argumentos = {k: v for k, v in (argumentos or {}).items() if v not in (None, '', [])}
     # «_avisado»: el aviso de su rol ya se le dio en un mensaje anterior de esta misma acción
     avisado = argumentos.pop('_avisado', False)
@@ -187,6 +206,8 @@ def llamar(nombre, usuario, argumentos):
             argumentos['proyecto'] = _nombre_real_de_proyecto(usuario, argumentos['proyecto'])
     except FallaTool as falla:
         return falla.respuesta(), HTTP.get(falla.codigo, 400)
+    if herramienta.modifica and isinstance(argumentos.get('proyecto'), int) and argumentos['proyecto'] in set(dia_libre.ids(usuario)):
+        return FallaTool('dia_libre', banco.error('dia_libre')).respuesta(), 409
     # Primero el rol: si pertenece a un proyecto y qué rol tiene en él (permisos.py); responde antes de pedir datos
     try:
         aviso = permisos.revisar(usuario, nombre, argumentos)
@@ -224,6 +245,9 @@ class Preparacion:
 
 
 def _guardar_preparacion(herramienta, usuario, prep):
+    proyecto_id = prep.parametros.get('proyecto') if isinstance(prep.parametros, dict) else None
+    if isinstance(proyecto_id, int) and proyecto_id in set(dia_libre.ids(usuario)):
+        raise FallaTool('dia_libre', banco.error('dia_libre'))
     AccionAgente.objects.filter(usuario=usuario, fecha_registro__lt=timezone.now() - _vigencia()).delete()
     accion = AccionAgente.objects.create(usuario=usuario, tool=herramienta.nombre, resumen=prep.resumen,
                                          parametros={**prep.parametros, '_propuesta': prep.propuesta})

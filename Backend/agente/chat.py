@@ -35,8 +35,8 @@ from django.utils import timezone
 
 from basedatos.excepciones import traducir_errores
 
-from . import (aprendizaje, banco, campos, eventos_oficina, extraer, guia, palabras_clave, permisos, proveedor_openai,
-               puente, sugerencias, tools)
+from . import (aprendizaje, banco, campos, dia_libre, eventos_oficina, extraer, guia, palabras_clave, permisos,
+               proveedor_openai, puente, sugerencias, tools)
 from .canal import voz as canal_voz
 from .puente import AgenteInactivo, IANoDisponible
 from .interprete import DIAS, normalizar, proyectos_abiertos, proyectos_aproximados
@@ -45,6 +45,7 @@ from .models import AccionAgente, AprendizajeAgente, DiaLibre, PeticionAgente, P
 
 registro = logging.getLogger(__name__)
 canal_web = ContextVar('agente_canal_web', default=False)
+usuario_actual = ContextVar('agente_usuario_actual', default=None)
 # Tiempos de la IA del mensaje en curso (ms_ia: toda la llamada; ms_cola: lo que esperó a que el ESP la tomara)
 medicion = ContextVar('agente_medicion', default=None)
 
@@ -331,6 +332,16 @@ def _de_tool(nombre, argumentos, cuerpo, contexto, tokens=(0, 0)):
             contexto['pendiente']['falta'] = 'mencionar_proyectos'
     resultado = _respuesta(cuerpo['mensaje'], contexto, tokens, tool=nombre, codigo=cuerpo.get('codigo'),
                            opciones=cuerpo.get('opciones'), accion=cuerpo.get('accion'), datos=cuerpo.get('datos'))
+    usuario = usuario_actual.get()
+    if (usuario is not None and cuerpo.get('ok') and not tools.TOOLS[nombre].modifica
+            and 'proyecto' in tools.TOOLS[nombre].propiedades and not argumentos.get('proyecto')
+            and not contexto.get('dia_libre_avisado')):
+        nombres = dia_libre.nombres(usuario)
+        if nombres:
+            lista_nombres = lista_texto(nombres)
+            resultado['respuesta'] += f' (El proyecto «{lista_nombres}» está de día libre; no lo incluí.)'
+            resultado['contexto']['dia_libre_avisado'] = True
+            resultado['contexto']['ultima'] = resultado['respuesta']
     # Para el registro y el aprendizaje (conversar las quita antes de responder)
     resultado['argumentos'] = aprendizaje.argumentos_publicos(argumentos)
     # En acciones basta con reconocer la intención: si la tool pidió un dato, entendió qué se quería hacer
@@ -348,15 +359,19 @@ def _registrar(usuario, mensaje, respuesta, tool, tokens):
             tokens_entrada=tokens[0] or None, tokens_salida=tokens[1] or None)
 
 
+def _dia_libre_de(usuario, proyecto_id):
+    """El proyecto exacto está de día libre hoy."""
+    if not isinstance(proyecto_id, int):
+        return False
+    return DiaLibre.objects.filter(proyecto__in=tools.proyectos_visibles(usuario), proyecto_id=proyecto_id,
+                                   fecha=timezone.localdate()).exists()
+
+
 def _bloqueado_por_dia_libre(usuario, contexto):
-    """El proyecto del contexto está de día libre hoy o, sin proyecto, cualquiera de sus proyectos abiertos.
-    Sin proyectos abiertos no bloquea."""
-    hoy = timezone.localdate()
-    visibles = tools.proyectos_visibles(usuario)
+    """Solo bloquea cuando el proyecto del contexto está de día libre. Sin proyecto no bloquea: las consultas
+    generales excluyen los proyectos de día libre y las acciones lo revisan al resolver el proyecto."""
     proyecto = eventos_oficina.proyecto_de_contexto(contexto)
-    if proyecto:
-        return DiaLibre.objects.filter(proyecto__in=visibles, proyecto_id=proyecto, fecha=hoy).exists()
-    return DiaLibre.objects.filter(proyecto__in=visibles.filter(archivado=False), fecha=hoy).exists()
+    return _dia_libre_de(usuario, proyecto)
 
 
 def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAgente.Canal.WEB, historial=None,
@@ -397,6 +412,7 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
     anterior_mensaje = contexto.get('ultimo_mensaje')
     tiempos = {}
     token_medicion, token_memo = medicion.set(tiempos), aprendizaje.memo.set({})
+    token_usuario = usuario_actual.set(usuario)
     try:
         if not canal_web.get() and not puente.activo():
             resultado = _respuesta(banco.error('agente_inactivo'), {}, codigo='agente_inactivo')
@@ -409,6 +425,7 @@ def conversar(usuario, mensaje, contexto=None, sugerencia=None, canal=PreguntaAg
     finally:
         medicion.reset(token_medicion)
         aprendizaje.memo.reset(token_memo)
+        usuario_actual.reset(token_usuario)
     tiempos['ms_cola'] = tiempos.get('ms_cola', puente.espera_cola.get(None))
     resultado['via'] = via_de(resultado)
     normal = normalizar(mensaje or '')
@@ -1079,6 +1096,8 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             opciones = [{'id': p.pk, 'texto': p.nombre} for p in encontrados[:6]]
             return _respuesta('¿A cuál proyecto?', contexto, opciones=opciones)
         proyecto = encontrados[0]
+        if _dia_libre_de(usuario, proyecto.pk):
+            return _respuesta(MENSAJE_DIA_LIBRE, contexto, codigo='dia_libre')
         contexto['proyecto_actual'] = proyecto.pk
         contexto.pop('proyecto_memoria_avisado', None)
         aviso = ''
@@ -1095,7 +1114,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                     if isinstance(proyecto_id, int) else None)
         if proyecto is None:
             return _respuesta('No hay proyecto activo; selecciona uno en el menú lateral.', contexto)
-        extra = ''
+        extra = ' Hoy está de día libre.' if _dia_libre_de(usuario, proyecto.pk) else ''
         pendiente_proyecto = (pendiente.get('argumentos') or {}).get('proyecto') if pendiente else None
         if isinstance(pendiente_proyecto, int) and pendiente_proyecto != proyecto.pk:
             otro = tools.proyectos_visibles(usuario).filter(pk=pendiente_proyecto).values_list('nombre', flat=True).first()
@@ -1228,6 +1247,8 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                          else 'Tu cuenta no tiene acceso al proyecto activo. Selecciona un proyecto disponible.')
                 return _respuesta(texto, {}, codigo='sin_permiso')
             contexto['proyecto_actual'] = proyecto_objetivo.pk
+            if _dia_libre_de(usuario, proyecto_objetivo.pk):
+                return _respuesta(MENSAJE_DIA_LIBRE, contexto, codigo='dia_libre')
 
     if pide_guia and not tema:
         # «paso a paso» o «dame una guía» sin tema: se ofrecen las guías más comunes, sin IA.
@@ -1345,6 +1366,8 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             proyecto = nombre[1]
         if proyecto is None:
             proyecto = contexto.get('proyecto_actual')
+        if isinstance(proyecto, int) and _dia_libre_de(usuario, proyecto):
+            return _respuesta(MENSAJE_DIA_LIBRE, contexto, codigo='dia_libre')
         argumentos = {'proyecto': proyecto} if proyecto else {}
         cuerpo, _ = tools.llamar('listar_integrantes', usuario, argumentos)
         if cuerpo.get('ok'):

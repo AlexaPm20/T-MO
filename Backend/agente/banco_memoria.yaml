@@ -538,11 +538,13 @@ permisos:
   apoyo_cognitivo: {lider: si, miembro: si}
 
 errores_voz:
+  dia_libre: 'Hoy el equipo está de día libre, así que no puedo atender solicitudes. Mañana con gusto retomamos lo pendiente.'
   sin_entregables: Necesita al menos un entregable antes de marcarla como terminada. No puedo subirlo por voz.
   fuera_de_alcance: 'Eso no lo puedo hacer. Te ayudo con actividades, reuniones, avisos, reportes y minutas ya registrados, incidentes, presupuesto y avance; por ejemplo «¿qué vence esta semana?» o «¿qué minutas me faltan?».'
   proyecto_no_indicado: ¿En cuál proyecto?
 
 errores:
+  dia_libre: 'Hoy el equipo está de día libre, así que no puedo atender solicitudes. Mañana con gusto retomamos lo pendiente.'
   datos_faltantes: Me falta un dato para continuar.
   ambiguo: '¿Te refieres a {opciones}?'
   sin_permiso: Esa acción solo la puede hacer un líder del proyecto.

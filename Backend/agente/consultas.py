@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from actividades.models import Actividad
-from comun.api import proyectos_liderados, proyectos_visibles
+from .dia_libre import liderados as proyectos_liderados, visibles as proyectos_visibles
 from documentos.models import Minuta, Reporte
 from incidentes.models import Incidente
 from proyectos.models import Gasto, Proyecto

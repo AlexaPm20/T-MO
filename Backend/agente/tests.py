@@ -1492,15 +1492,48 @@ class ChatDiaLibre(ToolsTestCase):
         self.assertFalse(AccionAgente.objects.exists())
         self.assertEqual(PeticionAgente.objects.count(), peticiones)
 
-    def test_dia_libre_sin_proyecto_en_contexto_bloquea_si_alguno_visible_lo_tiene(self):
+    def test_dia_libre_sin_proyecto_en_contexto_no_bloquea(self):
         self.dia_libre(2)  # Elías ve 1, 2 y 3; solo el 2 está de día libre
         self.entrar(ELIAS)
-        with mock.patch('agente.chat.ollama') as ia, mock.patch('agente.chat.tools.llamar') as llamar:
+        with mock.patch('agente.chat.ollama') as ia:
             c = self.chat('¿Cuáles son mis proyectos?')
         ia.assert_not_called()
-        llamar.assert_not_called()
+        self.assertEqual(c['tool'], 'listar_mis_proyectos')
+        self.assertNotEqual(c.get('codigo'), 'dia_libre')
+
+    def test_consulta_general_excluye_el_proyecto_de_dia_libre_y_avisa(self):
+        self.dia_libre(2)
+        from actividades.models import Actividad
+        from proyectos.models import Funcion
+        hoy = timezone.localdate()
+        Actividad.objects.create(titulo='Tarea del proyecto libre', fecha_inicio=hoy, fecha_limite=hoy + timedelta(days=5),
+                                 prioridad='media', responsable_id=ELIAS, proyecto_id=1, creado_por_id=ELIAS,
+                                 funcion=Funcion.objects.filter(proyecto_id=1).first())
+        funcion_2 = Funcion.objects.create(nombre='Prueba', color='#123456', proyecto_id=2)
+        Actividad.objects.create(titulo='Tarea del dia libre', fecha_inicio=hoy, fecha_limite=hoy + timedelta(days=5),
+                                 prioridad='media', responsable_id=ELIAS, proyecto_id=2, creado_por_id=ELIAS,
+                                 funcion=funcion_2)
+        self.entrar(ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = self.chat('¿Qué actividades tengo?')
+        ia.assert_not_called()
+        self.assertEqual(c['tool'], 'consultar_actividades', c)
+        self.assertIn('Tarea del proyecto libre', c['respuesta'])
+        self.assertNotIn('Tarea del dia libre', c['respuesta'])
         self.assertIn('día libre', c['respuesta'])
-        self.assertNotIn('tool', c)
+        self.assertIn('no lo incluí', c['respuesta'])
+
+    def test_voz_en_dia_libre_devuelve_el_aviso(self):
+        from . import conversaciones
+        from .models import PreguntaAgente
+        self.dia_libre(2)
+        usuario = Usuario.objects.get(pk=ELIAS)
+        with mock.patch('agente.chat.ollama') as ia:
+            c = conversaciones.responder(usuario, None, '¿Qué actividades tengo?', None, proyecto_activo=2,
+                                         canal=PreguntaAgente.Canal.VOZ)
+        ia.assert_not_called()
+        self.assertEqual(c['codigo'], 'dia_libre')
+        self.assertIn('día libre', c['respuesta'])
 
     def test_con_proyecto_en_contexto_solo_importa_ese_proyecto(self):
         self.dia_libre(2)
