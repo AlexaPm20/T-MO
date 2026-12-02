@@ -102,3 +102,23 @@ class PalabrasClave(ToolsTestCase):
         with mock.patch('agente.chat.ollama', return_value=({'content': 'Hola'}, 10, 2)) as ia:
             self.chat('cuéntame algo del clima de Tijuana')
         ia.assert_called_once()
+
+    def test_acciones_con_aviso_o_nueva_actividad_no_se_toman_como_consulta(self):
+        from . import palabras_clave
+        from .interprete import normalizar
+        from usuarios.models import Usuario
+
+        usuario = Usuario.objects.get(pk=ELIAS)
+        for frase in (
+            'envíame un aviso por correo',
+            'mándame un aviso',
+            'necesito que me envíes un aviso',
+            'reserva una reunión',
+            'organiza una sesión de trabajo',
+            'me gustaría que se proporcione una nueva tarea',
+            'es necesario que se defina una nueva actividad',
+        ):
+            with self.subTest(frase=frase):
+                self.assertIsNone(palabras_clave.interpretar(normalizar(frase), usuario), frase)
+        self.assertEqual(palabras_clave.interpretar('mis avisos', usuario)[0], 'leer_avisos')
+        self.assertEqual(palabras_clave.interpretar('que actividades tengo', usuario)[0], 'consultar_actividades')
