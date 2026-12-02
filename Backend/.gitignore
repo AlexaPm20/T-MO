@@ -4,6 +4,7 @@ __pycache__/
 .env
 db.sqlite3
 media/
+privado/
 staticfiles/
 .ia_pausada
 .venv-voz/

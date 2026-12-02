@@ -1,7 +1,7 @@
-import { useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { Download, Pencil, Trash2 } from 'lucide-react'
+import { Download, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -15,6 +15,10 @@ import Avatar from '../../componentes/Avatar'
 import Comentarios from '../../componentes/Comentarios'
 import EditorWord from '../../componentes/EditorWord'
 import Modal from '../../componentes/Modal'
+import { aviso } from '../../componentes/aviso'
+
+// Utilidades
+import { cargarSuperDoc } from '../../utilidades/word'
 
 // Archivos del módulo
 import Documento from './Documento'
@@ -23,9 +27,11 @@ import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
 import { useAparece } from '../../componentes/cargaSuave'
 import { useProgresoLectura } from '../../utilidades/scroll'
+import VisorPdf from './VisorPdf'
+import { usePdfDocumento } from './vistaPdf'
 
 // Muestra un reporte o minuta con comentarios y descargas
-export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onEditar, onEliminar, onCambio, onCerrar }) {
+export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPdf, onWord, onEditar, onEliminar, onCambio, onCerrar }) {
   const papel = useRef(null)
   const barraLectura = useRef(null)
   const t = TIPOS[tipo]
@@ -41,8 +47,22 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
   })
   useProgresoLectura(papel, barraLectura, r?.id)
   const entrada = useAparece(isLoading)
+  // Vista rápida: el PDF del servidor; si no se puede preparar, se muestra el documento original con SuperDoc
+  const pdf = usePdfDocumento(tipo, r)
+  const [sinVistaRapida, setSinVistaRapida] = useState(false)
+  const [descargando, setDescargando] = useState('') // 'pdf' | 'word'
+  const fallarVista = useCallback(() => setSinVistaRapida(true), [])
+  const vistaCaida = sinVistaRapida || !!pdf.error
+  useEffect(() => {
+    if (pdf.error || sinVistaRapida) aviso('No se pudo preparar la vista rápida; se muestra el documento original')
+  }, [pdf.error, sinVistaRapida])
 
   const puedeEditar = r && (r.creado_por === usuario.id || rol === 'lider')
+  const descargar = async (cual, accion) => {
+    if (!accion || descargando) return
+    setDescargando(cual)
+    try { await accion(r) } finally { setDescargando('') }
+  }
   const lateral = r && (
     <>
       <p className="sub doc-mt-12">Visto por</p>
@@ -58,9 +78,21 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
     <Modal titulo={r?.nombre ?? t.titulo} ancho={r?.archivo ? 1240 : 1100} documento onCerrar={onCerrar}
       extra={r && (
         <>
-          {puedeEditar && <button className="btn ghost" onClick={() => onEditar(r)}><Pencil size={16} /> Editar</button>}
+          {puedeEditar && (
+            <button className="btn ghost" onClick={() => onEditar(r)}
+              onMouseEnter={() => cargarSuperDoc().catch(() => undefined)} onFocus={() => cargarSuperDoc().catch(() => undefined)}>
+              <Pencil size={16} /> Editar
+            </button>
+          )}
           {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}><Trash2 size={16} /> Eliminar</button>}
-          <button className="btn sec" onClick={() => onPdf(r)}><Download size={16} /> Descargar PDF</button>
+          <button className="btn ghost" disabled={!!descargando} aria-busy={descargando === 'word'}
+            onClick={() => descargar('word', onWord)}>
+            {descargando === 'word' ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Word
+          </button>
+          <button className="btn sec" disabled={!!descargando} aria-busy={descargando === 'pdf'}
+            onClick={() => descargar('pdf', onPdf)}>
+            {descargando === 'pdf' ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Descargar PDF
+          </button>
         </>
       )}>
       {isLoading ? <Esqueleto forma="detalle" className="esq-con-margen" />
@@ -72,7 +104,9 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
               {r.archivo ? (
                 <div className="columna">
                   <p className="sub doc-meta">{meta(r)}</p>
-                  <EditorWord documento={r.archivo} soloLectura />
+                  {vistaCaida ? <EditorWord documento={r.archivo} soloLectura />
+                    : pdf.data ? <VisorPdf key={r.fecha_actualizacion ?? r.id} documento={pdf.data} onFallo={fallarVista} />
+                      : <Esqueleto forma="detalle" className="esq-con-margen" />}
                 </div>
               ) : (
                 <div className="desplaza ver-papel" ref={papel}>

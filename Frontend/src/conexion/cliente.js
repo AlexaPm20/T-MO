@@ -151,13 +151,20 @@ if (typeof window !== 'undefined') {
   programarRefresco()
 }
 
-export async function descargar(ruta, nombre) {
-  const url = URL.createObjectURL(await api(ruta, { formato: 'blob' }))
+// Guarda un archivo como descarga directa del navegador, con su nombre. Sirve para lo que llega de la API y para lo que
+// ya está en memoria (por ejemplo, el PDF de la vista rápida).
+export function guardarArchivo(blob, nombre) {
+  const url = URL.createObjectURL(blob)
   const enlace = document.createElement('a')
   enlace.href = url
   enlace.download = nombre
-  document.body.appendChild(enlace)
+  document.body.append(enlace)
   enlace.click()
   enlace.remove()
   setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
+// Descarga un archivo de la API con el token y lo guarda con su nombre
+export async function descargar(ruta, nombre) {
+  guardarArchivo(await api(ruta, { formato: 'blob' }), nombre)
 }

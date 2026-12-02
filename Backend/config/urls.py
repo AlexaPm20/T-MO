@@ -22,7 +22,7 @@ from agente.voz import (DispositivoEscuchandoView, DispositivoHablarView, Dispos
 from analitica.views import (AlgoritmosView, AnalizarView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import MiniaturaArchivoView, SubirArchivoView
-from documentos.views import ComentarioViewSet, MinutaViewSet, PlantillaViewSet, ReporteViewSet
+from documentos.views import ComentarioViewSet, MinutaViewSet, PdfBorradorView, PlantillaViewSet, ReporteViewSet
 from incidentes.views import IncidenteViewSet
 from notificaciones.views import NotificacionViewSet
 from proyectos.views import (ArchivoProyectoViewSet, EquipoViewSet, FuncionViewSet, GastoViewSet, InvitacionViewSet,
@@ -101,6 +101,7 @@ urlpatterns = [
     path('api/dispositivo/puente/entregar/', DispositivoPuenteEntregarView.as_view(), name='puente-entregar'),
     path('api/archivos/miniatura/', MiniaturaArchivoView.as_view(), name='archivo-miniatura'),
     path('api/archivos/', SubirArchivoView.as_view(), name='archivos'),
+    path('api/documentos/pdf/', PdfBorradorView.as_view(), name='documento-pdf-borrador'),
     path('api/agente/oficina/', OficinaView.as_view(), name='agente-oficina'),
     path('api/agente/oficina/<int:pk>/', OficinaProyectoView.as_view(), name='agente-oficina-proyecto'),
     path('api/agente/oficina/<int:pk>/escena/', OficinaEscenaView.as_view(), name='agente-oficina-escena'),

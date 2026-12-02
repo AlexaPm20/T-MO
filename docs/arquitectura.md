@@ -101,6 +101,15 @@ La consola del agente (`/consola`) es aparte: la abre quien tiene `admin_agente`
   con la Calendar API habilitada; `manage.py autorizar_google` hace la autorización una vez y
   guarda el refresh token en `Backend/.env`.
 
+### Documentos Word y PDF
+
+Los reportes y minutas creados desde una plantilla Word se convierten a PDF con **Gotenberg** y su
+LibreOffice (contenedor `tmo_convertidor` en `127.0.0.1:3010`, tope de 1 GB de RAM) desde
+`documentos/conversion.py`; las fuentes del contenedor (Carlito, Caladea, Liberation y Plus Jakarta
+Sans) hacen que el PDF mida igual que el Word. El PDF se guarda en `Backend/privado/pdf/` por
+versión del Word (`<tipo>-<id>-<huella>.pdf`) y no en `media/`, que Caddy sirve sin sesión. Los
+documentos sin Word no pasan por el convertidor: su PDF se arma en el navegador con pdfmake.
+
 ### Recordatorios de reuniones
 
 `manage.py enviar_recordatorios` es un proceso persistente (servicio `tmo-recordatorios`, sin

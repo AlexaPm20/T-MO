@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useState } from 'react'
-import { Eye, FileText, LayoutGrid, LayoutTemplate, List, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Eye, FileDown, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageSquare, Plus, Trash2 } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -24,7 +24,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 
 // Utilidades
 import { fechaCorta, fechaHora, fechaLarga } from '../../utilidades/formato'
-import { cargarSuperDoc, pdfDeWord } from '../../utilidades/word'
+import { useSombraDesplazamiento } from '../../utilidades/sombraDesplazamiento'
 
 // Archivos del módulo
 import EditorDocumento from './EditorDocumento'
@@ -33,11 +33,12 @@ import { TIPOS } from './tipos'
 import VerDocumento from './VerDocumento'
 import Esqueleto from '../../componentes/Esqueleto'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
+import { descargarPdf, descargarWord } from './descargas'
+import { precargarPdf } from './vistaPdf'
 
 // Vista elegida (tarjetas o lista); se recuerda en este navegador
 const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
 const guardarVista = (tipo, vista) => { try { localStorage.setItem(`vista-${tipo}`, vista) } catch { /* sin almacenamiento */ } }
-let visorWordPrecargado = false
 
 // Reportes o minutas del proyecto activo
 export default function DocumentosPage({ tipo }) {
@@ -51,6 +52,8 @@ export default function DocumentosPage({ tipo }) {
   const [plantillasAbiertas, setPlantillasAbiertas] = useState(false)
   const [vista, setVista] = useState(() => leerVista(tipo))
   const [busqueda, setBusqueda] = useState('')
+  // La tabla avisa con una sombra que se desplaza mientras quede contenido a la derecha
+  const [refTabla, sombraTabla] = useSombraDesplazamiento()
 
   const miembros = useMiembros(proyecto?.id)
   const equipos = useEquipos(proyecto?.id)
@@ -74,24 +77,6 @@ export default function DocumentosPage({ tipo }) {
   // Lo que se publica o se elimina entra y sale de la lista o del mosaico
   const presentes = useListaPresente(filtrados)
 
-  // Al entrar a documentos, deja listo el visor Word si hay algún .docx. Así el primer clic no espera los 10 MB del motor.
-  useEffect(() => {
-    if (isLoading || !documentos.some((d) => d.archivo)) return undefined
-    const conexion = navigator.connection
-    if (conexion?.saveData || ['slow-2g', '2g'].includes(conexion?.effectiveType)) return undefined
-    const cargar = () => {
-      if (visorWordPrecargado) return
-      visorWordPrecargado = true
-      cargarSuperDoc().catch(() => undefined)
-    }
-    if ('requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(cargar, { timeout: 4000 })
-      return () => window.cancelIdleCallback?.(id)
-    }
-    const id = setTimeout(cargar, 1500)
-    return () => clearTimeout(id)
-  }, [documentos, isLoading])
-
   // Eliminar un reporte o minuta; la lista y el calendario de minutas se vuelven a pedir
   const eliminar = useMutation({
     mutationFn: (d) => api(t.api.detalle(d.id), { metodo: 'DELETE' }),
@@ -103,6 +88,14 @@ export default function DocumentosPage({ tipo }) {
     },
     onError: (e) => aviso(e.message),
   })
+
+  // Descargas directas: el navegador guarda el archivo, sin ventanas de impresión. Mientras baja una, su botón queda
+  // ocupado para que no se pida dos veces.
+  const descargaPdf = useMutation({
+    mutationFn: ({ doc, contexto }) => descargarPdf(tipo, doc, contexto),
+    onError: (e) => aviso(e.message),
+  })
+  const descargaWord = useMutation({ mutationFn: (doc) => descargarWord(tipo, doc), onError: (e) => aviso(e.message) })
 
   if (!proyecto) {
     return <><Encabezado titulo={t.titulo} /><EstadoContenido titulo="Aún no participas en ningún proyecto."
@@ -134,25 +127,14 @@ export default function DocumentosPage({ tipo }) {
     if (!equipos.length) return aviso('Este proyecto aún no tiene equipos')
     setEditando({})
   }
-  const pdf = async (d) => {
-    if (d.archivo) {
-      aviso('Se abrirá la ventana de impresión: elige «Guardar como PDF»')
-      try {
-        await pdfDeWord(d.archivo, d.nombre)
-      } catch (e) {
-        aviso(e.message)
-      }
-      return
-    }
-    // Con campos: el PDF se arma con los datos y se descarga directo (el módulo se carga al pulsar)
-    try {
-      const { descargarDocumento } = await import('./pdfDocumento')
-      await descargarDocumento({ tipo: tipo === 'minuta' ? 'Minuta' : 'Reporte', nombre: d.nombre, meta: meta(d),
-        campos: plantillaDe(d.plantilla_documento)?.campos, contenido: d.contenido })
-    } catch (e) {
-      aviso(`No se pudo generar el PDF: ${e.message}`)
-    }
-  }
+  // Las descargas devuelven su promesa para que la vista del documento sepa cuándo terminaron
+  const pdf = (d) => descargaPdf.mutateAsync({ doc: d, contexto: {
+    meta: meta(d), campos: plantillaDe(d.plantilla_documento)?.campos, cliente } }).catch(() => undefined)
+  const word = (d) => descargaWord.mutateAsync(d).catch(() => undefined)
+  const bajaPdf = (d) => descargaPdf.isPending && descargaPdf.variables?.doc.id === d.id
+  const bajaWord = (d) => descargaWord.isPending && descargaWord.variables?.id === d.id
+  // Al pasar el mouse o enfocar «Ver y comentar» de un documento con Word se adelanta su PDF; SuperDoc solo se carga al editar
+  const precargar = (d) => ({ onMouseEnter: () => precargarPdf(cliente, tipo, d), onFocus: () => precargarPdf(cliente, tipo, d) })
 
   if (editando) {
     return (
@@ -185,11 +167,12 @@ export default function DocumentosPage({ tipo }) {
         : isLoading ? (vista === 'lista' ? <Esqueleto forma="tabla" columnas={tipo === 'minuta' ? 7 : 6} avatar className="card llena" /> : <Esqueleto forma="tarjetas" />)
           : presentes.length ? vista === 'lista' ? (
             <div className="card llena columna">
-              <div className="tabla desplaza mod-lista-docs">
+              <div ref={refTabla} className={`tabla desplaza mod-lista-docs${sombraTabla ? ' con-sombra' : ''}`}>
                 <table>
                   <thead>
                     <tr>
-                      <th>Nombre</th><th>Autor</th>{tipo === 'minuta' && <th>Reunión</th>}<th>Última actualización</th>
+                      <th>Nombre</th><th>Autor</th>{tipo === 'minuta' && <th>Reunión</th>}
+                      <th>Última actualización</th>
                       <th className="num">Vistas</th><th className="num">Comentarios</th><th aria-label="Acciones" />
                     </tr>
                   </thead>
@@ -205,17 +188,26 @@ export default function DocumentosPage({ tipo }) {
                             </span>
                           </div>
                         </td>
-                        <td><div className="fila-doc"><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div></td>
-                        {tipo === 'minuta' && <td>{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
-                        <td>{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</td>
+                        <td className="doc-autor">
+                          <div className="fila-doc"><Avatar nombre={miembros.nombre(d.creado_por)} />{miembros.nombre(d.creado_por)}</div>
+                        </td>
+                        {tipo === 'minuta' && <td className="doc-reunion">{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
+                        <td className="doc-fecha">{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</td>
                         <td className="num">{d.vistos_por.length}</td>
                         <td className="num">{d.comentarios}</td>
                         <td className="num">
                           <div className="fila-doc acciones-doc">
-                            <button className="btn sec chico" onClick={() => setViendo(d.id)}>Ver y comentar</button>
-                            <button className="btn ghost chico" onClick={() => pdf(d)}>PDF</button>
+                            <button className="btn sec chico" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
+                            <button className="btn ghost chico doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
+                              disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
+                              {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <FileDown size={16} />}
+                            </button>
+                            <button className="btn ghost chico doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
+                              disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
+                              {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <FileText size={16} />}
+                            </button>
                             {puedeEliminar(d) && (
-                              <button className="btn ghost chico peligro-suave" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
+                              <button className="btn ghost chico peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
                                 disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
                             )}
                           </div>
@@ -252,10 +244,17 @@ export default function DocumentosPage({ tipo }) {
                   </div>
                   <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
                   <div className="row doc-mosaico-acciones">
-                    <button className="btn sec" onClick={() => setViendo(d.id)}>Ver y comentar</button>
-                    <button className="btn ghost" onClick={() => pdf(d)}>PDF</button>
+                    <button className="btn sec" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
+                    <button className="btn ghost doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
+                      disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
+                      {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <FileDown size={16} />}
+                    </button>
+                    <button className="btn ghost doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
+                      disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
+                      {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <FileText size={16} />}
+                    </button>
                     {puedeEliminar(d) && (
-                      <button className="btn ghost peligro-suave" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
+                      <button className="btn ghost peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
                         disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
                     )}
                   </div>
@@ -271,7 +270,7 @@ export default function DocumentosPage({ tipo }) {
             descripcion={`Crea ${t.uno === 'minuta' ? 'una' : 'uno'} con el botón ${t.nuevo}.`} />}
 
       {viendo && (
-        <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf}
+        <VerDocumento tipo={tipo} id={viendo} plantillaDe={plantillaDe} meta={meta} nombre={miembros.nombre} onPdf={pdf} onWord={word}
           onEditar={(d) => { setViendo(null); setEditando(d) }} onEliminar={pedirEliminar} onCambio={refrescar}
           onCerrar={() => setViendo(null)} />
       )}

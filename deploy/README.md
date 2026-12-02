@@ -62,6 +62,10 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   aviso el mismo día (`Incidente.ultimo_recordatorio`) y deja de recordar cuando la evidencia ya está subida.
 - Archivos subidos (`POST /api/archivos/`): en producción `CLOUDINARY_URL` está vacía, así que
   se guardan en `Backend/media/` (los sirve Caddy en `/media`) y entran en el respaldo diario.
+- Los PDF de los documentos Word los genera **Gotenberg** con LibreOffice (contenedor
+  `tmo_convertidor`, solo en `127.0.0.1:3010`, tope de 1 GB de RAM). `instalar.sh` lo construye y
+  levanta con la base. El PDF se guarda en `Backend/privado/pdf/`, que no se respalda porque se
+  regenera solo cuando cambia el Word.
 - La base `gestion_equipos` corre en Docker (`Backend/docker-compose.yml`, contenedor
   `gestion_equipos_db`). La respalda el equipo de respaldo ([Respaldos](#respaldos));
   `tmo-respaldo.timer` (respaldo local de `respaldar.sh`, a las 03:30) se instala pero queda **deshabilitado** en el

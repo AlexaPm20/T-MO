@@ -51,6 +51,12 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Oficina virtual en vivo: el globo de cada agente muestra «Escuchando…», «Pensando…», «Preparando…» o el resultado de una acción en menos de un segundo, también desde el Stick y el micrófono del navegador. Los eventos viajan por PostgreSQL y SSE en el servicio `tmo-eventos`, separado de gunicorn.
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
+### Documentos
+- «Descargar PDF» y el nuevo «Word» bajan el archivo directo, sin ventana de impresión, en la lista, la vista y el editor. El PDF de los documentos con Word lo convierte el servidor con LibreOffice (contenedor `tmo_convertidor`, solo en 127.0.0.1) y queda en una caché privada; el Word de los documentos con campos se genera con el mismo formato que su PDF.
+- El editor descarga en PDF el borrador que se está editando (sin guardarlo) o guarda y descarga en un paso.
+- La vista de un Word abre rápido con el PDF del servidor (si falla, vuelve al documento original), con zoom de 50 a 300 % y «Ajustar al ancho»; SuperDoc solo se carga al editar.
+- Acciones de cada documento en una fila (PDF, Word y Eliminar con ícono); en la lista, si no cabe, la tabla se desplaza de lado con las acciones fijas y una sombra que lo indica.
+
 ### Integración continua y seguridad
 - GitHub Actions: «CI» prueba cada push y pull request a `dev` y `main` (pruebas del backend con PostgreSQL 17, migraciones pendientes, ruff, lint y build de la web, auditoría y arranque del servidor de la oficina, sintaxis del firmware y versión igual en web, API y CHANGELOG); si pasa en `dev`, adelanta `main`, que despliega el servidor de forma automática.
 - «Seguridad»: CodeQL (Python y JavaScript), gitleaks sobre todo el historial, reglas de seguridad de ruff, pip-audit y npm audit; también cada lunes. «Vigía»: revisa la web y la API desde fuera cada 15 minutos.

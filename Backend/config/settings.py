@@ -106,6 +106,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 BACKEND_URL = os.getenv('BACKEND_URL', 'http://localhost:8000')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
+# Convertidor de documentos (Gotenberg con LibreOffice, contenedor tmo_convertidor solo en 127.0.0.1).
+CONVERTIDOR_URL = os.getenv('CONVERTIDOR_URL', 'http://127.0.0.1:3010')
+# PDFs de los documentos Word: caché privada fuera de media/ (Caddy sirve media/ sin sesión).
+PDF_ROOT = BASE_DIR / 'privado' / 'pdf'
+
 # Tmo-T AI: IA local del servidor (Ollama del host) a la que llega solo el ESP puente, por Caddy (/puente-ia/) con
 # la cabecera X-Puente-Clave = IA_PUENTE_CLAVE. El chat web admite Ollama directo por IA_OLLAMA_URL (agente/chat.py).
 # Mismo modelo y contexto que el otro agente del servidor: con OLLAMA_MAX_LOADED_MODELS=1, otro modelo u otro

@@ -59,6 +59,39 @@ export const MINUTAS_DEL_PROYECTO = (proyectoId, mios) => `minutas/?proyecto=${p
 export const MINUTA = (id) => `minutas/${id}/`
 
 /**
+ * GET · PDF de un reporte con Word: LibreOffice lo convierte en el servidor y sale de su caché si el Word no cambió.
+ * No registra vista; sin Word responde 400 porque ese PDF se arma en el navegador.
+ * Módulo: Reportes · Parte: botones «PDF» de la lista, de la vista y del editor (modulos/documentos/descargas.js).
+ */
+export const REPORTE_PDF = (id) => `reportes/${id}/pdf/`
+
+/**
+ * GET · Word (.docx) de un reporte: el archivo guardado o, si es de campos, el que arma el servidor con la hoja.
+ * Módulo: Reportes · Parte: botones «Word» de la lista, de la vista y del editor (modulos/documentos/descargas.js).
+ */
+export const REPORTE_WORD = (id) => `reportes/${id}/docx/`
+
+/**
+ * GET · PDF de una minuta con Word: LibreOffice la convierte en el servidor y sale de su caché si el Word no cambió.
+ * No registra vista; sin Word responde 400 porque ese PDF se arma en el navegador.
+ * Módulo: Minutas · Parte: botones «PDF» de la lista, de la vista y del editor (modulos/documentos/descargas.js).
+ */
+export const MINUTA_PDF = (id) => `minutas/${id}/pdf/`
+
+/**
+ * GET · Word (.docx) de una minuta: el archivo guardado o, si es de campos, el que arma el servidor con la hoja.
+ * Módulo: Minutas · Parte: botones «Word» de la lista, de la vista y del editor (modulos/documentos/descargas.js).
+ */
+export const MINUTA_WORD = (id) => `minutas/${id}/docx/`
+
+/**
+ * POST · PDF del borrador Word que se ve en el editor: multipart con archivo (.docx de hasta 10 MB), nombre y equipo.
+ * Convierte y responde el archivo; no guarda nada. Exige ser del proyecto del equipo.
+ * Módulo: Reportes / Minutas · Parte: «Descargar PDF» del editor (modulos/documentos/descargas.js).
+ */
+export const PDF_BORRADOR = 'documentos/pdf/'
+
+/**
  * POST · Agrega un comentario a un reporte, minuta o actividad.
  * Módulo: Reportes / Minutas / Actividades · Parte: sección «Comentarios» (componentes/Comentarios.jsx) dentro del modal
  * de vista del documento y del panel de detalle de la actividad.
@@ -86,6 +119,6 @@ export const ARCHIVOS = 'archivos/'
 
 /** Rutas de reportes o minutas según el tipo de documento (modulos/documentos/tipos.js). */
 export const RUTAS_DOCUMENTO = {
-  reporte: { crear: REPORTES, delProyecto: REPORTES_DEL_PROYECTO, detalle: REPORTE },
-  minuta: { crear: MINUTAS, delProyecto: MINUTAS_DEL_PROYECTO, detalle: MINUTA },
+  reporte: { crear: REPORTES, delProyecto: REPORTES_DEL_PROYECTO, detalle: REPORTE, pdf: REPORTE_PDF, word: REPORTE_WORD },
+  minuta: { crear: MINUTAS, delProyecto: MINUTAS_DEL_PROYECTO, detalle: MINUTA, pdf: MINUTA_PDF, word: MINUTA_WORD },
 }

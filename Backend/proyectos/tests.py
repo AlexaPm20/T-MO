@@ -126,14 +126,14 @@ class DescargasProyectoTests(SimpleTestCase):
             with self.assertRaises(NotFound):
                 descargar_archivo(SimpleNamespace(tipo='archivo', nombre='Archivo.pdf', url='http://testserver/media/%2e%2e/privado.pdf'))
 
-    @patch('proyectos.descargas.build_opener')
+    @patch('comun.almacenamiento.build_opener')
     def test_no_consulta_urls_ajenas_al_almacenamiento(self, abrir):
         with self.assertRaises(ValidationError):
             descargar_archivo(SimpleNamespace(tipo='archivo', nombre='Archivo.pdf', url='http://127.0.0.1/admin'))
         abrir.assert_not_called()
 
     @override_settings(CLOUDINARY_URL='cloudinary://clave:secreto@nube')
-    @patch('proyectos.descargas.build_opener')
+    @patch('comun.almacenamiento.build_opener')
     def test_nube_ajena_o_fetch_no_se_descargan(self, abrir):
         for url in ('https://res.cloudinary.com/otra/raw/upload/v1/gestion-equipos/proyectos/a.pdf',
                     'https://res.cloudinary.com/nube/image/fetch/https://example.org/gestion-equipos/proyectos/a.pdf'):

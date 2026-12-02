@@ -50,8 +50,9 @@ if [[ -e /etc/systemd/system/tmo-recordatorios.timer ]]; then
   sudo systemctl daemon-reload
 fi
 
-paso "Base de datos (gestion_equipos_db)"
-(cd "$raiz/Backend" && docker compose up -d --wait)
+paso "Base de datos y convertidor de documentos (Docker)"
+(cd "$raiz/Backend" && docker compose up -d --build --wait)
+mkdir -p "$raiz/Backend/privado/pdf"
 
 paso "Backend: entorno de Python 3.12 y dependencias"
 cd "$raiz/Backend"

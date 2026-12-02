@@ -21,5 +21,29 @@ services:
       retries: 12
       start_period: 15s
 
+  # Convertidor de documentos Word a PDF (Gotenberg con LibreOffice). Escucha solo en 127.0.0.1:
+  # lo usa la API desde el mismo servidor y nunca queda expuesto a la red.
+  convertidor:
+    build: ./convertidor
+    image: tmo-convertidor:8.40.0
+    container_name: tmo_convertidor
+    restart: unless-stopped
+    mem_limit: ${CONVERTIDOR_MEM_LIMIT:-1g}
+    ports:
+      - "127.0.0.1:${CONVERTIDOR_PORT:-3010}:3000"
+    command:
+      - gotenberg
+      - --api-timeout=30s
+      - --chromium-disable-routes=true
+      - --libreoffice-auto-start=true
+      - --webhook-disable=true
+      - --log-level=warn
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
 volumes:
   pgdata:

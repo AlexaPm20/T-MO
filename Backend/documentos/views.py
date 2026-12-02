@@ -1,18 +1,46 @@
+import io
+
 from django.db.models import Count, Q
+from django.http import FileResponse, Http404, HttpResponse
 from django.utils import timezone
-from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import mixins, viewsets
+from django.utils.http import content_disposition_header
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, inline_serializer
+from rest_framework import mixins, serializers, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 
 from basedatos import procedimientos
+from comun.almacenamiento import leer_archivo
 from comun.api import (BorradoRestringidoMixin, FiltroProyectoMixin, LiderEscribe, exigir_lider, proyecto_param,
                         proyectos_visibles)
+from comun.archivos import TAMANO_MAXIMO
 
 from notificaciones.servicio import notificar_comentario
 
+from proyectos.models import Equipo
+
+from . import conversion
+from .hoja import datos_hoja, docx_hoja
 from .models import Comentario, Minuta, PlantillaDocumento, Reporte
 from .serializers import ComentarioSerializer, MinutaSerializer, PlantillaSerializer, ReporteSerializer
+
+
+def nombre_de_archivo(nombre, extension):
+    """Nombre limpio para la descarga, con el mismo criterio que las descargas del proyecto."""
+    base = (nombre or '').replace('\\', '/').split('/')[-1].replace('\r', '').replace('\n', '').strip()
+    return f'{base or "documento"}{extension}'
+
+
+def respuesta_pdf(datos, nombre):
+    respuesta = FileResponse(io.BytesIO(datos), as_attachment=True,
+                             filename=nombre_de_archivo(nombre, '.pdf'), content_type='application/pdf')
+    respuesta['X-Content-Type-Options'] = 'nosniff'
+    respuesta['Cache-Control'] = 'private, no-store'
+    return respuesta
 
 
 @extend_schema(parameters=[OpenApiParameter('tipo', str, enum=['reporte', 'minuta']),
@@ -63,6 +91,13 @@ class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         procedimientos.registrar_vista(request.user, **{self.campo_vista: self.get_object()})
         return super().retrieve(request, *args, **kwargs)
 
+    @extend_schema(responses={(200, 'application/pdf'): OpenApiTypes.BINARY})
+    @action(detail=True, methods=['get'], url_path='pdf')
+    def pdf(self, request, *args, **kwargs):
+        """PDF del Word del documento, convertido por LibreOffice. No registra vista."""
+        documento = self.get_object()
+        return respuesta_pdf(conversion.pdf_de(documento), documento.nombre)
+
     def perform_create(self, serializer):
         if serializer.validated_data['equipo'].proyecto not in proyectos_visibles(self.request.user):
             raise ValidationError({'equipo': 'No tienes acceso a ese equipo.'})
@@ -80,7 +115,24 @@ class DocumentoViewSet(FiltroProyectoMixin, mixins.ListModelMixin, mixins.Retrie
         # Sus comentarios y vistas se borran con él. Una minuta se liga a su reunión por la fecha y hora
         # (fecha_inicio), así que al borrarla la reunión queda libre para hacerle una minuta nueva.
         self._exigir_autor_o_lider(instance, 'eliminar')
+        conversion.borrar_pdf(instance)
         instance.delete()
+
+    @extend_schema(responses={(200, conversion.TIPO_DOCX): OpenApiTypes.BINARY})
+    @action(detail=True, methods=['get'], url_path='docx')
+    def docx(self, request, *args, **kwargs):
+        """Word del documento: el archivo guardado o uno generado con el contenido de sus campos."""
+        documento = self.get_object()
+        if documento.archivo:
+            datos = leer_archivo(documento.archivo, carpetas=('documentos',))
+        else:
+            datos = docx_hoja(datos_hoja(documento))
+        respuesta = HttpResponse(datos, content_type=conversion.TIPO_DOCX)
+        respuesta['Content-Disposition'] = content_disposition_header(
+            True, nombre_de_archivo(documento.nombre, '.docx'))
+        respuesta['X-Content-Type-Options'] = 'nosniff'
+        respuesta['Cache-Control'] = 'private, no-store'
+        return respuesta
 
 
 class ReporteViewSet(DocumentoViewSet):
@@ -125,3 +177,34 @@ class ComentarioViewSet(mixins.ListModelMixin, mixins.CreateModelMixin, mixins.D
 
     def perform_destroy(self, instance):
         procedimientos.eliminar_comentario(instance, self.request.user)
+
+
+class PdfBorradorView(APIView):
+    """PDF de un borrador Word del editor, sin guardarlo en el documento."""
+
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(
+        request={'multipart/form-data': inline_serializer('PdfBorrador', {
+            'archivo': serializers.FileField(help_text='Documento Word (.docx) de hasta 10 MB.'),
+            'nombre': serializers.CharField(help_text='Nombre del documento para el archivo descargado.'),
+            'equipo': serializers.IntegerField(help_text='Equipo del proyecto al que pertenece el documento.'),
+        })},
+        responses={(200, 'application/pdf'): OpenApiTypes.BINARY},
+    )
+    def post(self, request):
+        try:
+            equipo = Equipo.objects.get(pk=int(request.data.get('equipo')))
+        except (TypeError, ValueError, Equipo.DoesNotExist):
+            raise Http404('No tienes acceso a ese equipo.')
+        if not proyectos_visibles(request.user).filter(pk=equipo.proyecto_id).exists():
+            raise Http404('No tienes acceso a ese equipo.')
+        nombre = str(request.data.get('nombre') or '').strip()
+        if not nombre:
+            raise ValidationError({'nombre': 'Indica el nombre del documento.'})
+        archivo = request.FILES.get('archivo')
+        if not archivo:
+            raise ValidationError({'archivo': 'Adjunta un archivo.'})
+        if archivo.size > TAMANO_MAXIMO:
+            raise ValidationError({'archivo': 'El archivo no puede pesar más de 10 MB.'})
+        return respuesta_pdf(conversion.docx_a_pdf(archivo.read()), nombre)

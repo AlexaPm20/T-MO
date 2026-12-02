@@ -21,6 +21,7 @@
     "html-to-pdfmake": "2.5.36",
     "idb-keyval": "6.2.2",
     "lucide-react": "1.57.0",
+    "pdfjs-dist": "6.5.438",
     "pdfmake": "0.3.13",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

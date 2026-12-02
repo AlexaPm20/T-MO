@@ -22,7 +22,8 @@
 /* Reportes y minutas: filas de tarjetas iguales (como Proyectos), alto según su contenido */
 .doc-tarjetas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); align-content: start; grid-auto-rows: max-content }
 .doc-tarjetas > * { min-width: 0 }
-@media (max-width: 1200px) { .doc-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+/* A 1201–1400 tres tarjetas no dejan ancho para «Ver y comentar» y sus tres acciones en una fila: pasan a dos */
+@media (max-width: 1400px) { .doc-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 760px) { .doc-tarjetas { grid-template-columns: minmax(0, 1fr) } }
 
 /* Tarjetas de reportes, minutas e invitaciones */
@@ -128,7 +129,6 @@ html[data-tema="oscuro"] {
   --sd-ui-tooltip-bg: var(--tx);
   --sd-ui-tooltip-text: var(--card);
 }
-.word-render { position: fixed; left: 0; top: 0; width: 1100px; height: 100vh; overflow: auto; opacity: 0; pointer-events: none; z-index: -1 }
 @media print {
   /* Al imprimir o guardar en PDF nunca se invierten los colores: sale la hoja blanca original */
   .superdoc-page, .superdoc-page img, .superdoc--web-layout, .superdoc--web-layout img, .vista-previa-pdf, .evidencia-hoja iframe { filter: none !important }
@@ -197,15 +197,39 @@ html[data-tema="oscuro"] {
 .ver-papel { padding: 12px 4px 4px }
 .ver-papel .paper { min-height: 0 }
 .ver-word .word { flex: 1; min-height: 0; margin-top: 0 }
+/* Vista rápida con el PDF del servidor: las páginas se dibujan al ancho de la columna y la hoja queda blanca en ambos temas */
+.ver-word .visor-pdf-marco { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px }
+.ver-word .visor-pdf-barra { flex: none; min-height: 32px; display: flex; align-items: center; justify-content: flex-end; gap: 2px }
+.ver-word .visor-pdf-zoom { min-width: 46px; text-align: center; font-size: var(--t-xs); font-weight: 600; color: var(--mu);
+  font-variant-numeric: tabular-nums }
+.ver-word .visor-pdf { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 12px; background: var(--bg); border: 1px solid var(--ln);
+  border-radius: var(--r-s); scrollbar-width: thin; scrollbar-color: var(--ln-fuerte) transparent }
+.ver-word .visor-pdf-paginas { display: flex; flex-direction: column; align-items: center; gap: 12px; width: max-content; min-width: 100% }
+.ver-word .visor-pdf-hoja { width: 100%; background: #fff; box-shadow: 0 0 0 1px var(--ln), var(--sombra-baja) }
+.ver-word .visor-pdf-hoja canvas { display: block; width: 100%; height: 100% }
+@media (max-width: 900px) { .ver-word .visor-pdf { flex: none; max-height: 60vh } }
 .ver-lateral { min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ln-fuerte) transparent; padding-right: 4px;
   background: var(--card); border-radius: var(--r); padding: 4px 16px 16px }
 .ver-lateral .cm { background: var(--hoja) }
 
-/* Lista de documentos */
+/* Lista de documentos: cada columna toma el ancho de su contenido y la tabla no parte palabras. Si no cabe, la tabla se
+   desplaza de lado dentro de la tarjeta y las acciones quedan fijas a la derecha para no perderlas de vista */
 .mod-lista-docs table { min-width: 760px }
-@media (min-width: 761px) and (max-width: 1280px) {
-  .mod-lista-docs table { min-width: 0 }
-  .mod-lista-docs th, .mod-lista-docs td { padding-inline: 6px; overflow-wrap: anywhere }
+@media (min-width: 561px) {
+  .mod-lista-docs th, .mod-lista-docs .doc-autor, .mod-lista-docs .doc-reunion, .mod-lista-docs .doc-fecha,
+  .mod-lista-docs td.num { white-space: nowrap }
+  .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { position: sticky; right: 0; z-index: 1;
+    background: var(--card); border-left: 1px solid var(--ln) }
+  .mod-lista-docs th[aria-label="Acciones"] { z-index: 2 }
+  /* Mientras quede contenido escondido a la derecha (lo marca utilidades/sombraDesplazamiento.js), una sombra suave avisa
+     que la tabla se desplaza; al llegar al final o si la tabla cabe completa, solo queda la línea del borde izquierdo */
+  .mod-lista-docs th[aria-label="Acciones"]::before, .mod-lista-docs td:last-child::before {
+    content: ''; position: absolute; inset-block: 0; right: 100%; width: 16px; pointer-events: none; opacity: 0;
+    background: linear-gradient(to left, color-mix(in srgb, var(--velo) 80%, transparent), transparent);
+    transition: opacity var(--anim-rapida) var(--curva) }
+  .mod-lista-docs.con-sombra th[aria-label="Acciones"]::before,
+  .mod-lista-docs.con-sombra td:last-child::before { opacity: 1 }
+  .mod-lista-docs tbody tr:hover td:last-child { background: color-mix(in srgb, var(--p-soft) 45%, var(--card)) }
 }
 
 /* Campos de la sección de reunión */
@@ -229,11 +253,23 @@ html[data-tema="oscuro"] {
 }
 @media (max-width: 560px) {
   .word-hoja { padding: 6px }
+  .ver-word .visor-pdf { padding: 6px }
   .paper { padding: 16px; min-height: 0 }
 }
 
 .fila-doc { display: flex; align-items: center; gap: 8px; min-width: 0 }
-.acciones-doc { justify-content: flex-end; flex-wrap: wrap }
+.acciones-doc { justify-content: flex-end; flex-wrap: nowrap }
+/* Acciones de cada documento: «Ver y comentar» conserva el texto y PDF, Word y Eliminar son solo ícono, cuadrados y del
+   mismo alto. El tamaño sale del alto de la línea del botón con texto (sin medidas fijas que rompan en el teléfono) */
+.acciones-doc .btn.doc-accion, .doc-mosaico-acciones .btn.doc-accion { display: inline-grid; place-items: center;
+  flex: none; padding: 0; border-radius: var(--r-s) }
+.doc-mosaico-acciones .btn.doc-accion { inline-size: calc(1lh + 18px); block-size: calc(1lh + 18px) }
+.acciones-doc .btn.doc-accion { inline-size: calc(1lh + 10px); block-size: calc(1lh + 10px) }
+/* En la tabla, la columna de acciones toma el ancho de su fila (sin apretar los botones) y las demás se reparten el resto */
+@media (min-width: 561px) {
+  .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { width: 1%; white-space: nowrap }
+}
+.acciones-doc .btn { flex: none }
 
 .doc-campo { margin-bottom: 12px }
 .doc-mt-16 { margin-top: 16px }
