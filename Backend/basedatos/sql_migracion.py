@@ -6,6 +6,7 @@ CARPETA_SQL = Path(__file__).resolve().parent / 'sql'
 
 
 def soltar_rutinas(patron):
+    # patron viene fijo de cada migración (fn\_%, sp\_%…), nunca de una persona
     return f"""
 DO $$
 DECLARE r RECORD;
@@ -16,7 +17,7 @@ BEGIN
                    CASE r.prokind WHEN 'p' THEN 'PROCEDURE' ELSE 'FUNCTION' END, r.firma);
   END LOOP;
 END $$;
-"""
+"""  # noqa: S608
 
 
 def ejecutar_archivo(nombre, reverso):

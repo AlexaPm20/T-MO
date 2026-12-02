@@ -34,7 +34,7 @@ def descargar():
         destino = CARPETA / (VOZ + extension)
         if not destino.exists():
             temporal = destino.with_suffix(destino.suffix + '.parcial')
-            urllib.request.urlretrieve(ORIGEN.format(familia=idioma.split('_')[0], idioma=idioma, hablante=hablante,
+            urllib.request.urlretrieve(ORIGEN.format(  # noqa: S310 (ORIGEN es https fijo)familia=idioma.split('_')[0], idioma=idioma, hablante=hablante,
                                                      calidad=calidad, voz=VOZ, extension=extension),
                                        temporal)
             temporal.rename(destino)

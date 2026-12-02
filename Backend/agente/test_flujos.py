@@ -12,7 +12,6 @@ from unittest import mock
 from django.utils import timezone
 
 from actividades.models import Actividad
-from documentos.models import PlantillaDocumento
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
 from proyectos.models import Funcion, ProyectoMiembro

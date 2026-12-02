@@ -12,7 +12,6 @@ from django.utils import timezone
 
 from actividades.models import Actividad, Entregable
 from comun.tests import PASSWORD, ApiTestCase
-from documentos.models import Minuta, PlantillaDocumento, Reporte
 from incidentes.models import Incidente
 from notificaciones.models import Notificacion
 from proyectos.models import Invitacion, Proyecto, ProyectoMiembro
@@ -981,7 +980,6 @@ class Chat(ToolsTestCase):
         return r.json()
 
     def test_objetivos_del_proyecto_activo_sin_ia(self):
-        from proyectos.models import Proyecto
 
         Proyecto.objects.filter(pk=1).update(objetivos='<p>Entregar el prototipo</p><ul><li>Validar inventario</li></ul>')
         self.entrar(MAURICIO)

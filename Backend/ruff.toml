@@ -1,0 +1,17 @@
+# Lint del backend (también corre en el CI). Reglas de errores (E, F, W) y de seguridad (S, de bandit).
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv", ".venv-voz", "media", "privado"]
+
+[lint]
+select = ["E", "F", "W", "S"]
+# Líneas largas: es estilo, no un error; el código usa hasta ~120 pero hay excepciones históricas
+ignore = ["E501"]
+
+[lint.per-file-ignores]
+# Las pruebas usan contraseñas de ejemplo y assert a propósito
+"**/test*.py" = ["S101", "S105", "S106"]
+"**/datos_prueba.py" = ["S105", "S106", "S311"]
+# Solo llaman a direcciones https fijas de Google (calendario y OAuth)
+"reuniones/google.py" = ["S310"]
+"reuniones/management/commands/autorizar_google.py" = ["S310"]

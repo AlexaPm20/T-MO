@@ -1084,8 +1084,9 @@ class Analitica(ApiTestCase):
 
     def test_entrenar_ajustar_y_resumen(self):
         extraccion = self.extraer().json()['id']
-        entrenar = lambda algoritmo, **parametros: self.client.post('/api/analitica/modelos/', {
-            'extraccion': extraccion, 'algoritmo': algoritmo, 'parametros': parametros}, format='json')
+        def entrenar(algoritmo, **parametros):
+            return self.client.post('/api/analitica/modelos/', {
+                'extraccion': extraccion, 'algoritmo': algoritmo, 'parametros': parametros}, format='json')
 
         r = entrenar('arbol_decision', max_depth=3)
         self.assertEqual(r.status_code, 201, r.content)

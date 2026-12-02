@@ -180,7 +180,7 @@ def transcribir(audio):
     python = _instalada()
     with _apartar():
         try:
-            proceso = subprocess.run([str(python), str(TRANSCRIPTOR)], input=bytes(audio), capture_output=True,
+            proceso = subprocess.run([str(python), str(TRANSCRIPTOR)], input=bytes(audio), capture_output=True,  # noqa: S603 (programa y script fijos)
                                      timeout=ESPERA_SEGUNDOS, check=True)
             return json.loads(proceso.stdout.splitlines()[-1])['texto'].strip()[:500]
         except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as error:
@@ -192,7 +192,7 @@ def hablar(texto):
     python = _instalada()
     candado = _apartar()
     try:
-        proceso = subprocess.Popen([str(python), str(LOCUTOR)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        proceso = subprocess.Popen([str(python), str(LOCUTOR)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,  # noqa: S603 (programa y script fijos)
                                    stderr=subprocess.DEVNULL)
         proceso.stdin.write(texto.encode())
         proceso.stdin.close()

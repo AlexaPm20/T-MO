@@ -288,7 +288,7 @@ def _no_supervisado(parametros, filas):
         raise ValidationError({'parametros': f'Con {len(utiles)} preguntas útiles usa a lo más {len(utiles) - 1} temas.'})
     try:
         vectorizador = TfidfVectorizer(stop_words=PALABRAS_VACIAS, min_df=1, max_features=300,
-                                       token_pattern=r'(?u)\b[a-zñ]{3,}\b')
+                                       token_pattern=r'(?u)\b[a-zñ]{3,}\b')  # noqa: S106 (patrón de palabras, no un token)
         x = vectorizador.fit_transform(textos)
     except ValueError:
         raise ValidationError({'detail': 'Los mensajes no tienen palabras suficientes para agrupar.'})
@@ -633,7 +633,7 @@ def elegir_n_clusters(filas):
         return None, []
     try:
         vectorizador = TfidfVectorizer(stop_words=PALABRAS_VACIAS, min_df=1, max_features=300,
-                                       token_pattern=r'(?u)\b[a-zñ]{3,}\b')
+                                       token_pattern=r'(?u)\b[a-zñ]{3,}\b')  # noqa: S106 (patrón de palabras, no un token)
         x = vectorizador.fit_transform(textos)
     except ValueError:
         return None, []
@@ -669,7 +669,8 @@ def resumen(extraccion=None):
         modelos = todos
     else:
         modelos = todos.filter(conjunto_datos__extraccion=extraccion)
-    ultimo = lambda tipo: modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
+    def ultimo(tipo):
+        return modelos.filter(tipo=tipo).order_by('-fecha_entrenamiento', '-id').first()
     supervisado, no_supervisado = ultimo('supervisado'), ultimo('no_supervisado')
     return {
         'extracciones': extracciones.count(),

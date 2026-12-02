@@ -53,7 +53,11 @@ def leer(url):
         if not ruta.is_relative_to(carpeta) or not ruta.is_file():
             raise FileNotFoundError(url)
         return ruta.read_bytes()
-    with urllib.request.urlopen(url, timeout=20) as respuesta:
+    # Fuera de media/ solo se leen archivos de Cloudinary por https (nunca file:// ni otros servidores)
+    destino = urlparse(url)
+    if destino.scheme != 'https' or destino.hostname != 'res.cloudinary.com':
+        raise ValueError('URL de archivo no permitida.')
+    with urllib.request.urlopen(url, timeout=20) as respuesta:  # noqa: S310 (https de Cloudinary, revisado arriba)
         return respuesta.read()
 
 
@@ -119,7 +123,7 @@ class MiniaturaArchivoView(APIView):
                 raise FileNotFoundError(url)
             return ruta.read_bytes()
         if parsed.scheme == 'https' and parsed.hostname == 'res.cloudinary.com':
-            with urllib.request.urlopen(url, timeout=20) as respuesta:
+            with urllib.request.urlopen(url, timeout=20) as respuesta:  # noqa: S310 (https de Cloudinary)
                 return respuesta.read()
         raise ValueError('URL de archivo no permitida.')
 

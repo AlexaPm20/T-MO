@@ -274,7 +274,7 @@ class OficinaProyectoView(APIView):
         if not ProyectoMiembro.objects.filter(proyecto=proyecto, usuario=request.user).exists():
             raise PermissionDenied('No perteneces a ese proyecto.')
         datos = oficina.oficina(proyecto)
-        etiqueta = '"%s"' % hashlib.sha1(JSONRenderer().render(datos)).hexdigest()[:24]
+        etiqueta = '"%s"' % hashlib.sha1(JSONRenderer().render(datos), usedforsecurity=False).hexdigest()[:24]
         cabeceras = {'ETag': etiqueta, 'Cache-Control': 'private, no-cache'}
         if etiqueta in request.headers.get('If-None-Match', ''):
             return Response(status=304, headers=cabeceras)
@@ -672,12 +672,12 @@ def _control_oficina(proyecto, accion):
     """Habla con el controlador local que inicia/apaga la instancia de este proyecto."""
     url = f"{settings.OFICINA_CONTROL_URL}{accion}"
     cuerpo = json.dumps({'proyecto': proyecto.pk}).encode('utf-8')
-    peticion = urllib.request.Request(
+    peticion = urllib.request.Request(  # noqa: S310 (controlador local de settings)
         url, data=cuerpo, method='POST',
         headers={'Content-Type': 'application/json', 'X-Oficina-Token': settings.OFICINA_SIM_TOKEN},
     )
     try:
-        with urllib.request.urlopen(peticion, timeout=2) as respuesta:
+        with urllib.request.urlopen(peticion, timeout=2) as respuesta:  # noqa: S310 (controlador local de settings)
             return json.loads(respuesta.read().decode('utf-8') or '{}')
     except (urllib.error.URLError, TimeoutError, OSError, ValueError):
         return None

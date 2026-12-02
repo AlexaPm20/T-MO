@@ -1,4 +1,4 @@
-from datetime import date, time, timedelta
+from datetime import time, timedelta
 
 from django.core import mail
 from django.core.management import call_command
@@ -161,7 +161,7 @@ class Vigilante(ConReunion):
         self.assertEqual(pendientes(), [])
 
     def test_no_avisa_a_participantes_inactivos(self):
-        reunion = self._reunion(timedelta(minutes=10), participantes=(2, 3))
+        self._reunion(timedelta(minutes=10), participantes=(2, 3))
         Usuario.objects.filter(id=3).update(estado=Usuario.Estado.INACTIVO)
         antes = Notificacion.objects.order_by('-id').values_list('id', flat=True).first() or 0
         enviar_vencidos()

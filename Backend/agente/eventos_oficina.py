@@ -19,7 +19,7 @@ from incidentes.models import Incidente
 from reuniones.models import Reunion
 
 CANAL = 'tmo_oficina'
-SAL_TOKEN = 'tmo-oficina-eventos'
+SAL_TOKEN = 'tmo-oficina-eventos'  # noqa: S105 (sal pública de la firma, no una contraseña)
 VIGENCIA_TOKEN = 60  # segundos
 
 registro = logging.getLogger(__name__)

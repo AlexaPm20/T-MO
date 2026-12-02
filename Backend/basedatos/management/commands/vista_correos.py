@@ -1,4 +1,5 @@
 """Guarda un ejemplo de cada correo de T-MO como .html para revisarlo en el navegador. No envía nada."""
+import tempfile
 from pathlib import Path
 
 from django.core.management.base import BaseCommand
@@ -39,7 +40,7 @@ class Command(BaseCommand):
     help = 'Guarda un ejemplo de cada correo como .html (por defecto en /tmp/correos-tmo/).'
 
     def add_arguments(self, parser):
-        parser.add_argument('--carpeta', default='/tmp/correos-tmo')
+        parser.add_argument('--carpeta', default=str(Path(tempfile.gettempdir()) / 'correos-tmo'))
 
     def handle(self, *args, carpeta, **opciones):
         destino = Path(carpeta)

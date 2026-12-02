@@ -9,7 +9,7 @@ from proyectos.models import Proyecto
 from usuarios.models import Usuario
 
 from .interprete import elegir_proyecto, proyectos_abiertos, proyectos_aproximados
-from .tests import ALEXA, ELIAS, MAURICIO, ToolsTestCase, llamada
+from .tests import ALEXA, ELIAS, MAURICIO, ToolsTestCase
 
 
 class ResolucionAproximada(ToolsTestCase):

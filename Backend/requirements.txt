@@ -16,7 +16,7 @@ jsonschema-specifications==2025.9.1
 jsonschema==4.26.0
 numpy==2.5.4
 pypdfium2==5.15.2
-Pillow==11.3.0
+Pillow==13.0.0
 psycopg-binary==3.3.6
 psycopg==3.3.6
 PyJWT==2.15.1

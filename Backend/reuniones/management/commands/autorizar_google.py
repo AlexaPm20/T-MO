@@ -83,6 +83,6 @@ class Command(BaseCommand):
         """Actualiza (o agrega) solo la línea GOOGLE_REFRESH_TOKEN del .env, sin tocar las demás."""
         archivo = BASE_DIR / '.env'
         lineas = archivo.read_text().splitlines() if archivo.exists() else []
-        lineas = [l for l in lineas if not l.startswith('GOOGLE_REFRESH_TOKEN=')]
+        lineas = [linea for linea in lineas if not linea.startswith('GOOGLE_REFRESH_TOKEN=')]
         lineas.append(f'GOOGLE_REFRESH_TOKEN={token}')
         archivo.write_text('\n'.join(lineas) + '\n')

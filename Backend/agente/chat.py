@@ -1376,7 +1376,6 @@ def _por_palabras_clave(usuario, mensaje, interpretado, contexto, proyecto):
         return _respuesta(texto, {**contexto, 'opciones_clave': opciones}, codigo='ambiguo', sugerencias=sugeridas)
     nombre, argumentos = interpretado
     argumentos = dict(argumentos)
-    herramienta = tools.TOOLS[nombre]
     if nombre != 'listar_mis_invitaciones':
         _con_proyecto(usuario, nombre, argumentos, proyecto, contexto)
     atajo = palabras_clave.atajo_de(usuario, nombre, {k: v for k, v in argumentos.items() if k != 'proyecto'})

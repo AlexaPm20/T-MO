@@ -9,7 +9,6 @@ Las que modifican datos solo preparan: dejan una AccionAgente y regresan su resu
 después del «sí» del usuario. Las preguntas por dato faltante y los textos de error salen del banco de memoria.
 """
 import html
-import json
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -37,8 +36,7 @@ from incidentes.models import Incidente
 from incidentes.serializers import IncidenteSerializer
 from notificaciones.models import Notificacion
 from notificaciones.views import visibles as avisos_visibles
-from proyectos.models import (ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro,
-                               UsuarioEquipo)
+from proyectos.models import (ArchivoProyecto, Equipo, Funcion, Gasto, Invitacion, Proyecto, ProyectoMiembro)
 
 from . import eventos_oficina
 from reuniones.models import Reunion
@@ -48,7 +46,7 @@ from usuarios.models import Usuario
 from .canal import es_voz
 from . import permisos
 
-from . import banco, consultas, puente
+from . import banco, consultas
 from .interprete import MESES_CORTOS, _fecha, _hora, lista, normalizar, proyectos_abiertos, proyectos_aproximados
 from .models import AccionAgente, PeticionAgente
 

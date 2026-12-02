@@ -34,7 +34,7 @@ def transcribir(archivo):
     python = _instalada()
     with _apartar():
         try:
-            proceso = subprocess.run([str(python), str(TRANSCRIPTOR)], input=archivo.read(), capture_output=True,
+            proceso = subprocess.run([str(python), str(TRANSCRIPTOR)], input=archivo.read(), capture_output=True,  # noqa: S603 (programa y script fijos)
                                      timeout=ESPERA_SEGUNDOS, check=True)
             resultado = json.loads(proceso.stdout.splitlines()[-1])
         except (subprocess.SubprocessError, OSError, ValueError, IndexError) as error:

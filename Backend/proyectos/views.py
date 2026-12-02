@@ -220,8 +220,8 @@ class ProyectoViewSet(viewsets.ModelViewSet):
         """El líder aprueba (quita a la persona) o rechaza la solicitud de salida de un miembro."""
         proyecto = self.get_object()
         exigir_lider(request.user, proyecto)
-        miembro = get_object_or_404(ProyectoMiembro.objects.select_related('usuario'), proyecto=proyecto, usuario_id=usuario,
-                                    salida_solicitada__isnull=False)
+        get_object_or_404(ProyectoMiembro.objects.select_related('usuario'), proyecto=proyecto, usuario_id=usuario,
+                          salida_solicitada__isnull=False)
         datos = DecisionSalidaSerializer(data=request.data)
         datos.is_valid(raise_exception=True)
         if datos.validated_data['aprobar']:

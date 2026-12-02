@@ -148,7 +148,8 @@ def consultar(usuario, argumentos):
         medida = Sum('monto', default=0) if operacion == 'sumar' else Count('pk')
         total = qs.aggregate(valor=medida)['valor']
         dinero = operacion == 'sumar'
-        formato = lambda valor: f'${valor:,.2f}' if dinero else str(valor)
+        def formato(valor):
+            return f'${valor:,.2f}' if dinero else str(valor)
         filas = []
         texto = f'Total de {a["recurso"]}: {formato(total)}.'
         if grupo := a.get('agrupar_por'):

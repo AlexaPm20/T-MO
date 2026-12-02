@@ -12,6 +12,7 @@ En el servidor lo corre `deploy/tmo-recordatorios.service`. A mano:
   python manage.py enviar_recordatorios --una-vez  # una sola pasada: envía lo que toque y termina
 """
 
+import contextlib
 import signal
 import time
 from datetime import timedelta
@@ -117,10 +118,8 @@ class Command(BaseCommand):
                 self.log(f'Sin base de datos ({error.__class__.__name__}: {str(error).strip()[:120]}); '
                          f'reintento en {pausa} s.')
                 for conexion in (escucha, connection):
-                    try:
+                    with contextlib.suppress(Exception):
                         conexion and conexion.close()
-                    except Exception:
-                        pass
                 escucha = None
                 self.durmiendo = True
                 try:

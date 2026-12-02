@@ -28,12 +28,12 @@ from django.utils import timezone
 
 from . import puente, tools
 from .banco import banco
-
-# Búsquedas ya hechas en el mensaje en curso del chat (chat.conversar lo abre y lo cierra)
-memo = ContextVar('aprendizaje_memo', default=None)
 from .interprete import normalizar
 from .models import AprendizajeAgente, CalificacionPregunta, OrigenAprendizaje, PreguntaAgente, TrabajoPuente
 from .puente import AgenteInactivo, IANoDisponible
+
+# Búsquedas ya hechas en el mensaje en curso del chat (chat.conversar lo abre y lo cierra)
+memo = ContextVar('aprendizaje_memo', default=None)
 
 registro = logging.getLogger(__name__)
 
