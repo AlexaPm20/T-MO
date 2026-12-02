@@ -30,8 +30,8 @@ no, la promoción falla y hay que revisarlo.
 
 - `python verificar.py` (versiones, pruebas, lint y build) y, en `Backend/`, `ruff check .`
   (`pip install -r requirements-dev.txt`).
-- La versión de `Frontend/package.json`, `VERSION` de `Backend/config/settings.py` y la sección `## [x.y.z]` del
-  CHANGELOG deben coincidir o el CI falla.
+- La versión de `Frontend/package.json`, `SPECTACULAR_SETTINGS['VERSION']` de `Backend/config/settings.py` y la
+  sección `## [x.y.z]` del CHANGELOG deben coincidir o el CI falla.
 
 ## Excepciones de seguridad
 
