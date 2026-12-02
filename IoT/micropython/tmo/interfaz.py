@@ -25,6 +25,7 @@ PILA_HILO = 24576  # la conexión segura de la voz necesita más pila
 PAUSA_MS = 40
 CUADRO_MS = 90  # ritmo de las animaciones
 UMBRAL_VOZ_MS = 400
+UMBRAL_NUEVA_MS = 1500  # mantener B: nueva conversación
 MAX_VOZ_MS = 8000
 MIN_AUDIO_BYTES = 16000
 BLOQUE_HABLA = 2048
@@ -112,6 +113,7 @@ class Interfaz:
         self.actividad_puente = estado.actividad
         self.anterior = (1, 1)
         self.pulsado_desde = None
+        self.b_pulsado_desde = None
         self.parpadeando = False
         self.proximo_parpadeo = time.ticks_add(ahora, 3000)
         self.gesto = None  # (nombre, termina_ms)
@@ -299,7 +301,8 @@ class Interfaz:
 
     # ── Botones ──────────────────────────────────────────────────────────────────────
     def botones(self):
-        """Botón A: pulsación corta, pitido y sorpresa; mantenido, voz. Botón B: sorpresa (o despierta)."""
+        """Botón A: pulsación corta, pitido y sorpresa; mantenido, voz. Botón B: mantenido, nueva conversación;
+        pulsación corta, sorpresa (o despierta)."""
         a, b = self.placa.boton_a.value(), self.placa.boton_b.value()
         previo_a, previo_b = self.anterior
         self.anterior = (a, b)
@@ -319,12 +322,32 @@ class Interfaz:
                 self.reaccionar("sorpresa", 700)
                 self.placa.tono(porcentaje=credenciales.ajustes["volumen"])
         if previo_b == 1 and b == 0:
+            self.b_pulsado_desde = time.ticks_ms()
+        elif b == 0 and self.b_pulsado_desde is not None:
+            if time.ticks_diff(time.ticks_ms(), self.b_pulsado_desde) >= UMBRAL_NUEVA_MS:
+                self.b_pulsado_desde = None
+                self.nueva_conversacion()
+                self.anterior = (self.placa.boton_a.value(), self.placa.boton_b.value())
+        elif previo_b == 0 and b == 1 and self.b_pulsado_desde is not None:
+            self.b_pulsado_desde = None
             dormido = self.dormido
             self.despertar()
             if not dormido:
                 self.reaccionar("sorpresa", 700)
 
     # ── Voz ──────────────────────────────────────────────────────────────────────────
+    def nueva_conversacion(self):
+        """Botón B mantenido: pide una conversación nueva; la anterior queda en el historial."""
+        self.despertar()
+        self.parpadeando, self.gesto = False, None
+        volumen = credenciales.ajustes["volumen"]
+        if voz.nueva_conversacion():
+            self.aviso = ("Nueva conversacion", time.ticks_add(time.ticks_ms(), 2200))
+            self.placa.tono(1200, 120, porcentaje=volumen)
+        else:
+            self.aviso = ("Sin conexion", time.ticks_add(time.ticks_ms(), 2200))
+            self.placa.tono(330, 160, porcentaje=volumen)
+
     def conversar(self):
         placa = self.placa
         volumen = credenciales.ajustes["volumen"]

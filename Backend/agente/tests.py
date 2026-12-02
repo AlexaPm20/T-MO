@@ -1964,6 +1964,20 @@ class VozDispositivo(ToolsTestCase):
         return self.esp.generic('POST', f'/api/dispositivo/voz/{consulta}', self.AUDIO if audio is None else audio,
                                 content_type=tipo)
 
+    def test_nueva_conversacion_crea_otra_sesion_y_conserva_la_anterior(self):
+        from .models import ConversacionAgente
+        from .voz import conversacion_del_dia
+
+        agente = Agente.objects.get(pk=1)
+        primera = conversacion_del_dia(agente)
+        r = self.esp.post('/api/dispositivo/conversacion/nueva/')
+        self.assertEqual(r.status_code, 200, r.content)
+        segunda = ConversacionAgente.objects.get(pk=r.json()['conversacion'])
+        self.assertEqual((primera.sesion, segunda.sesion), (1, 2))
+        self.assertTrue(ConversacionAgente.objects.filter(pk=primera.pk).exists())
+        self.assertEqual(conversacion_del_dia(agente).pk, segunda.pk)
+        self.assertIn('Stick ·', segunda.titulo)
+
     def test_exige_dispositivo(self):
         from rest_framework.test import APIClient
 

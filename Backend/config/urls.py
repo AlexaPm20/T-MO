@@ -17,7 +17,8 @@ from agente.firmware import ArchivoFirmwareView, FirmwareDispositivoView
 from agente.vinculacion import (ActualizarStickView, AjustesAgenteView, EstadoVinculacionView, FirmwareView,
                                 IniciarVinculacionView, InstalarView, RedesAgenteView, VincularView)
 from agente.saludo import SaludoAudioView, SaludoDispositivoView
-from agente.voz import DispositivoEscuchandoView, DispositivoHablarView, DispositivoVozView
+from agente.voz import (DispositivoEscuchandoView, DispositivoHablarView, DispositivoNuevaConversacionView,
+                        DispositivoVozView)
 from analitica.views import (AlgoritmosView, AnalizarView, ConjuntoDatosViewSet, DatosOrigenView, ExtraccionViewSet,
                              ModeloAnalisisViewSet, ResumenView)
 from comun.archivos import MiniaturaArchivoView, SubirArchivoView
@@ -90,6 +91,8 @@ urlpatterns = [
     path('api/dispositivo/conexion/', DispositivoConexionView.as_view(), name='dispositivo-conexion'),
     path('api/dispositivo/entrada/', DispositivoEntradaView.as_view(), name='dispositivo-entrada'),
     path('api/dispositivo/voz/', DispositivoVozView.as_view(), name='dispositivo-voz'),
+    path('api/dispositivo/conversacion/nueva/', DispositivoNuevaConversacionView.as_view(),
+         name='dispositivo-conversacion-nueva'),
     path('api/dispositivo/voz/hablar/', DispositivoHablarView.as_view(), name='dispositivo-voz-hablar'),
     path('api/dispositivo/escuchando/', DispositivoEscuchandoView.as_view(), name='dispositivo-escuchando'),
     path('api/dispositivo/saludo/', SaludoDispositivoView.as_view(), name='dispositivo-saludo'),

@@ -19,6 +19,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.http import StreamingHttpResponse
@@ -43,17 +44,31 @@ registro = logging.getLogger(__name__)
 
 
 def conversacion_del_dia(agente):
-    """Lo hablado con un Stick se agrupa en una conversación por día, con la fecha en el título."""
+    """Lo hablado con un Stick se agrupa por día; si hay varias sesiones, continúa la última."""
     hoy = timezone.localdate()
+    existente = (ConversacionAgente.objects.filter(dispositivo=agente.identificador_dispositivo, dia=hoy)
+                 .order_by('-sesion', '-id').first())
+    if existente:
+        return existente
     titulo = f'Stick · {hoy.day} {MESES[hoy.month - 1]} {hoy.year}'
     try:
         with transaction.atomic():
-            conversacion, _ = ConversacionAgente.objects.get_or_create(
-                dispositivo=agente.identificador_dispositivo, dia=hoy,
-                defaults={'usuario': agente.usuario, 'titulo': titulo})
+            return ConversacionAgente.objects.create(
+                usuario=agente.usuario, dispositivo=agente.identificador_dispositivo, dia=hoy, sesion=1, titulo=titulo)
     except IntegrityError:  # otra petición del mismo Stick la creó al mismo tiempo
-        conversacion = ConversacionAgente.objects.get(dispositivo=agente.identificador_dispositivo, dia=hoy)
-    return conversacion
+        return ConversacionAgente.objects.filter(dispositivo=agente.identificador_dispositivo, dia=hoy).order_by('-sesion').first()
+
+
+def nueva_conversacion(agente):
+    """Crea una sesión nueva del día para el botón B; la anterior queda en el historial."""
+    hoy = timezone.localdate()
+    with transaction.atomic():
+        ultima = (ConversacionAgente.objects.select_for_update()
+                  .filter(dispositivo=agente.identificador_dispositivo, dia=hoy).order_by('-sesion').first())
+        sesion = (ultima.sesion if ultima else 0) + 1
+        titulo = f'Stick · {hoy.day} {MESES[hoy.month - 1]} {hoy.year}' + (f' · {sesion}' if sesion > 1 else '')
+        return ConversacionAgente.objects.create(
+            usuario=agente.usuario, dispositivo=agente.identificador_dispositivo, dia=hoy, sesion=sesion, titulo=titulo)
 
 
 def proyecto_de_voz(usuario, conversacion):
@@ -318,6 +333,17 @@ class DispositivoEscuchandoView(DispositivoView):
         return Response(status=204)
 
 
+class DispositivoNuevaConversacionView(DispositivoView):
+    """Crea una conversación nueva para el Stick (botón B mantenido). La anterior queda en el historial."""
+
+    @extend_schema(tags=['dispositivo'], request=None,
+                   responses=inline_serializer('NuevaConversacion', {'conversacion': serializers.UUIDField()}))
+    def post(self, request):
+        conversacion = nueva_conversacion(request.auth)
+        eventos_oficina.emitir(request.user, 'listo', origen='stick', texto='Nueva conversación')
+        return Response({'conversacion': str(conversacion.pk)})
+
+
 class DispositivoVozView(DispositivoView):
     """Audio dictado en el Stick: PCM de 16 bits, mono y 16 kHz. Regresa lo entendido y la respuesta del agente."""
     throttle_classes = [VozThrottle]
@@ -352,7 +378,13 @@ class DispositivoVozView(DispositivoView):
         # Lo transcrito se corrige con las correcciones de voz y el vocabulario de la cuenta.
         texto = vocabulario.corregir(texto, request.user)
         guardar_muestra(request, request.body, texto, original, ms_transcripcion)
-        conversacion = conversacion_del_dia(request.auth)
+        conversacion = None
+        if id_conv := request.query_params.get('conversacion'):
+            try:
+                conversacion = ConversacionAgente.objects.filter(pk=id_conv, usuario=request.user).first()
+            except (TypeError, ValueError, DjangoValidationError):
+                conversacion = None
+        conversacion = conversacion or conversacion_del_dia(request.auth)
         resultado = conversaciones.responder(request.user, conversacion.pk, texto, None,
                                              proyecto_activo=proyecto_de_voz(request.user, conversacion),
                                              turnos=TURNOS_VOZ, canal=PreguntaAgente.Canal.VOZ)

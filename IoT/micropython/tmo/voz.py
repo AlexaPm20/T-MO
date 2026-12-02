@@ -14,6 +14,7 @@ from .puente import RAIZ
 
 VOZ_LOCAL = "/voz_local.json"  # solo para pruebas: {"host": "<IP>", "puerto": 8000}
 RUTA = "/api/dispositivo/voz/"
+RUTA_NUEVA = "/api/dispositivo/conversacion/nueva/"
 RUTA_ESCUCHANDO = "/api/dispositivo/escuchando/"
 ESPERA = 75
 BLOQUE = 2048
@@ -119,10 +120,11 @@ def _sin_trozos(cuerpo):
     return b"".join(partes)
 
 
-def _intercambio(audio):
+def _intercambio(audio, ruta=RUTA):
     conexion, host, crudo = _abrir(_destino_local())
     try:
-        ruta = RUTA + ("?conversacion=%s" % conversacion if conversacion else "")
+        if ruta == RUTA and conversacion:
+            ruta = RUTA + ("?conversacion=%s" % conversacion)
         cabeza = ("POST %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: tmo-stick\r\nAuthorization: %s\r\n"
                   "Content-Type: application/octet-stream\r\nContent-Length: %d\r\nConnection: close\r\n\r\n"
                   % (ruta, host, credenciales.autorizacion(), len(audio)))
@@ -253,6 +255,25 @@ def hablar(texto, escribir, seguir):
     finally:
         vista = audio = None
         gc.collect()
+
+
+def nueva_conversacion():
+    """Pide al servidor una conversación nueva para el botón B; la anterior queda en el historial."""
+    global conversacion
+    try:
+        estado, cuerpo = _intercambio(b"", RUTA_NUEVA)
+    except (OSError, ValueError, IndexError):
+        return False
+    if estado != 200:
+        return False
+    try:
+        nueva = json.loads(cuerpo).get("conversacion")
+    except (TypeError, ValueError):
+        return False
+    if not nueva:
+        return False
+    conversacion = nueva
+    return True
 
 
 def enviar(audio):

@@ -445,13 +445,15 @@ class ConversacionAgente(models.Model):
     # Solo en las conversaciones por voz: el Stick que habló y el día que agrupa lo hablado
     dispositivo = models.CharField(max_length=64, null=True, blank=True)
     dia = models.DateField(null=True, blank=True)
+    sesion = models.PositiveIntegerField(default=1, db_default=1)
     # Conversación del chat de prueba de la consola: se guarda igual que la principal, pero no aparece en su lista
     consola = models.BooleanField(default=False, db_default=False)
 
     class Meta:
         indexes = [models.Index(fields=['usuario', '-actualizada'], name='ix_conversacion_usuario')]
-        constraints = [models.UniqueConstraint(fields=['dispositivo', 'dia'], condition=models.Q(dispositivo__isnull=False),
-                                               name='uq_conversacion_dispositivo_dia')]
+        constraints = [models.UniqueConstraint(fields=['dispositivo', 'dia', 'sesion'],
+                                               condition=models.Q(dispositivo__isnull=False),
+                                               name='uq_conversacion_dispositivo_dia_sesion')]
 
 
 class TurnoAgente(models.Model):
