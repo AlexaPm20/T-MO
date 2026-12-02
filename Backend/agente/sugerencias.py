@@ -175,8 +175,12 @@ def atajo_de_texto(usuario, mensaje, *, exacto=False):
         if not _permitido(a, rol) or _tipo(a) == 'completar':
             continue
         frases = [_limpio(f) for f in (a['texto'], *a.get('frases', []))]
-        if limpio in frases or (not exacto and a.get('contiene') and any(re.search(rf'\b{re.escape(f)}\b', limpio) for f in frases)):
+        if limpio in frases:
             return resolver(usuario, a['id'])
+        if a.get('contiene') and any(re.search(rf'\b{re.escape(f)}\b', limpio) for f in frases):
+            dato = resolver(usuario, a['id'])
+            if dato and (not exacto or dato.get('respuesta')):
+                return dato
         candidatos.append((a['id'], frases))
     # Sin coincidencia exacta, se compara sin espacios: «que chambatengo» es «que chamba tengo»
     compacto = limpio.replace(' ', '')

@@ -3,6 +3,7 @@
 Casos de la fase 1.1 y 1.2 de `docs/plan-mejora-agente.md`.
 """
 from datetime import timedelta
+from unittest import mock
 
 from django.utils import timezone
 
@@ -192,3 +193,42 @@ class HistorialYNoRepetir(Flujos):
         chat.conversar_web(usuario, 'consulta rara', {}, historial=historial)
         mensajes = self.ia.call_args[0][0]
         self.assertEqual(len(mensajes), 6)  # system + 4 previos + el mensaje actual
+
+
+class AtajosYAyuda(Flujos):
+    def preparar_titulo(self):
+        self.entrar(ELIAS)
+        return self.guardada('Crea una actividad', activo=1)
+
+    def test_ayuda_no_se_guarda_como_titulo(self):
+        c = self.preparar_titulo()
+        pk = c['conversacion']['id']
+        c = self.guardada('ayuda', pk)
+        self.assertEqual(self.falta(c), 'titulo', c)
+        self.assertIn('puedo consultar', c['respuesta'])
+        c = self.guardada('Diseño de login', pk)
+        self.assertEqual(c['contexto']['pendiente']['argumentos']['titulo'], 'Diseño de login')
+        self.sin_ia()
+
+    def test_permisos_no_se_guardan_como_titulo(self):
+        c = self.preparar_titulo()
+        pk = c['conversacion']['id']
+        c = self.guardada('¿Puedo asignar actividades?', pk)
+        self.assertEqual(self.falta(c), 'titulo', c)
+        self.assertIn('líder', c['respuesta'].lower())
+        self.sin_ia()
+
+    def test_un_atajo_con_contiene_funciona_en_el_chat_principal(self):
+        self.entrar(ELIAS)
+        c = self.guardada('puedo deshacer el cambio', activo=1)
+        self.assertIn('no se deshace solo', c['respuesta'])
+        self.sin_ia()
+
+    def test_las_capas_deterministas_ganan_aunque_haya_proveedor_amplio(self):
+        self.entrar(ELIAS)
+        proveedor = mock.Mock()
+        with mock.patch('agente.chat._proveedor', return_value=proveedor):
+            c = self.chat('gracias')
+        proveedor.assert_not_called()
+        self.assertIn('Con gusto', c['respuesta'])
+        self.sin_ia()

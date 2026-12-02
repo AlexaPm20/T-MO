@@ -763,6 +763,9 @@ def _llenar(usuario, mensaje, normal, pendiente, contexto):
     if (not campo or nombre not in tools.TOOLS or SALUDO.fullmatch(normal) or REPITE.match(normal)
             or CANCELA.match(normal) or normal == 'que pasa'):
         return None
+    if campo in TEXTO_LIBRE and (AYUDA.fullmatch(normal) or QUE_PUEDO.fullmatch(normal)
+                                 or (PUEDO.match(normal) and permisos.accion_preguntada(normal))):
+        return None
     pregunta = bool(re.search(r'[¿?]', mensaje))
     opciones = pendiente.get('opciones') or []
     herramienta = tools.TOOLS[nombre]
@@ -1323,13 +1326,16 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _de_tool('buscar_proyecto', argumentos, cuerpo, contexto)
     # Ayuda y permisos no borran lo que estaba a medias: se aparta y se retoma (o se recuerda la acción)
     if QUE_PUEDO.search(normal) and len(normal.split()) <= 8:
-        _apartar(contexto, interrupcion)
+        if pendiente.get('falta') not in TEXTO_LIBRE:
+            _apartar(contexto, interrupcion)
         return _respuesta(permisos.capacidades(usuario), contexto)
     if PUEDO.match(normal) and (preguntada := permisos.accion_preguntada(normal)):
-        _apartar(contexto, interrupcion)
+        if pendiente.get('falta') not in TEXTO_LIBRE:
+            _apartar(contexto, interrupcion)
         return _respuesta(permisos.puede(usuario, preguntada), contexto)
     if AYUDA.search(normal) and len(normal.split()) <= 6:
-        _apartar(contexto, interrupcion)
+        if pendiente.get('falta') not in TEXTO_LIBRE:
+            _apartar(contexto, interrupcion)
         return _respuesta(permisos.capacidades(usuario), contexto)
     if canal_web.get() and _pregunta_integrantes(normal):
         _apartar(contexto, interrupcion)
@@ -1419,12 +1425,12 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     # Mensaje igual a un atajo del banco (sin una tool a medias, para no robarle la respuesta a su pregunta)
     proveedor = _proveedor()
     catalogo_amplio = proveedor is not ollama
-    if ((canal_voz.get() or not catalogo_amplio) and not pendiente and not CREAR_ACTIVIDAD.search(normal)
+    if (not pendiente and not CREAR_ACTIVIDAD.search(normal)
             and (hecho := sugerencias.atajo_de_texto(usuario, mensaje, exacto=historial is not None and not canal_voz.get()))):
         return _atajo(usuario, mensaje, hecho, contexto, sidebar)
 
     # Palabras clave (sin IA): consultas claras aunque vengan con errores de transcripción o habla coloquial
-    if not catalogo_amplio and not pendiente and not contexto.get('accion') and not CREAR_ACTIVIDAD.search(normal):
+    if not pendiente and not contexto.get('accion') and not CREAR_ACTIVIDAD.search(normal):
         proyecto_clave = proyecto_objetivo.pk if proyecto_objetivo else (proyecto_mencionado(usuario, normal) or sidebar)
         elegida = palabras_clave.elegir(normal, opciones_clave) if isinstance(opciones_clave, list) else None
         interpretado = ((elegida['tool'], elegida['argumentos']) if elegida

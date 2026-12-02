@@ -1557,7 +1557,7 @@ class Puente(ToolsTestCase):
         with mock.patch.dict('os.environ', {'IA_OLLAMA_URL': 'http://127.0.0.1:11434'}), mock.patch(
             'agente.chat.ollama_directo', return_value=llamada('listar_mis_proyectos')
         ) as ia:
-            r = self.client.post('/api/agente/chat/', {'mensaje': 'Ponme al tanto de los frentes que comparto con el equipo'}, format='json')
+            r = self.client.post('/api/agente/chat/', {'mensaje': 'Dame un panorama general de la situación'}, format='json')
         disponibles = {t['function']['name'] for t in ia.call_args.args[1]}
         self.assertIn('listar_mis_proyectos', disponibles)
         self.assertNotIn('confirmar_accion', disponibles)
