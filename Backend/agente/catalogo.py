@@ -17,7 +17,7 @@ from django.db.models import Count
 from django.utils import timezone
 
 from . import banco, guia, tools
-from .models import AprendizajeAgente
+from .models import AprendizajeAgente, AliasGuia
 
 # Versión del formato de este inventario (no la del banco de memoria, que va en «version»).
 VERSION_CATALOGO = 1
@@ -165,6 +165,9 @@ def _guias():
     expone. El orden es el del archivo para que el JSON sea estable.
     """
     texto = Path(guia.ARCHIVO).read_text(encoding='utf-8')
+    alias_por_guia = {}
+    for alias in AliasGuia.objects.filter(activa=True).order_by('id'):
+        alias_por_guia.setdefault(alias.guia, []).append(alias.frase)
     encabezados = list(_SECCION_GUIA.finditer(texto))
     resultado = []
     for indice, encabezado in enumerate(encabezados):
@@ -182,6 +185,7 @@ def _guias():
             'id': encabezado.group(1),
             'titulo': encabezado.group(2).strip(),
             'coincidencia': coincidencia.group(1).strip() if coincidencia else None,
+            'alias': alias_por_guia.get(encabezado.group(1), []),
             'tiene_variante_miembro': variante is not None,
             'permiso_miembro': permiso_miembro,
             'variante_miembro': variante,

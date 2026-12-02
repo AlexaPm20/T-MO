@@ -268,3 +268,6 @@ export const CONSOLA_APRENDIZAJE_BORRAR = 'agente/consola/aprendizaje/borrar/'
  * duplicado, banco_caduca o banco_signos. Solo lista. Módulo: Consola · Parte: Aprendizaje.
  */
 export const CONSOLA_APRENDIZAJE_REVISION = 'agente/consola/aprendizaje/revision/'
+export const CONSOLA_GUIAS = 'agente/consola/guias/'
+export const CONSOLA_GUIA = (id) => `agente/consola/guias/${id}/`
+export const CONSOLA_GUIA_OPCIONES = 'agente/consola/guias/opciones/'

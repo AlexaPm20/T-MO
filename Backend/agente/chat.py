@@ -1093,7 +1093,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                 return guardado
         elif QUIERE_GUIA.match(normal):
             contexto.pop('duda_texto', None)
-            tema_duda = guia.buscar(normalizar(duda_texto.get('mensaje') or ''))
+            tema_duda = guia.buscar(normalizar(duda_texto.get('mensaje') or ''), contar=True)
             if tema_duda:
                 return _respuesta(f'{tema_duda.guia}\n\nCuando quieras, dime el título.', contexto)
             contexto['guia_pedida'] = True
@@ -1102,7 +1102,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         else:
             contexto.pop('duda_texto', None)
     if contexto.pop('guia_pedida', None) and pendiente:
-        tema_duda = guia.buscar(normal)
+        tema_duda = guia.buscar(normal, contar=True)
         if tema_duda:
             return _respuesta(f'{tema_duda.guia}\n\nCuando quieras, dime el título.', contexto)
     if pendiente.get('falta') in TEXTO_LIBRE and not contexto.get('accion'):
@@ -1125,7 +1125,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     # aprendidas se revisan al final, solo si ninguna capa del sistema reconoció el mensaje.
     proyecto_objetivo = None
     activo_explicito = canal_web.get() and PROYECTO_ACTIVO.search(normal)
-    tema = guia.buscar(normal) if canal_web.get() else None
+    tema = guia.buscar(normal, contar=True) if canal_web.get() else None
     pide_guia = canal_web.get() and guia.pide_temas(normal)
     crear = canal_web.get() and not tema and not pide_guia and CREACION_ACTIVIDAD.search(normal)
     if activo_explicito or (canal_web.get() and sidebar and ESTE_PROYECTO.search(normal)) or crear:

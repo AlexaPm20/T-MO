@@ -1,0 +1,175 @@
+// Librerías
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { BookOpenText, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+
+// Conexión con el backend (API)
+import { api } from '../conexion/cliente'
+
+// Variables de la API (rutas del backend)
+import { CONSOLA_GUIA, CONSOLA_GUIA_OPCIONES, CONSOLA_GUIAS } from '../modulos/api'
+
+// Componentes
+import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
+import Encabezado from '../componentes/Encabezado'
+import Esqueleto from '../componentes/Esqueleto'
+import EstadoContenido from '../componentes/EstadoContenido'
+import ErrorCampo from '../componentes/ErrorCampo'
+import Modal from '../componentes/Modal'
+import Selector from '../componentes/Selector'
+import { aviso } from '../componentes/aviso'
+import { confirmar } from '../componentes/confirmar'
+import TextoAviso from '../modulos/TextoAviso'
+
+// Utilidades
+import { fechaCorta } from '../utilidades/formato'
+import { invalido, useErrores } from '../utilidades/validacion'
+import { obligatorio } from '../utilidades/reglas'
+
+// Frases extra que llevan a una guía. No pueden contradecir las guías del código.
+export default function GuiaConsola() {
+  const cliente = useQueryClient()
+  const [busqueda, setBusqueda] = useState('')
+  const [editando, setEditando] = useState(null)
+  const { data: filas = [], isLoading, error } = useQuery({
+    queryKey: ['consola', 'guias'], queryFn: () => api(CONSOLA_GUIAS),
+  })
+  const { data: opciones = [] } = useQuery({
+    queryKey: ['consola', 'guias', 'opciones'], queryFn: () => api(CONSOLA_GUIA_OPCIONES), staleTime: Infinity,
+  })
+
+  const cambiar = useMutation({
+    mutationFn: ({ id, ...datos }) => api(CONSOLA_GUIA(id), { metodo: 'PATCH', datos }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ['consola', 'guias'] }),
+    onError: (e) => aviso(e.message),
+  })
+  const borrar = useMutation({
+    mutationFn: (a) => api(CONSOLA_GUIA(a.id), { metodo: 'DELETE' }),
+    onSuccess: () => { cliente.invalidateQueries({ queryKey: ['consola', 'guias'] }); aviso('Frase eliminada') },
+    onError: (e) => aviso(e.message),
+  })
+  const pedirBorrar = async (a) => {
+    if (await confirmar({ titulo: 'Eliminar frase', mensaje: `¿Eliminar «${a.frase}» de la guía «${a.guia_titulo}»?`,
+      aceptar: 'Eliminar', peligro: true })) borrar.mutate(a)
+  }
+
+  const q = busqueda.trim().toLowerCase()
+  const visibles = filas.filter((a) => !q || `${a.frase} ${a.guia_titulo}`.toLowerCase().includes(q))
+
+  return (
+    <>
+      <Encabezado titulo="Guías" sub="Frases extra que llevan a una guía. Las guías del código siempre ganan">
+        <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva frase</button>
+      </Encabezado>
+
+      <BarraFiltros etiqueta="Filtros de guías" derecha={
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar frase o guía…" />
+      } />
+
+      <section className="card columna llena">
+        <p className="sub consola-cuenta">
+          {isLoading ? 'Cargando frases…' : `${visibles.length} ${visibles.length === 1 ? 'frase' : 'frases'}`}
+        </p>
+        {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las guías"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." />
+          : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando frases de guías" />
+            : visibles.length ? (
+              <ul className="consola-lista desplaza escalonada">
+                {visibles.map((a) => (
+                  <li key={a.id} className={a.activa ? undefined : 'apagada'}>
+                    <div className="flex1">
+                      <b>{a.frase}</b>
+                      <p>{a.guia_titulo}</p>
+                      <small className="sub">
+                        {a.usos} {a.usos === 1 ? 'uso' : 'usos'} · {a.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(a.fecha_registro)}
+                      </small>
+                    </div>
+                    <label className="interruptor" title={a.activa ? 'Activa' : 'Apagada'}>
+                      <input type="checkbox" checked={a.activa} disabled={cambiar.isPending}
+                        onChange={(e) => cambiar.mutate({ id: a.id, activa: e.target.checked })} />
+                      <span>{a.activa ? 'Activa' : 'Apagada'}</span>
+                    </label>
+                    <span className="acciones-fila">
+                      <button className="btn ghost chico" aria-label={`Editar ${a.frase}`} onClick={() => setEditando(a)}><Pencil size={16} /></button>
+                      <button className="btn ghost chico" aria-label={`Eliminar ${a.frase}`} disabled={borrar.isPending}
+                        aria-busy={borrar.isPending} onClick={() => pedirBorrar(a)}><Trash2 size={16} /></button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EstadoContenido compacto icono={BookOpenText} className="aparece"
+                titulo={q ? 'Ninguna frase coincide con la búsqueda.' : 'Aún no hay frases extra.'}
+                descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una frase que pida una guía, por ejemplo «paso a paso para lo mío».'} />
+            )}
+      </section>
+
+      {editando && <FormAlias alias={editando.id ? editando : undefined} opciones={opciones}
+        onCerrar={() => setEditando(null)} />}
+    </>
+  )
+}
+
+function FormAlias({ alias, opciones, onCerrar }) {
+  const cliente = useQueryClient()
+  const [v, setV] = useState(() => ({ frase: '', guia: '', activa: true, ...alias }))
+  const revisar = () => ({
+    frase: obligatorio(v.frase, 'Escribe la frase.'),
+    guia: obligatorio(v.guia, 'Elige una guía.'),
+  })
+  const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
+  const cambiar = (campo) => (e) => {
+    setV({ ...v, [campo]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
+    limpiar(campo)
+  }
+
+  const guardar = useMutation({
+    mutationFn: () => {
+      const datos = { frase: v.frase.trim(), guia: v.guia, activa: v.activa }
+      return alias?.id ? api(CONSOLA_GUIA(alias.id), { metodo: 'PATCH', datos }) : api(CONSOLA_GUIAS, { metodo: 'POST', datos })
+    },
+    onSuccess: () => {
+      cliente.invalidateQueries({ queryKey: ['consola', 'guias'] })
+      aviso(alias?.id ? 'Frase actualizada' : 'Frase agregada a la guía')
+      onCerrar()
+    },
+    onError: (e) => deApi(e, { frase: 'frase', guia: 'guia' }),
+  })
+  const enviar = (e) => {
+    e.preventDefault()
+    if (!validar(revisar())) return
+    guardar.mutate()
+  }
+
+  return (
+    <Modal titulo={alias?.id ? 'Editar frase de guía' : 'Nueva frase de guía'} ancho={600} onCerrar={onCerrar}>
+      <form onSubmit={enviar} noValidate {...formulario}>
+        <div className="frm">
+          <label className="w">Frase *
+            <input value={v.frase} maxLength={300} autoFocus placeholder="Ej. paso a paso para lo mío" onChange={cambiar('frase')} {...invalido(errores, 'frase')} />
+            <ErrorCampo campo="frase" errores={errores} />
+          </label>
+          <label className="w">Guía *
+            <Selector value={v.guia} onChange={cambiar('guia')}>
+              <option value="" disabled>Elige una guía…</option>
+              {opciones.map((o) => <option key={o.id} value={o.id}>{o.titulo}</option>)}
+            </Selector>
+            <ErrorCampo campo="guia" errores={errores} />
+          </label>
+          <label className="w chk-linea"><input type="checkbox" checked={v.activa} onChange={cambiar('activa')} /> Activa</label>
+          <p className="w nota" style={{ margin: 0 }}>
+            La frase debe pedir una guía: usa «cómo», «paso a paso», «guía», «tutorial» o «instrucciones». Si el sistema ya
+            la entiende, no se puede agregar para no contradecirlo.
+          </p>
+        </div>
+        <p className="error" role="alert"><TextoAviso texto={errores.general} /></p>
+        <div className="acciones">
+          <button type="button" className="btn ghost" onClick={onCerrar}>Cancelar</button>
+          <button className="btn" disabled={guardar.isPending} aria-busy={guardar.isPending}>
+            {guardar.isPending ? 'Guardando…' : 'Guardar'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}

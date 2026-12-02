@@ -30,6 +30,7 @@ const SECCIONES = [
   { ruta: '', etiqueta: 'Inicio', icono: ChartColumn },
   { ruta: 'chat', etiqueta: 'Chat', icono: MessagesSquare },
   { ruta: 'banco', etiqueta: 'Banco de respuestas', icono: BookOpenText },
+  { ruta: 'guias', etiqueta: 'Guías', icono: BookOpenText },
   { ruta: 'registro', etiqueta: 'Registro de preguntas', icono: ListChecks },
   { ruta: 'aprendizaje', etiqueta: 'Aprendizaje', icono: Brain },
   { ruta: 'conocimiento', etiqueta: 'Conocimiento', icono: Lightbulb },

@@ -17,6 +17,7 @@ const ConsolaLayout = lazy(cargadores.consolaLayout)
 const InicioConsola = lazy(cargadores.consolaInicio)
 const ChatConsola = lazy(cargadores.consolaChat)
 const BancoConsola = lazy(cargadores.consolaBanco)
+const GuiaConsola = lazy(cargadores.consolaGuia)
 const RegistroConsola = lazy(cargadores.consolaRegistro)
 const AprendizajeConsola = lazy(cargadores.consolaAprendizaje)
 const DetalleConocimiento = lazy(cargadores.consolaConocimiento)
@@ -89,6 +90,7 @@ export default function App() {
         <Route index element={<InicioConsola />} />
         <Route path="chat" element={<ChatConsola />} />
         <Route path="banco" element={<BancoConsola />} />
+        <Route path="guias" element={<GuiaConsola />} />
         <Route path="registro" element={<RegistroConsola />} />
         <Route path="aprendizaje" element={<AprendizajeConsola />} />
         <Route path="conocimiento" element={<DetalleConocimiento />} />

@@ -1,11 +1,11 @@
 """Pruebas de las guías manuales y del reconocimiento de frases naturales en `guia.py`."""
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 from . import catalogo, guia
 from .interprete import normalizar
 
 
-class GuiasFlujos(SimpleTestCase):
+class GuiasFlujos(TestCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()

@@ -295,6 +295,30 @@ class RespuestaBanco(models.Model):
         return self.pregunta
 
 
+class AliasGuia(models.Model):
+    """Frase extra que lleva a una guía de instructions.md, editable desde la consola.
+
+    El sistema revisa primero sus patrones; un alias solo se usa cuando ninguna guía del código coincide. Así lo
+    enseñado no puede contradecir una guía existente.
+    """
+    frase = models.CharField(max_length=300)
+    frase_normal = models.CharField(max_length=300, unique=True, db_column='fraseNormal')
+    guia = models.CharField(max_length=60)
+    activa = models.BooleanField(default=True, db_default=True)
+    usos = models.PositiveIntegerField(default=0, db_default=0)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True,
+                                   db_column='creadaPorId', related_name='+')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'ALIAS_GUIA'
+        ordering = ['guia', 'frase']
+
+    def __str__(self):
+        return f'{self.frase} → {self.guia}'
+
+
 class PreguntaAgente(models.Model):
     """Cada mensaje del chat con su respuesta y cómo se resolvió (para el dashboard y el registro de la consola)."""
     Via = ViaPregunta

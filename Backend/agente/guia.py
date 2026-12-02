@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from django.db.models import F
+
 from .interprete import normalizar
 
 
@@ -16,7 +18,7 @@ PIDE_GUIA = re.compile(
     r'que pasos|que es|que son|que significa|que significan|'
     r'para que (?:sirve|sirven|se usa|se usan)|'
     r'dime (?:como|donde|los pasos|las instrucciones)|'
-    r'explicame|'
+    r'explicame|ensename|'
     r'dame (?:los pasos|las instrucciones|una guia|la guia)|'
     r'quiero (?:una )?guia|necesito (?:una )?guia|necesito los pasos|'
     r'guia(?:me)?|tutorial|instrucciones|paso a paso|'
@@ -111,7 +113,7 @@ def es_peticion(normal):
 PIDE_TEMAS = re.compile(
     r'\b(?:paso a paso|guia|tutorial|instrucciones)\b'
     r'|^(?:por favor )?(?:dame|quiero|necesito) (?:la |una )?(?:guia|los pasos|las instrucciones)\b'
-    r'|^(?:me )?(?:ensenas|ayudas) (?:a|con|para)\b'
+    r'|^(?:me )?(?:ensenas|ayudas) (?:a|con|para)\b|^ensename\b'
     r'|^que debo hacer para\b|^cual es el proceso\b|^como le hago\b|^como se hace\b'
 )
 
@@ -121,7 +123,24 @@ def pide_temas(normal):
     return bool(PIDE_TEMAS.search(normal)) and not PIDE_ESTADO.search(normal)
 
 
-def buscar(normal):
+def _alias(normal):
+    """Alias activo para la frase, exacto o sin espacios; None si no hay."""
+    from .models import AliasGuia
+
+    if exacta := AliasGuia.objects.filter(activa=True, frase_normal=normal[:300]).first():
+        return exacta
+    compacto = normal.replace(' ', '')
+    if not compacto:
+        return None
+    return next((a for a in AliasGuia.objects.filter(activa=True)
+                 if a.frase_normal.replace(' ', '') == compacto), None)
+
+
+def _tema_por_id(id_):
+    return next((tema for tema in repositorio()[1] if tema.id == id_), None)
+
+
+def buscar(normal, contar=False):
     if aclaracion := ACLARA_PREGUNTA.match(normal):
         normal = aclaracion[1]
     if not es_peticion(normal):
@@ -131,7 +150,16 @@ def buscar(normal):
     # «Guía: Título» es la opción que se ofrece cuando no se dijo el tema.
     if (m := re.match(r'^guia\s*:?\s*(.+)$', normal)) and (tema := _por_id_o_titulo(m[1])):
         return tema
-    return next((tema for tema in repositorio()[1] if tema.patron.search(normal)), None)
+    if tema := next((tema for tema in repositorio()[1] if tema.patron.search(normal)), None):
+        return tema
+    if alias := _alias(normal):
+        tema = _tema_por_id(alias.guia)
+        if tema:
+            if contar:
+                from .models import AliasGuia
+                AliasGuia.objects.filter(pk=alias.pk).update(usos=F('usos') + 1)
+            return tema
+    return None
 
 
 def opciones():

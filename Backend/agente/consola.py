@@ -23,9 +23,9 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import aprendizaje, banco, chat, puente, revision
+from . import aprendizaje, banco, chat, guia as guias, puente, revision
 from .interprete import normalizar
-from .models import AprendizajeAgente, PreguntaAgente, RespuestaBanco
+from .models import AliasGuia, AprendizajeAgente, PreguntaAgente, RespuestaBanco
 
 DIAS_GRAFICA = 14
 DIAS_RESUMEN = 30
@@ -191,6 +191,78 @@ class RespuestaBancoSerializer(serializers.ModelSerializer):
         if 'pregunta' in self.validated_data:
             extra['pregunta_normal'] = normalizar(self.validated_data['pregunta'])
         return super().save(**extra)
+
+
+class AliasGuiaSerializer(serializers.ModelSerializer):
+    guia_titulo = serializers.SerializerMethodField()
+    creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
+
+    class Meta:
+        model = AliasGuia
+        fields = ['id', 'frase', 'guia', 'guia_titulo', 'activa', 'usos', 'creada_por_nombre', 'fecha_registro',
+                  'actualizado']
+        read_only_fields = ['usos', 'fecha_registro', 'actualizado', 'creada_por_nombre']
+
+    def get_guia_titulo(self, alias):
+        return next((t.titulo for t in guias.repositorio()[1] if t.id == alias.guia), alias.guia)
+
+    def validate_frase(self, valor):
+        valor = ' '.join(valor.split())[:300]
+        normal = normalizar(valor)
+        if len(normal) < 4:
+            raise serializers.ValidationError('Escribe una frase más completa.')
+        if not guias.es_peticion(normal):
+            raise serializers.ValidationError(
+                'La frase debe pedir una guía: usa «cómo», «paso a paso», «guía», «tutorial» o «instrucciones».')
+        # Un alias solo se usa si ninguna guía del código coincide. Si ya coincide, no hace falta o se contradice.
+        tema = next((t for t in guias.repositorio()[1] if t.patron.search(normal)), None)
+        if tema:
+            if tema.id == (self.initial_data.get('guia') or (self.instance.guia if self.instance else None)):
+                raise serializers.ValidationError('El sistema ya entiende esa frase con esta misma guía; no hace falta.')
+            raise serializers.ValidationError(
+                f'El sistema ya lleva esa frase a la guía «{tema.titulo}»; un alias no puede contradecirla.')
+        otra = AliasGuia.objects.filter(frase_normal=normal)
+        if self.instance:
+            otra = otra.exclude(pk=self.instance.pk)
+        if otra.exists():
+            raise serializers.ValidationError('Ya hay un alias para esa frase.')
+        return valor
+
+    def validate_guia(self, valor):
+        if valor not in {t.id for t in guias.repositorio()[1]}:
+            raise serializers.ValidationError('Elige una guía del catálogo.')
+        return valor
+
+    def save(self, **extra):
+        if 'frase' in self.validated_data:
+            extra['frase_normal'] = normalizar(self.validated_data['frase'])
+        if self.instance is None:
+            extra['creada_por'] = self.context['request'].user
+        return super().save(**extra)
+
+
+class AliasGuiaViewSet(ConsolaMixin, viewsets.ModelViewSet):
+    """Frases extra que llevan a una guía. No pueden contradecir una guía del código."""
+    serializer_class = AliasGuiaSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        consulta = AliasGuia.objects.select_related('creada_por')
+        p = self.request.query_params
+        if q := p.get('q', '').strip():
+            consulta = consulta.filter(Q(frase__icontains=q) | Q(guia__icontains=q))
+        if guia := p.get('guia', '').strip():
+            consulta = consulta.filter(guia=guia)
+        if p.get('activa', '').strip().lower() in ('1', 'true', 'si'):
+            consulta = consulta.filter(activa=True)
+        return consulta
+
+
+class GuiaOpcionesView(ConsolaMixin, APIView):
+    """Todas las guías del catálogo para el selector de la consola."""
+
+    def get(self, request):
+        return Response([{'id': t.id, 'titulo': t.titulo} for t in guias.repositorio()[1]])
 
 
 class BancoViewSet(ConsolaMixin, viewsets.ModelViewSet):
