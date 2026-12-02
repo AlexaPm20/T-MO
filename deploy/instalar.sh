@@ -70,13 +70,21 @@ fi
 .venv/bin/python manage.py collectstatic --noinput
 mkdir -p media
 
-paso "Frontend: build de producción"
+paso "Frontend: dependencias y build de producción"
 export NVM_DIR="$HOME/.nvm"
 # shellcheck disable=SC1091
 [[ -s "$NVM_DIR/nvm.sh" ]] && . "$NVM_DIR/nvm.sh"
 cd "$raiz/Frontend"
+# npm ci va siempre: el servidor de la oficina usa las dependencias del frontend
 npm ci --no-audit --no-fund
-NODE_OPTIONS=--max-old-space-size=1536 npm run build
+# Con TMO_SIN_WEB=1 la web ya llegó compilada a Frontend/dist (el despliegue automático la compila en el
+# equipo de compilación y la copia), así el servidor no compite con la API mientras compila.
+if [[ "${TMO_SIN_WEB:-}" == 1 ]]; then
+  [[ -f dist/index.html ]] || { echo "TMO_SIN_WEB=1 pero falta Frontend/dist/index.html"; exit 1; }
+  echo "Web ya compilada: se usa Frontend/dist tal cual"
+else
+  NODE_OPTIONS=--max-old-space-size=1536 npm run build
+fi
 
 paso "Caddy y servicios de systemd (pide sudo)"
 # Clave del puente de Tmo-T AI (el ESP32 que lleva las peticiones a la IA local); sin ella la ruta /puente-ia/

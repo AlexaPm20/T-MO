@@ -1,0 +1,6 @@
+{
+  "GHSA-hq66-cqwq-w95j": {
+    "motivo": "pdfjs-dist 5.x (JavaScript al abrir un PDF malicioso) llega dentro de superdoc 2.21.0, que exige ^5.4.296; la corrección es la 6.2.108. En T'MO SuperDoc solo abre .docx (nunca PDF). El visor propio de PDF usa pdfjs-dist >= 6.2.108 con isEvalSupported: false. Revisar si superdoc ya acepta pdfjs-dist 6.",
+    "revisar": "2026-12-31"
+  }
+}

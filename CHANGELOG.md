@@ -37,6 +37,13 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - Oficina virtual en vivo: el globo de cada agente muestra «Escuchando…», «Pensando…», «Preparando…» o el resultado de una acción en menos de un segundo, también desde el Stick y el micrófono del navegador. Los eventos viajan por PostgreSQL y SSE en el servicio `tmo-eventos`, separado de gunicorn.
 - Conocimiento: reportes simples de 7, 15 y 30 días con cuatro KPI comparados, preguntas por día, cómo se resolvieron, canales, horas pico, temas, preguntas sin respuesta y anexo técnico. Los modelos eligen solos sus parámetros y, con pocas preguntas, el reporte sale sin modelos. Se conserva el detalle imprimible y la descarga CSV.
 
+### Integración continua y seguridad
+- GitHub Actions: «CI» prueba cada push y pull request a `dev` y `main` (pruebas del backend con PostgreSQL 17, migraciones pendientes, ruff, lint y build de la web, auditoría y arranque del servidor de la oficina, sintaxis del firmware y versión igual en web, API y CHANGELOG); si pasa en `dev`, adelanta `main`, que despliega el servidor de forma automática.
+- «Seguridad»: CodeQL (Python y JavaScript), gitleaks sobre todo el historial, reglas de seguridad de ruff, pip-audit y npm audit; también cada lunes. «Vigía»: revisa la web y la API desde fuera cada 15 minutos.
+- Pillow 13.0.0 (la 11.3.0 tenía vulnerabilidades conocidas y procesa las miniaturas), xlsx 0.20.3 desde el CDN oficial de SheetJS (la 0.18.5 de npm tenía contaminación de prototipos al leer hojas) y ws 8.23.1.
+- `comun.archivos.leer` solo lee de `media/` o de Cloudinary por https.
+- `deploy/instalar.sh` acepta `TMO_SIN_WEB=1` para usar una web ya compilada; `verificar.py --solo-versiones` para el CI.
+
 ### Cambios
 - Oficina: nombres más arriba de los personajes para no taparlos con gorros.
 - Oficina: libros verticales a escala normal; bebidas, platos y comida más grandes.

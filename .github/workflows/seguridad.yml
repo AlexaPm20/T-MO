@@ -1,0 +1,94 @@
+# Revisión de seguridad de T'MO: CodeQL (Python y JavaScript), secretos en el historial (gitleaks),
+# reglas de seguridad de ruff (bandit) y vulnerabilidades conocidas en las dependencias (npm y pip).
+# Corre en cada push y pull request a dev y main, y cada lunes (por las vulnerabilidades nuevas en
+# dependencias que no cambiaron). No detiene el despliegue: sus fallas llegan como aviso de GitHub.
+name: Seguridad
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  schedule:
+    - cron: "23 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  codeql:
+    name: CodeQL (${{ matrix.lenguaje }})
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        lenguaje: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.lenguaje }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.lenguaje }}
+
+  secretos:
+    name: Secretos (gitleaks, historial completo)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Binario oficial con versión fija; las excepciones van en .gitleaksignore con su motivo
+      - name: gitleaks
+        env:
+          VERSION: 8.30.1
+        run: |
+          curl -fsSL -o gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          tar -xzf gitleaks.tgz gitleaks
+          ./gitleaks git --no-banner --redact --log-opts="--all" .
+
+  ruff:
+    name: Backend · ruff (incluye reglas de seguridad)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "$(grep '^ruff==' Backend/requirements-dev.txt)"
+      - run: ruff check .
+        working-directory: Backend
+
+  pip-audit:
+    name: Backend · pip-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "$(grep '^pip-audit==' Backend/requirements-dev.txt)"
+      # Las que aún no tienen versión corregida se ignoran con --ignore-vuln, con motivo, en este paso
+      - run: pip-audit -r requirements.txt --progress-spinner off
+        working-directory: Backend
+
+  npm-audit:
+    name: npm audit (Frontend, incluye el servidor de la oficina)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Solo dependencias de producción y vulnerabilidades altas o críticas; las que aún no tienen
+      # corrección utilizable se ignoran con motivo y fecha en .github/audit-ignorados.json.
+      # ServidorOficina no tiene dependencias propias: usa las del frontend.
+      - run: node ../.github/auditar.mjs
+        working-directory: Frontend

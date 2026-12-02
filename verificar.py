@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Verificación antes de integrar a dev: versiones, pruebas del backend, lint y build del frontend."""
+"""Verificación antes de integrar a dev: versiones, pruebas del backend, lint y build del frontend.
+
+Uso: python verificar.py  (todo)  ·  python verificar.py --solo-versiones  (lo que corre el CI)
+"""
 import json
 import os
 import re
@@ -41,6 +44,11 @@ def comando(cmd, cwd):
 
 
 def main():
+    # El CI corre solo la comparación de versiones: pruebas, lint y build van en sus propios pasos
+    if "--solo-versiones" in sys.argv[1:]:
+        ok = versiones()
+        print("Versiones: OK" if ok else "Versiones: FALLA")
+        return 0 if ok else 1
     npm = shutil.which("npm")
     if not PYTHON.is_file() or not npm:
         print("Falta el entorno: ejecuta primero iniciar_proyecto.py.")

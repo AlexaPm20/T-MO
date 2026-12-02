@@ -1,0 +1,173 @@
+# Pruebas de T'MO en cada push y pull request a dev o main. Si todo pasa en dev, adelanta main a ese
+# commit (solo avance rápido). El servidor no se toca desde aquí: el equipo de compilación revisa main
+# cada 2 minutos y despliega el commit nuevo solo si este workflow pasó para él.
+name: CI
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Dos pushes seguidos a la misma rama: el viejo se cancela y el nuevo prueba y promueve.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · pruebas, migraciones y ruff
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: gestion
+          POSTGRES_PASSWORD: gestion_ci
+          POSTGRES_DB: gestion_equipos
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gestion" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DJANGO_SECRET_KEY: clave-solo-para-ci
+      DJANGO_DEBUG: "False"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+      DB_NAME: gestion_equipos
+      DB_USER: gestion
+      DB_PASSWORD: gestion_ci
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      BACKEND_URL: http://localhost:8000
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: Backend/requirements*.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: ruff check .
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      # Las reglas de negocio están en PostgreSQL: las migraciones aplican los .sql de basedatos/sql/
+      - run: python manage.py test --noinput
+
+  web:
+    name: Web · lint, build y auditoría de la oficina
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run auditar:oficina
+
+  oficina:
+    name: Servidor de la oficina · arranque
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      # El servidor usa las dependencias del frontend (jsdom, React y el motor de la oficina)
+      - run: npm ci --no-audit --no-fund
+        working-directory: Frontend
+      - name: El controlador responde /salud
+        working-directory: ServidorOficina
+        env:
+          TMO_OFICINA_TOKEN: ci
+          TMO_OFICINA_CONTROL_PORT: "18011"
+          TMO_OFICINA_BASE_PORT: "18100"
+        run: |
+          node src/control.mjs > control.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:18011/salud; then echo; kill %1; exit 0; fi
+            sleep 1
+          done
+          cat control.log; exit 1
+      # Sin la API no hay actores: el director termina con código 3 después de cargar jsdom, React y el
+      # motor. Cualquier otro final (error de import o de sintaxis) es una falla.
+      - name: El director carga el motor
+        working-directory: ServidorOficina
+        env:
+          TMO_OFICINA_TOKEN: ci
+          TMO_PROYECTO: "1"
+          TMO_OFICINA_PORT: "18012"
+          TMO_API_BASE: http://127.0.0.1:9/api/
+        run: |
+          set +e
+          timeout 60 node --no-warnings --experimental-loader=./loader.mjs src/servidor.mjs > director.log 2>&1
+          codigo=$?
+          cat director.log
+          if [[ $codigo == 3 ]] && grep -q "no tiene actores" director.log; then echo "Director: OK"; exit 0; fi
+          echo "::error::El director terminó con código $codigo"; exit 1
+
+  firmware:
+    name: Firmware · sintaxis de MicroPython
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m compileall -q IoT
+
+  version:
+    name: Versión igual en web, API y CHANGELOG
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python verificar.py --solo-versiones
+
+  promover:
+    name: Promover dev → main
+    needs: [backend, web, oficina, firmware, version]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      # main está protegida: solo acepta commits que ya pasaron los checks de este workflow (y nunca
+      # force push). El commit que se sube es el mismo que acaba de pasar en dev, así que entra.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      # Solo avance rápido: si main tiene algo que dev no, no se fuerza y el despliegue espera.
+      # Un push con GITHUB_TOKEN no dispara otro workflow; el commit ya pasó las pruebas aquí.
+      - name: Adelanta main al commit probado
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main "$GITHUB_SHA"; then
+            git push origin "$GITHUB_SHA:refs/heads/main"
+            echo "main → ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::main tiene commits que dev no tiene; se promueve a mano."
+            exit 1
+          fi

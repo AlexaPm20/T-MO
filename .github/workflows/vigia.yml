@@ -1,0 +1,42 @@
+# Vigía externo: cada 15 minutos revisa desde fuera del servidor que la web y la API de T'MO respondan.
+# Si algo no responde, el flujo falla y GitHub manda un correo (Settings → Notifications → Actions:
+# avisos de flujos fallidos). De 06:00 a 12:10 (hora de Tijuana) el servidor descansa suspendido a
+# propósito y no se revisa. Los flujos programados solo corren desde la rama por defecto (main) y GitHub
+# los pausa si el repositorio pasa 60 días sin actividad.
+name: Vigía
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar las direcciones públicas
+        env:
+          SITIO: https://tmo.tailb3f7d8.ts.net
+        run: |
+          ahora=$(TZ=America/Tijuana date +%H%M)
+          if (( 10#$ahora >= 600 && 10#$ahora < 1210 )); then
+            echo "Descanso del servidor (06:00-12:10, hora de Tijuana): no se revisa."; exit 0
+          fi
+          fallas=0
+          revisar() {  # nombre url código-esperado texto-esperado
+            local codigo=000 intento
+            for intento in 1 2 3; do
+              codigo="$(curl -sS -o cuerpo -w '%{http_code}' --max-time 20 -A "TMO-Vigia/1.0" "$2" || echo 000)"
+              [[ "$codigo" == "$3" ]] && grep -q "$4" cuerpo && { echo "OK  $1"; return; }
+              sleep 20
+            done
+            echo "::error::$1 no responde como se espera ($2 → $codigo)"; fallas=$((fallas + 1))
+          }
+          revisar "Web" "$SITIO/" 200 '<div id="root"'
+          # Sin sesión, la API contesta 401 en JSON: prueba que Django y la base atienden
+          revisar "API" "$SITIO/api/" 401 '"detail"'
+          exit "$fallas"
