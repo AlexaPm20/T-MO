@@ -112,6 +112,14 @@ PROYECTO_ACTIVO = re.compile(r'\bproyecto (?:activo|actual|que (?:esta|tengo) ac
                             r'(?:estoy|esta iniciada mi sesion))\b')
 ESTE_PROYECTO = re.compile(r'\b(?:este|el mismo) proyecto\b')
 CAMBIA_PROYECTO = re.compile(r'^(?:cambia(?:r)? (?:de |el )?proyecto|otro proyecto)$')
+# Control de la conversación: una salida clara cuando una pregunta o una acción se quedó atorada.
+REINICIAR = re.compile(
+    r'^(?:nueva consulta|nuevo tema|empezar de nuevo|empecemos de nuevo|reinicia(?:r)?(?: la conversacion)?|'
+    r'olvida(?: lo anterior| el contexto| eso)?|borra(?: el contexto| lo anterior)|cambia de tema|otra cosa|'
+    r'dejalo asi|nada que ver)\b')
+EN_QUE_QUEDAMOS = re.compile(
+    r'^(?:en que quedamos|que te pregunte|que me preguntaste|que estaba pendiente|que quedo pendiente|'
+    r'resumen de la conversacion|donde nos quedamos|retoma lo pendiente)\b')
 PROYECTOS_PREGUNTA = re.compile(r'\b(?:cuales? (?:son )?(?:mis )?proyectos?|que proyectos?|menciona(?:me|r)?|recuerda(?:me)?|para que proyecto|en que proyecto|cual proyecto|no se|no lo recuerdo|no me acuerdo|opciones|lista)\b')
 TITULO_ACTIVIDAD = re.compile(r'\b(?:se llama(?:r[aá])?|llamad[ao]|con (?:el )?(?:nombre|t[ií]tulo))\s+[«"“]?([^\n»"”.!?]+)', re.I)
 RESPONSABLE_DICTADO = re.compile(
@@ -434,7 +442,8 @@ def via_de(resultado):
         return Via.SIN_IA
     if resultado.get('respuesta_banco'):
         return Via.BANCO
-    if resultado.get('aprendida') and not resultado.get('accion') and codigo not in A_MEDIAS:
+    # Una frase aprendida cuenta como aprendida aunque la tool después pregunte datos o pida confirmación
+    if resultado.get('aprendida'):
         return Via.APRENDIDA
     if resultado.get('accion'):
         return Via.ACCION
@@ -470,9 +479,18 @@ def _anotar(usuario, mensaje, resultado, canal, inicio, argumentos=None, aclara=
 
 
 def respuesta_del_banco(mensaje):
-    """Respuesta activa del banco de la consola cuya pregunta es igual al mensaje (sin acentos ni signos)."""
+    """Respuesta activa del banco de la consola cuya pregunta es igual al mensaje (sin acentos ni signos). Si no hay
+    una igual, se compara sin espacios ni signos: «2+2» encuentra «2 + 2» y «qué onda» encuentra «que onda_»."""
     normal = normalizar(mensaje or '')
-    return RespuestaBanco.objects.filter(pregunta_normal=normal, activa=True).first() if normal else None
+    if not normal:
+        return None
+    if exacta := RespuestaBanco.objects.filter(pregunta_normal=normal, activa=True).first():
+        return exacta
+    clave = aprendizaje.clave_flexible(mensaje)
+    if not clave:
+        return None
+    return next((r for r in RespuestaBanco.objects.filter(activa=True).order_by('id')
+                 if aprendizaje.clave_flexible(r.pregunta) == clave), None)
 
 
 def _con_sugerencias(usuario, resultado, proyecto=None):
@@ -514,10 +532,9 @@ def _de_aprendida(usuario, mensaje, aprendida, contexto, proyecto):
     cuerpo, _ = tools.llamar(aprendida.tool, usuario, argumentos)
     sin_pendiente = {k: v for k, v in contexto.items() if k not in ('pendiente', 'accion')}
     resultado = _de_tool(aprendida.tool, argumentos, cuerpo, sin_pendiente)
-    if consulta:
-        if cuerpo.get('ok'):
-            _registrar(usuario, mensaje, cuerpo['mensaje'], aprendida.tool, (0, 0))
-        resultado['aprendida'] = True
+    if consulta and cuerpo.get('ok'):
+        _registrar(usuario, mensaje, cuerpo['mensaje'], aprendida.tool, (0, 0))
+    resultado['aprendida'] = True
     return resultado
 
 
@@ -620,22 +637,28 @@ def _responde_al_pendiente(usuario, mensaje, normal, pendiente):
 
 
 def _es_peticion_nueva(usuario, mensaje, normal, pendiente):
-    """El mensaje es otra petición reconocible (frase aprendida, atajo o palabras clave) y no la respuesta a la pregunta
-    pendiente. Si la pregunta espera un texto libre (título, mensaje…), nunca se descarta."""
+    """El mensaje es otra petición reconocible (banco, frase aprendida, atajo, guía, consulta o acción completa) y no
+    la respuesta a la pregunta pendiente. Si la pregunta espera un texto libre (título, mensaje…), nunca se descarta:
+    para salir de ese caso está «nueva consulta»."""
     if pendiente.get('falta') in TEXTO_LIBRE or SI.match(normal) or NO.match(normal) or SALUDO.fullmatch(normal):
         return False
     if _responde_al_pendiente(usuario, mensaje, normal, pendiente):
         return False
-    if aprendizaje.buscar(mensaje) or sugerencias.atajo_de_texto(usuario, mensaje, exacto=True):
+    # Lo que la persona enseñó o guardó gana: banco, aprendida y atajo exacto.
+    if (respuesta_del_banco(mensaje) or aprendizaje.buscar(mensaje)
+            or sugerencias.atajo_de_texto(usuario, mensaje, exacto=True)):
         return True
-    # En una acción a medias la respuesta puede nombrar cosas («las plantillas de minuta»): las palabras clave solo
-    # descartan preguntas de consultas
     herramienta = tools.TOOLS.get(pendiente.get('tool'))
     if _es_dato(normal, pendiente):
         return False
-    # Consultas reconocibles sin IA («¿qué tengo el jueves?», «mis avisos»): con una acción por confirmar o una
-    # pregunta que no espera texto libre, son otra petición
+    # Un tema de ayuda es otra petición, salvo que la pregunta pendiente espere texto libre (se descartó arriba).
+    if canal_web.get() and guia.buscar(normal):
+        return True
+    # Consultas reconocibles sin IA («¿qué tengo el jueves?», «mis avisos») y acciones completas («agenda una
+    # reunión el jueves a las 4», «marca Login como terminada»).
     if _consulta_breve(usuario, normal, None, None) or extraer.consulta(usuario, normal):
+        return True
+    if CREAR_ACTIVIDAD.search(normal) or extraer.peticion(usuario, mensaje, normal):
         return True
     return bool(herramienta and not herramienta.modifica and palabras_clave.interpretar(normal, usuario))
 
@@ -988,6 +1011,25 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         contexto.pop('accion', None)
         texto = banco.respuesta_fija('cancelar') if pendiente or not rechaza else 'Entendido. ¿Qué quieres consultar?'
         return _respuesta(texto, contexto)
+    # Salidas explícitas para cuando una pregunta o una acción se quedó atorada. Van antes de _es_peticion_nueva para
+    # que funcionen incluso si la pregunta pendiente espera un texto libre (título, mensaje…).
+    if REINICIAR.match(normal):
+        if accion_id := contexto.get('accion'):
+            _descartar_accion(usuario, accion_id)
+        for clave in ('pendiente', 'accion', 'pendiente_previo', 'opciones_clave', 'seguimiento', 'entidades',
+                      'duda_correccion', 'proyecto_memoria_avisado'):
+            contexto.pop(clave, None)
+        return _respuesta('Listo. Empezamos de nuevo. ¿Qué necesitas?', contexto)
+    if EN_QUE_QUEDAMOS.match(normal):
+        if contexto.get('accion'):
+            resumen = _resumen_accion(usuario, contexto['accion']) or '¿Confirmas?'
+            return _respuesta(f'Sigue pendiente: {resumen} ¿Confirmas?', contexto, tool=pendiente.get('tool'),
+                              accion={'id': contexto['accion']})
+        if pendiente:
+            return _respuesta(f'Te pregunté: {contexto.get("ultima") or "¿Qué dato falta?"}', contexto,
+                              opciones=pendiente.get('opciones'))
+        return _respuesta(f'No hay nada pendiente. Lo último fue: {contexto.get("ultima") or "nada todavía"}.',
+                          contexto)
     # Una petición nueva gana a una pregunta que quedó sin responder: si no, todo se tomaría como su respuesta
     if pendiente and _es_peticion_nueva(usuario, mensaje, normal, pendiente):
         # La pregunta (o la acción por confirmar) no se olvida: _conversar la guarda unos turnos por si la siguiente
@@ -998,6 +1040,11 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _respuesta('¿Quieres saber qué está pasando en tu proyecto o tienes otra pregunta?', contexto)
     if REPITE.match(normal) and contexto.get('ultima'):
         return _respuesta(contexto['ultima'], contexto)
+    # Un saludo con una pregunta pendiente saluda y repite la pregunta (no se toma como la respuesta)
+    if pendiente and SALUDO.fullmatch(normal):
+        pregunta = contexto.get('ultima')
+        return _respuesta(f'{saludo(usuario, normal)} {pregunta or "¿En qué puedo ayudarte?"}', contexto,
+                          opciones=pendiente.get('opciones'))
     if pendiente.get('falta') == 'mencionar_proyectos':
         opciones = pendiente.get('opciones') or []
         pendiente['falta'] = 'proyecto'
@@ -1023,6 +1070,15 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             resumen := _resumen_accion(usuario, contexto['accion'])):
         return _respuesta(f'Sigue pendiente: {resumen} Responde «sí» para confirmar o «no» para cancelar.', contexto,
                           tool=pendiente.get('tool'), accion={'id': contexto['accion']})
+    # Lo que enseñó la persona usuaria gana a todo lo demás (temas de ayuda, consultas rápidas, atajos y nombres de
+    # proyecto), en la web, la voz y la consola: primero el banco de respuestas y luego las frases aprendidas. Nunca
+    # cuando se espera un dato; las frases aprendidas, tampoco con una acción por confirmar.
+    if not pendiente and (fija := respuesta_del_banco(mensaje)):
+        RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
+        return _respuesta(fija.respuesta, contexto, respuesta_banco=fija.pk)
+    if (not pendiente and not contexto.get('accion') and (aprendida := aprendizaje.buscar(mensaje))
+            and aprendida.tool in tools.TOOLS):
+        return _de_aprendida(usuario, mensaje, aprendida, contexto, sidebar or contexto.get('proyecto_actual'))
     proyecto_objetivo = None
     activo_explicito = canal_web.get() and PROYECTO_ACTIVO.search(normal)
     tema = guia.buscar(normal) if canal_web.get() else None
@@ -1120,14 +1176,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             return _de_tool(nombre, argumentos, cuerpo, contexto)
         # La petición con proyecto activo inicia una creación con el destino fijado.
         pendiente = {'tool': nombre, 'argumentos': argumentos}
-    # Banco de respuestas de la consola: gana a las respuestas incluidas y a la IA (no a una pregunta a medias)
-    if not pendiente and (fija := respuesta_del_banco(mensaje)):
-        RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
-        return _respuesta(fija.respuesta, {}, respuesta_banco=fija.pk)
-    # Frase aprendida de un like o de una aclaración: sin IA (no cuando se espera un dato o un «sí»)
-    if (not pendiente and not contexto.get('accion') and (aprendida := aprendizaje.buscar(mensaje))
-            and aprendida.tool in tools.TOOLS):
-        return _de_aprendida(usuario, mensaje, aprendida, contexto, proyecto_objetivo.pk if proyecto_objetivo else sidebar)
+    # (El banco de respuestas y las frases aprendidas ya se revisaron antes de los temas y las consultas rápidas.)
     if SALUDO.fullmatch(normal):
         opciones = pendiente.get('opciones')
         pregunta = contexto.get('ultima') if pendiente else None

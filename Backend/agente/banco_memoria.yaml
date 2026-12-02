@@ -807,7 +807,7 @@ atajos:
     texto: '¿Cuánto tiempo tengo para confirmar?'
     frases: ['cuanto tiempo tengo para confirmar', 'cuanto dura la confirmacion', 'se vence la accion']
     contiene: true
-    respuesta: 'Antes de cambiar algo te pido confirmación. Tienes 15 minutos para decir «sí»; después hay que pedirlo de nuevo.'
+    respuesta: 'Antes de cambiar algo te pido confirmación. Dentro de la conversación tienes 15 minutos para decir «sí»; si retomas el chat después de 10 minutos, empezamos limpio y hay que pedirlo de nuevo.'
   - id: deshacer
     texto: '¿Puedo deshacer un cambio?'
     frases: ['puedo deshacer', 'como deshago', 'se puede deshacer', 'revertir el cambio']

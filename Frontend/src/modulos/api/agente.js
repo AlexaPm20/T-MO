@@ -259,3 +259,12 @@ export const CONSOLA_APRENDIZAJE = (filtros = {}) => {
 
 /** PATCH {activa} / DELETE (borra también sus variantes) · Una frase aprendida. Módulo: Consola · Parte: Aprendizaje. */
 export const CONSOLA_APRENDIDO = (id) => `agente/consola/aprendizaje/${id}/`
+
+/** POST {ids} · Borra varias frases aprendidas a la vez (con sus variantes). Módulo: Consola · Parte: Aprendizaje. */
+export const CONSOLA_APRENDIZAJE_BORRAR = 'agente/consola/aprendizaje/borrar/'
+
+/**
+ * GET · Lo que parece mal aprendido o mal guardado en el banco [{tipo, id, texto, detalle}]; tipo: fecha_fija,
+ * duplicado, banco_caduca o banco_signos. Solo lista. Módulo: Consola · Parte: Aprendizaje.
+ */
+export const CONSOLA_APRENDIZAJE_REVISION = 'agente/consola/aprendizaje/revision/'

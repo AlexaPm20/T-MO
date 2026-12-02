@@ -1,13 +1,13 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CornerDownRight, ListChecks, Trash2 } from 'lucide-react'
+import { CornerDownRight, ListChecks, ShieldAlert, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 
 // Conexión con el backend (API)
 import { api } from '../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE } from '../modulos/api'
+import { CONSOLA_APRENDIDO, CONSOLA_APRENDIZAJE, CONSOLA_APRENDIZAJE_BORRAR, CONSOLA_APRENDIZAJE_REVISION } from '../modulos/api'
 
 // Componentes
 import { aviso } from '../componentes/aviso'
@@ -40,6 +40,16 @@ const fraseMadre = (madre, lista) => {
 }
 const cuantas = (variantes) => (Array.isArray(variantes) ? variantes.length : Number(variantes) || 0)
 
+// Títulos de lo que encuentra la revisión (agente/revision.py)
+const REVISION = {
+  fecha_fija: 'Guardó una fecha fija',
+  duplicado: 'Posible error de transcripción',
+  banco_caduca: 'Banco: datos que cambian',
+  banco_signos: 'Banco: signos sueltos',
+}
+// Los de aprendizaje se pueden seleccionar para borrarlos; los del banco se corrigen en Banco de respuestas
+const DE_APRENDIZAJE = new Set(['fecha_fija', 'duplicado'])
+
 // Aprendizaje: frases que Tmo-T AI aprendió de las calificaciones (likes, aclaraciones y sus variantes)
 export default function AprendizajeConsola() {
   const cliente = useQueryClient()
@@ -51,6 +61,32 @@ export default function AprendizajeConsola() {
   const filas = useListaPresente(lista)
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
   const hayFiltros = Object.values(filtros).some(Boolean)
+  const [elegidas, setElegidas] = useState(() => new Set())
+  const [verRevision, setVerRevision] = useState(false)
+  const { data: hallazgos = [] } = useQuery({
+    queryKey: ['consola', 'aprendizaje', 'revision'], queryFn: () => api(CONSOLA_APRENDIZAJE_REVISION),
+  })
+  const alternar = (id) => setElegidas((previas) => {
+    const nuevas = new Set(previas)
+    if (nuevas.has(id)) nuevas.delete(id)
+    else nuevas.add(id)
+    return nuevas
+  })
+  const borrarVarias = useMutation({
+    mutationFn: (ids) => api(CONSOLA_APRENDIZAJE_BORRAR, { metodo: 'POST', datos: { ids } }),
+    onSuccess: (r) => {
+      cliente.invalidateQueries({ queryKey: ['consola'] })
+      setElegidas(new Set())
+      aviso(r?.borradas === 1 ? 'Se borró 1 frase' : `Se borraron ${r?.borradas ?? 0} frases`)
+    },
+    onError: (e) => aviso(e.message),
+  })
+  const pedirBorrarVarias = async () => {
+    const n = elegidas.size
+    if (await confirmar({ titulo: 'Eliminar frases seleccionadas',
+      mensaje: `¿Eliminar ${n === 1 ? 'la frase seleccionada' : `las ${n} frases seleccionadas`}? También se borran sus variantes.`,
+      aceptar: 'Eliminar', peligro: true })) borrarVarias.mutate([...elegidas])
+  }
 
   const activar = useMutation({
     mutationFn: ({ id, activa }) => api(CONSOLA_APRENDIDO(id), { metodo: 'PATCH', datos: { activa } }),
@@ -76,9 +112,13 @@ export default function AprendizajeConsola() {
     <>
       <Encabezado titulo="Aprendizaje" sub="Frases que Tmo-T AI aprendió de las respuestas bien calificadas y de las aclaraciones" />
 
-      <BarraFiltros etiqueta="Filtros del aprendizaje" derecha={
-        hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>
-      }>
+      <BarraFiltros etiqueta="Filtros del aprendizaje" derecha={<>
+        {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}>Limpiar filtros</button>}
+        {elegidas.size > 0 && (
+          <button className="btn chico peligro escala-entrada" disabled={borrarVarias.isPending} aria-busy={borrarVarias.isPending}
+            onClick={pedirBorrarVarias}><Trash2 size={16} /> Borrar {elegidas.size}</button>
+        )}
+      </>}>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar frase o herramienta…" />
         <Selector className="chico" value={filtros.origen} aria-label="Origen" onChange={cambiar('origen')}>
           <option value="">Todos los orígenes</option>
@@ -87,7 +127,32 @@ export default function AprendizajeConsola() {
         <Alternar activo={!!filtros.por_revisar} icono={ListChecks} etiqueta="Por revisar"
           titulo="Variantes que propuso la IA y nadie ha aprobado"
           onCambio={(activo) => setFiltros((f) => ({ ...f, por_revisar: activo ? '1' : '' }))} />
+        {hallazgos.length > 0 && (
+          <Alternar activo={verRevision} icono={ShieldAlert} etiqueta={`Sospechosas ${hallazgos.length}`}
+            titulo="Lo que parece mal aprendido: fechas fijas, errores de transcripción y respuestas fijas con datos que cambian"
+            onCambio={setVerRevision} />
+        )}
       </BarraFiltros>
+
+      {verRevision && hallazgos.length > 0 && (
+        <section className="card aprendizaje-revision">
+          <p className="sub">Revisa estas frases: selecciona las de aprendizaje que estén mal y bórralas con «Borrar». Las del banco se corrigen en Banco de respuestas.</p>
+          <ul className="consola-lista">
+            {hallazgos.map((h) => (
+              <li key={`${h.tipo}-${h.id}`}>
+                {DE_APRENDIZAJE.has(h.tipo) && (
+                  <input type="checkbox" aria-label={`Seleccionar ${h.texto}`} checked={elegidas.has(h.id)} onChange={() => alternar(h.id)} />
+                )}
+                <div className="flex1">
+                  <b>{h.texto}</b>
+                  <small className="sub" style={{ display: 'block', marginTop: 4 }}>{h.detalle}</small>
+                </div>
+                <span className="tag warn">{REVISION[h.tipo] ?? h.tipo}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card columna llena sis-tabla-mosaico">
         <p className="sub consola-cuenta">
@@ -103,6 +168,8 @@ export default function AprendizajeConsola() {
               const n = cuantas(a.variantes)
               return (
                 <li key={clave} className={`${a.activa ? '' : 'apagada'}${clasePresencia(presencia)}`.trim() || undefined}>
+                  <input type="checkbox" className="aprendizaje-elegir" aria-label={`Seleccionar ${a.frase}`}
+                    checked={elegidas.has(a.id)} onChange={() => alternar(a.id)} />
                   <div className="flex1">
                     <b className="aprendizaje-frase">{a.frase}</b>
                     {madre && (

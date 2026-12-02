@@ -23,7 +23,7 @@ from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import aprendizaje, banco, chat, puente
+from . import aprendizaje, banco, chat, puente, revision
 from .interprete import normalizar
 from .models import AprendizajeAgente, PreguntaAgente, RespuestaBanco
 
@@ -145,12 +145,20 @@ def _incluidas():
 class RespuestaBancoSerializer(serializers.ModelSerializer):
     creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
     reemplaza = serializers.SerializerMethodField()
+    advertencia = serializers.SerializerMethodField()
 
     class Meta:
         model = RespuestaBanco
         fields = ['id', 'pregunta', 'respuesta', 'activa', 'usos', 'creada_por_nombre', 'fecha_registro',
-                  'actualizado', 'reemplaza']
+                  'actualizado', 'reemplaza', 'advertencia']
         read_only_fields = ['usos', 'fecha_registro', 'actualizado']
+
+    def get_advertencia(self, r):
+        """Aviso si la respuesta fija lleva datos que cambian (cuántas actividades, cuánto presupuesto…)."""
+        if revision.DATOS_QUE_CAMBIAN.search(r.respuesta or '') and any(c.isdigit() for c in r.respuesta or ''):
+            return ('Tiene datos que cambian con el tiempo: mejor enséñala como frase desde el registro de preguntas, '
+                    'así Tmo-T AI consulta los datos al momento.')
+        return None
 
     def get_reemplaza(self, r):
         """Pregunta incluida en el agente que esta respuesta tapa, si la hay."""
@@ -299,7 +307,7 @@ class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModel
     variantes)."""
     serializer_class = AprendizajeSerializer
     pagination_class = None
-    http_method_names = ['get', 'patch', 'delete', 'head', 'options']
+    http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']  # post: solo la acción borrar
 
     def get_queryset(self):
         p = self.request.query_params
@@ -313,6 +321,20 @@ class AprendizajeViewSet(ConsolaMixin, mixins.ListModelMixin, mixins.UpdateModel
         if p.get('por_revisar', '').strip().lower() in ('1', 'true', 'si'):
             consulta = consulta.filter(origen=AprendizajeAgente.Origen.VARIANTE, activa=False)
         return consulta
+
+    @action(detail=False, methods=['post'])
+    def borrar(self, request):
+        """{ids: [..]}: borra varias frases a la vez (con sus variantes)."""
+        ids = request.data.get('ids') if isinstance(request.data, dict) else None
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids):
+            return Response({'detail': 'Elige al menos una frase.'}, status=status.HTTP_400_BAD_REQUEST)
+        borradas, _ = AprendizajeAgente.objects.filter(pk__in=ids).delete()
+        return Response({'borradas': borradas})
+
+    @action(detail=False, methods=['get'])
+    def revision(self, request):
+        """Lo que parece mal aprendido o mal guardado en el banco (no cambia nada)."""
+        return Response(revision.revisar())
 
     def perform_update(self, serializer):
         aprendida = serializer.save()

@@ -207,7 +207,8 @@ class HiloYConfirmacion(Flujos):
         c = self.guardada('Agenda una reunión de planeación el jueves a las 4 virtual con todo el equipo', activo=1)
         pk = c['conversacion']['id']
         hace = timezone.now() - timedelta(minutes=16)
-        TurnoAgente.objects.filter(conversacion_id=pk).update(fecha=hace)
+        # La conversación sigue activa (el último turno es reciente); lo que venció es la acción en la base.
+        TurnoAgente.objects.filter(conversacion_id=pk).update(fecha=timezone.now() - timedelta(minutes=1))
         AccionAgente.objects.update(fecha_registro=hace)
         c = self.guardada('sí', pk)
         self.assertEqual((c['codigo'], c['respuesta']), ('accion_vencida', banco.error('accion_vencida')))

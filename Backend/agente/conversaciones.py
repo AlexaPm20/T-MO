@@ -12,13 +12,15 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import chat
-from .models import ConversacionAgente, PreguntaAgente
+from .models import AccionAgente, ConversacionAgente, PreguntaAgente
 
-# Una pregunta a medias se olvida a los 5 minutos. Una acción por confirmar sigue en el contexto mientras exista: la
-# base la vence a los AccionAgente.VIGENCIA_MINUTOS (15) y, si ya venció, el «sí» responde que venció y ofrece
-# prepararla de nuevo; después de VENCE_ACCION ya no se recuerda.
+# Una pregunta a medias se olvida a los 5 minutos. Una acción por confirmar dura lo mismo que en la base
+# (AccionAgente.VIGENCIA_MINUTOS) y, si ya venció, el «sí» responde que venció y ofrece prepararla de nuevo. Al
+# retomar una conversación después de VENCE_AL_ABRIR se empieza limpio: una acción vieja no debe atrapar una consulta
+# nueva. VENCE_AL_ABRIR manda sobre VENCE_ACCION al abrir: si el hueco es mayor, se limpia todo.
 VENCE_PENDIENTE = timedelta(minutes=5)
-VENCE_ACCION = timedelta(hours=1)
+VENCE_ACCION = timedelta(minutes=AccionAgente.VIGENCIA_MINUTOS)
+VENCE_AL_ABRIR = timedelta(minutes=10)
 
 
 class ConversacionSerializer(serializers.ModelSerializer):
@@ -84,11 +86,16 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
         recientes = list(conversacion.turnos.order_by('-id')[:turnos])
     contexto = recientes[0].resultado.get('contexto', {}) if recientes else {}
     transcurrido = timezone.now() - recientes[0].fecha if recientes else timedelta(0)
-    if transcurrido > VENCE_PENDIENTE:
-        # Una pregunta que quedó sin responder ya no se toma como contexto: la petición empieza limpia. La acción por
-        # confirmar (y lo que la describe) se conserva hasta VENCE_ACCION.
+    # Al retomar después de 10 minutos se empieza limpio: una pregunta o una acción de una conversación vieja no debe
+    # atrapar la consulta nueva. Dentro de un hilo activo, la pregunta vence a los 5 minutos y la acción a los 15.
+    viejos = {'pendiente', 'accion', 'pendiente_previo', 'opciones_clave', 'seguimiento', 'entidades',
+              'duda_correccion'}
+    if recientes and transcurrido > VENCE_AL_ABRIR:
+        contexto = {k: v for k, v in contexto.items() if k not in viejos}
+    elif transcurrido > VENCE_PENDIENTE:
+        # La acción por confirmar se conserva mientras siga vigente; lo demás se descarta.
         con_accion = bool(contexto.get('accion')) and transcurrido <= VENCE_ACCION
-        quitar = {'pendiente_previo', 'opciones_clave', 'seguimiento', 'entidades'}
+        quitar = viejos - {'pendiente', 'accion'}
         if not con_accion:
             quitar |= {'pendiente', 'accion'}
         contexto = {k: v for k, v in contexto.items() if k not in quitar}

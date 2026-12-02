@@ -17,7 +17,9 @@ Los permisos no cambian: las tools los vuelven a aplicar con la cuenta de quien 
 """
 import json
 import logging
+import re
 import threading
+from datetime import date
 from contextvars import ContextVar
 from difflib import SequenceMatcher
 
@@ -45,12 +47,42 @@ SOLO_CONSOLA = {'resumen_inicio'}
 MAX_VARIANTES = 5
 MIN_VARIANTE, MAX_VARIANTE = 3, 120
 PENDIENTES_POR_VEZ = 3
+FECHA_ISO = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _candado = threading.Lock()
 
 SISTEMA_VARIANTES = ('Eres un asistente que genera paráfrasis. Escribe {n} formas distintas en español de México de '
                      'pedir exactamente lo mismo que la frase del usuario, como la escribiría alguien en un chat de '
                      'gestión de proyectos. No cambies nombres, números ni fechas. Responde solo con una lista JSON '
                      'de cadenas.')
+
+
+def clave_flexible(texto):
+    """El texto sin acentos, espacios ni signos («Qué onda_» → «queonda», «2 + 2» → «22»), para comparar lo que escribe
+    la gente con lo guardado aunque cambien los signos o los espacios."""
+    return re.sub(r'[^0-9a-z]', '', normalizar(texto or ''))
+
+
+DIAS_SEMANA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
+
+def fecha_relativa(valor, hoy=None):
+    """Una fecha AAAA-MM-DD de esta semana pasa a «hoy», «mañana» o «el viernes» para que lo aprendido no se vuelva
+    viejo («y esta semana?» no debe quedarse en el 27 de noviembre). Otras fechas o textos se quedan igual."""
+    if not isinstance(valor, str) or not FECHA_ISO.match(valor):
+        return valor
+    try:
+        dia = date.fromisoformat(valor)
+    except ValueError:
+        return valor
+    hoy = hoy or timezone.localdate()
+    diferencia = (dia - hoy).days
+    if diferencia == 0:
+        return 'hoy'
+    if diferencia == 1:
+        return 'mañana'
+    if 2 <= diferencia <= 6:
+        return f'el {DIAS_SEMANA[dia.weekday()]}'
+    return valor
 
 
 def argumentos_publicos(argumentos):
@@ -78,7 +110,8 @@ def aprender(frase, tool, argumentos, origen, pregunta=None, creada_por=None):
         return None
     modifica = tools.TOOLS[tool].modifica
     tipo = AprendizajeAgente.Tipo.INTENCION if modifica else AprendizajeAgente.Tipo.CONSULTA
-    argumentos = None if modifica else {k: v for k, v in argumentos_publicos(argumentos).items() if k != 'proyecto'}
+    argumentos = None if modifica else {k: fecha_relativa(v) for k, v in argumentos_publicos(argumentos).items()
+                                        if k != 'proyecto'}
     with transaction.atomic():
         existente = AprendizajeAgente.objects.select_for_update().filter(frase_normal=normal).first()
         if existente is None:
@@ -349,6 +382,10 @@ def _buscar(normal):
     if compacta := (activas.annotate(compacta=Replace('frase_normal', Value(' '), Value('')))
                     .filter(compacta=normal.replace(' ', '')).order_by('id').first()):
         return compacta
+    # Sin signos sueltos («qué onda_», «2+2»): se compara solo con letras y números
+    clave = clave_flexible(normal)
+    if clave and (flexible := next((a for a in activas.order_by('id') if clave_flexible(a.frase_normal) == clave), None)):
+        return flexible
     return _aproximada(normal, activas)
 
 

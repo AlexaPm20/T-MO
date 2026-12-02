@@ -1,0 +1,126 @@
+"""Pulido del hilo: el contexto viejo caduca y una petición nueva gana a la pregunta pendiente.
+
+Casos de la fase 1.1 y 1.2 de `docs/plan-mejora-agente.md`.
+"""
+from datetime import timedelta
+
+from django.utils import timezone
+
+from reuniones.models import Reunion
+
+from .models import AccionAgente, RespuestaBanco, TurnoAgente
+from .test_flujos import Flujos
+from .tests import ELIAS
+
+
+class ContextoQueCaduca(Flujos):
+    def preparar_reunion_guardada(self):
+        self.entrar(ELIAS)
+        c = self.guardada('Agenda una reunión de planeación el jueves a las 4 virtual con todo el equipo', activo=1)
+        self.assertIn('accion', c, c)
+        return c['conversacion']['id']
+
+    def test_una_accion_de_ocho_minutos_sigue_vigente(self):
+        pk = self.preparar_reunion_guardada()
+        TurnoAgente.objects.filter(conversacion_id=pk).update(fecha=timezone.now() - timedelta(minutes=8))
+        c = self.guardada('sí', pk)
+        self.assertEqual(c['respuesta'], 'Reunión agendada y participantes notificados.')
+        self.assertTrue(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+        self.sin_ia()
+
+    def test_al_retomar_a_los_doce_minutos_empieza_limpio(self):
+        pk = self.preparar_reunion_guardada()
+        TurnoAgente.objects.filter(conversacion_id=pk).update(fecha=timezone.now() - timedelta(minutes=12))
+        # El «sí» ya no tiene la acción vieja: la petición nueva no la confirma ni la recuerda.
+        self.ia.return_value = ({'role': 'assistant', 'content': ''}, 10, 3)
+        c = self.guardada('sí', pk)
+        self.assertNotIn('accion', c['contexto'])
+        self.assertNotIn('pendiente', c['contexto'])
+        self.assertFalse(Reunion.objects.filter(titulo='Reunión de planeación').exists())
+
+
+class PeticionNuevaGana(Flujos):
+    def pregunta_presupuesto(self):
+        self.entrar(ELIAS)
+        c = self.chat('¿Cuál es el presupuesto?')
+        self.assertEqual(self.falta(c), 'proyecto', c)
+        return c
+
+    def banco_de_prueba(self, respuesta='Una propuesta la revisa un líder.'):
+        return RespuestaBanco.objects.create(pregunta='¿Qué es una propuesta?',
+                                             pregunta_normal='que es una propuesta', respuesta=respuesta)
+
+    def test_el_banco_gana_a_la_pregunta_pendiente_y_luego_se_retoma(self):
+        self.banco_de_prueba()
+        pregunta = self.pregunta_presupuesto()
+        c = self.chat('¿Qué es una propuesta?', pregunta['contexto'])
+        self.assertIn('Una propuesta la revisa un líder.', c['respuesta'])
+        self.assertIn('pendiente_previo', c['contexto'])
+        final = self.chat('de inventario', c['contexto'])
+        self.assertEqual(final['tool'], 'consultar_presupuesto', final)
+        self.assertIn('App de inventario', final['respuesta'])
+        self.sin_ia()
+
+    def test_la_guia_gana_a_la_pregunta_pendiente_y_luego_se_retoma(self):
+        pregunta = self.pregunta_presupuesto()
+        c = self.chat('¿Cómo creo un reporte?', pregunta['contexto'])
+        self.assertIn('Nuevo reporte', c['respuesta'])
+        self.assertIn('pendiente_previo', c['contexto'])
+        final = self.chat('de inventario', c['contexto'])
+        self.assertEqual(final['tool'], 'consultar_presupuesto', final)
+        self.assertIn('App de inventario', final['respuesta'])
+        self.sin_ia()
+
+    def test_una_accion_completa_gana_a_la_pregunta_pendiente(self):
+        pregunta = self.pregunta_presupuesto()
+        c = self.chat('Agenda una reunión de planeación el jueves a las 4 virtual con todo el equipo',
+                      pregunta['contexto'], sidebar=1)
+        self.assertEqual(c['tool'], 'preparar_reunion', c)
+        self.assertIn('accion', c)
+        self.sin_ia()
+
+    def test_el_banco_responde_aunque_haya_una_accion_por_confirmar(self):
+        self.banco_de_prueba()
+        preparada = self.reunion_preparada()
+        c = self.chat('¿Qué es una propuesta?', preparada['contexto'])
+        self.assertIn('Una propuesta la revisa un líder.', c['respuesta'])
+        self.assertIn('pendiente_previo', c['contexto'])
+        confirmada = self.chat('sí', c['contexto'])
+        self.assertEqual(confirmada['respuesta'], 'Reunión agendada y participantes notificados.')
+        self.sin_ia()
+
+
+class ControlesDeConversacion(Flujos):
+    def test_nueva_consulta_sale_de_un_titulo_pendiente(self):
+        self.entrar(ELIAS)
+        contexto = {'pendiente': {'tool': 'preparar_asignar_actividad', 'falta': 'titulo', 'argumentos': {}},
+                    'ultima': '¿Cómo se llamará la actividad?'}
+        c = self.chat('nueva consulta', contexto)
+        self.assertIn('Empezamos de nuevo', c['respuesta'])
+        self.assertNotIn('pendiente', c['contexto'])
+        self.sin_ia()
+
+    def test_olvida_lo_anterior_descarta_la_accion_preparada(self):
+        preparada = self.reunion_preparada()
+        c = self.chat('olvida lo anterior', preparada['contexto'])
+        self.assertIn('Empezamos de nuevo', c['respuesta'])
+        self.assertNotIn('accion', c['contexto'])
+        self.assertFalse(AccionAgente.objects.exists())
+        self.sin_ia()
+
+    def test_en_que_quedamos_repite_la_pregunta_pendiente(self):
+        self.entrar(ELIAS)
+        contexto = {'pendiente': {'tool': 'consultar_presupuesto', 'falta': 'proyecto', 'argumentos': {}},
+                    'ultima': '¿De cuál proyecto?'}
+        c = self.chat('¿En qué quedamos?', contexto)
+        self.assertIn('¿De cuál proyecto?', c['respuesta'])
+        self.assertEqual(self.falta(c), 'proyecto')
+        self.sin_ia()
+
+    def test_en_que_quedamos_recuerda_la_accion_por_confirmar(self):
+        preparada = self.reunion_preparada()
+        c = self.chat('¿En qué quedamos?', preparada['contexto'])
+        self.assertIn('Sigue pendiente', c['respuesta'])
+        self.assertIn('Reunión de planeación', c['respuesta'])
+        self.assertIn('accion', c['contexto'])
+        self.sin_ia()

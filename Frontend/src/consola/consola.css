@@ -77,3 +77,11 @@
   .registro-fila { display: flex; flex-direction: column; align-items: stretch }
   .registro-acciones { flex-direction: row; flex-wrap: wrap }
 }
+
+/* Aprendizaje: casillas para borrar varias frases y panel de frases sospechosas */
+.aprendizaje-elegir { margin-top: 3px; flex: none }
+.aprendizaje-revision { padding: 14px 18px }
+.aprendizaje-revision .consola-lista { margin-top: 6px }
+.aprendizaje-revision .consola-lista > li { align-items: center }
+/* Banco: aviso cuando una respuesta fija tiene datos que cambian */
+.banco-advertencia { display: block; margin: 0 0 6px; color: var(--warn); font-size: var(--t-sm) }

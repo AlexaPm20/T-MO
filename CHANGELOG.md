@@ -44,7 +44,11 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `comun.archivos.leer` solo lee de `media/` o de Cloudinary por https.
 - `deploy/instalar.sh` acepta `TMO_SIN_WEB=1` para usar una web ya compilada; `verificar.py --solo-versiones` para el CI.
 
+### Documentación
+- Agente: se unificó el plan de mejora en `docs/plan-mejora-agente.md`, con los parches probados como anexo, la matriz de comandos y el procedimiento de limpieza de lo aprendido; se retiraron los planes anteriores.
+
 ### Cambios
+- Agente: al retomar una conversación después de 10 minutos se empieza limpio; una acción dura lo mismo que en la base (15 minutos) y una consulta o acción nueva gana a la pregunta pendiente. Se agregan los comandos «nueva consulta», «olvida lo anterior» y «¿en qué quedamos?».
 - Oficina: nombres más arriba de los personajes para no taparlos con gorros.
 - Oficina: libros verticales a escala normal; bebidas, platos y comida más grandes.
 - Oficina: cafetera en el módulo derecho de la barra trasera, con ajuste fino a la derecha y al fondo; retrato de personalización con más espacio para gorros.

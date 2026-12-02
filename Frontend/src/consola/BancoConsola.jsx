@@ -89,6 +89,7 @@ export default function BancoConsola() {
                   <div className="flex1">
                     <b>{r.pregunta}</b>
                     <p>{r.respuesta}</p>
+                    {r.advertencia && <small className="banco-advertencia">{r.advertencia}</small>}
                     <small className="sub">
                       {r.usos} {r.usos === 1 ? 'uso' : 'usos'} · {r.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(r.fecha_registro)}
                       {r.reemplaza && <span className="tag warn" style={{ marginLeft: 8 }}>Reemplaza una incluida</span>}
