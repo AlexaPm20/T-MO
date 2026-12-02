@@ -20,15 +20,17 @@ import TabsRegistro from './TabsRegistro'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
-import BarraFiltros, { Busqueda, Interruptor } from '../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
 import EstadoContenido from '../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
-// Banco de respuestas: las personalizadas (se editan) y las incluidas en el agente (solo lectura)
+const respuestaTexto = (r) => (typeof r.respuesta === 'string' ? r.respuesta
+  : Object.entries(r.respuesta ?? {}).map(([rol, texto]) => `${rol}: ${texto}`).join(' · '))
+
+// Banco de respuestas: las personalizadas y las incluidas en el agente aparecen juntas, sin separar por origen.
 export default function BancoConsola() {
   const cliente = useQueryClient()
   const [parametros] = useSearchParams()
-  const [pestana, setPestana] = useState('personalizadas')
   const [busqueda, setBusqueda] = useState('')
   // Desde «Enseñar» del reporte de conocimiento llega ?pregunta=: abre la respuesta nueva con el texto puesto.
   const [editando, setEditando] = useState(() => {
@@ -36,7 +38,9 @@ export default function BancoConsola() {
     return pregunta ? { inicial: { pregunta } } : null
   })
   const { data: banco = [], isLoading, error } = useQuery({ queryKey: ['consola', 'banco'], queryFn: () => api(CONSOLA_BANCO) })
-  const { data: incluidas = [], isLoading: cargandoIncluidas } = useQuery({ queryKey: ['consola', 'incluidas'], queryFn: () => api(CONSOLA_INCLUIDAS), staleTime: Infinity })
+  const { data: incluidas = [], isLoading: cargandoIncluidas } = useQuery({
+    queryKey: ['consola', 'incluidas'], queryFn: () => api(CONSOLA_INCLUIDAS), staleTime: Infinity,
+  })
 
   const cambiar = useMutation({
     mutationFn: ({ id, ...datos }) => api(CONSOLA_RESPUESTA(id), { metodo: 'PATCH', datos }),
@@ -54,10 +58,16 @@ export default function BancoConsola() {
   }
 
   const q = busqueda.trim().toLowerCase()
-  const coincide = (r) => !q || `${r.pregunta} ${r.respuesta}`.toLowerCase().includes(q)
-  const personalizadas = banco.filter(coincide)
-  const filas = useListaPresente(personalizadas) // la respuesta nueva entra; la eliminada o la que deja de coincidir sale
-  const delCodigo = incluidas.filter(coincide)
+  const coincide = (r) => !q || `${r.pregunta} ${respuestaTexto(r)}`.toLowerCase().includes(q)
+  // Una respuesta personalizada tapa la incluida con la misma pregunta: no se muestran dos veces.
+  const reemplazadas = new Set(banco.map((r) => r.reemplaza).filter(Boolean))
+  const personalizadas = banco.filter(coincide).map((r) => ({ ...r, tipo: 'personalizada', clave: `b-${r.id}` }))
+  const incluidasVisibles = incluidas
+    .filter((r) => !reemplazadas.has(r.pregunta) && coincide(r))
+    .map((r) => ({ ...r, tipo: 'incluida', clave: `i-${r.pregunta}` }))
+  const todas = [...personalizadas, ...incluidasVisibles].sort((a, b) => a.pregunta.localeCompare(b.pregunta, 'es'))
+  const filas = useListaPresente(todas, (r) => r.clave)
+  const cargando = isLoading || cargandoIncluidas
 
   return (
     <>
@@ -68,67 +78,53 @@ export default function BancoConsola() {
 
       <BarraFiltros etiqueta="Filtros del banco" derecha={
         <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar en preguntas y respuestas…" />
-      }>
-        <Interruptor pestanas etiqueta="Respuestas del banco" valor={pestana} onCambio={setPestana} opciones={[
-          { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: isLoading ? null : banco.length },
-          { valor: 'incluidas', etiqueta: 'Incluidas en Tmo-T AI', cuenta: cargandoIncluidas ? null : incluidas.length }]} />
-      </BarraFiltros>
+      } />
 
       <section className="card columna llena sis-tabla-mosaico">
         <p className="sub consola-cuenta">
-          {isLoading || cargandoIncluidas ? 'Cargando respuestas…' : pestana === 'personalizadas'
-            ? `${personalizadas.length} ${personalizadas.length === 1 ? 'respuesta' : 'respuestas'}`
-            : `${delCodigo.length} ${delCodigo.length === 1 ? 'respuesta incluida' : 'respuestas incluidas'}`}
+          {cargando ? 'Cargando respuestas…' : `${todas.length} ${todas.length === 1 ? 'respuesta' : 'respuestas'}`}
         </p>
 
-        {pestana === 'personalizadas' ? (
-          error ? <EstadoContenido error compacto titulo="No se pudo cargar el banco de respuestas"
-            descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
-            <ul className="consola-lista desplaza escalonada">
-              {filas.map(({ item: r, clave, ...p }) => (
-                <li key={clave} className={`${r.activa ? '' : 'apagada'}${clasePresencia(p)}`.trim() || undefined}>
-                  <div className="flex1">
-                    <b>{r.pregunta}</b>
-                    <p>{r.respuesta}</p>
-                    {r.advertencia && <small className="banco-advertencia">{r.advertencia}</small>}
-                    <small className="sub">
-                      {r.usos} {r.usos === 1 ? 'uso' : 'usos'} · {r.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(r.fecha_registro)}
-                      {r.reemplaza && <span className="tag warn" style={{ marginLeft: 8 }}>Reemplaza una incluida</span>}
-                    </small>
-                  </div>
-                  <label className="interruptor" title={r.activa ? 'Activa' : 'Apagada'}>
-                    <input type="checkbox" checked={r.activa} disabled={cambiar.isPending}
-                      onChange={(e) => cambiar.mutate({ id: r.id, activa: e.target.checked })} />
-                    <span>{r.activa ? 'Activa' : 'Apagada'}</span>
-                  </label>
-                  <span className="acciones-fila">
-                    <button className="btn ghost chico" aria-label={`Editar ${r.pregunta}`} onClick={() => setEditando(r)}><Pencil size={16} /></button>
-                    <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending} aria-busy={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={16} /></button>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <EstadoContenido compacto icono={BookOpen} className="aparece"
-              titulo={q ? 'Ninguna respuesta coincide con la búsqueda.' : 'Aún no hay respuestas personalizadas.'}
-              descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una o enséñala desde el registro de preguntas.'} />
-          )
-        ) : cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando respuestas incluidas" /> : (
+        {error ? <EstadoContenido error compacto titulo="No se pudo cargar el banco de respuestas"
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : cargando ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
           <ul className="consola-lista desplaza escalonada">
-            {delCodigo.map((r) => (
-              <li key={r.pregunta}>
+            {filas.map(({ item: r, clave, ...p }) => (
+              <li key={clave} className={`${r.tipo === 'personalizada' && !r.activa ? 'apagada' : ''}${clasePresencia(p)}`.trim() || undefined}>
                 <div className="flex1">
                   <b>{r.pregunta}</b>
-                  <p>{typeof r.respuesta === 'string' ? r.respuesta : Object.entries(r.respuesta ?? {}).map(([rol, t]) => `${rol}: ${t}`).join(' · ')}</p>
-                  <small className="sub">{r.fija ? 'Respuesta fija' : 'Lo resuelve con datos del proyecto'} · intención {r.intencion}</small>
+                  <p>{respuestaTexto(r)}</p>
+                  {r.advertencia && <small className="banco-advertencia">{r.advertencia}</small>}
+                  <small className="sub">
+                    {r.tipo === 'personalizada'
+                      ? `${r.usos} ${r.usos === 1 ? 'uso' : 'usos'} · ${r.creada_por_nombre ?? 'Sin autor'} · ${fechaCorta(r.fecha_registro)}`
+                      : `Incluida en Tmo-T AI · intención ${r.intencion}`}
+                    {r.reemplaza && <span className="tag warn" style={{ marginLeft: 8 }}>Reemplaza una incluida</span>}
+                  </small>
                 </div>
-                {r.fija && (
+                {r.tipo === 'personalizada' ? (
+                  <>
+                    <label className="interruptor" title={r.activa ? 'Activa' : 'Apagada'}>
+                      <input type="checkbox" checked={r.activa} disabled={cambiar.isPending}
+                        onChange={(e) => cambiar.mutate({ id: r.id, activa: e.target.checked })} />
+                      <span>{r.activa ? 'Activa' : 'Apagada'}</span>
+                    </label>
+                    <span className="acciones-fila">
+                      <button className="btn ghost chico" aria-label={`Editar ${r.pregunta}`} onClick={() => setEditando(r)}><Pencil size={16} /></button>
+                      <button className="btn ghost chico" aria-label={`Eliminar ${r.pregunta}`} disabled={borrar.isPending}
+                        aria-busy={borrar.isPending} onClick={() => pedirBorrar(r)}><Trash2 size={16} /></button>
+                    </span>
+                  </>
+                ) : r.fija ? (
                   <button className="btn ghost chico" onClick={() => setEditando({ inicial: { pregunta: r.pregunta,
                     respuesta: typeof r.respuesta === 'string' ? r.respuesta : r.respuesta?.lider ?? '' } })}>Personalizar</button>
-                )}
+                ) : null}
               </li>
             ))}
           </ul>
+        ) : (
+          <EstadoContenido compacto icono={BookOpen} className="aparece"
+            titulo={q ? 'Ninguna respuesta coincide con la búsqueda.' : 'Aún no hay respuestas.'}
+            descripcion={q ? 'Prueba con otras palabras.' : 'Agrega una o enséñala desde el registro de preguntas.'} />
         )}
       </section>
 
