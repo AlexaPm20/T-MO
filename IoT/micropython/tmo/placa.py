@@ -18,6 +18,7 @@ REPRODUCIR = ((0x00, 0x80), (0x01, 0xB5), (0x02, 0x18), (0x0D, 0x01), (0x12, 0x0
 ESCUCHAR = ((0x00, 0x80), (0x01, 0xBA), (0x02, 0x18), (0x0D, 0x01), (0x0E, 0x02), (0x14, 0x10), (0x17, 0xFF),
             (0x1C, 0x6A))
 DESCARTE_MIC_MS = 350  # el códec tarda en estabilizarse al encender; no cortar la primera sílaba
+DESCARTE_TRAS_AVISO_MS = 60  # tras el pitido de «listo» hay que devolver el códec a micrófono
 MAX_TONOS = 6  # pitidos guardados (los 4 que se usan suman unos 40 KB de la PSRAM)
 
 
@@ -186,7 +187,16 @@ class Placa:
             while time.ticks_diff(fin, time.ticks_ms()) > 0:
                 entrada.readinto(bloque)
             if al_listo is not None:
+                # El pitido cambia el códec a bocina. Hay que cerrar la entrada, sonar y volver a abrirla; si se
+                # reproduce con la entrada activa, el micrófono entrega silencio y el servidor no entiende nada.
+                entrada.deinit()
                 al_listo()
+                self._codec(ESCUCHAR)
+                entrada = I2S(1, sck=Pin(BCLK), ws=Pin(LRCK), sd=Pin(ENTRADA), mode=I2S.RX, bits=16,
+                              format=I2S.STEREO, rate=TASA_MIC, ibuf=16384)
+                fin = time.ticks_add(time.ticks_ms(), DESCARTE_TRAS_AVISO_MS)
+                while time.ticks_diff(fin, time.ticks_ms()) > 0:
+                    entrada.readinto(bloque)
             # Se guarda crudo y se separa el canal al terminar: copiar muestra por muestra aquí perdería audio
             crudo = bytearray(TASA_MIC * duracion_ms // 1000 * 4)
             vista = memoryview(crudo)
