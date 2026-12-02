@@ -71,27 +71,44 @@ class Etapa1OrdenYLimpieza(base.AprendizajeTestCase):
         Usuario.objects.filter(pk=ELIAS).update(admin_agente=True)
         self.entrar(ELIAS)
 
-    def test_el_banco_gana_a_un_atajo(self):
+    def test_el_atajo_del_sistema_gana_al_banco(self):
         from .banco import banco as banco_memoria
 
         atajo = banco_memoria()['atajos'][0]['texto']
         banco(atajo, 'Respuesta fija de la consola')
         c = self.chat(atajo)
-        self.assertEqual(c['respuesta'], 'Respuesta fija de la consola')
-        self.assertEqual(PreguntaAgente.objects.latest('id').via, 'banco')
+        self.assertNotEqual(c['respuesta'], 'Respuesta fija de la consola')
+        self.assertEqual(c.get('atajo'), 'resumen', c)
 
-    def test_la_frase_aprendida_gana_a_un_atajo(self):
+    def test_el_atajo_del_sistema_gana_a_la_aprendida(self):
         from .banco import banco as banco_memoria
 
         atajo = banco_memoria()['atajos'][0]['texto']
         frase(atajo, tool='leer_avisos')
-        self.chat(atajo)
-        self.assertEqual(PreguntaAgente.objects.latest('id').via, 'aprendida')
+        c = self.chat(atajo)
+        self.assertEqual(c.get('atajo'), 'resumen', c)
+
+    def test_el_banco_gana_a_la_aprendida_si_el_sistema_no_la_conoce(self):
+        banco('consulta rara de prueba', 'Respuesta del banco')
+        frase('consulta rara de prueba', tool='leer_avisos')
+        c = self.chat('consulta rara de prueba')
+        self.assertEqual(c['respuesta'], 'Respuesta del banco')
+        self.assertEqual(PreguntaAgente.objects.latest('id').via, 'banco')
+
+    def test_la_aprendida_funciona_si_el_sistema_no_la_conoce(self):
+        frase('mi frase unica de prueba', tool='leer_avisos')
+        c = self.chat('mi frase unica de prueba')
+        self.assertEqual(c.get('tool'), 'leer_avisos', c)
+
+    def test_el_banco_funciona_si_el_sistema_no_lo_conoce(self):
+        banco('pregunta rara de prueba', 'Respuesta del banco')
+        c = self.chat('pregunta rara de prueba')
+        self.assertEqual(c['respuesta'], 'Respuesta del banco')
 
     def test_el_banco_no_depende_de_signos_ni_espacios(self):
-        banco('Que onda_', 'Hola, ¿en qué te ayudo?')
+        banco('precio_final', 'Precio final')
         banco('2 + 2', '4')
-        self.assertEqual(self.chat('qué onda')['respuesta'], 'Hola, ¿en qué te ayudo?')
+        self.assertEqual(self.chat('precio final')['respuesta'], 'Precio final')
         self.assertEqual(self.chat('2+2')['respuesta'], '4')
 
     def test_lo_aprendido_no_depende_de_signos(self):
@@ -108,8 +125,8 @@ class Etapa1OrdenYLimpieza(base.AprendizajeTestCase):
         self.assertNotIn('No entendí', c['respuesta'])
 
     def test_una_intencion_aprendida_queda_como_aprendida_en_el_registro(self):
-        aprendida = frase('organiza una junta', tool='preparar_reunion', tipo='intencion', argumentos=None)
-        self.chat('organiza una junta')
+        aprendida = frase('hazme el mandado', tool='preparar_reunion', tipo='intencion', argumentos=None)
+        self.chat('hazme el mandado')
         self.assertEqual(PreguntaAgente.objects.latest('id').via, 'aprendida')
         aprendida.refresh_from_db()
         self.assertEqual(aprendida.usos, 1)

@@ -644,23 +644,22 @@ def _es_peticion_nueva(usuario, mensaje, normal, pendiente):
         return False
     if _responde_al_pendiente(usuario, mensaje, normal, pendiente):
         return False
-    # Lo que la persona enseñó o guardó gana: banco, aprendida y atajo exacto.
-    if (respuesta_del_banco(mensaje) or aprendizaje.buscar(mensaje)
-            or sugerencias.atajo_de_texto(usuario, mensaje, exacto=True)):
-        return True
     herramienta = tools.TOOLS.get(pendiente.get('tool'))
     if _es_dato(normal, pendiente):
         return False
-    # Un tema de ayuda es otra petición, salvo que la pregunta pendiente espere texto libre (se descartó arriba).
+    # Las capas del sistema van primero: guía, atajo, consulta breve, acción completa y palabras clave.
     if canal_web.get() and guia.buscar(normal):
         return True
-    # Consultas reconocibles sin IA («¿qué tengo el jueves?», «mis avisos») y acciones completas («agenda una
-    # reunión el jueves a las 4», «marca Login como terminada»).
+    if sugerencias.atajo_de_texto(usuario, mensaje, exacto=True):
+        return True
     if _consulta_breve(usuario, normal, None, None) or extraer.consulta(usuario, normal):
         return True
     if CREAR_ACTIVIDAD.search(normal) or extraer.peticion(usuario, mensaje, normal):
         return True
-    return bool(herramienta and not herramienta.modifica and palabras_clave.interpretar(normal, usuario))
+    if herramienta and not herramienta.modifica and palabras_clave.interpretar(normal, usuario):
+        return True
+    # Lo enseñado solo interrumpe si ninguna capa del sistema lo reconoció.
+    return bool(respuesta_del_banco(mensaje) or aprendizaje.buscar(mensaje))
 
 
 def _es_dato(normal, pendiente):
@@ -1070,19 +1069,13 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             resumen := _resumen_accion(usuario, contexto['accion'])):
         return _respuesta(f'Sigue pendiente: {resumen} Responde «sí» para confirmar o «no» para cancelar.', contexto,
                           tool=pendiente.get('tool'), accion={'id': contexto['accion']})
-    # Lo que enseñó la persona usuaria gana a todo lo demás (temas de ayuda, consultas rápidas, atajos y nombres de
-    # proyecto), en la web, la voz y la consola: primero el banco de respuestas y luego las frases aprendidas. Nunca
-    # cuando se espera un dato; las frases aprendidas, tampoco con una acción por confirmar.
-    if not pendiente and (fija := respuesta_del_banco(mensaje)):
-        RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
-        return _respuesta(fija.respuesta, contexto, respuesta_banco=fija.pk)
-    if (not pendiente and not contexto.get('accion') and (aprendida := aprendizaje.buscar(mensaje))
-            and aprendida.tool in tools.TOOLS):
-        return _de_aprendida(usuario, mensaje, aprendida, contexto, sidebar or contexto.get('proyecto_actual'))
+    # Lo que enseñó la persona usuaria ya no gana a las guías ni a los comandos del sistema: el banco y las frases
+    # aprendidas se revisan al final, solo si ninguna capa del sistema reconoció el mensaje.
     proyecto_objetivo = None
     activo_explicito = canal_web.get() and PROYECTO_ACTIVO.search(normal)
     tema = guia.buscar(normal) if canal_web.get() else None
-    crear = canal_web.get() and not tema and CREACION_ACTIVIDAD.search(normal)
+    pide_guia = canal_web.get() and guia.pide_temas(normal)
+    crear = canal_web.get() and not tema and not pide_guia and CREACION_ACTIVIDAD.search(normal)
     if activo_explicito or (canal_web.get() and sidebar and ESTE_PROYECTO.search(normal)) or crear:
         proyecto_id = sidebar
         if not activo_explicito:
@@ -1104,6 +1097,12 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                          else 'Tu cuenta no tiene acceso al proyecto activo. Selecciona un proyecto disponible.')
                 return _respuesta(texto, {}, codigo='sin_permiso')
             contexto['proyecto_actual'] = proyecto_objetivo.pk
+
+    if pide_guia and not tema:
+        # «paso a paso» o «dame una guía» sin tema: se ofrecen las guías más comunes, sin IA.
+        _apartar(contexto, interrupcion)
+        opciones = guia.opciones()
+        return _respuesta('¿De qué quieres el paso a paso?', contexto, codigo='guia_opciones', opciones=opciones)
 
     if tema:
         _apartar(contexto, interrupcion)
@@ -1295,6 +1294,15 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
                         else palabras_clave.interpretar(normal, usuario, proyecto=proyecto_clave))
         if interpretado:
             return _por_palabras_clave(usuario, mensaje, interpretado, contexto, proyecto_clave)
+
+    # Lo enseñado es el último apoyo antes de la IA: si una guía, un atajo, una consulta breve o una palabra clave ya
+    # reconoció el mensaje, esa capa del sistema ganó. El banco va antes que las frases aprendidas.
+    if not pendiente and not contexto.get('accion') and (fija := respuesta_del_banco(mensaje)):
+        RespuestaBanco.objects.filter(pk=fija.pk).update(usos=F('usos') + 1)
+        return _respuesta(fija.respuesta, contexto, respuesta_banco=fija.pk)
+    if (not pendiente and not contexto.get('accion') and (aprendida := aprendizaje.buscar(mensaje))
+            and aprendida.tool in tools.TOOLS):
+        return _de_aprendida(usuario, mensaje, aprendida, contexto, sidebar or contexto.get('proyecto_actual'))
 
     sugeridas = [pendiente['tool']] if pendiente else _tools_para(mensaje)
     nombres = sugeridas

@@ -1352,8 +1352,9 @@ class Chat(ToolsTestCase):
     def test_no_cancela_la_accion(self):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
-                                                                   estado='en_proceso')):
-            c = self.chat('Pon en proceso las plantillas de minuta')
+                                                                   estado='en_proceso')), \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
+            c = self.chat('quiero cambiar el estado del trámite')
         c = self.chat('no', c['contexto'])
         self.assertEqual(c['respuesta'], 'Listo, cancelé la acción.')
         self.assertEqual(Actividad.objects.get(pk=6).estado, 'pendiente')
@@ -1766,12 +1767,12 @@ class Consola(ToolsTestCase):
 
     def test_banco_responde_tal_cual_y_queda_en_el_registro(self):
         self.entrar(ELIAS)
-        r = self.client.post('/api/agente/consola/banco/', {'pregunta': '¿Quién creó T’MO?',
+        r = self.client.post('/api/agente/consola/banco/', {'pregunta': '¿Cuál es el color de la UTT?',
                                                              'respuesta': 'Un equipo de la UTT.'}, format='json')
         self.assertEqual(r.status_code, 201, r.json())
         self.entrar(LUIS)
         with mock.patch('agente.chat.ollama') as ia:
-            c = self.chat('quien creo t’mo')
+            c = self.chat('cual es el color de la utt')
         ia.assert_not_called()
         self.assertEqual(c['respuesta'], 'Un equipo de la UTT.')
         self.assertNotIn('respuesta_banco', c)
@@ -2127,7 +2128,7 @@ class AprendizajeTestCase(ToolsTestCase):
 
 
 class AprenderConLike(AprendizajeTestCase):
-    FRASE = '¿Cuándo nos juntamos con el equipo?'
+    FRASE = '¿Cuándo se reúne el escuadrón?'
 
     def test_like_de_consulta_aprende_sin_proyecto_y_responde_sin_ia_respetando_permisos(self):
         from .models import AprendizajeAgente, PreguntaAgente
@@ -2154,7 +2155,7 @@ class AprenderConLike(AprendizajeTestCase):
         # Otra cuenta, sin IA y con su propio proyecto activo; la tool vuelve a revisar los permisos
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama') as ia:
-            propio = self.client.post('/api/agente/chat/', {'mensaje': 'cuando nos juntamos con el equipo',
+            propio = self.client.post('/api/agente/chat/', {'mensaje': 'cuando se reune el escuadron',
                                                             'conversacion': None, 'proyecto_activo': 1},
                                       format='json').json()
             ajeno = self.client.post('/api/agente/chat/', {'mensaje': self.FRASE, 'conversacion': None,
@@ -2171,22 +2172,25 @@ class AprenderConLike(AprendizajeTestCase):
         from .models import AprendizajeAgente
 
         self.entrar(MAURICIO)
-        frase = 'Pon en proceso las plantillas de minuta'
+        frase = 'quiero cambiar el estado del trámite'
         with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
-                                                                   estado='en_proceso')):
+                                                                   estado='en_proceso')), \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
             c = self.chat(frase)
         self.assertIn('accion', c)
         r = self.calificar(c['pregunta'], 'like')
         self.assertEqual(r['aprendido']['tipo'], 'intencion')
         self.assertIsNone(AprendizajeAgente.objects.get().argumentos)
 
-        with mock.patch('agente.chat.ollama') as ia:
+        with mock.patch('agente.chat.ollama') as ia, \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
             c = self.chat(frase)
         ia.assert_not_called()
         self.assertEqual(c['codigo'], 'datos_faltantes')
         self.assertEqual(c['contexto']['pendiente']['tool'], 'preparar_estado_actividad')
         with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
-                                                                   estado='en_proceso')):
+                                                                   estado='en_proceso')), \
+                mock.patch('agente.chat.palabras_clave.interpretar', return_value=None):
             c = self.chat('las plantillas de minuta, en proceso', c['contexto'])
         self.assertIn('accion', c)
         self.assertEqual(Actividad.objects.get(pk=6).estado, 'pendiente')  # nada cambia sin el «sí»
@@ -2209,7 +2213,7 @@ class AprenderConLike(AprendizajeTestCase):
         self.entrar(MAURICIO)
         with mock.patch('agente.chat.ollama', return_value=llamada('preparar_estado_actividad', actividad=6,
                                                                    estado='en_proceso')):
-            c = self.chat('Pon en proceso las plantillas de minuta')
+            c = self.chat('quiero cambiar el estado del trámite')
         si = self.chat('sí', c['contexto'])
         self.assertIsNone(self.calificar(si['pregunta'], 'like')['aprendido'])
         self.assertFalse(AprendizajeAgente.objects.exists())
@@ -2278,10 +2282,10 @@ class AprenderConDislike(AprendizajeTestCase):
     def test_dislike_a_una_frase_aprendida_la_desactiva(self):
         from .models import AprendizajeAgente
 
-        AprendizajeAgente.objects.create(frase='mis juntas', frase_normal='mis juntas', tool='consultar_reuniones',
+        AprendizajeAgente.objects.create(frase='mi círculo secreto', frase_normal='mi circulo secreto', tool='consultar_reuniones',
                                          argumentos={}, tipo='consulta', origen='like')
         self.entrar(MAURICIO)
-        c = self.chat('Mis juntas')
+        c = self.chat('Mi círculo secreto')
         self.calificar(c['pregunta'], 'dislike')
         self.assertFalse(AprendizajeAgente.objects.get().activa)
 

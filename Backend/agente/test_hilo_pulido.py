@@ -46,15 +46,15 @@ class PeticionNuevaGana(Flujos):
         self.assertEqual(self.falta(c), 'proyecto', c)
         return c
 
-    def banco_de_prueba(self, respuesta='Una propuesta la revisa un líder.'):
-        return RespuestaBanco.objects.create(pregunta='¿Qué es una propuesta?',
-                                             pregunta_normal='que es una propuesta', respuesta=respuesta)
+    def banco_de_prueba(self, respuesta='Una propuesta interna la revisa un líder.'):
+        return RespuestaBanco.objects.create(pregunta='política de propuestas internas',
+                                             pregunta_normal='politica de propuestas internas', respuesta=respuesta)
 
     def test_el_banco_gana_a_la_pregunta_pendiente_y_luego_se_retoma(self):
         self.banco_de_prueba()
         pregunta = self.pregunta_presupuesto()
-        c = self.chat('¿Qué es una propuesta?', pregunta['contexto'])
-        self.assertIn('Una propuesta la revisa un líder.', c['respuesta'])
+        c = self.chat('política de propuestas internas', pregunta['contexto'])
+        self.assertIn('Una propuesta interna la revisa un líder.', c['respuesta'])
         self.assertIn('pendiente_previo', c['contexto'])
         final = self.chat('de inventario', c['contexto'])
         self.assertEqual(final['tool'], 'consultar_presupuesto', final)
@@ -82,8 +82,8 @@ class PeticionNuevaGana(Flujos):
     def test_el_banco_responde_aunque_haya_una_accion_por_confirmar(self):
         self.banco_de_prueba()
         preparada = self.reunion_preparada()
-        c = self.chat('¿Qué es una propuesta?', preparada['contexto'])
-        self.assertIn('Una propuesta la revisa un líder.', c['respuesta'])
+        c = self.chat('política de propuestas internas', preparada['contexto'])
+        self.assertIn('Una propuesta interna la revisa un líder.', c['respuesta'])
         self.assertIn('pendiente_previo', c['contexto'])
         confirmada = self.chat('sí', c['contexto'])
         self.assertEqual(confirmada['respuesta'], 'Reunión agendada y participantes notificados.')

@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from .interprete import normalizar
+
 
 ARCHIVO = Path(__file__).with_name('instructions.md')
 # Preguntas que piden una explicación o pasos, no un dato. Se aceptan formas naturales además de «cómo».
@@ -15,7 +17,12 @@ PIDE_GUIA = re.compile(
     r'para que (?:sirve|sirven|se usa|se usan)|'
     r'dime (?:como|donde|los pasos|las instrucciones)|'
     r'explicame|'
-    r'dame (?:los pasos|las instrucciones|una guia)|'
+    r'dame (?:los pasos|las instrucciones|una guia|la guia)|'
+    r'quiero (?:una )?guia|necesito (?:una )?guia|necesito los pasos|'
+    r'guia(?:me)?|tutorial|instrucciones|paso a paso|'
+    r'como le hago|como se hace|'
+    r'que debo hacer para|cual es el proceso|'
+    r'me (?:ensenas|ayudas) (?:a|con|para)|'
     r'ayudame (?:a|con)|(?:me )?ayudas (?:a|con)|me puedes ayudar (?:a|con)|'
     r'(?:quiero|quisiera|necesito) (?:saber|aprender|entender|conocer|hacer|crear|invitar|reportar|registrar|'
     r'subir|adjuntar|enviar|eliminar|editar|cambiar|configurar|personalizar|vincular|desvincular|programar|'
@@ -28,6 +35,9 @@ PIDE_GUIA = re.compile(
     r'que me (?:explicas|expliques|digas|cuentes)'
     r')\b'
 )
+# «paso a paso», «guía» o «tutorial» en cualquier parte de la frase: si aparece, es una petición de guía.
+PIDE_GUIA_LIBRE = re.compile(r'\b(?:paso a paso|guia|tutorial|instrucciones)\b')
+
 ACLARA_PREGUNTA = re.compile(r'^(?:yo )?no (?:pedi|pregunte|dije|solicite)\b.*?\b(?:yo )?(?:pregunte|quiero saber)\s+(.+)$')
 PIDE_ESTADO = re.compile(r'^como (?:va|vamos|quedo|esta)\b')
 # Consultas de datos que empiezan como una pregunta abierta. No deben responderse con una guía manual.
@@ -44,6 +54,8 @@ CONSULTA_DATOS = re.compile(
 
 @dataclass(frozen=True)
 class Tema:
+    id: str
+    titulo: str
     patron: re.Pattern
     guia: str
     miembro: str | None
@@ -58,21 +70,76 @@ def repositorio():
     for titulo, contenido in titulos.items():
         if not titulo.startswith('['):
             continue
+        encabezado = re.match(r'\[([^\]]+)\]\s*(.+)', titulo)
+        if not encabezado:
+            continue
         bloques = re.split(r'^### (.+)$', contenido, flags=re.M)
         patron = re.search(r'^Coincidencia: (.+)$', bloques[0], flags=re.M)
         respuestas = {k: v.strip() for k, v in zip(bloques[1::2], bloques[2::2])}
-        temas.append(Tema(re.compile(patron[1]), respuestas['Guía'],
+        temas.append(Tema(encabezado[1].strip(), encabezado[2].strip(), re.compile(patron[1]),
+                          respuestas['Guía'],
                           respuestas.get('Miembro sin permiso') or respuestas.get('Miembro'),
                           'Miembro sin permiso' not in respuestas))
     return titulos['Comportamiento'].strip(), temas
 
 
+# Guías que se ofrecen primero cuando la persona solo dice «paso a paso» o «dame una guía».
+TEMAS_COMUNES = ('actividad', 'ver_actividades', 'calendario', 'reporte', 'minuta', 'invitar', 'incidente',
+                 'presupuesto', 'archivos')
+
+
+def _por_id_o_titulo(texto):
+    """«Guía: Crear una actividad» o «guia actividad» → el tema que corresponde."""
+    buscado = normalizar(texto)
+    if not buscado:
+        return None
+    for tema in repositorio()[1]:
+        if buscado in (normalizar(tema.id), normalizar(tema.titulo)):
+            return tema
+    return next((tema for tema in repositorio()[1] if buscado in normalizar(tema.titulo)), None)
+
+
+def es_peticion(normal):
+    """La frase pide una explicación o pasos, no una consulta de datos."""
+    if PIDE_ESTADO.search(normal):
+        return False
+    return bool(PIDE_GUIA.search(normal) or PIDE_GUIA_LIBRE.search(normal))
+
+
+# Frases que piden explícitamente un paso a paso o una guía, aunque no digan el tema. No incluye «qué es» ni «cómo
+# estás»: esos pueden ser una respuesta fija o un saludo.
+PIDE_TEMAS = re.compile(
+    r'\b(?:paso a paso|guia|tutorial|instrucciones)\b'
+    r'|^(?:por favor )?(?:dame|quiero|necesito) (?:la |una )?(?:guia|los pasos|las instrucciones)\b'
+    r'|^(?:me )?(?:ensenas|ayudas) (?:a|con|para)\b'
+    r'|^que debo hacer para\b|^cual es el proceso\b|^como le hago\b|^como se hace\b'
+)
+
+
+def pide_temas(normal):
+    """Pide un paso a paso sin decir el tema: hay que ofrecerle las guías."""
+    return bool(PIDE_TEMAS.search(normal)) and not PIDE_ESTADO.search(normal)
+
+
 def buscar(normal):
     if aclaracion := ACLARA_PREGUNTA.match(normal):
         normal = aclaracion[1]
-    if (not PIDE_GUIA.search(normal) or PIDE_ESTADO.search(normal) or CONSULTA_DATOS.search(normal)):
+    if not es_peticion(normal):
         return None
+    if CONSULTA_DATOS.search(normal) and not PIDE_GUIA_LIBRE.search(normal):
+        return None
+    # «Guía: Título» es la opción que se ofrece cuando no se dijo el tema.
+    if (m := re.match(r'^guia\s*:?\s*(.+)$', normal)) and (tema := _por_id_o_titulo(m[1])):
+        return tema
     return next((tema for tema in repositorio()[1] if tema.patron.search(normal)), None)
+
+
+def opciones():
+    """Temas para elegir cuando la persona solo dijo «paso a paso» o «dame una guía»."""
+    temas = {tema.id: tema for tema in repositorio()[1]}
+    elegidos = [temas[i] for i in TEMAS_COMUNES if i in temas]
+    return [{'id': f'guia:{tema.id}', 'texto': f'Guía: {tema.titulo}'} for tema in elegidos]
+
 
 
 @lru_cache(maxsize=1)
