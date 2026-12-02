@@ -189,8 +189,26 @@ class HiloYConfirmacion(Flujos):
 
     def test_11_titulo_que_empieza_con_como(self):
         c = self.preparar_titulo()
-        c = self.guardada('Cómo mejorar el reporte', c['conversacion']['id'])
+        pk = c['conversacion']['id']
+        c = self.guardada('Cómo mejorar el reporte', pk)
+        self.assertEqual(c['codigo'], 'duda_texto', c)
+        self.assertTrue(any('título' in o['texto'].lower() for o in c['opciones']))
+        self.assertIn('pendiente', c['contexto'])
+        c = self.guardada('Es el título', pk)
         self.assertEqual(c['contexto']['pendiente']['argumentos']['titulo'], 'Cómo mejorar el reporte', c)
+        self.assertEqual(self.falta(c), 'responsable')
+        self.sin_ia()
+
+    def test_11b_titulo_puede_pedir_la_guia_y_conservar_la_pregunta(self):
+        c = self.preparar_titulo()
+        pk = c['conversacion']['id']
+        c = self.guardada('Cómo mejorar el reporte', pk)
+        self.assertEqual(c['codigo'], 'duda_texto', c)
+        c = self.guardada('Quiero la guía', pk)
+        self.assertIn('Nuevo reporte', c['respuesta'])
+        self.assertEqual(self.falta(c), 'titulo', c)
+        c = self.guardada('Diseño de login', pk)
+        self.assertEqual(c['contexto']['pendiente']['argumentos']['titulo'], 'Diseño de login', c)
         self.sin_ia()
 
     def test_12_la_accion_sigue_vigente_en_la_conversacion_guardada(self):

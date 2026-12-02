@@ -120,6 +120,11 @@ REINICIAR = re.compile(
 EN_QUE_QUEDAMOS = re.compile(
     r'^(?:en que quedamos|que te pregunte|que me preguntaste|que estaba pendiente|que quedo pendiente|'
     r'resumen de la conversacion|donde nos quedamos|retoma lo pendiente)\b')
+# Respuesta a «¿es el título o quieres la guía?».
+ES_TITULO = re.compile(
+    r'^(?:si|sip|claro|correcto|eso es|asi es)?\s*(?:es\s+)?(?:el|la)?\s*'
+    r'(?:titulo|nombre|descripcion|texto)\b')
+QUIERE_GUIA = re.compile(r'^(?:si\s+)?(?:quiero|dame|muestrame|ver|prefiero|mejor)?\s*(?:la|una)?\s*guia\b')
 PROYECTOS_PREGUNTA = re.compile(r'\b(?:cuales? (?:son )?(?:mis )?proyectos?|que proyectos?|menciona(?:me|r)?|recuerda(?:me)?|para que proyecto|en que proyecto|cual proyecto|no se|no lo recuerdo|no me acuerdo|opciones|lista)\b')
 TITULO_ACTIVIDAD = re.compile(r'\b(?:se llama(?:r[aá])?|llamad[ao]|con (?:el )?(?:nombre|t[ií]tulo))\s+[«"“]?([^\n»"”.!?]+)', re.I)
 RESPONSABLE_DICTADO = re.compile(
@@ -683,6 +688,8 @@ def _es_dato(normal, pendiente):
 def _apartar(contexto, interrupcion):
     """Aparta la pregunta pendiente o la acción por confirmar mientras se atiende otra consulta: _conversar la guarda
     unos turnos en «pendiente_previo» y, si era una acción, la recuerda al final de la respuesta («Sigue pendiente…»)."""
+    contexto.pop('duda_texto', None)
+    contexto.pop('guia_pedida', None)
     pendiente = contexto.pop('pendiente', None)
     accion = contexto.pop('accion', None)
     if isinstance(pendiente, dict) and pendiente.get('tool') and (pendiente.get('falta') or accion):
@@ -777,6 +784,19 @@ def _llenar(usuario, mensaje, normal, pendiente, contexto):
 
 
 NO_CORRIGE = re.compile(r'^(?:no|nel|nop|mejor no)\b')
+
+
+def _guardar_texto(usuario, pendiente, contexto, texto):
+    """Guarda el texto que la persona confirmó como título/descripción, sin volver a preguntarle si parece una guía."""
+    campo, nombre = pendiente.get('falta'), pendiente.get('tool')
+    if not campo or nombre not in tools.TOOLS or not (campo in TEXTO_LIBRE or str(campo).startswith('campos.')):
+        return None
+    argumentos = dict(pendiente.get('argumentos') or {})
+    if str(campo).startswith('campos.'):
+        argumentos['campos'] = {**(argumentos.get('campos') or {}), str(campo).split('.', 1)[1]: texto}
+    else:
+        argumentos[campo] = texto
+    return _llamar_dato(usuario, nombre, argumentos, pendiente, contexto, campo)
 
 
 def _cambio_texto(datos):
@@ -1008,6 +1028,8 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
     if CANCELA.match(normal) or rechaza:
         contexto.pop('pendiente', None)
         contexto.pop('accion', None)
+        contexto.pop('duda_texto', None)
+        contexto.pop('guia_pedida', None)
         texto = banco.respuesta_fija('cancelar') if pendiente or not rechaza else 'Entendido. ¿Qué quieres consultar?'
         return _respuesta(texto, contexto)
     # Salidas explícitas para cuando una pregunta o una acción se quedó atorada. Van antes de _es_peticion_nueva para
@@ -1016,7 +1038,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         if accion_id := contexto.get('accion'):
             _descartar_accion(usuario, accion_id)
         for clave in ('pendiente', 'accion', 'pendiente_previo', 'opciones_clave', 'seguimiento', 'entidades',
-                      'duda_correccion', 'proyecto_memoria_avisado'):
+                      'duda_correccion', 'duda_texto', 'guia_pedida', 'proyecto_memoria_avisado'):
             contexto.pop(clave, None)
         return _respuesta('Listo. Empezamos de nuevo. ¿Qué necesitas?', contexto)
     if EN_QUE_QUEDAMOS.match(normal):
@@ -1061,6 +1083,36 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             return _respuesta(f'No entendí el proyecto. Puedes decirme: {lista_texto(nombres)}. ¿Cuál eliges?',
                               contexto, opciones=opciones)
         return _respuesta('Dime el nombre del proyecto.', contexto)
+    # Un título o una descripción que parece una guía: preguntar si es el dato o si quiere la guía.
+    duda_texto = contexto.get('duda_texto') if isinstance(contexto.get('duda_texto'), dict) else None
+    if duda_texto and pendiente:
+        if ES_TITULO.match(normal):
+            contexto.pop('duda_texto', None)
+            contexto.pop('guia_pedida', None)
+            if guardado := _guardar_texto(usuario, pendiente, contexto, duda_texto.get('mensaje') or ''):
+                return guardado
+        elif QUIERE_GUIA.match(normal):
+            contexto.pop('duda_texto', None)
+            tema_duda = guia.buscar(normalizar(duda_texto.get('mensaje') or ''))
+            if tema_duda:
+                return _respuesta(f'{tema_duda.guia}\n\nCuando quieras, dime el título.', contexto)
+            contexto['guia_pedida'] = True
+            return _respuesta('¿De qué quieres el paso a paso?', contexto, codigo='guia_opciones',
+                              opciones=guia.opciones())
+        else:
+            contexto.pop('duda_texto', None)
+    if contexto.pop('guia_pedida', None) and pendiente:
+        tema_duda = guia.buscar(normal)
+        if tema_duda:
+            return _respuesta(f'{tema_duda.guia}\n\nCuando quieras, dime el título.', contexto)
+    if pendiente.get('falta') in TEXTO_LIBRE and not contexto.get('accion'):
+        tema_duda = guia.buscar(normal)
+        if tema_duda or guia.pide_temas(normal):
+            contexto['duda_texto'] = {'mensaje': mensaje, 'campo': pendiente.get('falta')}
+            que = 'la guía para crearlo' if tema_duda else 'que te muestre las guías'
+            return _respuesta(f'¿«{mensaje}» es el título o quieres {que}?', contexto, codigo='duda_texto',
+                              opciones=[{'id': 'texto', 'texto': 'Es el título'},
+                                        {'id': 'guia', 'texto': 'Quiero la guía'}])
     # La respuesta a la pregunta pendiente: el dato se lee sin IA (fecha, hora, opción, sí/no, texto libre…)
     if pendiente.get('falta') and not contexto.get('accion') and (llenado := _llenar(usuario, mensaje, normal, pendiente, contexto)):
         return llenado
