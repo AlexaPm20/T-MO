@@ -20,7 +20,6 @@ import Calificar from '../modulos/agente/Calificar'
 import FormEnsenar from './FormEnsenar'
 import FormRespuesta from './FormRespuesta'
 import { FormAlias } from './GuiaConsola'
-import TabsRegistro from './TabsRegistro'
 
 // Utilidades
 import { fechaHora } from '../utilidades/formato'
@@ -63,7 +62,6 @@ export default function RegistroConsola() {
   return (
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
-      <TabsRegistro />
 
       <BarraFiltros etiqueta="Filtros del registro" derecha={<>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en la pregunta o la respuesta…" />

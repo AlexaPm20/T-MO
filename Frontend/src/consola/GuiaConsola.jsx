@@ -20,7 +20,6 @@ import Selector from '../componentes/Selector'
 import { aviso } from '../componentes/aviso'
 import { confirmar } from '../componentes/confirmar'
 import TextoAviso from '../modulos/TextoAviso'
-import TabsRegistro from './TabsRegistro'
 
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
@@ -77,7 +76,6 @@ export default function GuiaConsola() {
       <Encabezado titulo="Guías" sub="Comandos para recibir el paso a paso y frases que llevan a una guía; las guías del sistema siempre ganan">
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva frase</button>
       </Encabezado>
-      <TabsRegistro />
 
       <BarraFiltros etiqueta="Filtros de guías" derecha={
         <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar guía, comando o frase…" />

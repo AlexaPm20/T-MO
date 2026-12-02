@@ -86,9 +86,6 @@
 /* Banco: aviso cuando una respuesta fija tiene datos que cambian */
 .banco-advertencia { display: block; margin: 0 0 6px; color: var(--warn); font-size: var(--t-sm) }
 
-/* Pestañas que separan el registro principal de respuestas fijas y enseñanzas */
-.tabs-registro { display: flex; margin: 0 0 var(--s2); }
-.tabs-registro .interruptor { max-width: 100%; }
 
 /* Registro principal: sus dos submenús viven debajo en la barra lateral */
 .menu-con-sub { display: flex; flex-direction: column; gap: 2px }
