@@ -117,6 +117,9 @@ IA_MODELO = os.getenv('IA_MODELO', 'qwen3:4b-instruct')
 IA_CONTEXTO = int(os.getenv('IA_CONTEXTO', '2048'))
 IA_HILOS = int(os.getenv('IA_HILOS', '3'))
 IA_ESPERA_SEGUNDOS = float(os.getenv('IA_ESPERA_SEGUNDOS', '40'))
+# Muestras de voz para calibrar el M5: solo se guardan cuando se activa a mano. La carpeta está fuera de git.
+VOZ_GUARDAR_MUESTRAS = os.getenv('VOZ_GUARDAR_MUESTRAS', '').strip().lower() in ('1', 'true', 'si')
+VOZ_MUESTRAS_DIR = Path(os.getenv('VOZ_MUESTRAS_DIR', str(BASE_DIR / 'voces' / 'muestras')))
 
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
 EMAIL_HOST = os.getenv('EMAIL_HOST', '')

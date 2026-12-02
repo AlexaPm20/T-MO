@@ -16,10 +16,13 @@ import re
 from difflib import SequenceMatcher
 from os.path import commonprefix
 
+from django.db.models import F
+
 from comun.api import proyectos_visibles
 from proyectos.models import ProyectoMiembro
 
 from .interprete import normalizar
+from .models import CorreccionVoz
 from .palabras_clave import CONOCIDAS
 
 UMBRAL_PROYECTO = 0.75
@@ -122,11 +125,44 @@ class Vocabulario:
         return cls(proyectos, sorted(personas))
 
 
+def con_correcciones(texto, correcciones=None):
+    """Aplica las correcciones de voz activas: cada frase («en via») se busca palabra por palabra, sin acentos ni
+    mayúsculas, y se reemplaza por lo que debe decir («envía»). Las de más palabras van primero. «correcciones»:
+    [(id, dice_normal, debe_decir)]; si no se da, se leen de la base y se cuentan sus usos."""
+    if not texto:
+        return texto
+    de_la_base = correcciones is None
+    if de_la_base:
+        correcciones = list(CorreccionVoz.objects.filter(activa=True).values_list('pk', 'dice_normal', 'debe_decir'))
+    usadas = set()
+    for pk, dice, debe_decir in sorted(correcciones, key=lambda c: -len(c[1].split())):
+        palabras = dice.split()
+        if not palabras:
+            continue
+        fichas = [(m.start(), m.end(), normalizar(m.group())) for m in PALABRA.finditer(texto)]
+        normales = [f[2] for f in fichas]
+        partes, cursor, i = [], 0, 0
+        while i <= len(normales) - len(palabras):
+            if normales[i:i + len(palabras)] == palabras:
+                inicio, fin = fichas[i][0], fichas[i + len(palabras) - 1][1]
+                partes += [texto[cursor:inicio], _como(texto[inicio:fin], debe_decir)]
+                cursor = fin
+                i += len(palabras)
+                usadas.add(pk)
+            else:
+                i += 1
+        if partes:
+            texto = ''.join(partes) + texto[cursor:]
+    if de_la_base and usadas:
+        CorreccionVoz.objects.filter(pk__in=usadas).update(usos=F('usos') + 1)
+    return texto
+
+
 def corregir(texto, usuario):
-    """Texto transcrito corregido con el vocabulario de la cuenta y del dominio."""
+    """Texto transcrito corregido con las correcciones de voz, el vocabulario de la cuenta y el del dominio."""
     if not texto or not texto.strip():
         return texto
-    return corregir_con(texto, Vocabulario.de_usuario(usuario))
+    return corregir_con(con_correcciones(texto), Vocabulario.de_usuario(usuario))
 
 
 def corregir_con(texto, vocabulario):

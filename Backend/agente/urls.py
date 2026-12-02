@@ -15,12 +15,16 @@ consola_rutas.register('banco', consola.BancoViewSet, basename='consola-banco')
 consola_rutas.register('registro', consola.RegistroViewSet, basename='consola-registro')
 consola_rutas.register('aprendizaje', consola.AprendizajeViewSet, basename='consola-aprendizaje')
 consola_rutas.register('guias', consola.AliasGuiaViewSet, basename='consola-guia')
+consola_rutas.register('correcciones', consola.CorreccionVozViewSet, basename='consola-correcciones')
 
 urlpatterns = [
     path('consola/resumen/', consola.ResumenView.as_view(), name='consola-resumen'),
     path('consola/chat/', consola.ChatConsolaView.as_view(), name='consola-chat'),
     path('consola/banco/incluidas/', consola.IncluidasView.as_view(), name='consola-incluidas'),
     path('consola/guias/opciones/', consola.GuiaOpcionesView.as_view(), name='consola-guias-opciones'),
+    path('consola/voz/probar/', consola.ProbarVozView.as_view(), name='consola-voz-probar'),
+    path('consola/voz/muestras/', consola.MuestrasVozView.as_view(), name='consola-voz-muestras'),
+    path('consola/voz/muestras/<str:nombre>/audio/', consola.MuestraVozAudioView.as_view(), name='consola-voz-muestra'),
     path('consola/ensenar/opciones/', consola.EnsenarOpcionesView.as_view(), name='consola-ensenar-opciones'),
     path('consola/', include(consola_rutas.urls)),
     path('chat/', ChatView.as_view(), name='agente-chat'),

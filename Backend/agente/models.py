@@ -319,6 +319,26 @@ class AliasGuia(models.Model):
         return f'{self.frase} → {self.guia}'
 
 
+class CorreccionVoz(models.Model):
+    """Corrección de lo que el transcriptor oye mal («amanda un aviso» → «manda un aviso»): se aplica a la voz del
+    Stick y del navegador antes de atenderla. Se edita desde la consola (Voz)."""
+    dice = models.CharField(max_length=120)
+    dice_normal = models.CharField(max_length=120, unique=True, db_column='diceNormal')
+    debe_decir = models.CharField(max_length=120, db_column='debeDecir')
+    activa = models.BooleanField(default=True, db_default=True)
+    usos = models.PositiveIntegerField(default=0, db_default=0)
+    creada_por = models.ForeignKey(settings.AUTH_USER_MODEL, models.SET_NULL, null=True, blank=True,
+                                   db_column='creadaPorId', related_name='+')
+    fecha_registro = models.DateTimeField(db_default=Now(), db_column='fechaRegistro')
+
+    class Meta:
+        db_table = 'CORRECCION_VOZ'
+        ordering = ['dice']
+
+    def __str__(self):
+        return f'{self.dice} → {self.debe_decir}'
+
+
 class PreguntaAgente(models.Model):
     """Cada mensaje del chat con su respuesta y cómo se resolvió (para el dashboard y el registro de la consola)."""
     Via = ViaPregunta

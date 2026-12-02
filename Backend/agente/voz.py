@@ -13,6 +13,8 @@ import socket
 import subprocess
 import tempfile
 import time
+import uuid
+import wave
 from datetime import timedelta
 from pathlib import Path
 
@@ -87,6 +89,28 @@ class VozNoDisponible(Exception):
         super().__init__(mensaje)
         self.codigo = codigo
         self.mensaje = mensaje
+
+
+def guardar_muestra(request, audio, texto, original, ms_transcripcion):
+    """Guarda una muestra de audio y su transcripción para calibrar el M5. Solo si VOZ_GUARDAR_MUESTRAS está activo."""
+    if not getattr(settings, 'VOZ_GUARDAR_MUESTRAS', False) or not audio:
+        return
+    try:
+        carpeta = Path(settings.VOZ_MUESTRAS_DIR)
+        carpeta.mkdir(parents=True, exist_ok=True)
+        nombre = f'{timezone.now():%Y%m%d-%H%M%S}-{request.user.pk}-{uuid.uuid4().hex[:6]}'
+        with wave.open(str(carpeta / f'{nombre}.wav'), 'wb') as salida:
+            salida.setnchannels(1)
+            salida.setsampwidth(2)
+            salida.setframerate(16000)
+            salida.writeframes(audio)
+        datos = {'archivo': nombre, 'texto': texto, 'original': original, 'usuario': request.user.pk,
+                 'usuario_nombre': request.user.nombre_completo, 'fecha': timezone.now().isoformat(),
+                 'ms_transcripcion': ms_transcripcion,
+                 'dispositivo': getattr(request.auth, 'identificador_dispositivo', None)}
+        (carpeta / f'{nombre}.json').write_text(json.dumps(datos, ensure_ascii=False), encoding='utf-8')
+    except Exception:  # una muestra no debe tumbar la voz
+        registro.exception('No se pudo guardar la muestra de voz')
 
 
 def _python_voz():
@@ -315,6 +339,7 @@ class DispositivoVozView(DispositivoView):
         inicio = time.monotonic()
         try:
             texto = transcribir(request.body)
+            original = texto
         except VozNoDisponible as error:
             eventos_oficina.emitir(request.user, 'error', resumen=error.mensaje, origen='stick')
             return self._error(error.codigo, error.mensaje, 503)
@@ -324,8 +349,9 @@ class DispositivoVozView(DispositivoView):
             eventos_oficina.emitir(request.user, 'listo', origen='stick')
             return Response({'texto': '', 'respuesta': SIN_VOZ, 'conversacion': None, 'confirmar': False,
                              'codigo': 'sin_voz'})
-        # Lo transcrito se corrige con los nombres y palabras de la cuenta; el Stick muestra el texto corregido
+        # Lo transcrito se corrige con las correcciones de voz y el vocabulario de la cuenta.
         texto = vocabulario.corregir(texto, request.user)
+        guardar_muestra(request, request.body, texto, original, ms_transcripcion)
         conversacion = conversacion_del_dia(request.auth)
         resultado = conversaciones.responder(request.user, conversacion.pk, texto, None,
                                              proyecto_activo=proyecto_de_voz(request.user, conversacion),

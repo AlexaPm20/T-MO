@@ -11,21 +11,27 @@
   desactivar o borrar. Las variantes que propone la IA llegan «por revisar» (apagadas) y se aprueban una por una.
 - Conocimiento: extracción, conjuntos y modelos sobre las preguntas al agente (app analitica).
 """
+import base64
+import json
 from datetime import timedelta
+from pathlib import Path
 
+from django.conf import settings
 from django.db.models import Avg, Count, Q, Sum
+from django.http import FileResponse
 from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
 from rest_framework import mixins, serializers, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import aprendizaje, banco, chat, conflictos, guia as guias, puente, revision
+from . import aprendizaje, banco, chat, conflictos, guia as guias, puente, revision, vocabulario
 from .interprete import normalizar
-from .models import AliasGuia, AprendizajeAgente, PreguntaAgente, RespuestaBanco
+from .models import AliasGuia, AprendizajeAgente, CorreccionVoz, PreguntaAgente, RespuestaBanco
 
 DIAS_GRAFICA = 14
 DIAS_RESUMEN = 30
@@ -269,6 +275,104 @@ class GuiaOpcionesView(ConsolaMixin, APIView):
 
     def get(self, request):
         return Response([{'id': t.id, 'titulo': t.titulo} for t in guias.repositorio()[1]])
+
+
+class CorreccionVozSerializer(serializers.ModelSerializer):
+    creada_por_nombre = serializers.CharField(source='creada_por.nombre_completo', read_only=True, default=None)
+
+    class Meta:
+        model = CorreccionVoz
+        fields = ['id', 'dice', 'debe_decir', 'activa', 'usos', 'creada_por_nombre', 'fecha_registro']
+        read_only_fields = ['usos', 'fecha_registro', 'creada_por_nombre']
+
+    def validate_dice(self, valor):
+        valor = ' '.join(valor.split())[:120]
+        normal = normalizar(valor)
+        if len(normal) < 3:
+            raise serializers.ValidationError('Escribe lo que el micrófono entiende mal.')
+        otra = CorreccionVoz.objects.filter(dice_normal=normal)
+        if self.instance:
+            otra = otra.exclude(pk=self.instance.pk)
+        if otra.exists():
+            raise serializers.ValidationError('Ya hay una corrección para eso.')
+        return valor
+
+    def validate_debe_decir(self, valor):
+        valor = ' '.join(valor.split())[:120]
+        if not valor:
+            raise serializers.ValidationError('Escribe lo que debería decir.')
+        return valor
+
+    def validate(self, datos):
+        dice = datos.get('dice', getattr(self.instance, 'dice', ''))
+        debe = datos.get('debe_decir', getattr(self.instance, 'debe_decir', ''))
+        if normalizar(dice) == normalizar(debe):
+            raise serializers.ValidationError({'debe_decir': 'Debe ser distinto de lo que se oye.'})
+        return datos
+
+    def save(self, **extra):
+        if 'dice' in self.validated_data:
+            extra['dice_normal'] = normalizar(self.validated_data['dice'])
+        if self.instance is None:
+            extra['creada_por'] = self.context['request'].user
+        return super().save(**extra)
+
+
+class CorreccionVozViewSet(ConsolaMixin, viewsets.ModelViewSet):
+    """Correcciones de voz: lo que el transcriptor oye mal y cómo debe quedar (se aplica antes de atender la voz)."""
+    serializer_class = CorreccionVozSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        consulta = CorreccionVoz.objects.select_related('creada_por')
+        if q := self.request.query_params.get('q', '').strip():
+            consulta = consulta.filter(Q(dice__icontains=q) | Q(debe_decir__icontains=q))
+        return consulta
+
+
+class ProbarVozView(ConsolaMixin, APIView):
+    """Muestra cómo quedaría una frase después de las correcciones y el vocabulario, sin usar el Stick."""
+
+    def post(self, request):
+        texto = str(request.data.get('texto') or '')[:500]
+        if not texto.strip():
+            return Response({'detail': 'Escribe una frase.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({'texto': texto, 'corregido': vocabulario.corregir(texto, request.user)})
+
+
+class MuestrasVozView(ConsolaMixin, APIView):
+    """Lista las muestras de voz guardadas durante la calibración (solo si VOZ_GUARDAR_MUESTRAS está activo)."""
+
+    def get(self, request):
+        carpeta = Path(settings.VOZ_MUESTRAS_DIR)
+        if not carpeta.exists():
+            return Response([])
+        filas = []
+        for ruta in sorted(carpeta.glob('*.json'), reverse=True)[:100]:
+            try:
+                datos = json.loads(ruta.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            datos['nombre'] = ruta.stem
+            datos['audio'] = f'consola/voz/muestras/{ruta.stem}/audio/'
+            wav = ruta.with_suffix('.wav')
+            if wav.is_file() and wav.stat().st_size <= 1_500_000:
+                datos['audio_b64'] = base64.b64encode(wav.read_bytes()).decode()
+            filas.append(datos)
+        return Response(filas)
+
+
+class MuestraVozAudioView(ConsolaMixin, APIView):
+    """Entrega el WAV de una muestra; solo administradores del agente."""
+
+    def get(self, request, nombre):
+        nombre = Path(nombre).name
+        if not nombre or '/' in nombre or '\\' in nombre:
+            raise NotFound('Muestra no encontrada.')
+        ruta = Path(settings.VOZ_MUESTRAS_DIR) / f'{nombre}.wav'
+        if not ruta.is_file():
+            raise NotFound('Muestra no encontrada.')
+        return FileResponse(open(ruta, 'rb'), content_type='audio/wav')
 
 
 class BancoViewSet(ConsolaMixin, viewsets.ModelViewSet):

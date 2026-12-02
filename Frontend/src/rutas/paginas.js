@@ -20,6 +20,7 @@ export const cargadores = {
   consolaChat: () => import('../consola/ChatConsola'),
   consolaBanco: () => import('../consola/BancoConsola'),
   consolaGuia: () => import('../consola/GuiaConsola'),
+  consolaVoz: () => import('../consola/VozConsola'),
   consolaRegistro: () => import('../consola/RegistroConsola'),
   consolaAprendizaje: () => import('../consola/AprendizajeConsola'),
   consolaConocimiento: () => import('../consola/conocimiento/DetalleConocimiento'),

@@ -273,3 +273,7 @@ export const CONSOLA_APRENDIZAJE_DESACTIVAR = 'agente/consola/aprendizaje/desact
 export const CONSOLA_GUIAS = 'agente/consola/guias/'
 export const CONSOLA_GUIA = (id) => `agente/consola/guias/${id}/`
 export const CONSOLA_GUIA_OPCIONES = 'agente/consola/guias/opciones/'
+export const CONSOLA_CORRECCIONES = 'agente/consola/correcciones/'
+export const CONSOLA_CORRECCION = (id) => `agente/consola/correcciones/${id}/`
+export const CONSOLA_VOZ_PROBAR = 'agente/consola/voz/probar/'
+export const CONSOLA_VOZ_MUESTRAS = 'agente/consola/voz/muestras/'
