@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpenText, CircleAlert, GraduationCap, MessageSquarePlus, Undo2, X } from 'lucide-react'
+import { BookOpenText, ChevronDown, CircleAlert, GraduationCap, MessageSquarePlus, Undo2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -58,6 +58,10 @@ export default function RegistroConsola() {
   const filas = useListaPresente(preguntas) // al filtrar, lo que deja de coincidir sale y lo nuevo entra
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
   const hayFiltros = Object.values(filtros).some(Boolean)
+  const cerrarMenu = (e) => {
+    const menu = e.currentTarget.closest('details')
+    if (menu) menu.open = false
+  }
 
   return (
     <>
@@ -110,22 +114,31 @@ export default function RegistroConsola() {
                   <Calificar key={`${p.id}-${p.calificacion ?? ''}`} pregunta={p.id} valor={p.calificacion ?? null} />
                 </div>
                 <div className="registro-acciones">
-                  <button className={`btn chico${porEnsenar(p) ? '' : ' ghost'}`} title="Elegir la función con la que Tmo-T AI debe responder esta pregunta"
-                    onClick={() => setEnsenando(p)}>
-                    <GraduationCap size={15} /> Enseñar
-                  </button>
-                  {p.en_banco ? <span className="tag ok">En el banco</span> : (
-                    <button className="btn ghost chico" title="Crear la respuesta correcta en el banco"
-                      onClick={() => setFijando({ pregunta: p.mensaje, respuesta: p.via === 'fuera' ? '' : p.respuesta })}>
-                      <MessageSquarePlus size={15} /> Respuesta fija
-                    </button>
-                  )}
-                  {p.guia_posible && (
-                    <button className="btn ghost chico" title="Vincular esta pregunta con una guía de pasos"
-                      onClick={() => setGuiando(p)}>
-                      <BookOpenText size={15} /> Enseñar guía
-                    </button>
-                  )}
+                  <details className="menu-ensenar">
+                    <summary className={`btn chico${porEnsenar(p) ? '' : ' ghost'}`}
+                      title="Elegir cómo enseñarle a Tmo-T AI a responder esta pregunta">
+                      <GraduationCap size={15} /> Enseñar <ChevronDown size={14} aria-hidden="true" />
+                    </summary>
+                    <div className="menu-ensenar-lista">
+                      <button type="button" onClick={(e) => { cerrarMenu(e); setEnsenando(p) }}>
+                        <GraduationCap size={15} /> Enseñar función
+                      </button>
+                      {p.guia_posible && (
+                        <button type="button" onClick={(e) => { cerrarMenu(e); setGuiando(p) }}>
+                          <BookOpenText size={15} /> Enseñar guía
+                        </button>
+                      )}
+                      {!p.en_banco && (
+                        <button type="button" onClick={(e) => {
+                          cerrarMenu(e)
+                          setFijando({ pregunta: p.mensaje, respuesta: p.via === 'fuera' ? '' : p.respuesta })
+                        }}>
+                          <MessageSquarePlus size={15} /> Respuesta fija
+                        </button>
+                      )}
+                    </div>
+                  </details>
+                  {p.en_banco && <span className="tag ok">En el banco</span>}
                   <button className={`btn ghost chico${p.no_entendida ? '' : ' peligro-suave'}`}
                     title={p.no_entendida ? 'Quitar la marca de no entendida' : 'Marcar como no entendida sin borrarla'}
                     disabled={marcarNoEntendida.isPending}

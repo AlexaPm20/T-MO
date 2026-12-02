@@ -19,7 +19,7 @@ import FormRespuesta from './FormRespuesta'
 // Utilidades
 import { fechaCorta } from '../utilidades/formato'
 import Esqueleto from '../componentes/Esqueleto'
-import BarraFiltros, { Busqueda } from '../componentes/BarraFiltros'
+import BarraFiltros, { Busqueda, Interruptor } from '../componentes/BarraFiltros'
 import EstadoContenido from '../componentes/EstadoContenido'
 import { clasePresencia, useListaPresente } from '../modulos/presenciaLista'
 
@@ -31,6 +31,7 @@ export default function BancoConsola() {
   const cliente = useQueryClient()
   const [parametros] = useSearchParams()
   const [busqueda, setBusqueda] = useState('')
+  const [filtro, setFiltro] = useState('todas')
   // Desde «Enseñar» del reporte de conocimiento llega ?pregunta=: abre la respuesta nueva con el texto puesto.
   const [editando, setEditando] = useState(() => {
     const pregunta = parametros.get('pregunta')
@@ -64,7 +65,11 @@ export default function BancoConsola() {
   const incluidasVisibles = incluidas
     .filter((r) => !reemplazadas.has(r.pregunta) && coincide(r))
     .map((r) => ({ ...r, tipo: 'incluida', clave: `i-${r.pregunta}` }))
-  const todas = [...personalizadas, ...incluidasVisibles].sort((a, b) => a.pregunta.localeCompare(b.pregunta, 'es'))
+  const totalPersonalizadas = banco.length
+  const totalPorDefecto = incluidas.filter((r) => !reemplazadas.has(r.pregunta)).length
+  const seleccionadas = filtro === 'personalizadas' ? personalizadas
+    : filtro === 'por_defecto' ? incluidasVisibles : [...personalizadas, ...incluidasVisibles]
+  const todas = seleccionadas.sort((a, b) => a.pregunta.localeCompare(b.pregunta, 'es'))
   const filas = useListaPresente(todas, (r) => r.clave)
   const cargando = isLoading || cargandoIncluidas
 
@@ -76,7 +81,13 @@ export default function BancoConsola() {
 
       <BarraFiltros etiqueta="Filtros del banco" derecha={
         <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar en preguntas y respuestas…" />
-      } />
+      }>
+        <Interruptor etiqueta="Origen de las respuestas" valor={filtro} onCambio={setFiltro} opciones={[
+          { valor: 'todas', etiqueta: 'Todas', cuenta: cargando ? null : totalPersonalizadas + totalPorDefecto },
+          { valor: 'personalizadas', etiqueta: 'Personalizadas', cuenta: cargando ? null : totalPersonalizadas },
+          { valor: 'por_defecto', etiqueta: 'Por defecto', cuenta: cargando ? null : totalPorDefecto },
+        ]} />
+      </BarraFiltros>
 
       <section className="card columna llena sis-tabla-mosaico">
         <p className="sub consola-cuenta">

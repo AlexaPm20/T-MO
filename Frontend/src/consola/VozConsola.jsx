@@ -29,6 +29,7 @@ import { obligatorio } from '../utilidades/reglas'
 export default function VozConsola() {
   const cliente = useQueryClient()
   const [busqueda, setBusqueda] = useState('')
+  const [vista, setVista] = useState('correcciones')
   const [editando, setEditando] = useState(null)
   const [prueba, setPrueba] = useState('')
   const [resultado, setResultado] = useState(null)
@@ -80,6 +81,7 @@ export default function VozConsola() {
 
   const q = busqueda.trim().toLowerCase()
   const visibles = filas.filter((c) => !q || `${c.dice} ${c.debe_decir}`.toLowerCase().includes(q))
+  const muestrasVisibles = muestras.filter((m) => !q || `${m.texto} ${m.original}`.toLowerCase().includes(q))
 
   return (
     <>
@@ -87,8 +89,18 @@ export default function VozConsola() {
         <button className="btn" onClick={() => setEditando({})}><Plus size={16} /> Nueva corrección</button>
       </Encabezado>
 
-      <section className="card columna">
-        <div className="row envuelve" style={{ gap: 12, alignItems: 'flex-end' }}>
+      <BarraFiltros etiqueta="Filtros de voz" derecha={
+        <Busqueda valor={busqueda} onCambio={setBusqueda}
+          placeholder={vista === 'correcciones' ? 'Buscar lo que se oye o lo que debe decir…' : 'Buscar en las muestras…'} />
+      }>
+        <Interruptor etiqueta="Sección de voz" valor={vista} onCambio={setVista} opciones={[
+          { valor: 'correcciones', etiqueta: 'Correcciones', cuenta: isLoading ? null : filas.length },
+          { valor: 'muestras', etiqueta: 'Muestras de voz', cuenta: cargandoMuestras ? null : muestras.length },
+        ]} />
+      </BarraFiltros>
+
+      <section className="card columna llena voz-panel" aria-busy={isLoading || cargandoMuestras || undefined}>
+        <div className="voz-prueba">
           <label className="flex1">Probar una frase
             <input value={prueba} maxLength={500} placeholder="Ej. Amanda un aviso en via uno"
               onChange={(e) => { setPrueba(e.target.value); setResultado(null) }} />
@@ -97,90 +109,90 @@ export default function VozConsola() {
             onClick={() => probar.mutate()}><Wand2 size={16} /> Probar</button>
         </div>
         {resultado && (
-          <p className="sub" role="status">
+          <p className="sub voz-resultado" role="status">
             <b>Entendido:</b> {resultado.texto}<br />
             <b>Corregido:</b> {resultado.corregido}
           </p>
         )}
-      </section>
 
-      <BarraFiltros etiqueta="Filtros de voz" derecha={
-        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar lo que se oye o lo que debe decir…" />
-      } />
-
-      <section className="card columna llena">
-        <p className="sub consola-cuenta">
-          {isLoading ? 'Cargando correcciones…' : `${visibles.length} ${visibles.length === 1 ? 'corrección' : 'correcciones'}`}
-        </p>
-        {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las correcciones"
-          descripcion="Revisa tu conexión y vuelve a intentarlo." />
-          : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando correcciones" />
-            : visibles.length ? (
-              <ul className="consola-lista desplaza escalonada">
-                {visibles.map((c) => (
-                  <li key={c.id} className={c.activa ? undefined : 'apagada'}>
+        {vista === 'correcciones' ? (
+          <>
+            <p className="sub consola-cuenta">
+              {isLoading ? 'Cargando correcciones…' : `${visibles.length} ${visibles.length === 1 ? 'corrección' : 'correcciones'}`}
+            </p>
+            {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las correcciones"
+              descripcion="Revisa tu conexión y vuelve a intentarlo." />
+              : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando correcciones" />
+                : visibles.length ? (
+                  <ul className="consola-lista desplaza escalonada">
+                    {visibles.map((c) => (
+                      <li key={c.id} className={c.activa ? undefined : 'apagada'}>
+                        <div className="flex1">
+                          <b>{c.dice} <span aria-hidden="true">→</span> {c.debe_decir}</b>
+                          <small className="sub">
+                            {c.usos} {c.usos === 1 ? 'uso' : 'usos'} · {c.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(c.fecha_registro)}
+                          </small>
+                        </div>
+                        <label className="interruptor" title={c.activa ? 'Activa' : 'Apagada'}>
+                          <input type="checkbox" checked={c.activa} disabled={cambiar.isPending}
+                            onChange={(e) => cambiar.mutate({ id: c.id, activa: e.target.checked })} />
+                          <span>{c.activa ? 'Activa' : 'Apagada'}</span>
+                        </label>
+                        <span className="acciones-fila">
+                          <button className="btn ghost chico" aria-label={`Editar ${c.dice}`} onClick={() => setEditando(c)}><Pencil size={16} /></button>
+                          <button className="btn ghost chico" aria-label={`Eliminar ${c.dice}`} disabled={borrar.isPending}
+                            aria-busy={borrar.isPending} onClick={() => pedirBorrar(c)}><Trash2 size={16} /></button>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <EstadoContenido compacto icono={Mic} className="aparece"
+                    titulo={q ? 'Ninguna corrección coincide.' : 'Aún no hay correcciones de voz.'}
+                    descripcion={q ? 'Prueba con otras palabras.' : 'Agrega lo que el micrófono oye mal y cómo debe quedar.'} />
+                )}
+          </>
+        ) : (
+          <>
+            <div className="voz-muestras-cab">
+              <p className="sub consola-cuenta">
+                {cargandoMuestras ? 'Cargando muestras…' : `${muestrasVisibles.length} ${muestrasVisibles.length === 1 ? 'muestra' : 'muestras'} de calibración`}
+              </p>
+              <div className="voz-muestras-acciones">
+                <Interruptor etiqueta="Vista de muestras" valor={modoMuestras} onCambio={setModoMuestras} opciones={[
+                  { valor: 'audio', etiqueta: 'Con audio' },
+                  { valor: 'texto', etiqueta: 'Solo texto' }]} />
+                <button className="btn ghost chico peligro-suave" disabled={!muestras.length || borrarMuestras.isPending}
+                  aria-busy={borrarMuestras.isPending} onClick={pedirBorrarMuestras}>
+                  <Trash2 size={16} /> Borrar todas
+                </button>
+              </div>
+            </div>
+            {cargandoMuestras ? <Esqueleto forma="lista" etiqueta="Cargando muestras" /> : muestrasVisibles.length ? (
+              <ul className="consola-lista desplaza">
+                {muestrasVisibles.map((m) => (
+                  <li key={m.nombre} className="voz-muestra">
                     <div className="flex1">
-                      <b>{c.dice} <span aria-hidden="true">→</span> {c.debe_decir}</b>
+                      <b>{m.texto || '(sin texto)'}</b>
+                      {m.original && m.original !== m.texto && <small className="sub" style={{ display: 'block' }}>Se oyó: {m.original}</small>}
                       <small className="sub">
-                        {c.usos} {c.usos === 1 ? 'uso' : 'usos'} · {c.creada_por_nombre ?? 'Sin autor'} · {fechaCorta(c.fecha_registro)}
+                        {m.usuario_nombre ?? 'Sin usuario'} · {fechaCorta(m.fecha)} · {m.ms_transcripcion ?? 0} ms
                       </small>
+                      {m.audio_b64 && modoMuestras === 'audio' && (
+                        <audio controls preload="none" src={`data:audio/wav;base64,${m.audio_b64}`} />
+                      )}
                     </div>
-                    <label className="interruptor" title={c.activa ? 'Activa' : 'Apagada'}>
-                      <input type="checkbox" checked={c.activa} disabled={cambiar.isPending}
-                        onChange={(e) => cambiar.mutate({ id: c.id, activa: e.target.checked })} />
-                      <span>{c.activa ? 'Activa' : 'Apagada'}</span>
-                    </label>
-                    <span className="acciones-fila">
-                      <button className="btn ghost chico" aria-label={`Editar ${c.dice}`} onClick={() => setEditando(c)}><Pencil size={16} /></button>
-                      <button className="btn ghost chico" aria-label={`Eliminar ${c.dice}`} disabled={borrar.isPending}
-                        aria-busy={borrar.isPending} onClick={() => pedirBorrar(c)}><Trash2 size={16} /></button>
-                    </span>
+                    <button className="btn ghost chico" aria-label={`Eliminar muestra ${m.texto || m.nombre}`}
+                      title="Eliminar esta muestra y su audio" disabled={borrarMuestra.isPending}
+                      onClick={() => pedirBorrarMuestra(m)}><Trash2 size={16} /></button>
                   </li>
                 ))}
               </ul>
             ) : (
-              <EstadoContenido compacto icono={Mic} className="aparece"
-                titulo={q ? 'Ninguna corrección coincide.' : 'Aún no hay correcciones de voz.'}
-                descripcion={q ? 'Prueba con otras palabras.' : 'Agrega lo que el micrófono oye mal y cómo debe quedar.'} />
+              <EstadoContenido compacto icono={Mic} className="aparece" titulo={q ? 'Ninguna muestra coincide.' : 'No hay muestras guardadas.'}
+                descripcion={q ? 'Prueba con otras palabras.' : 'Activa VOZ_GUARDAR_MUESTRAS=1 en el servidor, graba con el Stick y vuelve a cargar esta página.'} />
             )}
-      </section>
-
-      <section className="card columna llena">
-        <div className="row entre envuelve" style={{ gap: 10, alignItems: 'center' }}>
-          <Interruptor etiqueta="Vista de muestras" valor={modoMuestras} onCambio={setModoMuestras} opciones={[
-            { valor: 'audio', etiqueta: 'Con audio' },
-            { valor: 'texto', etiqueta: 'Solo texto' }]} />
-          <button className="btn ghost chico peligro-suave" disabled={!muestras.length || borrarMuestras.isPending}
-            aria-busy={borrarMuestras.isPending} onClick={pedirBorrarMuestras}>
-            <Trash2 size={16} /> Borrar todas
-          </button>
-        </div>
-        <p className="sub consola-cuenta">
-          {cargandoMuestras ? 'Cargando muestras…' : `${muestras.length} ${muestras.length === 1 ? 'muestra' : 'muestras'} de calibración`}
-        </p>
-        {cargandoMuestras ? <Esqueleto forma="lista" etiqueta="Cargando muestras" /> : muestras.length ? (
-          <ul className="consola-lista desplaza">
-            {muestras.map((m) => (
-              <li key={m.nombre}>
-                <div className="flex1">
-                  <b>{m.texto || '(sin texto)'}</b>
-                  {m.original && m.original !== m.texto && <small className="sub" style={{ display: 'block' }}>Se oyó: {m.original}</small>}
-                  <small className="sub">
-                    {m.usuario_nombre ?? 'Sin usuario'} · {fechaCorta(m.fecha)} · {m.ms_transcripcion ?? 0} ms
-                  </small>
-                  {m.audio_b64 && modoMuestras === 'audio' && (
-                    <audio controls preload="none" src={`data:audio/wav;base64,${m.audio_b64}`} style={{ width: '100%', marginTop: 8 }} />
-                  )}
-                </div>
-                <button className="btn ghost chico" aria-label={`Eliminar muestra ${m.texto || m.nombre}`}
-                  title="Eliminar esta muestra y su audio" disabled={borrarMuestra.isPending}
-                  onClick={() => pedirBorrarMuestra(m)}><Trash2 size={16} /></button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EstadoContenido compacto icono={Mic} className="aparece" titulo="No hay muestras guardadas."
-            descripcion="Activa VOZ_GUARDAR_MUESTRAS=1 en el servidor, graba con el Stick y vuelve a cargar esta página." />
+          </>
         )}
       </section>
 
