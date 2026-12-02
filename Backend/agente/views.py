@@ -920,7 +920,9 @@ class SugerenciasView(APIView):
                            'tipo': serializers.ChoiceField(['consulta', 'accion', 'respuesta', 'completar']),
                            'claves': serializers.CharField()}))}))
     def get(self, request):
-        lista = sugerencias.para_usuario(request.user)
+        proyecto = request.query_params.get('proyecto', '').strip()
+        proyecto_id = int(proyecto) if proyecto.isdigit() else None
+        lista = sugerencias.para_usuario(request.user, proyecto_id)
         return Response({'version': banco.banco()['version'], 'sugerencias': lista})
 
 

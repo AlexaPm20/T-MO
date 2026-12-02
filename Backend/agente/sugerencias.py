@@ -115,9 +115,9 @@ FUENTES = {
 }
 
 
-def _dinamicas(usuario, nombres=None, limite=None):
+def _dinamicas(usuario, nombres=None, limite=None, proyecto=None):
     """Sugerencias de las plantillas dinámicas (todas o las indicadas), con una consulta por fuente."""
-    rol, filas_de, salida = _rol(usuario), {}, []
+    rol, filas_de, salida = _rol(usuario, proyecto), {}, []
     for nombre, dato in banco()['dinamicas'].items():
         if (nombres is not None and nombre not in nombres) or not _permitido(dato, rol):
             continue
@@ -130,11 +130,11 @@ def _dinamicas(usuario, nombres=None, limite=None):
 
 # ===================== API del módulo =====================
 
-def para_usuario(usuario):
+def para_usuario(usuario, proyecto=None):
     """Lista completa para filtrar en la web: primero lo que depende de sus datos, luego los atajos del rol."""
-    rol = _rol(usuario)
+    rol = _rol(usuario, proyecto)
     atajos = [_sugerencia(a['id'], a['texto'], a, a.get('frases', [])) for a in banco()['atajos'] if _permitido(a, rol)]
-    return _dinamicas(usuario) + atajos
+    return _dinamicas(usuario, proyecto=proyecto) + atajos
 
 
 def _atajo(id_):
@@ -194,7 +194,7 @@ def siguientes(usuario, tool, excluir=(), proyecto=None):
         if nombre in excluir:
             continue
         if nombre in banco()['dinamicas']:
-            salida += _dinamicas(usuario, [nombre], limite=1)
+            salida += _dinamicas(usuario, [nombre], limite=1, proyecto=proyecto)
         elif (a := _atajo(nombre)) and _permitido(a, rol):
             salida.append(_sugerencia(a['id'], a['texto'], a))
         if len(salida) >= MAX_SIGUIENTES:

@@ -56,7 +56,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
   const { data: estado, isPending: consultandoEstado, isError: falloEstado, refetch: consultarEstado } = useQuery({ queryKey: ['agente-activo', ruta], queryFn: () => api(ruta), refetchInterval: 15000 })
   const activo = Boolean(estado?.activo && (!idInicial || guardada))
   // Todas las sugerencias del usuario (atajos y sus datos) en una sola petición; se filtran aquí en cada tecla
-  const { data: banco } = useQuery({ queryKey: ['agente-sugerencias'], queryFn: () => api(AGENTE_SUGERENCIAS), enabled: activo, staleTime: 60000 })
+  const { data: banco } = useQuery({ queryKey: ['agente-sugerencias', proyecto?.id ?? null], queryFn: () => api(AGENTE_SUGERENCIAS(proyecto?.id)), enabled: activo, staleTime: 60000 })
   const todas = banco?.sugerencias ?? []
   const coinciden = activo && !dictando && !texto.includes('\n') ? filtrar(todas, texto) : []
   // Las sugerencias mientras se escribe se van con su última lista (no se vacían de golpe antes de salir)

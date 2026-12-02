@@ -169,7 +169,7 @@ export const AGENTE_TRANSCRIBIR = 'agente/voz/transcribir/'
  * en el navegador mientras escribe. Al elegir una, se manda su id en «sugerencia» a AGENTE_CHAT (se atiende sin IA).
  * Módulo: Agente · Parte: sugerencias en tiempo real del chat.
  */
-export const AGENTE_SUGERENCIAS = 'agente/sugerencias/'
+export const AGENTE_SUGERENCIAS = (proyecto) => `agente/sugerencias/${proyecto ? `?proyecto=${proyecto}` : ''}`
 
 /**
  * POST · Califica una respuesta del agente ({ pregunta, valor: 'like' | 'dislike' } →

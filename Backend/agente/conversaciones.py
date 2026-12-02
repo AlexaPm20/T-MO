@@ -99,8 +99,15 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
         if not con_accion:
             quitar |= {'pendiente', 'accion'}
         contexto = {k: v for k, v in contexto.items() if k not in quitar}
+    sidebar = None
     if proyecto_activo is not None:
-        contexto = {**contexto, 'proyecto_sidebar': serializers.IntegerField(min_value=1).run_validation(proyecto_activo)}
+        sidebar = serializers.IntegerField(min_value=1).run_validation(proyecto_activo)
+        contexto = {**contexto, 'proyecto_sidebar': sidebar}
+        pendiente = contexto.get('pendiente') if isinstance(contexto.get('pendiente'), dict) else {}
+        proyecto_pendiente = (pendiente.get('argumentos') or {}).get('proyecto') if isinstance(pendiente, dict) else None
+        # El proyecto del menú manda para las consultas nuevas; una acción o pregunta que ya tiene proyecto conserva el suyo.
+        if not isinstance(proyecto_pendiente, int):
+            contexto['proyecto_actual'] = sidebar
     historial = []
     for turno in reversed(recientes):
         historial.extend([
@@ -110,8 +117,10 @@ def responder(usuario, identificador, mensaje, sugerencia, proyecto_activo=None,
     canal = canal or (PreguntaAgente.Canal.CONSOLA if consola else PreguntaAgente.Canal.WEB)
     resultado = chat.conversar_web(usuario, mensaje, contexto, sugerencia, canal=canal, historial=historial, aclara=aclara)
     proyecto = (resultado.get('datos') or {}).get('proyecto_id') or chat.proyecto_mencionado(usuario, chat.normalizar(mensaje))
-    if proyecto or contexto.get('proyecto_actual'):
-        resultado['contexto']['proyecto_actual'] = proyecto or contexto['proyecto_actual']
+    if proyecto:
+        resultado['contexto']['proyecto_actual'] = proyecto
+    elif sidebar and not resultado['contexto'].get('pendiente') and not resultado['contexto'].get('accion'):
+        resultado['contexto']['proyecto_actual'] = sidebar
     # Las tools devuelven fechas e importes: se guardan igual que como los recibe el navegador
     guardable = json.loads(json.dumps(resultado, cls=DjangoJSONEncoder))
     with transaction.atomic():

@@ -112,6 +112,11 @@ PROYECTO_ACTIVO = re.compile(r'\bproyecto (?:activo|actual|que (?:esta|tengo) ac
                             r'(?:estoy|esta iniciada mi sesion))\b')
 ESTE_PROYECTO = re.compile(r'\b(?:este|el mismo) proyecto\b')
 CAMBIA_PROYECTO = re.compile(r'^(?:cambia(?:r)? (?:de |el )?proyecto|otro proyecto)$')
+CAMBIA_PROYECTO_A = re.compile(
+    r'^(?:cambia(?:r)?(?: de)?|pasa(?:r)?|mueve(?:te)?|trabaja(?:r)?|usa(?:r)?|pon(?:me)?)\s+'
+    r'(?:al|a el|en el|el|de)?\s*proyecto\s+(?:a\s+)?(.+)$')
+PROYECTO_ACTIVO_PREGUNTA = re.compile(
+    r'\b(?:cual es el proyecto activo|que proyecto (?:estas usando|usas|tengo activo)|en que proyecto estamos)\b')
 # Control de la conversación: una salida clara cuando una pregunta o una acción se quedó atorada.
 REINICIAR = re.compile(
     r'^(?:nueva consulta|nuevo tema|empezar de nuevo|empecemos de nuevo|reinicia(?:r)?(?: la conversacion)?|'
@@ -1035,6 +1040,40 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         if not visibles:
             return _respuesta('No participas en ningún proyecto abierto.', contexto, codigo='sin_proyecto')
         return _respuesta(f'Claro. ¿De cuál proyecto? {lista_texto(visibles[:10])}.', contexto)
+    if m := CAMBIA_PROYECTO_A.match(normal):
+        nombre = m[1].strip()
+        visibles = list(tools.proyectos_visibles(usuario).order_by('nombre'))
+        encontrados = proyectos_aproximados(nombre, visibles)
+        if not encontrados:
+            nombres = lista_texto(p.nombre for p in visibles[:10]) or 'ninguno'
+            return _respuesta(f'No encontré «{nombre}». Puedo cambiar a: {nombres}.', contexto)
+        if len(encontrados) > 1:
+            opciones = [{'id': p.pk, 'texto': p.nombre} for p in encontrados[:6]]
+            return _respuesta('¿A cuál proyecto?', contexto, opciones=opciones)
+        proyecto = encontrados[0]
+        contexto['proyecto_actual'] = proyecto.pk
+        contexto.pop('proyecto_memoria_avisado', None)
+        aviso = ''
+        anterior = (pendiente.get('argumentos') or {}).get('proyecto') if pendiente else None
+        if isinstance(anterior, int) and anterior != proyecto.pk:
+            anterior_nombre = tools.proyectos_visibles(usuario).filter(pk=anterior).values_list('nombre', flat=True).first()
+            if anterior_nombre:
+                aviso = f' La acción pendiente sigue para «{anterior_nombre}».'
+        return _respuesta(f'Ahora trabajo en «{proyecto.nombre}».{aviso}', contexto)
+    if PROYECTO_ACTIVO_PREGUNTA.search(normal):
+        _apartar(contexto, interrupcion)
+        proyecto_id = sidebar or contexto.get('proyecto_actual')
+        proyecto = (tools.proyectos_visibles(usuario).filter(pk=proyecto_id).first()
+                    if isinstance(proyecto_id, int) else None)
+        if proyecto is None:
+            return _respuesta('No hay proyecto activo; selecciona uno en el menú lateral.', contexto)
+        extra = ''
+        pendiente_proyecto = (pendiente.get('argumentos') or {}).get('proyecto') if pendiente else None
+        if isinstance(pendiente_proyecto, int) and pendiente_proyecto != proyecto.pk:
+            otro = tools.proyectos_visibles(usuario).filter(pk=pendiente_proyecto).values_list('nombre', flat=True).first()
+            if otro:
+                extra = f' La acción pendiente es para «{otro}».'
+        return _respuesta(f'Estás usando «{proyecto.nombre}».{extra}', contexto)
     if not pendiente and not contexto.get('accion') and (seguida := _seguimiento(usuario, normal, seguimiento, contexto)):
         return seguida
     if CANCELA.match(normal) or rechaza:
@@ -1248,7 +1287,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
             and re.search(r'\b(?:proyectos?|que tiene|cuales son|dime|muestrame)\b', normal)
             and not re.search(r'\b(?:crear?|edita\w*|actualiz\w*|cambia\w*|agrega\w*|defin\w*)\b', normal)):
         _apartar(contexto, interrupcion)
-        proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
+        proyecto = proyecto_objetivo.pk if proyecto_objetivo else (proyecto_mencionado(usuario, normal) or sidebar)
         indicado = re.search(r'\b(?:(?:del|el) proyecto|proyecto (?:llamado|de nombre)) (.+)$', normal)
         proyecto = proyecto or (indicado[1] if indicado else None) or sidebar or contexto.get('proyecto_actual')
         campo = 'descripcion' if re.search(r'\bdescripcion\b', normal) else 'objetivos'
@@ -1269,7 +1308,7 @@ def _atender(usuario, mensaje, contexto, sugerencia, historial, interrupcion):
         return _respuesta(permisos.capacidades(usuario), contexto)
     if canal_web.get() and _pregunta_integrantes(normal):
         _apartar(contexto, interrupcion)
-        proyecto = proyecto_objetivo.pk if proyecto_objetivo else proyecto_mencionado(usuario, normal)
+        proyecto = proyecto_objetivo.pk if proyecto_objetivo else (proyecto_mencionado(usuario, normal) or sidebar)
         nombre = re.search(r'\bproyecto (?:llamado |de nombre )?(.+)$', normal)
         if proyecto is None and nombre:
             proyecto = nombre[1]
