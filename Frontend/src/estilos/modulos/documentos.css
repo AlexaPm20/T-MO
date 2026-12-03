@@ -298,3 +298,37 @@ html[data-tema="oscuro"] {
 .doc-mosaico-nombre { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--tx) }
 .doc-mosaico-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 }
 .doc-mosaico-meta > span[title] { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
+
+/* Tarjeta de reporte o minuta: cabecera con ícono y plantilla, título, fechas en dos columnas, responsable con sus
+   vistas y comentarios, y acciones (ver a lo ancho, PDF, Word y eliminar). Cada bloque separado por una línea. */
+.doc-ficha { display: flex; flex-direction: column; height: 100%; padding: 18px 20px; gap: 0;
+  transition: transform var(--anim-media) var(--curva), box-shadow var(--anim-media) var(--curva) }
+.doc-ficha:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
+.doc-ficha-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.doc-ficha-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-s);
+  background: var(--p-fondo); color: #fff }
+.doc-ficha-cab .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.doc-ficha-word { margin-left: auto; flex: none }
+.doc-ficha-titulo { padding: 14px 0 }
+.doc-ficha-titulo h2 { margin: 0; font-size: var(--t-lg); overflow-wrap: anywhere }
+.doc-ficha-titulo .sub { margin: 6px 0 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.doc-ficha-fechas, .doc-ficha-autor, .doc-ficha-acciones { border-top: 1px solid var(--ln); padding: 14px 0 }
+.doc-ficha-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 }
+.doc-ficha-fechas > div { display: flex; align-items: flex-start; gap: 8px; min-width: 0 }
+.doc-ficha-fechas svg { flex: none; margin-top: 2px; color: var(--p) }
+.doc-ficha-fechas dt { color: var(--mu); font-size: var(--t-xs) }
+.doc-ficha-fechas dd { margin: 2px 0 0; font-weight: 700; color: var(--tx); overflow-wrap: anywhere }
+.doc-ficha-autor { display: flex; align-items: center; gap: 10px; min-width: 0 }
+.doc-ficha-autor .av { flex: none; width: 36px; height: 36px }
+.doc-ficha-persona { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.doc-ficha-persona b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx) }
+.doc-ficha-persona small { color: var(--mu); font-size: var(--t-xs) }
+.doc-ficha-cuentas { flex: none; display: flex; gap: 14px; color: var(--mu); font-size: var(--t-sm) }
+.doc-ficha-cuentas > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums }
+.doc-ficha-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-bottom: 0 }
+.doc-ficha-acciones .doc-ficha-ver { flex: 1; min-width: 0; min-height: 44px; justify-content: center; border-radius: var(--r-s) }
+.doc-ficha-acciones .doc-ficha-icono { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--ln); border-radius: var(--r-s) }
+.doc-ficha-acciones .doc-ficha-icono svg { width: 18px; height: 18px }
+.doc-ficha-acciones .doc-ficha-borrar { border-color: var(--bad-soft-borde); color: var(--bad) }
+@media (max-width: 420px) { .doc-ficha-fechas { grid-template-columns: 1fr } }

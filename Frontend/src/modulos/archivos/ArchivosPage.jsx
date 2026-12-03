@@ -1,6 +1,6 @@
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { Download, Eye, ExternalLink, LayoutGrid, List } from 'lucide-react'
+import { CalendarDays, Download, Eye, ExternalLink, LayoutGrid, List, ListChecks } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -20,7 +20,7 @@ import Encabezado from '../../componentes/Encabezado'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
 import Selector from '../../componentes/Selector'
-import VistaPrevia, { IconoArchivo, tieneVistaPrevia } from '../../componentes/VistaPrevia'
+import VistaPrevia, { IconoArchivo, tieneVistaPrevia, tipoArchivo } from '../../componentes/VistaPrevia'
 
 // Utilidades
 import { fechaCorta } from '../../utilidades/formato'
@@ -52,6 +52,9 @@ function descargar(entregable) {
 }
 
 // Archivos: todos los entregables de las actividades del proyecto activo, sin salir de una sola pantalla.
+// Nombre del tipo de entregable para la etiqueta de su tarjeta
+const TIPOS_ARCHIVO = { pdf: 'PDF', word: 'Word', hoja: 'Hoja de cálculo', imagen: 'Imagen', enlace: 'Enlace', otro: 'Archivo' }
+
 export default function ArchivosPage() {
   const { proyecto } = useProyectoActivo()
   const [tipo, setTipo] = useState('archivo')
@@ -143,39 +146,59 @@ export default function ArchivosPage() {
           ) : vista === 'tarjetas' ? (
             <div className="doc-tarjetas llena desplaza archivos-tarjetas">
               {filtrados.map((e) => (
-                <article className="card doc-mosaico archivo-mosaico" key={e.id}>
-                  <div className="doc-mosaico-cab">
-                    <IconoArchivo archivo={e} size={20} />
-                    {e.tipo === 'enlace' && <span className="tag">{dominioDe(e.url)}</span>}
+                <article className="card doc-ficha archivo-ficha" key={e.id}>
+                  <div className="doc-ficha-cab">
+                    <i className="doc-ficha-ico"><IconoArchivo archivo={e} size={20} /></i>
+                    <span className="tag p">{TIPOS_ARCHIVO[tipoArchivo(e)] ?? 'Archivo'}</span>
+                    {e.tipo === 'enlace' && <span className="tag doc-ficha-word">{dominioDe(e.url)}</span>}
                   </div>
-                  <h2>
-                    {e.tipo === 'enlace' ? (
-                      <a className="archivo-nombre" href={e.url} target="_blank" rel="noopener noreferrer">{e.nombre}</a>
-                    ) : (
-                      <button type="button" className="archivo-nombre enlace-boton" onClick={() => abrirEntregable(e)}>{e.nombre}</button>
-                    )}
-                  </h2>
-                  <p className="sub doc-mosaico-desc">
-                    Actividad: <Link className="enlace-fila" to={`/actividades?actividad=${e.actividad.id}`}>{e.actividad.titulo}</Link>
-                  </p>
-                  <div className="row doc-mosaico-autor">
-                    <Avatar nombre={e.usuario.nombre} foto={e.usuario.foto} />
-                    <span className="sub">{e.usuario.nombre}</span>
-                  </div>
-                  <p className="sub doc-mosaico-fecha">Subido el {fechaCorta(e.fecha_registro)}</p>
-                  <div className="row doc-mosaico-acciones">
-                    {e.tipo === 'enlace' ? (
-                      <a className="btn ghost" href={e.url} target="_blank" rel="noopener noreferrer">
-                        <ExternalLink size={15} aria-hidden="true" /> Abrir
-                      </a>
-                    ) : <>
-                      {tieneVistaPrevia(e) && (
-                        <button type="button" className="btn sec" onClick={() => setViendo(e)}><Eye size={15} aria-hidden="true" /> Ver</button>
+                  <div className="doc-ficha-titulo">
+                    <h2>
+                      {e.tipo === 'enlace' ? (
+                        <a className="archivo-nombre" href={e.url} target="_blank" rel="noopener noreferrer">{e.nombre}</a>
+                      ) : (
+                        <button type="button" className="archivo-nombre enlace-boton" onClick={() => abrirEntregable(e)}>{e.nombre}</button>
                       )}
-                      <button type="button" className="btn ghost" onClick={() => descargar(e)}>
-                        <Download size={15} aria-hidden="true" /> Descargar
+                    </h2>
+                  </div>
+                  {/* Actividad a la que pertenece y fecha en que se subió, en dos columnas */}
+                  <dl className="doc-ficha-fechas">
+                    <div>
+                      <ListChecks size={16} aria-hidden="true" />
+                      <span>
+                        <dt>Actividad</dt>
+                        <dd><Link className="enlace-fila" to={`/actividades?actividad=${e.actividad.id}`}>{e.actividad.titulo}</Link></dd>
+                      </span>
+                    </div>
+                    <div>
+                      <CalendarDays size={16} aria-hidden="true" />
+                      <span>
+                        <dt>Subido</dt>
+                        <dd>{fechaCorta(e.fecha_registro)}</dd>
+                      </span>
+                    </div>
+                  </dl>
+                  <div className="doc-ficha-autor">
+                    <Avatar nombre={e.usuario.nombre} foto={e.usuario.foto} />
+                    <span className="doc-ficha-persona">
+                      <b>{e.usuario.nombre}</b>
+                      <small>Lo subió</small>
+                    </span>
+                  </div>
+                  <div className="doc-ficha-acciones">
+                    {e.tipo === 'enlace' ? (
+                      <a className="btn doc-ficha-ver" href={e.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size={16} aria-hidden="true" /> Abrir enlace
+                      </a>
+                    ) : tieneVistaPrevia(e) ? <>
+                      <button type="button" className="btn doc-ficha-ver" onClick={() => setViendo(e)}>Ver archivo</button>
+                      <button type="button" className="btn ghost doc-ficha-icono" onClick={() => descargar(e)}
+                        aria-label={`Descargar ${e.nombre}`} title="Descargar"><Download size={16} aria-hidden="true" /></button>
+                    </> : (
+                      <button type="button" className="btn doc-ficha-ver" onClick={() => descargar(e)}>
+                        <Download size={16} aria-hidden="true" /> Descargar
                       </button>
-                    </>}
+                    )}
                   </div>
                 </article>
               ))}

@@ -2,6 +2,12 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.8] - 2026-12-03
+
+### Diseño
+- Nuevas tarjetas de reportes y minutas: ícono y plantilla arriba (y «Word» a la derecha si tiene archivo), título y descripción, fechas en dos columnas (reunión o creación, y actualización), responsable con sus vistas y comentarios, y abajo «Ver minuta» o «Ver reporte» a lo ancho con PDF, Word y eliminar. 
+- Tarjetas de Archivos con el mismo diseño: tipo de archivo arriba (y el dominio si es enlace), nombre, actividad y fecha de subida en dos columnas, quién lo subió y abajo «Ver archivo» a lo ancho con descargar (o «Abrir enlace» / «Descargar» si no tiene vista previa).
+
 ## [0.20.7] - 2026-12-03
 
 ### Diseño

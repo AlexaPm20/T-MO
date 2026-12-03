@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, Clock, Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { IconoPdf, IconoWord } from '../../componentes/IconosDocumento'
 
 // Conexión con el backend (API)
@@ -220,43 +220,58 @@ export default function DocumentosPage({ tipo }) {
           ) : (
             <div className="doc-tarjetas llena desplaza">
               {presentes.map(({ item: d, clave, ...p }) => (
-                <article className={`card doc-mosaico${clasePresencia(p)}`} key={clave}>
-                  <div className="doc-mosaico-cab">
-                    <i className="kpi-ico"><FileText size={20} /></i>
-                    <span className="doc-etiquetas">
-                      <span className="tag p">{nombreCortoPlantilla(plantillaDe(d.plantilla_documento)?.nombre)}</span>
-                      {d.archivo && <span className="tag">Word</span>}
+                <article className={`card doc-ficha${clasePresencia(p)}`} key={clave}>
+                  <div className="doc-ficha-cab">
+                    <i className="doc-ficha-ico"><FileText size={20} /></i>
+                    <span className="tag p">{nombreCortoPlantilla(plantillaDe(d.plantilla_documento)?.nombre)}</span>
+                    {d.archivo && <span className="tag ok doc-ficha-word">Word</span>}
+                  </div>
+                  <div className="doc-ficha-titulo">
+                    <h2>{d.nombre}</h2>
+                    <p className="sub">{d.descripcion || 'Sin descripción'}</p>
+                  </div>
+                  {/* Fechas en dos columnas: la reunión (minutas) o la creación (reportes) y la última actualización */}
+                  <dl className="doc-ficha-fechas">
+                    <div>
+                      <CalendarDays size={16} aria-hidden="true" />
+                      <span>
+                        <dt>{tipo === 'minuta' ? 'Fecha de reunión' : 'Creación'}</dt>
+                        <dd>{tipo === 'minuta' ? (d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—') : fechaCorta(d.fecha_registro)}</dd>
+                      </span>
+                    </div>
+                    <div>
+                      <Clock size={16} aria-hidden="true" />
+                      <span>
+                        <dt>Actualización</dt>
+                        <dd>{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</dd>
+                      </span>
+                    </div>
+                  </dl>
+                  <div className="doc-ficha-autor">
+                    <Avatar nombre={miembros.nombre(d.creado_por)} />
+                    <span className="doc-ficha-persona">
+                      <b>{miembros.nombre(d.creado_por)}</b>
+                      <small>Responsable</small>
+                    </span>
+                    <span className="doc-ficha-cuentas">
+                      <span title={`${d.vistos_por.length} ${d.vistos_por.length === 1 ? 'vista' : 'vistas'}`}><Eye size={15} aria-hidden="true" /> {d.vistos_por.length}</span>
+                      <span title={`${d.comentarios} ${d.comentarios === 1 ? 'comentario' : 'comentarios'}`}><MessageCircle size={15} aria-hidden="true" /> {d.comentarios}</span>
                     </span>
                   </div>
-                  <h2>{d.nombre}</h2>
-                  <p className="sub doc-mosaico-desc">
-                    {d.fecha_inicio && <>Reunión: {fechaHora(d.fecha_inicio)}<br /></>}
-                    {d.descripcion || 'Sin descripción'}
-                  </p>
-                  <div className="row doc-mosaico-autor">
-                    <Avatar nombre={miembros.nombre(d.creado_por)} />
-                    <span className="doc-mosaico-nombre">{miembros.nombre(d.creado_por)}</span>
-                  </div>
-                  {/* Debajo del avatar, alineadas a la izquierda */}
-                  <p className="sub doc-mosaico-meta">
-                    <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>
-                    <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
-                  </p>
-                  <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
-                  <div className="row doc-mosaico-acciones">
-                    <button className="btn sec" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
-                    <button className="btn ghost doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
+                  <div className="doc-ficha-acciones">
+                    <button className="btn doc-ficha-ver" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver {t.uno}</button>
+                    <button className="btn ghost doc-ficha-icono" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
                       disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
                       {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <IconoPdf />}
                     </button>
-                    <button className="btn ghost doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
+                    <button className="btn ghost doc-ficha-icono" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
                       disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
                       {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <IconoWord />}
                     </button>
-                    {puedeEliminar(d) ? (
-                      <button className="btn ghost peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
+                    {puedeEliminar(d) && (
+                      <button className="btn ghost peligro-suave doc-ficha-icono doc-ficha-borrar" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
                         disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
-                    ) : <span className="btn ghost doc-accion doc-accion-hueco" aria-hidden="true" />}
+                    )}
                   </div>
                 </article>
               ))}

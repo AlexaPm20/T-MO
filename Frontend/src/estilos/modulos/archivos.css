@@ -12,10 +12,12 @@
 .archivos-accion { text-align: right; white-space: nowrap }
 .archivos-accion .acciones-doc { display: inline-flex; justify-content: flex-end }
 
-/* Vista de tarjetas (mismo mosaico que Reportes y Minutas) */
-.archivo-mosaico h2 .archivo-nombre { font: inherit; overflow: visible; white-space: normal; overflow-wrap: anywhere }
-.archivo-mosaico .doc-mosaico-acciones .btn { display: inline-flex; align-items: center; gap: 6px }
-.archivo-mosaico .doc-mosaico-cab .tag { max-width: 100% }
+/* Tarjeta de archivo con el diseño de las de reportes y minutas (.doc-ficha, documentos.css) */
+.archivo-ficha h2 .archivo-nombre { font: inherit; overflow: visible; white-space: normal; overflow-wrap: anywhere; text-align: left }
+.archivo-ficha .doc-ficha-ico { background: var(--p-soft); color: var(--p) } /* el ícono conserva el color de su tipo */
+.archivo-ficha .doc-ficha-word { max-width: 45% }
+.archivo-ficha .doc-ficha-fechas dd .enlace-fila { overflow-wrap: anywhere }
+.archivo-ficha .doc-ficha-ver { display: inline-flex; align-items: center; gap: 8px }
 
 @media (max-width: 560px) {
   .archivos-card { padding: 4px }
