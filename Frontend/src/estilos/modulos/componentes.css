@@ -954,6 +954,7 @@ button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
    más larga (más el punto de color y el margen de la lista) para coincidir con la lista desplegada */
 .selector-texto { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) }
 .selector-texto > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.selector-texto > .selector-medida { visibility: hidden; height: 0; padding-right: 10px; font-size: 14.5px }
+.selector-texto > .selector-medida { visibility: hidden; height: 0; padding-right: 18px; font-size: 14.5px; font-weight: 600 }
+.selector-texto > .selector-medida.detalle { font-size: 12.5px; font-weight: 400 }
 .selector-texto > .selector-medida.con-punto { padding-left: 20px }
 .barra-filtros .selector.chico, .filtros-plegables .selector.chico { max-width: min(300px, 100%) }

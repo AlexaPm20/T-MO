@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.7] - 2026-12-03
+
+### Diseño
+- Selects compactos (filtros, encabezados de tarjetas y tablas): el campo mide su opción más larga contando su detalle (por ejemplo «14 actividades»), y la lista abre exactamente del mismo ancho, sin partir el texto.
+
 ## [0.20.6] - 2026-12-03
 
 ### Diseño
