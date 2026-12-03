@@ -153,7 +153,7 @@ export default function UsuariosEquiposPage() {
             <option value="sin">Sin área</option>
           </Selector>
           {esLider && (
-            <button className={`btn chico boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
+            <button className={`btn boton-invitar${invitando ? ' ghost' : ''}`} aria-expanded={invitando} onClick={() => setInvitando(!invitando)}>
               {invitando ? <><X size={16} /> Cerrar</> : <><UserPlus size={16} /> Invitar</>}
             </button>
           )}

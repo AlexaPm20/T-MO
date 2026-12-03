@@ -50,8 +50,10 @@ export default function Selector({ value, onChange, children, disabled, classNam
       const campo = caja.current.getBoundingClientRect()
       const alto = panel.current?.offsetHeight ?? 280
       const arriba = campo.bottom + 6 + alto > window.innerHeight && campo.top - 6 - alto > 0
-      const ancho = Math.max(campo.width, 220)
-      setPosicion({ left: Math.min(campo.left, window.innerWidth - ancho - 12), width: ancho,
+      // Mismo ancho y borde izquierdo que el campo: la lista no se ensancha ni se sale del contenido (las opciones largas
+      // pasan a otro renglón); solo se recorre si el campo mismo quedara pegado al borde de la pantalla
+      const ancho = Math.min(campo.width, window.innerWidth - 24)
+      setPosicion({ left: Math.max(12, Math.min(campo.left, window.innerWidth - ancho - 12)), width: ancho,
         top: arriba ? campo.top - 6 - alto : campo.bottom + 6, arriba })
     }
     colocar()

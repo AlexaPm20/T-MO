@@ -2,6 +2,12 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.2] - 2026-12-03
+
+### Diseño
+- La lista que despliega cada select mide lo mismo que su campo y se alinea con él: ya no se ensancha ni se sale del margen del contenido. Las opciones largas pasan a otro renglón y, en listas muy angostas, la elegida se marca solo con su color.
+- Barras de filtros con todos los controles del mismo alto y el mismo borde: las pestañas de estado y de vista, los selects, el buscador y los botones («Archivados», «Invitar»).
+
 ## [0.20.1] - 2026-12-03
 
 ### Diseño

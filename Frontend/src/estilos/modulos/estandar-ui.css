@@ -166,7 +166,8 @@
   align-items: center;
   gap: 3px;
   padding: 3px;
-  border: 1px solid var(--ln);
+  /* Mismo borde que selects, buscadores y botones: junto a ellos en una barra se ve del mismo alto */
+  border: var(--control-borde);
   border-radius: var(--control-radio);
   background: var(--gris-claro);
   overflow: visible;

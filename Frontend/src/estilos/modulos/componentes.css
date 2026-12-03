@@ -256,11 +256,17 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .selector-panel { position: fixed; z-index: 70; max-width: calc(100vw - 24px); padding: 6px; font-weight: 400; background: var(--card) }
 .selector-panel ul { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; scrollbar-width: thin }
 .selector-panel li { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer; font-size: 14.5px }
-.selector-panel li > span { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.selector-panel li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere }
 .selector-panel li small { color: var(--mu); font-size: 12.5px }
 .selector-panel li.marcada { background: var(--p-soft) }
 .selector-panel li[aria-selected=true] { color: var(--p); font-weight: 600 }
 .selector-panel li.deshabilitada { color: var(--deshabilitado); cursor: default }
+/* La lista mide lo mismo que su campo: si queda muy angosta, la elegida se distingue solo por su color y el texto gana espacio */
+.selector-panel { container-type: inline-size }
+@container (max-width: 170px) {
+  .selector-panel li { padding-inline: 10px }
+  .selector-panel .selector-check { display: none }
+}
 .selector-check { flex: none; color: var(--p) }
 .selector-nada { color: var(--mu); cursor: default !important }
 .selector-buscar { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; padding: 8px 10px; border-radius: 10px; background: var(--p-soft); color: var(--mu); font-weight: 400 }
