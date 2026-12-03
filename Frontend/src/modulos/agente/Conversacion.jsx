@@ -12,6 +12,7 @@ import { AGENTE_CHAT, AGENTE_CONVERSACION, AGENTE_SUGERENCIAS, CONSOLA_CHAT } fr
 
 // Componentes
 import Resaltado from '../../componentes/Resaltado'
+import TextoAgente from './TextoAgente'
 import Esqueleto from '../../componentes/Esqueleto'
 import { useAparece } from '../../componentes/cargaSuave'
 import { usePresencia } from '../../utilidades/presencia'
@@ -220,7 +221,7 @@ export default function Conversacion({ nombre, ruta = AGENTE_CHAT, mostrarVia = 
         {abriendo && <li><Esqueleto forma="conversacion" etiqueta="Abriendo conversación" /></li>}
         {mensajes.map((m, i) => (
           <li key={i} className={`burbuja ${m.de}${i >= historial.length ? ' burbuja-entra' : ''}`}>
-            <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>
+            {m.de === 'agente' ? <TextoAgente texto={m.texto} /> : <p>{m.de === 'yo' ? m.texto : <Resaltado texto={m.texto} />}</p>}
             {mostrarVia && m.via && (
               <span className="via-chat" title={m.tool ? `Herramienta: ${m.tool}` : undefined}>
                 {VIAS[m.via]?.etiqueta ?? m.via}{m.tokens?.salida ? `, ${m.tokens.entrada + m.tokens.salida} tokens` : ''}

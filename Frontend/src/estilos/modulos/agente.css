@@ -398,3 +398,24 @@
 .agente-bloque-titulo { display: inline-flex; align-items: center; gap: 5px; color: var(--mu); font-size: var(--t-xs); font-weight: 700; letter-spacing: .02em }
 .agente-sugerencias-bloque { display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 0; flex: none }
 .agente-sugerencias-bloque .agente-sugerencias { justify-content: flex-start }
+
+/* Respuestas largas de Tmo-T AI (TextoAgente.jsx): enumeraciones y varias oraciones como lista, y cada énfasis con
+   el color de lo que nombra (ruta lila, botón azul, nombre en azul principal y campo en verde) */
+.texto-agente { display: flex; flex-direction: column; gap: 6px; line-height: 1.5 }
+.texto-agente p { margin: 0 }
+.texto-agente-lista { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 5px }
+.texto-agente-lista li::marker { color: var(--p); font-weight: 700 }
+.texto-agente-cierre { font-weight: 600 }
+.burbuja .enfasis-nombre { color: var(--p) }
+.burbuja .enfasis-ruta { color: var(--a-texto) }
+.burbuja .enfasis-boton { padding: 0 6px; border-radius: 6px; background: var(--p-soft); color: var(--p) }
+.burbuja .enfasis-campo { color: var(--ok) }
+
+/* Mis dispositivos sin Stick vinculado: el aviso ocupa el alto del panel, con más aire entre sus partes, y la nota
+   sobre el audio queda al pie */
+.cajon-cuerpo:has(> .dispositivo) { display: flex; flex-direction: column }
+.cajon-cuerpo > .dispositivo { flex: 1 0 auto; gap: 20px }
+.dispositivo > .estado-contenido.compacto { flex: 1; justify-content: center; gap: 14px; padding-block: 24px }
+.dispositivo > .estado-contenido.compacto .row { gap: 10px; justify-content: center }
+.dispositivo > .estado-contenido.compacto .estado-contenido-pie { max-width: 36ch; margin-inline: auto }
+.dispositivo > .dispositivo-nota { margin-top: auto }

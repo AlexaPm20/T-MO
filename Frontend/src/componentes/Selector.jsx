@@ -41,6 +41,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
   const lista = useRef(null)
   const anchoNatural = useRef(0)
   const idLista = useId()
+  const compacto = /(^|\s)chico(\s|$)/.test(className) && !/(^|\s)campo(\s|$)/.test(className)
 
   const visibles = buscar ? elegibles.filter((o) => sinAcentos(`${o.texto} ${o.detalle ?? ''}`).includes(sinAcentos(buscar))) : elegibles
 
@@ -119,7 +120,13 @@ export default function Selector({ value, onChange, children, disabled, classNam
         title={actual && actual !== ayuda ? actual.texto : undefined}
         aria-controls={abierto ? idLista : undefined} onClick={() => (abierto ? setAbierto(false) : abrir())} {...resto}>
         {actual?.color && <i className="selector-punto" style={{ background: actual.color }} />}
-        <span className={actual && actual !== ayuda ? 'selector-valor' : 'selector-vacio'}>{actual?.texto ?? ayuda?.texto ?? 'Elige…'}</span>
+        {compacto ? (
+          /* En filtros el campo mide lo que su opción más larga: así abarca lo mismo que la lista al abrirse */
+          <span className="selector-texto">
+            <span className={actual && actual !== ayuda ? 'selector-valor' : 'selector-vacio'}>{actual?.texto ?? ayuda?.texto ?? 'Elige…'}</span>
+            {opciones.map((o) => <span key={o.valor} className={`selector-medida${o.color ? ' con-punto' : ''}`} aria-hidden="true">{o.texto}</span>)}
+          </span>
+        ) : <span className={actual && actual !== ayuda ? 'selector-valor' : 'selector-vacio'}>{actual?.texto ?? ayuda?.texto ?? 'Elige…'}</span>}
         <ChevronDown size={16} className="selector-flecha" />
       </button>
       {/* La lista va sobre el body: así no la recorta ni la desplaza un contenedor con overflow, filter o transform */}

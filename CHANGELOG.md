@@ -2,6 +2,18 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.4] - 2026-12-03
+
+### Diseño
+- Interruptores (Todas / Mis actividades, vista de tarjetas o lista y demás): sin relleno gris en la pista; solo el borde y la opción elegida.
+- Selects de los filtros: el campo mide lo que su opción más larga, así abarca lo mismo que la lista al abrirse.
+- Reportes y minutas en lista: un solo botón de ojo para ver y comentar; las descargas y eliminar quedan dentro del documento. En tarjetas, más espacio entre vistas y comentarios.
+- Archivos en lista: botones solo con ícono (ver, descargar o abrir enlace); las tarjetas conservan el texto.
+- Etiquetas de rol, estado y prioridad en tablas, todas del mismo ancho.
+- Tmo-T AI: las enumeraciones y respuestas largas se muestran como lista, y los énfasis llevan color según lo que nombran (ruta, botón, nombre o campo).
+- Mis dispositivos sin Stick vinculado: el aviso ocupa todo el panel con más separación.
+- Mi perfil sin desplazamiento en escritorio: la tarjeta de contraseña y la del perfil usan menos alto.
+
 ## [0.20.3] - 2026-12-03
 
 ### Diseño

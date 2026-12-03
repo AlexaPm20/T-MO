@@ -294,3 +294,6 @@ html[data-tema="oscuro"] {
 .doc-nombre { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0 }
 .doc-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
 .doc-nombre .doc-etiquetas { margin-top: 0 }
+/* Vistas y comentarios de la tarjeta separados entre sí */
+.doc-mosaico-meta > span[title] { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
+.doc-mosaico-meta > span[title] + span[title] { margin-left: 14px }

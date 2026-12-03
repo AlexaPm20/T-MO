@@ -813,7 +813,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 
 /* Interruptor: opciones dentro de una pista redondeada, como un switch; la elegida conserva el color del módulo */
 .interruptor { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px; border: 1px solid var(--ln);
-  border-radius: 99px; background: var(--gris-claro) }
+  border-radius: 99px; background: transparent }
 .interruptor .chip { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 6px 14px; color: var(--mu); box-shadow: none }
 .interruptor .chip.chip-icono { padding: 6px 10px }
 .interruptor .chip:hover:not([aria-pressed=true]) { color: var(--p) }
@@ -841,12 +841,12 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .barra-filtros .filtro.buscar input { min-width: 0; width: 100% }
 .interruptor .chip.alerta:not([aria-pressed=true]) { color: var(--bad) }
 /* Variante blanca (encabezado de Actividades «Todas / Mis actividades»): pista gris y pastilla blanca con texto azul */
-.interruptor.interruptor-blanco { flex: none; background: var(--gris-claro) }
+.interruptor.interruptor-blanco { flex: none; background: transparent }
 .interruptor.interruptor-blanco .chip { white-space: nowrap }
-.interruptor.interruptor-blanco .interruptor-pastilla { background: var(--card); box-shadow: var(--sombra-baja) }
+.interruptor.interruptor-blanco .interruptor-pastilla { background: var(--p-soft); box-shadow: none }
 .interruptor.interruptor-blanco .chip[aria-pressed=true] { color: var(--p) }
-.interruptor.interruptor-blanco:not(.con-pastilla) .chip[aria-pressed=true] { background: var(--card) }
-.interruptor.interruptor-blanco .chip[aria-pressed=true] .cuenta { background: var(--p-soft); color: var(--p) }
+.interruptor.interruptor-blanco:not(.con-pastilla) .chip[aria-pressed=true] { background: var(--p-soft) }
+.interruptor.interruptor-blanco .chip[aria-pressed=true] .cuenta { background: var(--card); color: var(--p) }
 @media (max-width: 560px) { .interruptor.interruptor-blanco .chip { padding: 6px 10px; font-size: 13px } }
 /* Variante chica (selección única dentro de formularios y ventanas): menos relleno y letra menor, sin estirarse a lo ancho */
 .interruptor.chico { align-self: flex-start; max-width: 100%; gap: 2px; padding: 2px }
@@ -950,3 +950,10 @@ button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
   background: transparent; color: var(--mu); cursor: pointer }
 .login-sesion-cerrar:hover { background: var(--card); color: var(--tx) }
 .login-sesion-volver { align-self: flex-start; font-size: var(--t-xs); margin-top: 2px }
+/* Selector de filtros: el texto elegido y, ocultas en la misma celda, todas las opciones; el campo toma el ancho de la
+   más larga (más el punto de color y el margen de la lista) para coincidir con la lista desplegada */
+.selector-texto { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) }
+.selector-texto > span { grid-area: 1 / 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.selector-texto > .selector-medida { visibility: hidden; height: 0; padding-right: 10px; font-size: 14.5px }
+.selector-texto > .selector-medida.con-punto { padding-left: 20px }
+.barra-filtros .selector.chico, .filtros-plegables .selector.chico { max-width: min(300px, 100%) }

@@ -170,7 +170,8 @@
   /* Mismo borde que selects, buscadores y botones: junto a ellos en una barra se ve del mismo alto */
   border: var(--control-borde);
   border-radius: var(--control-radio);
-  background: var(--gris-claro);
+  /* Sin relleno de pista: solo el borde y la opción elegida */
+  background: transparent;
   overflow: visible;
   max-width: 100%;
 }
@@ -194,7 +195,7 @@
 .interruptor .chip.chip-icono { width: 32px; min-width: 32px; padding: 0; }
 .interruptor .chip:hover:not([aria-pressed="true"]) { color: var(--p); background: var(--p-soft); }
 .interruptor .chip[aria-pressed="true"] { background: var(--p-fondo); color: #fff; }
-.interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--card); color: var(--p); }
+.interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--p-soft); color: var(--p); }
 .chip {
   display: inline-flex;
   align-items: center;
@@ -355,3 +356,6 @@
   height: var(--control-alto);
   min-height: var(--control-alto);
 }
+
+/* Etiquetas de estado, prioridad y rol en tablas: todas del mismo ancho y centradas para leerse como columna */
+.tabla td > .tag:not(.tag-equipo), .vista-lista td > .tag { min-width: 92px; text-align: center; }

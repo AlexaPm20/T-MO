@@ -10,7 +10,7 @@
 .archivos-persona .av { width: 26px; height: 26px; font-size: 10px }
 .archivos-fecha { white-space: nowrap; font-variant-numeric: tabular-nums }
 .archivos-accion { text-align: right; white-space: nowrap }
-.archivos-accion .btn { display: inline-flex; align-items: center; gap: 6px }
+.archivos-accion .acciones-doc { display: inline-flex; justify-content: flex-end }
 
 /* Vista de tarjetas (mismo mosaico que Reportes y Minutas) */
 .archivo-mosaico h2 .archivo-nombre { font: inherit; overflow: visible; white-space: normal; overflow-wrap: anywhere }

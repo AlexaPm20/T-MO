@@ -190,7 +190,7 @@ export default function ArchivosPage() {
                       <th>Actividad</th>
                       <th>Subido por</th>
                       <th>Fecha</th>
-                      <th aria-label="Acción" />
+                      <th aria-label="Acciones" />
                     </tr>
                   </thead>
                   <tbody>
@@ -219,15 +219,20 @@ export default function ArchivosPage() {
                         </td>
                         <td className="archivos-fecha">{fechaCorta(e.fecha_registro)}</td>
                         <td className="archivos-accion">
-                          {e.tipo === 'enlace' ? (
-                            <a className="btn ghost chico" href={e.url} target="_blank" rel="noopener noreferrer">
-                              <ExternalLink size={15} aria-hidden="true" /> Abrir
-                            </a>
-                          ) : (
-                            <button type="button" className="btn ghost chico" onClick={() => descargar(e)}>
-                              <Download size={15} aria-hidden="true" /> Descargar
-                            </button>
-                          )}
+                          {/* En la lista solo íconos; las tarjetas conservan el texto */}
+                          <span className="fila-doc acciones-doc">
+                            {e.tipo === 'enlace' ? (
+                              <a className="btn ghost chico doc-accion" href={e.url} target="_blank" rel="noopener noreferrer"
+                                aria-label={`Abrir ${e.nombre}`} title="Abrir enlace"><ExternalLink size={16} aria-hidden="true" /></a>
+                            ) : <>
+                              {tieneVistaPrevia(e) && (
+                                <button type="button" className="btn sec chico doc-accion" onClick={() => setViendo(e)}
+                                  aria-label={`Ver ${e.nombre}`} title="Ver"><Eye size={16} aria-hidden="true" /></button>
+                              )}
+                              <button type="button" className="btn ghost chico doc-accion" onClick={() => descargar(e)}
+                                aria-label={`Descargar ${e.nombre}`} title="Descargar"><Download size={16} aria-hidden="true" /></button>
+                            </>}
+                          </span>
                         </td>
                       </tr>
                     ))}
