@@ -235,12 +235,13 @@ export default function DocumentosPage({ tipo }) {
                   </p>
                   <div className="row doc-mosaico-autor">
                     <Avatar nombre={miembros.nombre(d.creado_por)} />
-                    <span className="sub doc-mosaico-meta">
-                      {miembros.nombre(d.creado_por)}.{' '}
-                      <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>
-                      <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
-                    </span>
+                    <span className="doc-mosaico-nombre">{miembros.nombre(d.creado_por)}</span>
                   </div>
+                  {/* Debajo del avatar, alineadas a la izquierda */}
+                  <p className="sub doc-mosaico-meta">
+                    <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>
+                    <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
+                  </p>
                   <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
                   <div className="row doc-mosaico-acciones">
                     <button className="btn sec" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>

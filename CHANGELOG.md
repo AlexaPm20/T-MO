@@ -2,6 +2,12 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.6] - 2026-12-03
+
+### Diseño
+- Interruptores (Archivos / Enlaces, tarjetas / lista, Todas / Mis actividades y los demás) otra vez con su relleno y su borde, como antes de la 0.20.4; solo se quitan la sombra de la opción elegida y el aro oscuro que le aparecía al pasar el mouse.
+- Tarjetas de reportes y minutas: avatar y nombre de quien lo publicó en un renglón y, debajo, alineadas a la izquierda, las vistas y los comentarios.
+
 ## [0.20.4] - 2026-12-03
 
 ### Diseño

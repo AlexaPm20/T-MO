@@ -170,8 +170,7 @@
   /* Mismo borde que selects, buscadores y botones: junto a ellos en una barra se ve del mismo alto */
   border: var(--control-borde);
   border-radius: var(--control-radio);
-  /* Sin relleno de pista: solo el borde y la opción elegida */
-  background: transparent;
+  background: var(--gris-claro);
   overflow: visible;
   max-width: 100%;
 }
@@ -195,7 +194,10 @@
 .interruptor .chip.chip-icono { width: 32px; min-width: 32px; padding: 0; }
 .interruptor .chip:hover:not([aria-pressed="true"]) { color: var(--p); background: var(--p-soft); }
 .interruptor .chip[aria-pressed="true"] { background: var(--p-fondo); color: #fff; }
-.interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--p-soft); color: var(--p); }
+.interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--card); color: var(--p); }
+/* Las opciones no toman el borde ni la sombra de los chips sueltos: al pasar el mouse no aparece un aro oscuro sobre el ícono */
+.interruptor .chip:hover,
+.interruptor .chip[aria-pressed="true"] { border-color: transparent; box-shadow: none; }
 .chip {
   display: inline-flex;
   align-items: center;
