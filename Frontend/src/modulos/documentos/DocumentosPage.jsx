@@ -1,8 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageSquare, Plus, Trash2 } from 'lucide-react'
-import { IconoPdf, IconoWord } from '../../componentes/IconosDocumento'
+import { Eye, FileText, LayoutGrid, LayoutTemplate, List, MessageSquare, Plus } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -116,8 +115,7 @@ export default function DocumentosPage({ tipo }) {
     setEditando(null)
   }
 
-  // Eliminar: su autor o un líder. Una minuta libera su reunión para que se le pueda hacer otra.
-  const puedeEliminar = (d) => d.creado_por === usuario.id || rol === 'lider'
+  // Eliminar (desde la vista del documento). Una minuta libera su reunión para que se le pueda hacer otra.
   const pedirEliminar = async (d) => {
     const reunion = tipo === 'minuta' && d.fecha_inicio
       ? ` La reunión del ${fechaHora(d.fecha_inicio)} quedará sin minuta y podrás hacerle una nueva.` : ''
@@ -134,8 +132,6 @@ export default function DocumentosPage({ tipo }) {
   const pdf = (d) => descargaPdf.mutateAsync({ doc: d, contexto: {
     meta: meta(d), campos: plantillaDe(d.plantilla_documento)?.campos, cliente } }).catch(() => undefined)
   const word = (d) => descargaWord.mutateAsync(d).catch(() => undefined)
-  const bajaPdf = (d) => descargaPdf.isPending && descargaPdf.variables?.doc.id === d.id
-  const bajaWord = (d) => descargaWord.isPending && descargaWord.variables?.id === d.id
   // Al pasar el mouse o enfocar «Nuevo…», si hay plantillas Word ya empieza a bajar lo necesario para abrirlas
   const adelantarWord = () => {
     const words = plantillas.filter((p) => p.archivo).map((p) => p.archivo)
@@ -207,8 +203,7 @@ export default function DocumentosPage({ tipo }) {
                         <td className="num">
                           <div className="fila-doc acciones-doc">
                             {/* Descargas y eliminar están dentro de la vista del documento */}
-                            <button className="btn sec chico doc-accion" onClick={() => setViendo(d.id)} {...precargar(d)}
-                              aria-label={`Ver y comentar ${d.nombre}`} title="Ver y comentar"><Eye size={16} /></button>
+                            <button className="btn sec chico" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
                           </div>
                         </td>
                       </tr>
@@ -235,27 +230,19 @@ export default function DocumentosPage({ tipo }) {
                   </p>
                   <div className="row doc-mosaico-autor">
                     <Avatar nombre={miembros.nombre(d.creado_por)} />
+                    {/* Nombre de quien lo publicó y, debajo, sus vistas y comentarios */}
                     <span className="sub doc-mosaico-meta">
-                      {miembros.nombre(d.creado_por)}.{' '}
-                      <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>
-                      <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
+                      <span className="doc-mosaico-nombre">{miembros.nombre(d.creado_por)}</span>
+                      <span className="doc-mosaico-cuentas">
+                        <span title="Visto por"><Eye size={14} /> {d.vistos_por.length} {d.vistos_por.length === 1 ? 'vista' : 'vistas'}</span>
+                        <span title="Comentarios"><MessageSquare size={14} /> {d.comentarios} {d.comentarios === 1 ? 'comentario' : 'comentarios'}</span>
+                      </span>
                     </span>
                   </div>
                   <p className="sub doc-mosaico-fecha">Última actualización: {fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</p>
                   <div className="row doc-mosaico-acciones">
+                    {/* Descargas y eliminar están dentro de la vista del documento */}
                     <button className="btn sec" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
-                    <button className="btn ghost doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
-                      disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
-                      {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <IconoPdf />}
-                    </button>
-                    <button className="btn ghost doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
-                      disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
-                      {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <IconoWord />}
-                    </button>
-                    {puedeEliminar(d) ? (
-                      <button className="btn ghost peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
-                        disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
-                    ) : <span className="btn ghost doc-accion doc-accion-hueco" aria-hidden="true" />}
                   </div>
                 </article>
               ))}

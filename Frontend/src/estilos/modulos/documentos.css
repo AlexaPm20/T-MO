@@ -219,7 +219,7 @@ html[data-tema="oscuro"] {
   .mod-lista-docs th, .mod-lista-docs .doc-autor, .mod-lista-docs .doc-reunion, .mod-lista-docs .doc-fecha,
   .mod-lista-docs td.num { white-space: nowrap }
   .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { position: sticky; right: 0; z-index: 1;
-    background: var(--card); border-left: 1px solid var(--ln) }
+    background: var(--card); }
   .mod-lista-docs th[aria-label="Acciones"] { z-index: 2 }
   /* Mientras quede contenido escondido a la derecha (lo marca utilidades/sombraDesplazamiento.js), una sombra suave avisa
      que la tabla se desplaza; al llegar al final o si la tabla cabe completa, solo queda la línea del borde izquierdo */
@@ -294,6 +294,8 @@ html[data-tema="oscuro"] {
 .doc-nombre { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0 }
 .doc-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px }
 .doc-nombre .doc-etiquetas { margin-top: 0 }
-/* Vistas y comentarios de la tarjeta separados entre sí */
-.doc-mosaico-meta > span[title] { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
-.doc-mosaico-meta > span[title] + span[title] { margin-left: 14px }
+/* Tarjeta: nombre de quien lo publicó y, debajo, vistas y comentarios separados entre sí */
+.doc-mosaico-meta { display: flex; flex-direction: column; gap: 3px }
+.doc-mosaico-nombre { color: var(--tx); font-weight: 600 }
+.doc-mosaico-cuentas { display: flex; flex-wrap: wrap; gap: 4px 14px }
+.doc-mosaico-cuentas > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }

@@ -8,7 +8,7 @@ import { Cpu, Ellipsis, Gauge, History, MessageSquare, MessagesSquare, Palette, 
 import { api } from '../../conexion/cliente'
 
 // Variables de la API (rutas del backend)
-import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, AGENTE_OFICINA_DIA_LIBRE, AGENTE_OFICINA_PROYECTO } from '../api'
+import { AGENTE_CONVERSACION, AGENTE_CONVERSACIONES, AGENTE_OFICINA, AGENTE_OFICINA_DIA_LIBRE, AGENTE_OFICINA_PROYECTO, CONSOLA_CHAT } from '../api'
 
 // Sesión y proyecto activo
 import { useSesion } from '../../auth/contexto'
@@ -52,10 +52,18 @@ export default function AgentePage() {
   return <VistaAgente key={usuario.id} usuario={usuario} />
 }
 
-function VistaAgente({ usuario }) {
+// Chat de la consola: la misma pantalla del agente (chat, historial y dispositivos), pero cada respuesta dice cómo se
+// resolvió y queda en el registro con canal «consola»
+export function ChatAgenteConsola() {
+  const { usuario } = useSesion()
+  return <VistaAgente key={usuario.id} usuario={usuario} consola />
+}
+
+function VistaAgente({ usuario, consola = false }) {
   const esLider = useEsLider()
   const activo = useProyectoActivo()?.proyecto?.id ?? null
-  const [vista, setVista] = useState('chat')
+  const [vistaElegida, setVista] = useState('chat')
+  const vista = consola ? 'chat' : vistaElegida // la consola solo tiene el chat
   const [oficinaElegida, setOficinaElegida] = useState(leerOficinaGuardada)
   const cliente = useQueryClient()
   // Siempre hay un panel abierto; al entrar, el historial
@@ -63,7 +71,7 @@ function VistaAgente({ usuario }) {
   const [personalizando, setPersonalizando] = useState(false)
   const [cambiandoDiaLibre, setCambiandoDiaLibre] = useState(false)
   const [editando, setEditando] = useState(null)
-  const clave = `tmo.agente.conversacion.${usuario.id}`
+  const clave = `tmo.${consola ? 'consola' : 'agente'}.conversacion.${usuario.id}` // cada pantalla recuerda su última conversación
   const [chat, setChat] = useState(() => {
     try {
       const id = localStorage.getItem(clave)
@@ -204,14 +212,15 @@ function VistaAgente({ usuario }) {
 
   return (
     <div className="agente-pagina">
-      <Encabezado titulo={vista === 'oficina' ? 'Oficina' : esLider ? 'Agente inteligente' : 'Mi agente'}
-        sub={vista === 'oficina' ? 'Lo que pasa en cada proyecto, en un solo lugar' : undefined}>
-        {usuario.admin_agente && <Link className="btn ghost" to="/consola" title="Dashboard, banco de respuestas y registro de preguntas"><Gauge size={16} /> Consola</Link>}
+      <Encabezado titulo={consola ? 'Chat' : vista === 'oficina' ? 'Oficina' : esLider ? 'Agente inteligente' : 'Mi agente'}
+        sub={consola ? 'Prueba a Tmo-T AI con tus permisos; cada respuesta indica cómo se resolvió y queda en el registro'
+          : vista === 'oficina' ? 'Lo que pasa en cada proyecto, en un solo lugar' : undefined}>
+        {!consola && usuario.admin_agente && <Link className="btn ghost" to="/consola" title="Dashboard, banco de respuestas y registro de preguntas"><Gauge size={16} /> Consola</Link>}
         {vista === 'chat' && <button className="btn ghost" onClick={() => abrirChat(null)}><Plus size={16} /> Nueva conversación</button>}
       </Encabezado>
 
       {/* Barra blanca como la de Actividades: las pestañas siempre y el proyecto solo en Oficina */}
-      <div className="card barra-filtros agente-barra" role="group" aria-label="Vista del agente">
+      {!consola && <div className="card barra-filtros agente-barra" role="group" aria-label="Vista del agente">
         <div className="barra-filtros-izq">
           <Interruptor pestanas className="agente-pestanas" etiqueta="Vista del agente" valor={vista} onCambio={setVista}
             opciones={[{ valor: 'chat', etiqueta: 'Chat' }, { valor: 'oficina', etiqueta: 'Oficina' }]} />
@@ -237,7 +246,7 @@ function VistaAgente({ usuario }) {
             </Selector>
           </div>
         )}
-      </div>
+      </div>}
 
       {vista === 'oficina' ? (
         <Suspense fallback={<Esqueleto forma="oficina" etiqueta="Preparando la oficina" />}>
@@ -249,7 +258,8 @@ function VistaAgente({ usuario }) {
       <div className="agente-bento">
         {chat ? (
           <Conversacion key={chat.vista} nombre={usuario.nombre_pila ?? usuario.nombre}
-            usuarioId={usuario.id} idInicial={chat.idInicial} onGuardar={guardarChat} />
+            usuarioId={usuario.id} idInicial={chat.idInicial} onGuardar={guardarChat}
+            {...(consola ? { ruta: CONSOLA_CHAT, mostrarVia: true } : {})} />
         ) : <section className="agente-chat"><Esqueleto forma="conversacion" className="llena" etiqueta="Abriendo conversación" /></section>}
         <div className="agente-lateral">
           <div className="agente-accesos">

@@ -167,8 +167,8 @@
   align-items: center;
   gap: 3px;
   padding: 3px;
-  /* Mismo borde que selects, buscadores y botones: junto a ellos en una barra se ve del mismo alto */
-  border: var(--control-borde);
+  /* Sin borde visible ni relleno: solo la opción elegida. El borde transparente conserva el alto de los demás controles */
+  border: 1px solid transparent;
   border-radius: var(--control-radio);
   /* Sin relleno de pista: solo el borde y la opción elegida */
   background: transparent;
@@ -196,6 +196,9 @@
 .interruptor .chip:hover:not([aria-pressed="true"]) { color: var(--p); background: var(--p-soft); }
 .interruptor .chip[aria-pressed="true"] { background: var(--p-fondo); color: #fff; }
 .interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--p-soft); color: var(--p); }
+.interruptor .chip,
+.interruptor .chip:hover,
+.interruptor .chip:focus { border-color: transparent; box-shadow: none; } /* ningún borde tapa el ícono de la opción */
 .chip {
   display: inline-flex;
   align-items: center;
