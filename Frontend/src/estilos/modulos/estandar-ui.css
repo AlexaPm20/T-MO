@@ -42,7 +42,8 @@
 .btn.peligro:hover { background: var(--bad-fuerte); color: #fff; box-shadow: none; }
 .btn.chico { min-height: var(--control-alto-chico); padding: 0 12px; font-size: 12.5px; border-radius: var(--control-radio); }
 .btn.chico svg { width: 14px; height: 14px; }
-.btn.chico[aria-label]:has(> svg) { width: 32px; min-width: 32px; padding: 0; }
+/* Solo-ícono: los que además llevan texto visible se marcan con .con-texto y conservan su ancho y padding */
+.btn.chico[aria-label]:has(> svg):not(.con-texto) { width: 32px; min-width: 32px; padding: 0; }
 .btn-icono { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; }
 .encabezado-acciones > .btn,
 .encabezado-acciones > a.btn { min-height: var(--control-alto); padding: 0 18px; font-size: 13.5px; }

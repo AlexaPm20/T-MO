@@ -39,6 +39,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
   const caja = useRef(null)
   const panel = useRef(null)
   const lista = useRef(null)
+  const anchoNatural = useRef(0)
   const idLista = useId()
 
   const visibles = buscar ? elegibles.filter((o) => sinAcentos(`${o.texto} ${o.detalle ?? ''}`).includes(sinAcentos(buscar))) : elegibles
@@ -48,13 +49,24 @@ export default function Selector({ value, onChange, children, disabled, classNam
     if (!abierto) return
     const colocar = () => {
       const campo = caja.current.getBoundingClientRect()
-      const alto = panel.current?.offsetHeight ?? 280
-      const arriba = campo.bottom + 6 + alto > window.innerHeight && campo.top - 6 - alto > 0
-      // Mismo ancho y borde izquierdo que el campo: la lista no se ensancha ni se sale del contenido (las opciones largas
-      // pasan a otro renglón); solo se recorre si el campo mismo quedara pegado al borde de la pantalla
-      const ancho = Math.min(campo.width, window.innerWidth - 24)
-      setPosicion({ left: Math.max(12, Math.min(campo.left, window.innerWidth - ancho - 12)), width: ancho,
-        top: arriba ? campo.top - 6 - alto : campo.bottom + 6, arriba })
+      const el = panel.current, ul = lista.current
+      // Medidas naturales de la lista completa (sin recorte): así se decide el tamaño y no aparece barra si cabe
+      const natural = el ? el.offsetHeight - (ul?.clientHeight ?? 0) + (ul?.scrollHeight ?? 0) : 280
+      // Sin ancho fijo todavía (recién abierto) el panel toma el de su opción más larga: se guarda para las demás colocaciones
+      if (el && !el.style.width) anchoNatural.current = el.offsetWidth + 1 // offsetWidth: sin la escala de la animación de entrada
+      // Límites: el área de contenido (sin su padding) del modal o de la página, y nunca a menos de 12 px de la pantalla
+      const zona = caja.current.closest('.modal, .dlg, main')
+      const z = zona?.getBoundingClientRect(), cs = zona && getComputedStyle(zona)
+      const minX = Math.max(12, z ? z.left + parseFloat(cs.paddingLeft) : 0)
+      const maxX = Math.min(window.innerWidth - 12, z ? z.right - parseFloat(cs.paddingRight) : window.innerWidth)
+      // Al menos el ancho del campo, o el de su opción más larga si es mayor, sin pasar los márgenes del contenido
+      const ancho = Math.min(Math.max(campo.width, anchoNatural.current), maxX - minX)
+      const left = Math.max(minX, Math.min(campo.left, maxX - ancho))
+      // Alto: toda la lista si cabe abajo (o arriba); si no, el lado con más espacio y solo ahí se desplaza
+      const abajo = window.innerHeight - campo.bottom - 18, encima = campo.top - 18
+      const arriba = natural > abajo && encima > abajo
+      const alto = Math.min(natural, arriba ? encima : abajo)
+      setPosicion({ left, width: ancho, alto, top: arriba ? campo.top - 6 - alto : campo.bottom + 6, arriba })
     }
     colocar()
     window.addEventListener('resize', colocar)
@@ -114,7 +126,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
       {montado && createPortal(
         /* preventDefault: dentro de un <label>, el clic en una opción no debe volver a abrir la lista */
         <div className={`selector-panel${posicion?.arriba ? ' hacia-arriba' : ''}${saliendo ? ' saliendo' : ''}`} ref={panel} inert={saliendo || undefined}
-          style={posicion ? { left: posicion.left, width: posicion.width, top: posicion.top } : { visibility: 'hidden' }} onClick={(e) => e.preventDefault()}>
+          style={posicion ? { left: posicion.left, width: posicion.width, top: posicion.top, maxHeight: posicion.alto } : { visibility: 'hidden', left: 0, top: 0 }} onClick={(e) => e.preventDefault()}>
           {elegibles.length > CON_BUSCADOR && (
             <label className="selector-buscar"><Search size={15} />
               <input autoFocus value={buscar} placeholder="Buscar…" aria-label="Buscar opción"

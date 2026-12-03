@@ -40,10 +40,12 @@ export function tipoArchivo({ nombre, url, tipo }) {
 }
 
 // Ícono del archivo según su tipo
-export function IconoArchivo({ archivo, size = 18 }) {
-  const t = tipoArchivo(archivo)
-  const Icono = { imagen: IconoImagen, enlace: Link2, hoja: Sheet, pdf: IconoPdf, word: IconoWord }[t] ?? FileText
-  return <span className={`icono-archivo ${t}`} aria-hidden="true"><Icono size={size} /></span>
+// El ícono que le toca a un archivo según su tipo (PDF, Word, hoja, imagen, enlace u otro)
+export const iconoDe = (archivo) => ({ imagen: IconoImagen, enlace: Link2, hoja: Sheet, pdf: IconoPdf, word: IconoWord }[tipoArchivo(archivo)] ?? FileText)
+
+export function IconoArchivo({ archivo, size = 18, className = '' }) {
+  const Icono = iconoDe(archivo)
+  return <span className={`icono-archivo ${tipoArchivo(archivo)} ${className}`.trim()} aria-hidden="true"><Icono size={size} /></span>
 }
 
 // Se puede ver dentro de la página (las demás se abren o descargan)

@@ -1,5 +1,5 @@
 // Librerías
-import { FileText, Link, Plus, Trash2, Upload, X } from 'lucide-react'
+import { Link, Plus, Trash2, Upload, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 // Componentes
@@ -7,6 +7,7 @@ import { aviso } from '../../componentes/aviso'
 import { confirmar } from '../../componentes/confirmar'
 import Esqueleto from '../../componentes/Esqueleto'
 import EstadoContenido from '../../componentes/EstadoContenido'
+import { iconoDe } from '../../componentes/VistaPrevia'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
 
 // URL con protocolo http o https
@@ -15,6 +16,12 @@ function urlWeb(valor) {
 }
 
 // Pestaña «Archivos y enlaces» del formulario; los cambios se aplican al guardar el proyecto
+
+// Ícono suelto (sin caja) según el tipo: PDF y Word con su sigla, como en el resto de la app
+function IconoFila({ archivo }) {
+  const Icono = iconoDe(archivo)
+  return <Icono size={20} />
+}
 export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEnlacesChange, eliminados, onAgregar, onQuitar, onQuitarEnlace, onAlternarExistente, errorConsulta, cargando, disabled }) {
   const [error, setError] = useState('')
   const [arrastrando, setArrastrando] = useState(false)
@@ -81,10 +88,10 @@ export default function ArchivosProyecto({ existentes, pendientes, enlaces, onEn
       descripcion="Revisa tu conexión y vuelve a intentarlo." />}
     <div className="lista-archivos-proyecto">
       {archivos.map(({ item: archivo, clave, ...presencia }) => archivo.existente ? <div className={`archivo-proyecto-item${eliminados.includes(archivo.id) ? ' por-eliminar' : ''}${clasePresencia(presencia)}`} key={clave}>
-        {archivo.tipo === 'archivo' ? <FileText size={20} /> : <Link size={20} />}<div>{urlWeb(archivo.url) ? <a href={archivo.url} target="_blank" rel="noopener noreferrer">{archivo.nombre}</a> : <b>{archivo.nombre}</b>}<small>{eliminados.includes(archivo.id) ? 'Se quitará al guardar' : archivo.tipo === 'archivo' ? 'Archivo guardado' : 'Enlace externo guardado'}</small></div>
+        <IconoFila archivo={archivo} /><div>{urlWeb(archivo.url) ? <a href={archivo.url} target="_blank" rel="noopener noreferrer">{archivo.nombre}</a> : <b>{archivo.nombre}</b>}<small>{eliminados.includes(archivo.id) ? 'Se quitará al guardar' : archivo.tipo === 'archivo' ? 'Archivo guardado' : 'Enlace externo guardado'}</small></div>
         <button type="button" className="btn ghost chico" disabled={disabled} onClick={() => alternarExistente(archivo)} aria-label={`${eliminados.includes(archivo.id) ? 'Conservar' : 'Quitar'} ${archivo.nombre}`}>{eliminados.includes(archivo.id) ? 'Deshacer' : <Trash2 size={16} />}</button>
       </div> : <div className={`archivo-proyecto-item${clasePresencia(presencia)}`} key={clave}>
-        {archivo.archivo ? <FileText size={20} /> : <Link size={20} />}<div><b>{archivo.nombre}</b><small>{archivo.archivo ? `${Math.max(1, Math.round(archivo.archivo.size / 1024))} KB` : 'Enlace externo'}, {archivo.referenciaId ? 'guardado' : 'pendiente de guardar'}</small></div>
+        <IconoFila archivo={{ nombre: archivo.nombre, tipo: archivo.archivo ? 'archivo' : 'enlace' }} /><div><b>{archivo.nombre}</b><small>{archivo.archivo ? `${Math.max(1, Math.round(archivo.archivo.size / 1024))} KB` : 'Enlace externo'}, {archivo.referenciaId ? 'guardado' : 'pendiente de guardar'}</small></div>
         <button type="button" className="btn ghost chico" aria-label={`Quitar ${archivo.nombre}`} disabled={disabled} onClick={() => quitarPendiente(archivo)}>{archivo.referenciaId ? <Trash2 size={16} /> : <X size={16} />}</button>
       </div>)}
     </div>

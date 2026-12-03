@@ -2,6 +2,13 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.3] - 2026-12-03
+
+### Diseño
+- Listas de los selects: miden al menos lo que su campo y se ensanchan hasta su opción más larga sin partir palabras ni pasar los márgenes del contenido; muestran todas las opciones sin barra de desplazamiento mientras quepan en la pantalla.
+- Archivos del proyecto: «Ver», «Descargar» y «Abrir enlace» ya no se enciman (la regla de botones de solo ícono no aplica a los que llevan texto).
+- Archivos del proyecto (detalle y formulario) con los íconos de PDF, Word, hoja e imagen del resto de la app.
+
 ## [0.20.2] - 2026-12-03
 
 ### Diseño

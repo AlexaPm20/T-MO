@@ -112,8 +112,8 @@
 .adjunto-detalle { display: flex; align-items: center; gap: 12px; border: 1px solid var(--ln); border-radius: var(--r-s); padding: 12px 14px;
   background: var(--gris-claro); transition: border-color var(--anim-rapida, 150ms) ease, background var(--anim-rapida, 150ms) ease }
 .adjunto-detalle:hover { border-color: color-mix(in srgb, var(--p) 35%, var(--ln)); background: var(--card) }
-.adjunto-detalle-icono { display: grid; place-items: center; width: 42px; height: 42px; border-radius: var(--r-s); background: var(--p-soft); color: var(--p); flex: none }
-.adjunto-detalle-icono.es-enlace { background: var(--a-soft); color: var(--a-texto) }
+/* Colores por tipo de archivo desde .icono-archivo (componentes.css); aquí solo el tamaño de la caja */
+.icono-archivo.adjunto-detalle-icono { width: 42px; height: 42px; border-radius: var(--r-s) }
 .adjunto-detalle-texto { flex: 1; min-width: 0 }
 .adjunto-detalle-texto b { display: block; font-size: var(--t-md); color: var(--tx); overflow-wrap: anywhere }
 .adjunto-detalle-texto small { display: block; color: var(--mu); font-size: var(--t-2xs); margin-top: 3px }
