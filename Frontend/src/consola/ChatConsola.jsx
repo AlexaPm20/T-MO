@@ -1,8 +1,22 @@
 // Componentes
-import { ChatAgenteConsola } from '../modulos/agente/AgentePage'
+import Encabezado from '../componentes/Encabezado'
+import Conversacion from '../modulos/agente/Conversacion'
 
-// Chat de la consola: la misma pantalla del chat de la web (historial y dispositivos incluidos); cada respuesta dice
-// cómo se resolvió y queda en el registro
+// Variables de la API (rutas del backend)
+import { CONSOLA_CHAT } from '../modulos/api'
+
+// Sesión
+import { useSesion } from '../auth/contexto'
+
+// Chat de la consola: el mismo Tmo-T AI con tus permisos; cada respuesta dice cómo se resolvió
 export default function ChatConsola() {
-  return <ChatAgenteConsola />
+  const { usuario } = useSesion()
+  return (
+    <>
+      <Encabezado titulo="Chat" sub="Prueba a Tmo-T AI con tus permisos; cada respuesta indica cómo se resolvió y queda en el registro" />
+      <div className="agente-area llena">
+        <Conversacion nombre={usuario.nombre_pila ?? usuario.nombre_completo} ruta={CONSOLA_CHAT} mostrarVia />
+      </div>
+    </>
+  )
 }

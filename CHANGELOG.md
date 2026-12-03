@@ -2,18 +2,6 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
-## [0.20.5] - 2026-12-03
-
-### Diseño
-- Reportes y minutas, en lista y en tarjetas: solo el botón «Ver y comentar»; las descargas de PDF y Word y eliminar quedan dentro del documento.
-- Todos los selects compactos (filtros, encabezados de tarjetas y tablas) miden lo que su opción más larga, y su lista abre exactamente del mismo ancho que el campo.
-- Tablas de Personas, Reportes y Minutas sin la línea vertical junto a la columna de acciones.
-- Interruptores sin borde en la pista, y la opción elegida ya no muestra un borde oscuro que tapaba su ícono al pasar el mouse.
-- Tarjetas de reportes y minutas: las vistas y los comentarios van debajo del nombre de quien lo publicó.
-
-### Consola
-- El chat de la consola es la misma pantalla que el chat de la web: conversación, historial, «Mis dispositivos» y «Nueva conversación». Conserva la indicación de cómo se resolvió cada respuesta.
-
 ## [0.20.4] - 2026-12-03
 
 ### Diseño

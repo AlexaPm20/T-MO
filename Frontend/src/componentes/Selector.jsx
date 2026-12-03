@@ -39,8 +39,9 @@ export default function Selector({ value, onChange, children, disabled, classNam
   const caja = useRef(null)
   const panel = useRef(null)
   const lista = useRef(null)
+  const anchoNatural = useRef(0)
   const idLista = useId()
-  const compacto = /(^|\s)chico(\s|$)/.test(className) // los de formularios ya van a todo lo ancho
+  const compacto = /(^|\s)chico(\s|$)/.test(className) && !/(^|\s)campo(\s|$)/.test(className)
 
   const visibles = buscar ? elegibles.filter((o) => sinAcentos(`${o.texto} ${o.detalle ?? ''}`).includes(sinAcentos(buscar))) : elegibles
 
@@ -52,13 +53,15 @@ export default function Selector({ value, onChange, children, disabled, classNam
       const el = panel.current, ul = lista.current
       // Medidas naturales de la lista completa (sin recorte): así se decide el tamaño y no aparece barra si cabe
       const natural = el ? el.offsetHeight - (ul?.clientHeight ?? 0) + (ul?.scrollHeight ?? 0) : 280
+      // Sin ancho fijo todavía (recién abierto) el panel toma el de su opción más larga: se guarda para las demás colocaciones
+      if (el && !el.style.width) anchoNatural.current = el.offsetWidth + 1 // offsetWidth: sin la escala de la animación de entrada
       // Límites: el área de contenido (sin su padding) del modal o de la página, y nunca a menos de 12 px de la pantalla
       const zona = caja.current.closest('.modal, .dlg, main')
       const z = zona?.getBoundingClientRect(), cs = zona && getComputedStyle(zona)
       const minX = Math.max(12, z ? z.left + parseFloat(cs.paddingLeft) : 0)
       const maxX = Math.min(window.innerWidth - 12, z ? z.right - parseFloat(cs.paddingRight) : window.innerWidth)
-      // Exactamente el ancho del campo (el campo ya mide su opción más larga), sin pasar los márgenes del contenido
-      const ancho = Math.min(campo.width, maxX - minX)
+      // Al menos el ancho del campo, o el de su opción más larga si es mayor, sin pasar los márgenes del contenido
+      const ancho = Math.min(Math.max(campo.width, anchoNatural.current), maxX - minX)
       const left = Math.max(minX, Math.min(campo.left, maxX - ancho))
       // Alto: toda la lista si cabe abajo (o arriba); si no, el lado con más espacio y solo ahí se desplaza
       const abajo = window.innerHeight - campo.bottom - 18, encima = campo.top - 18
