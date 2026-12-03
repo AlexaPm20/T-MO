@@ -182,7 +182,7 @@ export default function DocumentosPage({ tipo }) {
                     <tr>
                       <th>Nombre</th><th>Autor</th>{tipo === 'minuta' && <th>Reunión</th>}
                       <th>Última actualización</th>
-                      <th className="num">Vistas</th><th className="num">Comentarios</th><th aria-label="Acciones" />
+                      <th className="centro">Vistas</th><th className="centro">Comentarios</th><th aria-label="Acciones" />
                     </tr>
                   </thead>
                   <tbody>
@@ -202,8 +202,8 @@ export default function DocumentosPage({ tipo }) {
                         </td>
                         {tipo === 'minuta' && <td className="doc-reunion">{d.fecha_inicio ? fechaHora(d.fecha_inicio) : '—'}</td>}
                         <td className="doc-fecha">{fechaCorta(d.fecha_actualizacion ?? d.fecha_registro)}</td>
-                        <td className="num">{d.vistos_por.length}</td>
-                        <td className="num">{d.comentarios}</td>
+                        <td className="centro">{d.vistos_por.length}</td>
+                        <td className="centro">{d.comentarios}</td>
                         <td className="num">
                           <div className="fila-doc acciones-doc">
                             {/* Ver y descargar en PDF, igual que en Archivos; Word y eliminar están dentro del documento */}

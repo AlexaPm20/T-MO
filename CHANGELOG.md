@@ -2,6 +2,12 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.11] - 2026-12-03
+
+### Diseño
+- Tablas de reportes y minutas: «Vistas» y «Comentarios» centrados, el encabezado y el número.
+- Tarjetas de reportes, minutas y archivos con la letra y los botones de la tarjeta de proyecto: título en azul, una sola línea antes de las fechas, fechas en dos columnas más separadas, «Ver» del tamaño de «Seleccionar» y botones de ícono de 34 px a la derecha. La segunda fecha (actualización o subido) va un poco más a la derecha.
+
 ## [0.20.10] - 2026-12-03
 
 ### Diseño

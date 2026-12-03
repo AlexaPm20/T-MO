@@ -217,7 +217,7 @@ html[data-tema="oscuro"] {
 .mod-lista-docs table { min-width: 760px }
 @media (min-width: 561px) {
   .mod-lista-docs th, .mod-lista-docs .doc-autor, .mod-lista-docs .doc-reunion, .mod-lista-docs .doc-fecha,
-  .mod-lista-docs td.num { white-space: nowrap }
+  .mod-lista-docs td.num, .mod-lista-docs td.centro { white-space: nowrap }
   .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { position: sticky; right: 0; z-index: 1;
     background: var(--card) }
   .mod-lista-docs th[aria-label="Acciones"] { z-index: 2 }
@@ -299,38 +299,51 @@ html[data-tema="oscuro"] {
 .doc-mosaico-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 }
 .doc-mosaico-meta > span[title] { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap }
 
-/* Tarjeta de reporte o minuta: cabecera con ícono y plantilla, título, fechas en dos columnas, responsable con sus
-   vistas y comentarios, y acciones (ver a lo ancho, PDF, Word y eliminar). Cada bloque separado por una línea. */
-.doc-ficha { display: flex; flex-direction: column; height: 100%; padding: 18px 20px; gap: 0;
-  transition: transform var(--anim-media) var(--curva), box-shadow var(--anim-media) var(--curva) }
-.doc-ficha:hover { transform: translateY(-2px); box-shadow: var(--sombra) }
-.doc-ficha-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
-.doc-ficha-ico { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--r-s);
+/* Tarjeta de reporte o minuta (y de archivo): misma letra y botones que la tarjeta de proyecto. Cabecera con ícono y
+   plantilla, título en azul, una sola línea antes de las fechas (dos columnas bien separadas), responsable con sus vistas
+   y comentarios, y abajo «Ver» a la izquierda con PDF, Word y eliminar a la derecha. */
+.doc-ficha { display: flex; flex-direction: column; height: 100%; padding: 20px; gap: 0;
+  transition: transform .18s ease, box-shadow .18s ease }
+.doc-ficha:hover { transform: translateY(-3px); box-shadow: var(--sombra-media) }
+.doc-ficha-cab { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 14px }
+.doc-ficha-ico { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-s);
   background: var(--p-fondo); color: #fff }
-.doc-ficha-cab .tag { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.doc-ficha-ico svg { width: 18px; height: 18px }
+.doc-ficha-cab .tag { min-width: 0; padding: 4px 10px; font-size: var(--t-2xs); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .doc-ficha-word { margin-left: auto; flex: none }
-.doc-ficha-titulo { padding: 14px 0 }
-.doc-ficha-titulo h2 { margin: 0; font-size: var(--t-lg); overflow-wrap: anywhere }
-.doc-ficha-titulo .sub { margin: 6px 0 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
-.doc-ficha-fechas, .doc-ficha-autor, .doc-ficha-acciones { border-top: 1px solid var(--ln); padding: 14px 0 }
-.doc-ficha-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0 }
-.doc-ficha-fechas > div { display: flex; align-items: flex-start; gap: 8px; min-width: 0 }
-.doc-ficha-fechas svg { flex: none; margin-top: 2px; color: var(--p) }
-.doc-ficha-fechas dt { color: var(--mu); font-size: var(--t-xs) }
-.doc-ficha-fechas dd { margin: 2px 0 0; font-weight: 700; color: var(--tx); overflow-wrap: anywhere }
-.doc-ficha-autor { display: flex; align-items: center; gap: 10px; min-width: 0 }
-.doc-ficha-autor .av { flex: none; width: 36px; height: 36px }
+.doc-ficha-titulo { margin-bottom: 14px }
+.doc-ficha-titulo h2 { margin: 0; color: var(--p); font-size: var(--t-lg); line-height: 1.4; overflow-wrap: anywhere }
+.doc-ficha-titulo .sub { margin: 2px 0 0; font-size: var(--t-sm); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; overflow: hidden }
+/* La única línea de la tarjeta, como la de proyecto */
+.doc-ficha-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 28px; margin: 0; padding-top: 14px;
+  border-top: 1px solid var(--ln) }
+.doc-ficha-fechas > div { display: flex; align-items: center; gap: 10px; min-width: 0 }
+/* La segunda fecha (actualización, o subido en archivos) un poco más a la derecha */
+.doc-ficha-fechas > div:nth-child(2) { padding-left: 18px }
+.doc-ficha-fechas svg { flex: none; color: var(--a-texto) }
+.doc-ficha-fechas dt { font-size: var(--t-2xs); color: var(--mu) }
+.doc-ficha-fechas dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo); overflow-wrap: anywhere }
+.doc-ficha-autor { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 16px }
+.doc-ficha-autor .av { flex: none; width: 34px; height: 34px; font-size: 12px }
 .doc-ficha-persona { flex: 1; min-width: 0; display: flex; flex-direction: column }
-.doc-ficha-persona b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tx) }
-.doc-ficha-persona small { color: var(--mu); font-size: var(--t-xs) }
-.doc-ficha-cuentas { flex: none; display: flex; gap: 14px; color: var(--mu); font-size: var(--t-sm) }
+.doc-ficha-persona b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo) }
+.doc-ficha-persona small { color: var(--mu); font-size: var(--t-2xs) }
+.doc-ficha-cuentas { flex: none; display: flex; gap: 12px; color: var(--mu); font-size: var(--t-xs) }
 .doc-ficha-cuentas > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums }
-.doc-ficha-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-bottom: 0 }
-.doc-ficha-acciones .doc-ficha-ver { flex: 1; min-width: 0; min-height: 44px; justify-content: center; border-radius: var(--r-s) }
-.doc-ficha-acciones .doc-ficha-icono { flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; display: grid; place-items: center;
-  border: 1px solid var(--ln); border-radius: var(--r-s) }
-.doc-ficha-acciones .doc-ficha-icono svg { width: 18px; height: 18px }
-.doc-ficha-acciones .doc-ficha-borrar { border-color: var(--bad-soft-borde); color: var(--bad) }
-@media (max-width: 420px) { .doc-ficha-fechas { grid-template-columns: 1fr } }
+.doc-ficha-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px }
+/* «Ver» como «Seleccionar» de proyecto; los íconos como sus botones de ver y editar */
+.doc-ficha .doc-ficha-acciones .doc-ficha-ver { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 14px;
+  border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--hoja); color: var(--p); font-size: var(--t-sm); font-weight: 700;
+  box-shadow: none }
+.doc-ficha .doc-ficha-acciones .doc-ficha-ver:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff }
+.doc-ficha .doc-ficha-acciones .doc-ficha-ver + .doc-ficha-icono { margin-left: auto }
+.doc-ficha .doc-ficha-acciones .doc-ficha-icono { flex: none; width: 34px; height: 34px; min-height: 34px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--hoja); color: var(--p); box-shadow: none }
+.doc-ficha .doc-ficha-acciones .doc-ficha-icono svg { width: 17px; height: 17px }
+.doc-ficha .doc-ficha-acciones .doc-ficha-icono:hover:not(:disabled) { border-color: var(--p) }
+.doc-ficha .doc-ficha-acciones .doc-ficha-borrar { color: var(--bad) }
+.doc-ficha .doc-ficha-acciones .doc-ficha-borrar:hover:not(:disabled) { border-color: var(--bad) }
+@media (max-width: 420px) { .doc-ficha-fechas { grid-template-columns: 1fr } .doc-ficha-fechas > div:nth-child(2) { padding-left: 0 } }
 /* Filas de las tablas de reportes, minutas y archivos: el texto centrado a la altura de los botones de acción */
 .mod-lista-docs tbody td, .archivos-tabla tbody td { vertical-align: middle }
