@@ -22,13 +22,7 @@
 .proyecto-datos svg { color: var(--a-texto); flex: none }
 .proyecto-datos dt { font-size: var(--t-2xs); color: var(--mu) }
 .proyecto-datos dd { font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo); overflow-wrap: anywhere }
-/* Tarjeta: creación y fin estimado lado a lado (como las fechas de reportes y minutas); el presupuesto, abajo */
-.proyecto-card .proyecto-datos { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px }
-.proyecto-card .proyecto-datos > div:nth-child(-n + 2) { align-items: flex-start }
-.proyecto-card .proyecto-datos > div:nth-child(-n + 2) svg { margin-top: 2px }
-.proyecto-card .proyecto-datos > div:nth-child(3) { grid-column: 1 / -1 }
-@container (min-width: 500px) { .proyecto-card .proyecto-datos { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-  .proyecto-card .proyecto-datos > div:nth-child(3) { grid-column: auto } }
+@container (min-width: 500px) { .proyecto-card .proyecto-datos { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
 .proyecto-card-pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 0;
   border-top: 0; flex-wrap: wrap }
 .proyecto-card-acciones { display: flex; align-items: center; gap: 8px }
