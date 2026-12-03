@@ -320,7 +320,7 @@ html[data-tema="oscuro"] {
   border-top: 1px solid var(--ln) }
 .doc-ficha-fechas > div { display: flex; align-items: center; gap: 10px; min-width: 0 }
 /* La segunda fecha (actualización, o subido en archivos) un poco más a la derecha */
-.doc-ficha-fechas > div:nth-child(2) { padding-left: 40px }
+.doc-ficha-fechas > div:nth-child(2) { padding-left: 24px }
 .doc-ficha-fechas svg { flex: none; color: var(--a-texto) }
 .doc-ficha-fechas dt { font-size: var(--t-2xs); color: var(--mu) }
 .doc-ficha-fechas dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo); overflow-wrap: anywhere }

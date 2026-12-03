@@ -5,6 +5,11 @@ const CLAVE_TEMA = 'tmo-tema'
 const raiz = document.documentElement
 const medioOscuro = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
 const menosMovimiento = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null
+// Textos de los botones según el idioma de la página (index.html en español, en/index.html en inglés)
+const enIngles = raiz.lang === 'en'
+const TEXTOS = enIngles
+  ? { tema: { claro: 'Switch to light theme', oscuro: 'Switch to dark theme' }, abrirMenu: 'Open menu', cerrarMenu: 'Close menu' }
+  : { tema: { claro: 'Cambiar a tema claro', oscuro: 'Cambiar a tema oscuro' }, abrirMenu: 'Abrir menú', cerrarMenu: 'Cerrar menú' }
 
 // Tema: la preferencia manda; sin preferencia guardada se sigue al sistema.
 function temaActual() {
@@ -35,8 +40,8 @@ function pintarTema(tema) {
   const boton = document.querySelector('[data-tema-boton]')
   if (boton) {
     const siguiente = tema === 'oscuro' ? 'claro' : 'oscuro'
-    boton.setAttribute('aria-label', `Cambiar a tema ${siguiente}`)
-    boton.setAttribute('title', `Cambiar a tema ${siguiente}`)
+    boton.setAttribute('aria-label', TEXTOS.tema[siguiente])
+    boton.setAttribute('title', TEXTOS.tema[siguiente])
   }
 }
 
@@ -72,7 +77,7 @@ if (botonMenu && menuMovil) {
   const pintarMenu = (estado) => {
     abierto = estado
     botonMenu.setAttribute('aria-expanded', String(estado))
-    const accion = estado ? 'Cerrar menú' : 'Abrir menú'
+    const accion = estado ? TEXTOS.cerrarMenu : TEXTOS.abrirMenu
     botonMenu.setAttribute('aria-label', accion)
     botonMenu.setAttribute('title', accion)
     menuMovil.dataset.abierto = String(estado)

@@ -290,6 +290,27 @@ p { overflow-wrap: break-word; }
 }
 .js-tema .boton-tema { display: inline-grid; place-items: center; }
 .boton-tema:hover { background: var(--p-soft); border-color: var(--p-borde-suave); }
+/* Cambio de idioma (ES / EN): mismo círculo que el botón de tema */
+.boton-idioma {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--ln);
+  border-radius: 50%;
+  color: var(--tx);
+  font-size: var(--t-xs);
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-decoration: none;
+  transition: background-color var(--anim-rapida) var(--curva), border-color var(--anim-rapida) var(--curva);
+}
+.boton-idioma:hover { background: var(--p-soft); border-color: var(--p-borde-suave); }
+.boton-barra { white-space: nowrap; }
+/* Enlace de idioma dentro del menú móvil: solo se ve en teléfono */
+.menu-idioma { display: none; }
+@media (max-width: 560px) { .menu-movil .menu-idioma { display: block; } }
 .icono-tema {
   position: absolute;
   transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva);
@@ -1004,6 +1025,8 @@ html.con-pestanas .modulo-panel + .modulo-panel { margin-top: 0; padding-top: 0;
 
 @media (max-width: 560px) {
   .barra-acciones { gap: 8px; }
+  /* En teléfono el cambio de idioma vive en el menú desplegable para que la barra no se desborde */
+  .barra-acciones .boton-idioma { display: none; }
   .boton-barra { padding: 9px 15px; }
   .hero { padding-top: calc(var(--alto-barra) + 86px); }
   .hero-acciones { flex-direction: column; align-items: stretch; }

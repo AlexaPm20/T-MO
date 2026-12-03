@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en" data-tema="claro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T'MO · Project and team management with an intelligent agent</title>
+  <meta name="description" content="T'MO brings together projects, activities, meetings, documents, budget and incidents, with Tmo-T AI and a 3D virtual office.">
+  <meta name="robots" content="index, follow">
+  <link rel="alternate" hreflang="es" href="/">
+  <link rel="alternate" hreflang="en" href="/en/">
+  <meta name="theme-color" content="#f0f1f7">
+
+  <link rel="icon" href="../medios/logos/favicon-claro.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="../medios/logos/favicon-oscuro.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="T'MO · Project and team management with an intelligent agent">
+  <meta property="og:description" content="Project, team and intelligent agent in one place. Activities, meetings, documents, budget and a 3D virtual office.">
+  <meta property="og:image" content="../medios/compartir.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <script src="../tema.js"></script>
+  <link rel="preload" href="../fuentes/plus-jakarta-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fuentes/plus-jakarta-sans-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fuentes/plus-jakarta-sans-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Skip to content</a>
+
+  <header class="barra" id="inicio">
+    <div class="barra-interior">
+      <a class="marca" href="#inicio" aria-label="T'MO, back to top">
+        <img class="logo-claro" src="../medios/logos/tmo-logotipo-claro.svg" alt="T'MO · Teammates Multi Organizational" width="240" height="90">
+        <img class="logo-oscuro" src="../medios/logos/tmo-logotipo-oscuro.svg" alt="" width="240" height="90">
+      </a>
+
+      <nav class="nav-principal" aria-label="Main">
+        <a href="#como-funciona">How it works</a>
+        <a href="#modulos">Modules</a>
+        <a href="#agente">Tmo-T AI</a>
+        <a href="#oficina">Office</a>
+        <a href="#tecnologia">Technology</a>
+      </nav>
+
+      <div class="barra-acciones">
+        <button class="boton-tema" type="button" data-tema-boton aria-label="Switch to dark theme" title="Switch to dark theme">
+          <svg class="icono-tema icono-sol" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+          </svg>
+          <svg class="icono-tema icono-luna" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/>
+          </svg>
+        </button>
+
+        <a class="boton-idioma" href="../" hreflang="es" lang="es" title="Leer en español" aria-label="Leer en español">ES</a>
+
+        <a class="boton boton-primario boton-barra" href="https://tmo.tailb3f7d8.ts.net">
+          Sign in
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </a>
+
+        <button class="menu-boton" type="button" aria-label="Open menu" title="Open menu" aria-expanded="false" aria-controls="menu-movil">
+          <svg class="icono-menu icono-abrir" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+          <svg class="icono-menu icono-cerrar" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="menu-movil" id="menu-movil" data-menu-movil inert>
+      <nav aria-label="Main menu on mobile">
+        <a href="#como-funciona">How it works</a>
+        <a href="#modulos">Modules</a>
+        <a href="#agente">Tmo-T AI</a>
+        <a href="#oficina">Office</a>
+        <a href="#tecnologia">Technology</a>
+        <a href="../" hreflang="es" lang="es" class="menu-idioma">Español</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido" tabindex="-1">
+    <section class="hero" aria-labelledby="titulo-principal">
+      <div class="contenedor hero-malla">
+        <div class="hero-texto">
+          <p class="ceja revela">Project and team management</p>
+          <h1 id="titulo-principal" class="revela">Your project, your team and an <span class="texto-grad">intelligent agent</span>, in one place.</h1>
+          <p class="hero-bajada revela">T'MO brings together activities, meetings, documents, budget and incidents. Tmo-T AI helps you move them by voice or chat.</p>
+          <div class="hero-acciones revela">
+            <a class="boton boton-primario" href="https://tmo.tailb3f7d8.ts.net">
+              Sign in
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <a class="enlace-secundario" href="#modulos">
+              Explore the modules
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+            </a>
+          </div>
+          <ul class="hero-hechos revela">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Right in the browser</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Roles per project</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Local AI</li>
+          </ul>
+        </div>
+
+        <div class="hero-vista revela">
+          <div class="ventana">
+            <div class="ventana-barra">
+              <span class="ventana-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="ventana-titulo">T'MO · Project dashboard</span>
+            </div>
+            <div class="ventana-lienzo">
+              <picture class="captura captura-clara">
+                <source type="image/webp" srcset="../medios/capturas/claro/dashboard-720.webp 720w, ../medios/capturas/claro/dashboard-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 620px">
+                <img src="../medios/capturas/claro/dashboard-720.webp" alt="T'MO Dashboard showing overall progress, activities by status and team workload." width="1440" height="900" fetchpriority="high" decoding="async">
+              </picture>
+              <picture class="captura captura-oscura">
+                <source type="image/webp" srcset="../medios/capturas/oscuro/dashboard-720.webp 720w, ../medios/capturas/oscuro/dashboard-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 620px">
+                <img src="../medios/capturas/oscuro/dashboard-720.webp" alt="T'MO Dashboard showing overall progress, activities by status and team workload." width="1440" height="900" loading="lazy" decoding="async" fetchpriority="high">
+              </picture>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="como-funciona" aria-labelledby="t-como-funciona">
+      <div class="contenedor">
+        <header class="seccion-cabecera revela">
+          <p class="ceja">How it works</p>
+          <h2 id="t-como-funciona">From project to dashboard, without losing track.</h2>
+          <p class="bajada">This is how a team moves in T'MO: every step leaves a trace and feeds the next view.</p>
+        </header>
+
+        <ol class="flujo">
+          <li class="paso revela">
+            <span class="paso-numero" aria-hidden="true">01</span>
+            <span class="paso-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/><path d="M8 10v4"/><path d="M12 10v2"/><path d="M16 10v6"/></svg></span>
+            <h3>Project</h3>
+            <p>You create the project, invite the team and define its work areas.</p>
+          </li>
+          <li class="paso revela">
+            <span class="paso-numero" aria-hidden="true">02</span>
+            <span class="paso-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><rect x="3" y="4" width="6" height="6" rx="1"/></svg></span>
+            <h3>Activities</h3>
+            <p>The leader assigns; each person moves their work forward and delivers files or links.</p>
+          </li>
+          <li class="paso revela">
+            <span class="paso-numero" aria-hidden="true">03</span>
+            <span class="paso-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v3"/><path d="M16 2v3"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg></span>
+            <h3>Meetings and minutes</h3>
+            <p>Schedule or propose a meeting and record the agreements in its minutes.</p>
+          </li>
+          <li class="paso revela">
+            <span class="paso-numero" aria-hidden="true">04</span>
+            <span class="paso-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+            <h3>Reports</h3>
+            <p>The team publishes progress using the project templates.</p>
+          </li>
+          <li class="paso revela">
+            <span class="paso-numero" aria-hidden="true">05</span>
+            <span class="paso-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>
+            <h3>Dashboard</h3>
+            <p>The leader sees progress, workload and budget in a single view.</p>
+          </li>
+        </ol>
+
+        <div class="roles">
+          <article class="rol revela">
+            <header class="rol-cabecera">
+              <span class="rol-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></span>
+              <div>
+                <h3>Leader</h3>
+                <p>The person who drives the project and keeps it on course.</p>
+              </div>
+            </header>
+            <ul class="lista-check">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Creates and assigns activities, teams and roles.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Schedules meetings and approves the ones the team proposes.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Validates expenses and follows up on incidents.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Checks the dashboard with the project's progress and workload.</li>
+            </ul>
+          </article>
+
+          <article class="rol revela">
+            <header class="rol-cabecera">
+              <span class="rol-icono rol-icono-acento"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+              <div>
+                <h3>Member</h3>
+                <p>The person who makes activities happen.</p>
+              </div>
+            </header>
+            <ul class="lista-check">
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Sees the board and updates the status of their activities.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Delivers files or links and comments on progress.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Proposes meetings, reports incidents and records expenses.</li>
+              <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Uses Tmo-T AI from the web or the device.</li>
+            </ul>
+          </article>
+        </div>
+        <p class="nota-rol revela">Roles are per project: you can be a leader in one and a member in another. Each person only sees the projects they belong to.</p>
+      </div>
+    </section>
+
+    <section class="seccion seccion-alterna" id="modulos" aria-labelledby="t-modulos">
+      <div class="contenedor">
+        <header class="seccion-cabecera revela">
+          <p class="ceja">Modules</p>
+          <h2 id="t-modulos">Everything the team needs, in one system.</h2>
+          <p class="bajada">Each module answers an everyday question. These are real T'MO screens.</p>
+        </header>
+
+        <div class="modulos" data-modulos>
+          <div class="modulos-tabs" role="tablist" aria-label="T'MO modules">
+            <button type="button" role="tab" id="tab-actividades" aria-controls="panel-actividades" aria-selected="true" tabindex="0">Activities</button>
+            <button type="button" role="tab" id="tab-calendario" aria-controls="panel-calendario" aria-selected="false" tabindex="-1">Calendar</button>
+            <button type="button" role="tab" id="tab-documentos" aria-controls="panel-documentos" aria-selected="false" tabindex="-1">Documents</button>
+            <button type="button" role="tab" id="tab-minutas" aria-controls="panel-minutas" aria-selected="false" tabindex="-1">Minutes and reports</button>
+            <button type="button" role="tab" id="tab-incidentes" aria-controls="panel-incidentes" aria-selected="false" tabindex="-1">Incidents</button>
+            <button type="button" role="tab" id="tab-presupuesto" aria-controls="panel-presupuesto" aria-selected="false" tabindex="-1">Budget</button>
+            <button type="button" role="tab" id="tab-dashboard" aria-controls="panel-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
+            <button type="button" role="tab" id="tab-notificaciones" aria-controls="panel-notificaciones" aria-selected="false" tabindex="-1">Notifications</button>
+          </div>
+
+          <div class="modulos-paneles">
+            <article class="modulo-panel activo" id="panel-actividades" role="tabpanel" aria-labelledby="tab-actividades" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Activities</p>
+                <h3>The board that keeps work in order.</h3>
+                <p>Four views of the same project: board, list, by assignee and timeline. Each activity has an owner, a status and its deliverables.</p>
+                <ul class="chips"><li>Board</li><li>Timeline</li><li>Deliverables</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/actividades-720.webp 720w, ../medios/capturas/claro/actividades-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/actividades-720.webp" alt="T'MO Activities screen with the project board in columns." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/actividades-720.webp 720w, ../medios/capturas/oscuro/actividades-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/actividades-720.webp" alt="T'MO Activities screen with the project board in columns." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-calendario" role="tabpanel" aria-labelledby="tab-calendario" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Calendar and meetings</p>
+                <h3>The project timeline, at a glance.</h3>
+                <p>Activities and meetings in one calendar. The leader schedules and the team proposes; approved meetings are notified and can include a video call link.</p>
+                <ul class="chips"><li>Month</li><li>Proposals</li><li>Meet</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/calendario-720.webp 720w, ../medios/capturas/claro/calendario-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/calendario-720.webp" alt="T'MO Calendar screen with the month's activities and meetings." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/calendario-720.webp 720w, ../medios/capturas/oscuro/calendario-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/calendario-720.webp" alt="T'MO Calendar screen with the month's activities and meetings." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-documentos" role="tabpanel" aria-labelledby="tab-documentos" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Documents</p>
+                <h3>From template to PDF, without leaving T'MO.</h3>
+                <p>Field templates or Word documents. Edit the content on the page, check the quick preview with zoom and download it as Word or PDF when it is ready.</p>
+                <ul class="chips"><li>Word templates</li><li>Quick preview</li><li>PDF and Word</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/documentos-720.webp 720w, ../medios/capturas/claro/documentos-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/documentos-720.webp" alt="A T'MO document open with its content, comments and buttons to download it as Word or PDF." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/documentos-720.webp 720w, ../medios/capturas/oscuro/documentos-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/documentos-720.webp" alt="A T'MO document open with its content, comments and buttons to download it as Word or PDF." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-minutas" role="tabpanel" aria-labelledby="tab-minutas" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Minutes and reports</p>
+                <h3>What was agreed and what moved forward, in writing.</h3>
+                <p>Each set of minutes is linked to its meeting and each report to its template. They are published for the team, receive comments and keep track of views.</p>
+                <ul class="chips"><li>Minutes</li><li>Reports</li><li>Comments</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/minutas-720.webp 720w, ../medios/capturas/claro/minutas-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/minutas-720.webp" alt="T'MO minutes open with attendees, agreements, comments and download buttons." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/minutas-720.webp 720w, ../medios/capturas/oscuro/minutas-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/minutas-720.webp" alt="T'MO minutes open with attendees, agreements, comments and download buttons." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-incidentes" role="tabpanel" aria-labelledby="tab-incidentes" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Incidents</p>
+                <h3>Problems get documented too.</h3>
+                <p>Anyone on the team reports a problem linked to an activity, with priority and evidence. The leader moves it from open to in progress and resolved.</p>
+                <ul class="chips"><li>Evidence</li><li>Priority</li><li>Follow-up</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/incidentes-720.webp 720w, ../medios/capturas/claro/incidentes-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/incidentes-720.webp" alt="T'MO Incidents screen with the project's incident table." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/incidentes-720.webp 720w, ../medios/capturas/oscuro/incidentes-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/incidentes-720.webp" alt="T'MO Incidents screen with the project's incident table." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-presupuesto" role="tabpanel" aria-labelledby="tab-presupuesto" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Budget</p>
+                <h3>The project's money, with receipts.</h3>
+                <p>Budget, expenses by category and evidence. The team records; the leader approves or rejects. The dashboard only deducts what is approved.</p>
+                <ul class="chips"><li>Expenses</li><li>Receipts</li><li>Approval</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/presupuesto-720.webp 720w, ../medios/capturas/claro/presupuesto-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/presupuesto-720.webp" alt="T'MO Budget screen with the project's figures and expenses." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/presupuesto-720.webp 720w, ../medios/capturas/oscuro/presupuesto-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/presupuesto-720.webp" alt="T'MO Budget screen with the project's figures and expenses." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Dashboard and analytics</p>
+                <h3>The whole project, on one screen.</h3>
+                <p>Overall progress, activities by status, workload per person, burndown, progress by area and available budget. For the leader, with up-to-date figures and project charts.</p>
+                <ul class="chips"><li>KPIs</li><li>Team workload</li><li>Burndown</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/dashboard-720.webp 720w, ../medios/capturas/claro/dashboard-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/dashboard-720.webp" alt="T'MO Dashboard showing overall progress, activities by status and team workload." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/dashboard-720.webp 720w, ../medios/capturas/oscuro/dashboard-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/dashboard-720.webp" alt="T'MO Dashboard showing overall progress, activities by status and team workload." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+
+            <article class="modulo-panel" id="panel-notificaciones" role="tabpanel" aria-labelledby="tab-notificaciones" tabindex="0">
+              <div class="modulo-texto">
+                <p class="ceja">Notifications</p>
+                <h3>What needs your attention, without searching for it.</h3>
+                <p>Assignments, due dates, meetings, status changes and incidents. In the app and by email, with filters and read tracking.</p>
+                <ul class="chips"><li>Alerts</li><li>Email</li><li>Unread</li></ul>
+              </div>
+              <figure class="marco-captura">
+                <picture class="captura captura-clara">
+                  <source type="image/webp" srcset="../medios/capturas/claro/notificaciones-720.webp 720w, ../medios/capturas/claro/notificaciones-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/claro/notificaciones-720.webp" alt="T'MO Notifications panel open over the app." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+                <picture class="captura captura-oscura">
+                  <source type="image/webp" srcset="../medios/capturas/oscuro/notificaciones-720.webp 720w, ../medios/capturas/oscuro/notificaciones-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 640px">
+                  <img src="../medios/capturas/oscuro/notificaciones-720.webp" alt="T'MO Notifications panel open over the app." width="1440" height="900" loading="lazy" decoding="async">
+                </picture>
+              </figure>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion seccion-agente" id="agente" aria-labelledby="t-agente">
+      <div class="contenedor">
+        <header class="seccion-cabecera seccion-cabecera-clara revela">
+          <p class="ceja">Tmo-T AI</p>
+          <h2 id="t-agente">An agent that knows the project and lives on your desk.</h2>
+          <p class="bajada">Ask it by chat or voice to look up, prepare or move something in the project. Tmo-T AI picks the right tool, respects your permissions and asks for confirmation before changing data.</p>
+        </header>
+
+        <div class="agente-malla">
+          <div class="agente-vista revela">
+            <figure class="marco-captura marco-captura-oscura">
+              <picture class="captura captura-clara">
+                <source type="image/webp" srcset="../medios/capturas/claro/agente-720.webp 720w, ../medios/capturas/claro/agente-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 600px">
+                <img src="../medios/capturas/claro/agente-720.webp" alt="Tmo-T AI screen with a conversation and access to devices." width="1440" height="900" loading="lazy" decoding="async">
+              </picture>
+              <picture class="captura captura-oscura">
+                <source type="image/webp" srcset="../medios/capturas/oscuro/agente-720.webp 720w, ../medios/capturas/oscuro/agente-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 600px">
+                <img src="../medios/capturas/oscuro/agente-720.webp" alt="Tmo-T AI screen with a conversation and access to devices." width="1440" height="900" loading="lazy" decoding="async">
+              </picture>
+            </figure>
+            <div class="dispositivo">
+              <span class="dispositivo-icono"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></span>
+              <div>
+                <b>StickS3</b>
+                <p>Screen, microphone and speaker. It is also the bridge to the local AI.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="agente-flujo revela">
+            <p class="flujo-ia-titulo" id="flujo-titulo">How a request reaches Tmo-T AI</p>
+            <!-- Flow steps; the label between one step and the next comes from data-siguiente (estilos.css) -->
+            <ol class="flujo-ia" aria-labelledby="flujo-titulo">
+              <li data-siguiente="request">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
+                <span class="flujo-ia-texto"><b>You</b><span>Ask for something by chat or voice</span></span>
+              </li>
+              <li data-siguiente="job">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+                <span class="flujo-ia-texto"><b>T'MO</b><span>Checks permissions and context</span></span>
+              </li>
+              <li data-siguiente="query">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 2v2"/><path d="M17 20v2"/><path d="M7 2v2"/><path d="M7 20v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></span>
+                <span class="flujo-ia-texto"><b>StickS3</b><span>Carries the request and brings back the answer</span></span>
+              </li>
+              <li data-siguiente="answer">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg></span>
+                <span class="flujo-ia-texto"><b>Local AI</b><span>The project's local model</span></span>
+              </li>
+              <li>
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></span>
+                <span class="flujo-ia-texto"><b>Answer</b><span>On your screen or spoken aloud</span></span>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="agente-tarjetas">
+          <article class="agente-tarjeta revela">
+            <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 19v3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><rect x="9" y="2" width="6" height="13" rx="3"/></svg></span>
+            <h3>Speak or type</h3>
+            <p>Web chat, browser dictation and the StickS3. The same agent, on whatever channel is at hand.</p>
+          </article>
+          <article class="agente-tarjeta revela">
+            <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <h3>Acts with your permissions</h3>
+            <p>It can't do more than you can. It prepares the action, shows you a summary and waits for a clear confirmation before running it.</p>
+          </article>
+          <article class="agente-tarjeta revela">
+            <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg></span>
+            <h3>Runs locally</h3>
+            <p>By default, the model lives on the project's infrastructure and does not depend on an external AI service. Without AI available, the chat still answers what it already knows.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="oficina" aria-labelledby="t-oficina">
+      <div class="contenedor oficina-malla">
+        <div class="oficina-texto">
+          <header class="seccion-cabecera revela">
+            <p class="ceja">Virtual office</p>
+            <h2 id="t-oficina">Watch the team work, even from afar.</h2>
+            <p class="bajada">A 3D scene per project with an avatar for each member. The office shows who is online, who is in a meeting and when Tmo-T AI is listening, thinking or working.</p>
+          </header>
+          <ul class="lista-check oficina-lista revela">
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Each project has its own office, members and pets.</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Statuses arrive live: online, in a meeting, listening or thinking.</li>
+            <li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>Customize your agent; the leader can give the office a day off.</li>
+          </ul>
+        </div>
+        <figure class="marco-captura marco-captura-oficina revela">
+          <picture class="captura captura-clara">
+            <source type="image/webp" srcset="../medios/capturas/claro/oficina-720.webp 720w, ../medios/capturas/claro/oficina-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 600px">
+            <img src="../medios/capturas/claro/oficina-720.webp" alt="T'MO's 3D virtual office with the team's avatars." width="1440" height="900" loading="lazy" decoding="async">
+          </picture>
+          <picture class="captura captura-oscura">
+            <source type="image/webp" srcset="../medios/capturas/oscuro/oficina-720.webp 720w, ../medios/capturas/oscuro/oficina-1440.webp 1440w" sizes="(max-width: 900px) 92vw, 600px">
+            <img src="../medios/capturas/oscuro/oficina-720.webp" alt="T'MO's 3D virtual office with the team's avatars." width="1440" height="900" loading="lazy" decoding="async">
+          </picture>
+        </figure>
+      </div>
+    </section>
+
+    <section class="seccion seccion-alterna" id="tecnologia" aria-labelledby="t-tecnologia">
+      <div class="contenedor">
+        <header class="seccion-cabecera revela">
+          <p class="ceja">Technology</p>
+          <h2 id="t-tecnologia">A foundation built to grow.</h2>
+          <p class="bajada">Modern tools, business rules close to the data and an AI that runs on the project's server.</p>
+        </header>
+
+        <div class="tec-malla">
+          <div class="tec-tarjetas">
+            <article class="tec-tarjeta revela">
+              <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"/><path d="M10 19v-3.96 3.15"/><path d="M7 19h5"/><rect width="6" height="10" x="16" y="12" rx="2"/></svg></span>
+              <h3>Interface</h3>
+              <p class="version">React 19.3.1 · Vite 8</p>
+              <p>A fast app in the browser, with query caching and light and dark themes.</p>
+            </article>
+            <article class="tec-tarjeta revela">
+              <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg></span>
+              <h3>API</h3>
+              <p class="version">Django 6.1.2 · DRF 3.18.3</p>
+              <p>JWT authentication, per-project permissions and an API documented with OpenAPI.</p>
+            </article>
+            <article class="tec-tarjeta revela">
+              <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/><ellipse cx="12" cy="5" rx="9" ry="3"/></svg></span>
+              <h3>Data</h3>
+              <p class="version">PostgreSQL 17</p>
+              <p>Functions, triggers, views and procedures: the business rules live in the database.</p>
+            </article>
+            <article class="tec-tarjeta revela">
+              <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+              <h3>Local AI</h3>
+              <p class="version">Ollama · qwen3:4b-instruct</p>
+              <p>The model reasons on the project's infrastructure. Voice runs on Whisper and Piper.</p>
+            </article>
+            <article class="tec-tarjeta revela">
+              <span class="tarjeta-icono"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+              <h3>Documents</h3>
+              <p class="version">LibreOffice · pdfmake · SuperDoc</p>
+              <p>Word and PDF: server-side conversion and a quick preview with zoom in the browser.</p>
+            </article>
+          </div>
+
+          <figure class="tec-diagrama revela">
+            <svg class="diagrama" viewBox="0 0 360 500" role="img" aria-labelledby="capas-titulo capas-desc">
+              <title id="capas-titulo">T'MO layers</title>
+              <desc id="capas-desc">The React interface talks to the Django API; the API uses the services, including the local AI, and stores everything in PostgreSQL.</desc>
+              <defs>
+                <marker id="punta-capas" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M0 0 8 4 0 8z" fill="var(--ln-fuerte)"/>
+                </marker>
+              </defs>
+
+              <g class="capa">
+                <rect x="20" y="20" width="320" height="88" rx="16"/>
+                <circle cx="56" cy="64" r="18"/>
+                <g class="icono-capa" transform="translate(44 52)"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"/><path d="M10 19v-3.96 3.15"/><path d="M7 19h5"/><rect width="6" height="10" x="16" y="12" rx="2"/></g>
+                <text x="86" y="59" class="capa-titulo">Interface</text>
+                <text x="86" y="80" class="capa-texto">React 19 + Vite</text>
+              </g>
+              <path class="flecha-capa" d="M180 112V136" marker-end="url(#punta-capas)"/>
+              <text x="194" y="128" class="flecha-capa-texto">HTTPS · JWT</text>
+
+              <g class="capa">
+                <rect x="20" y="140" width="320" height="88" rx="16"/>
+                <circle cx="56" cy="184" r="18"/>
+                <g class="icono-capa" transform="translate(44 172)"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></g>
+                <text x="86" y="179" class="capa-titulo">API</text>
+                <text x="86" y="200" class="capa-texto">Django 6.1 + DRF</text>
+              </g>
+              <path class="flecha-capa" d="M180 232V256" marker-end="url(#punta-capas)"/>
+              <text x="194" y="248" class="flecha-capa-texto">queries</text>
+
+              <g class="capa">
+                <rect x="20" y="260" width="320" height="88" rx="16"/>
+                <circle cx="56" cy="304" r="18"/>
+                <g class="icono-capa" transform="translate(44 292)"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></g>
+                <text x="86" y="299" class="capa-titulo">Services</text>
+                <text x="86" y="320" class="capa-texto">Local AI · documents · SSE</text>
+              </g>
+              <path class="flecha-capa" d="M180 352V376" marker-end="url(#punta-capas)"/>
+              <text x="194" y="368" class="flecha-capa-texto">data</text>
+
+              <g class="capa">
+                <rect x="20" y="380" width="320" height="88" rx="16"/>
+                <circle cx="56" cy="424" r="18"/>
+                <g class="icono-capa" transform="translate(44 412)"><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/><ellipse cx="12" cy="5" rx="9" ry="3"/></g>
+                <text x="86" y="419" class="capa-titulo">Data</text>
+                <text x="86" y="440" class="capa-texto">PostgreSQL 17</text>
+              </g>
+            </svg>
+          </figure>
+        </div>
+        <p class="nota-tec revela">The business rules live in PostgreSQL: functions, triggers, views and procedures that the API calls and that also enforce permissions.</p>
+      </div>
+    </section>
+
+    <section class="seccion seccion-proyecto" id="proyecto" aria-labelledby="t-proyecto">
+      <div class="contenedor proyecto-malla">
+        <div class="proyecto-sello" aria-hidden="true">9A</div>
+        <div class="proyecto-texto">
+          <p class="ceja">The project</p>
+          <h2 id="t-proyecto">A 9A project, designed for real teams.</h2>
+          <p class="proyecto-lugar">9A project · Universidad Tecnológica de Tijuana</p>
+          <p>T'MO is a Team Management System for Projects with an integrated Intelligent Agent. It was built so a project's information lives in one place and the team can see it without having to ask.</p>
+          <div class="pilares">
+            <div class="pilar">
+              <b>Centralized information</b>
+              <p>Activities, owners, dates, deliverables, reports and budget.</p>
+            </div>
+            <div class="pilar">
+              <b>Clear responsibilities</b>
+              <p>One owner per activity and defined roles in every project.</p>
+            </div>
+            <div class="pilar">
+              <b>Visible progress</b>
+              <p>Dashboard, reports and minutes to know how the work is going.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cierre" aria-labelledby="t-cierre">
+      <div class="contenedor">
+        <div class="cierre-caja revela">
+          <div>
+            <p class="ceja">Get started</p>
+            <h2 id="t-cierre">The next step is yours.</h2>
+            <p>Your team, your projects and Tmo-T AI are waiting for you.</p>
+          </div>
+          <a class="boton boton-claro" href="https://tmo.tailb3f7d8.ts.net">
+            Sign in
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <div class="contenedor pie-interior">
+      <div class="pie-marca">
+        <img src="../medios/logos/tmo-isotipo-oscuro.svg" alt="T'MO logo mark" width="154" height="154">
+        <div>
+          <b>T'MO · 2026</b>
+          <span>Version 0.20.14</span>
+        </div>
+      </div>
+      <p class="pie-proyecto">9A project · Universidad Tecnológica de Tijuana</p>
+    </div>
+  </footer>
+
+  <script type="module" src="../landing.js" defer></script>
+</body>
+</html>

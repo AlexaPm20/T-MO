@@ -18,6 +18,7 @@ Abre `http://127.0.0.1:8098/`.
 | Ruta | Qué contiene |
 | --- | --- |
 | `index.html` | Contenido, metadatos, favicons y las ilustraciones SVG en línea. |
+| `en/index.html` | Versión en inglés: el mismo contenido traducido; usa los estilos, scripts y medios de la raíz con `../`. |
 | `estilos.css` | Tokens de color de la aplicación, escala tipográfica propia de la portada y todos los estilos. |
 | `tema.js` | Script síncrono del `<head>`: aplica `data-tema` antes del primer pintado. |
 | `landing.js` | Módulo ES con el menú móvil, el botón de tema, las pestañas y las entradas al hacer scroll. |
@@ -79,3 +80,10 @@ node scripts/compartir_landing.mjs
   sola vez como `--t-*` en `estilos.css`.
 - Sin JavaScript la página se lee completa: las pestañas de módulos se muestran como una lista de secciones.
 - El pie muestra la versión de `Frontend/package.json`; hay que actualizarla cuando cambie la versión del proyecto.
+
+## Idiomas
+
+La portada está en español (`index.html`) y en inglés (`en/index.html`). Un cambio de texto o de estructura se hace
+en las dos páginas. El botón ES/EN de la barra (y, en teléfono, el enlace del menú) lleva de una a otra, y
+`landing.js` toma el idioma de `<html lang>` para los textos de sus botones. Al publicar una versión, el pie de las
+dos páginas lleva el número nuevo («Versión» y «Version»).
