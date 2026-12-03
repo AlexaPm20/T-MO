@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { CalendarDays, Clock, Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageCircle, Plus, Trash2 } from 'lucide-react'
+import { CalendarDays, Clock, Download, Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageCircle, Plus, Trash2 } from 'lucide-react'
 import { IconoPdf, IconoWord } from '../../componentes/IconosDocumento'
 
 // Conexión con el backend (API)
@@ -206,9 +206,13 @@ export default function DocumentosPage({ tipo }) {
                         <td className="num">{d.comentarios}</td>
                         <td className="num">
                           <div className="fila-doc acciones-doc">
-                            {/* Descargas y eliminar están dentro de la vista del documento */}
+                            {/* Ver y descargar en PDF, igual que en Archivos; Word y eliminar están dentro del documento */}
                             <button className="btn sec chico doc-accion" onClick={() => setViendo(d.id)} {...precargar(d)}
                               aria-label={`Ver y comentar ${d.nombre}`} title="Ver y comentar"><Eye size={16} /></button>
+                            <button className="btn ghost chico doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
+                              disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
+                              {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />}
+                            </button>
                           </div>
                         </td>
                       </tr>

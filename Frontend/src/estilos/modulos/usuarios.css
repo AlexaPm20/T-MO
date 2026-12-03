@@ -73,7 +73,7 @@ p.invitar-linea { display: block }
   .tabla-personas td.celda-equipo { min-width: 180px }
   .tabla-personas td .btn { white-space: nowrap }
   .tabla-personas th[aria-label="Acciones"], .tabla-personas td.num { position: sticky; right: 0; z-index: 1;
-    background: var(--card); border-left: 1px solid var(--ln) }
+    background: var(--card) }
   .tabla-personas th[aria-label="Acciones"] { z-index: 2 }
   .tabla-personas th[aria-label="Acciones"]::before, .tabla-personas td.num::before {
     content: ''; position: absolute; inset-block: 0; right: 100%; width: 16px; pointer-events: none; opacity: 0;

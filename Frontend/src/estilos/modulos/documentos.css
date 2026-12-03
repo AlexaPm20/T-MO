@@ -219,10 +219,10 @@ html[data-tema="oscuro"] {
   .mod-lista-docs th, .mod-lista-docs .doc-autor, .mod-lista-docs .doc-reunion, .mod-lista-docs .doc-fecha,
   .mod-lista-docs td.num { white-space: nowrap }
   .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { position: sticky; right: 0; z-index: 1;
-    background: var(--card); border-left: 1px solid var(--ln) }
+    background: var(--card) }
   .mod-lista-docs th[aria-label="Acciones"] { z-index: 2 }
   /* Mientras quede contenido escondido a la derecha (lo marca utilidades/sombraDesplazamiento.js), una sombra suave avisa
-     que la tabla se desplaza; al llegar al final o si la tabla cabe completa, solo queda la línea del borde izquierdo */
+     que la tabla se desplaza; al llegar al final o si la tabla cabe completa, no queda ninguna línea */
   .mod-lista-docs th[aria-label="Acciones"]::before, .mod-lista-docs td:last-child::before {
     content: ''; position: absolute; inset-block: 0; right: 100%; width: 16px; pointer-events: none; opacity: 0;
     background: linear-gradient(to left, color-mix(in srgb, var(--velo) 80%, transparent), transparent);
@@ -332,3 +332,5 @@ html[data-tema="oscuro"] {
 .doc-ficha-acciones .doc-ficha-icono svg { width: 18px; height: 18px }
 .doc-ficha-acciones .doc-ficha-borrar { border-color: var(--bad-soft-borde); color: var(--bad) }
 @media (max-width: 420px) { .doc-ficha-fechas { grid-template-columns: 1fr } }
+/* Filas de las tablas de reportes, minutas y archivos: el texto centrado a la altura de los botones de acción */
+.mod-lista-docs tbody td, .archivos-tabla tbody td { vertical-align: middle }

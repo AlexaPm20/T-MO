@@ -2,6 +2,14 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.9] - 2026-12-03
+
+### Diseño
+- Tablas de Usuarios y equipos, Reportes y Minutas sin la línea vertical junto a la columna de acciones; la sombra que avisa que la tabla se desplaza se conserva.
+- Reportes y minutas en lista: junto al ojo, un botón para descargar el PDF, igual que en Archivos.
+- Tablas de reportes, minutas y archivos con el texto de cada fila centrado a la altura de sus botones.
+- Tarjetas de proyectos: «Fecha de creación» y «Fin estimado» lado a lado en dos columnas, como las fechas de reportes y minutas; el presupuesto queda abajo.
+
 ## [0.20.8] - 2026-12-03
 
 ### Diseño
