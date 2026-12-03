@@ -52,7 +52,7 @@ export default function HistorialAgentePage() {
 
       {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
       <BarraFiltros className="historial-filtros" etiqueta="Filtros del historial" derecha={<>
-        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en el comando o la respuesta…" />
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
         {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
         <Selector className="chico" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>

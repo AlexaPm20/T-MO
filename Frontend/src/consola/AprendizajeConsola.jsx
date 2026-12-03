@@ -140,7 +140,7 @@ export default function AprendizajeConsola() {
             onClick={pedirBorrarVarias}><Trash2 size={16} /> Borrar {elegidas.size}</button>
         )}
       </>}>
-        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar frase o herramienta…" />
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
         <Selector className="chico" value={filtros.origen} aria-label="Origen" onChange={cambiar('origen')}>
           <option value="">Todos los orígenes</option>
           {Object.entries(ORIGENES).map(([clave, o]) => <option key={clave} value={clave}>{o.etiqueta}</option>)}
@@ -208,7 +208,7 @@ export default function AprendizajeConsola() {
         </p>
 
         {error ? <EstadoContenido error compacto titulo="No se pudo cargar el aprendizaje"
-          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando frases" /> : filas.length ? (
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="consola-lista" filas={6} etiqueta="Cargando frases" /> : filas.length ? (
           <ul className="consola-lista aprendizaje desplaza escalonada">
             {filas.map(({ item: a, clave, ...presencia }) => {
               const origen = ORIGENES[a.origen]

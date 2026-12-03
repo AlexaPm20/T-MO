@@ -68,19 +68,19 @@ export default function RegistroConsola() {
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
 
       <BarraFiltros etiqueta="Filtros del registro" derecha={<>
-        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar en la pregunta o la respuesta…" />
+        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
         {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
         <Selector className="chico" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
-          <option value="">Todas las vías</option>
+          <option value="">Vías</option>
           {Object.entries(VIAS).map(([clave, v]) => <option key={clave} value={clave} data-color={v.color}>{v.etiqueta}</option>)}
         </Selector>
         <Selector className="chico" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
-          <option value="">Todas las personas</option>
+          <option value="">Personas</option>
           {(data?.usuarios ?? []).map((u) => <option key={u.id} value={u.id}>{u.nombre}</option>)}
         </Selector>
         <Selector className="chico" value={filtros.canal} aria-label="Canal" onChange={cambiar('canal')}>
-          <option value="">Todos los canales</option>
+          <option value="">Canales</option>
           <option value="web">Chat web</option>
           <option value="consola">Consola</option>
           <option value="voz">Voz del Stick</option>
@@ -97,7 +97,7 @@ export default function RegistroConsola() {
           {isLoading ? <Esqueleto forma="linea" /> : `${preguntas.length === 1 ? '1 pregunta' : `${preguntas.length} preguntas`}${preguntas.length >= (data?.limite ?? Infinity) ? ` (las ${data.limite} más recientes)` : ''}`}
         </p>
         {error ? <EstadoContenido error compacto titulo="No se pudo cargar el registro de preguntas"
-          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="lista" filas={6} etiqueta="Cargando preguntas" /> : filas.length ? (
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="consola-registro" etiqueta="Cargando preguntas" /> : filas.length ? (
           <ul className="historial-agente desplaza escalonada">
             {filas.map(({ item: p, clave, ...presencia }) => (
               <li key={clave} className={`peticion-fila registro-fila${clasePresencia(presencia)}`}>

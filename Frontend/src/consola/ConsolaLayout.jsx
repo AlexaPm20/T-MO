@@ -146,7 +146,7 @@ export default function ConsolaLayout() {
           {/* Al cambiar de sección la página se cruza con la anterior, como en la app (layout/transicionPagina.js) */}
           <ViewTransition key={pathname.split('/')[2] ?? ''} {...CLASES_PAGINA}>
             <main className={claseEntradaPagina}>
-              <Suspense fallback={<Esqueleto forma="detalle" etiqueta="Cargando consola" />}>
+              <Suspense fallback={<Esqueleto forma="consola-lista" etiqueta="Cargando consola" />}>
                 {usuario.admin_agente ? <Outlet /> : (
                   <EstadoContenido icono={LockKeyhole} className="card consola-sin-acceso" titulo="Sin acceso a la consola"
                     descripcion="La consola del agente es solo para quien lo administra. Pídele acceso a quien administra T'MO.">

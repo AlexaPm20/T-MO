@@ -109,7 +109,7 @@ export default function ArchivosPage() {
       <Encabezado titulo="Archivos" sub={`Entregables de las actividades de ${proyecto.nombre}.`} />
 
       <BarraFiltros etiqueta="Filtros de archivos" derecha={<>
-        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar archivo o actividad…"
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar archivo…"
           etiqueta="Buscar archivos" />
         <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={(clave) => { setVista(clave); guardarVista(clave) }}
           opciones={[{ valor: 'tarjetas', etiqueta: 'Ver como tarjetas', icono: LayoutGrid }, { valor: 'lista', etiqueta: 'Ver como lista', icono: List }]} />

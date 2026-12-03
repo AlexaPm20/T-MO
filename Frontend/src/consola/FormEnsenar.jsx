@@ -95,7 +95,7 @@ export default function FormEnsenar({ pregunta, onCerrar }) {
         ) : (
           <>
             <p className="lbl ensenar-paso">1. ¿Qué debe hacer? <small className="sub">({todas.length} funciones)</small></p>
-            <Busqueda valor={q} onCambio={setQ} placeholder="Buscar función…" etiqueta="Buscar función" />
+            <Busqueda valor={q} onCambio={setQ} placeholder="Buscar…" etiqueta="Buscar función" />
             <div className="ensenar-lista" role="radiogroup" aria-label="Función">
               {grupos.map((g) => (
                 <div key={g.rama}>

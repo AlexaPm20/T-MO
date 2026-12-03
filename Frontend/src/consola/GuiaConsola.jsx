@@ -78,7 +78,7 @@ export default function GuiaConsola() {
       </Encabezado>
 
       <BarraFiltros etiqueta="Filtros de guías" derecha={
-        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar guía, comando o frase…" />
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar…" />
       }>
         <Interruptor etiqueta="Tipo de guía" valor={vista} onCambio={setVista} opciones={[
           { valor: 'incluidas', etiqueta: 'Guías incluidas', cuenta: cargandoIncluidas ? null : incluidas.length },
@@ -91,7 +91,7 @@ export default function GuiaConsola() {
           <p className="sub consola-cuenta">
             {cargandoIncluidas ? 'Cargando guías…' : `${incluidasVisibles.length} ${incluidasVisibles.length === 1 ? 'guía' : 'guías'} · di o escribe el comando para recibir el paso a paso`}
           </p>
-          {cargandoIncluidas ? <Esqueleto forma="lista" etiqueta="Cargando guías incluidas" />
+          {cargandoIncluidas ? <Esqueleto forma="consola-lista" etiqueta="Cargando guías incluidas" />
             : incluidasVisibles.length ? (
               <ul className="guias-grid">
                 {incluidasVisibles.map((g) => (
@@ -120,7 +120,7 @@ export default function GuiaConsola() {
           </p>
           {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las guías"
             descripcion="Revisa tu conexión y vuelve a intentarlo." />
-            : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando frases de guías" />
+            : isLoading ? <Esqueleto forma="consola-lista" etiqueta="Cargando frases de guías" />
               : visibles.length ? (
                 <ul className="consola-lista desplaza escalonada">
                   {visibles.map((a) => (

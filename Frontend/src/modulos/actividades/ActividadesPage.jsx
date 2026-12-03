@@ -117,7 +117,7 @@ export default function ActividadesPage() {
         ) : (<>
         {/* Sin indicadores aparte: los contadores van en los filtros para dejarle el espacio a la vista */}
         <BarraFiltros etiqueta="Filtros de actividades" derecha={<>
-          <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar actividad o responsable…" etiqueta="Buscar actividades" />
+          <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar…" etiqueta="Buscar actividades" />
           <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={elegirVista}
             opciones={VISTAS.map(([clave, etiqueta, icono]) => ({ valor: clave, etiqueta, icono }))} />
         </>}>
@@ -127,9 +127,9 @@ export default function ActividadesPage() {
               return { valor: clave, etiqueta, cuenta: isLoading ? null : n, alerta: clave === 'vencidas' && n > 0 }
             })} />
           <Selector className="chico" value={prioridad} onChange={(e) => setPrioridad(e.target.value)} aria-label="Prioridad">
-            <option value="">{isLoading ? 'Prioridad: todas' : `Prioridad: todas (${porPrioridad('')})`}</option>
+            <option value="" data-detalle={isLoading ? '' : `${porPrioridad('')} actividades`}>Prioridad</option>
             {Object.entries(PRIORIDADES).reverse().map(([clave, p]) => (
-              <option key={clave} value={clave} data-color={p.color}>{p.etiqueta} ({porPrioridad(clave)})</option>
+              <option key={clave} value={clave} data-color={p.color} data-detalle={isLoading ? '' : `${porPrioridad(clave)} actividades`}>{p.etiqueta}</option>
             ))}
           </Selector>
         </BarraFiltros>

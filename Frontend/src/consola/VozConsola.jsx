@@ -122,7 +122,7 @@ export default function VozConsola() {
             </p>
             {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las correcciones"
               descripcion="Revisa tu conexión y vuelve a intentarlo." />
-              : isLoading ? <Esqueleto forma="lista" etiqueta="Cargando correcciones" />
+              : isLoading ? <Esqueleto forma="consola-lista" etiqueta="Cargando correcciones" />
                 : visibles.length ? (
                   <ul className="consola-lista desplaza escalonada">
                     {visibles.map((c) => (
@@ -168,7 +168,7 @@ export default function VozConsola() {
                 </button>
               </div>
             </div>
-            {cargandoMuestras ? <Esqueleto forma="lista" etiqueta="Cargando muestras" /> : muestrasVisibles.length ? (
+            {cargandoMuestras ? <Esqueleto forma="consola-lista" etiqueta="Cargando muestras" /> : muestrasVisibles.length ? (
               <ul className="consola-lista desplaza">
                 {muestrasVisibles.map((m) => (
                   <li key={m.nombre} className="voz-muestra">

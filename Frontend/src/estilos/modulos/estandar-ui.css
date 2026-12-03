@@ -1,0 +1,306 @@
+/* Estándar visual compartido: botones, controles, filtros, barras y formularios.
+   Se importa al final para corregir diferencias entre módulos sin tocar cada pantalla. */
+
+:root {
+  --control-alto: 40px;
+  --control-alto-chico: 32px;
+  --control-radio: 99px;
+  --control-radio-campo: 10px;
+  --control-fuente: 13px;
+  --control-borde: 1px solid var(--ln-campo);
+  --control-fondo: var(--card);
+  --control-hover: var(--p-soft);
+}
+
+/* ===== Botones ===== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--control-alto);
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radio);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn:hover { background: var(--p-dark); box-shadow: none; }
+.btn:active { transform: scale(.98); }
+.btn:disabled,
+.btn:disabled:hover { opacity: .55; cursor: not-allowed; transform: none; }
+.btn.sec { background: var(--p-soft); color: var(--p); border-color: transparent; }
+.btn.sec:hover { background: var(--p-soft-fuerte); color: var(--p-dark); box-shadow: none; }
+.btn.ghost { background: var(--card); border-color: var(--ln); color: var(--tx); }
+.btn.ghost:hover { background: var(--p-soft); border-color: var(--p-borde-suave); color: var(--p-dark); box-shadow: none; }
+.btn.ghost.peligro-suave { color: var(--bad); border-color: var(--ln); }
+.btn.ghost.peligro-suave:hover { background: var(--bad-soft); border-color: var(--bad-soft-borde); color: var(--bad-fuerte); }
+.btn.peligro { background: var(--bad); color: #fff; border-color: transparent; }
+.btn.peligro:hover { background: var(--bad-fuerte); color: #fff; box-shadow: none; }
+.btn.chico { min-height: var(--control-alto-chico); padding: 0 12px; font-size: 12.5px; border-radius: var(--control-radio); }
+.btn.chico svg { width: 14px; height: 14px; }
+.btn-icono { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; }
+.encabezado-acciones > .btn,
+.encabezado-acciones > a.btn { min-height: var(--control-alto); padding: 0 18px; font-size: 13.5px; }
+.encabezado-acciones > .interruptor { min-height: var(--control-alto); align-items: center; }
+.acciones-doc .btn.doc-accion,
+.doc-mosaico-acciones .btn.doc-accion { width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.acciones-doc .btn.doc-accion svg,
+.doc-mosaico-acciones .btn.doc-accion svg { width: 16px; height: 16px; }
+
+/* ===== Selects, fechas y campos de formulario ===== */
+.selector-campo {
+  min-height: var(--control-alto);
+  padding: 0 14px;
+  border: var(--control-borde);
+  border-radius: var(--control-radio-campo);
+  background: var(--control-fondo);
+  font-size: 13.5px;
+}
+.selector-campo:hover:not(:disabled),
+.selector-campo[aria-expanded="true"],
+.selector-campo:focus-visible {
+  border-color: var(--p);
+  background: var(--control-fondo);
+  outline: none;
+}
+.selector.chico .selector-campo {
+  min-height: var(--control-alto);
+  padding: 0 14px;
+  border: var(--control-borde);
+  border-radius: var(--control-radio);
+  background: var(--control-fondo);
+  font-size: var(--control-fuente);
+}
+.selector.chico .selector-campo:hover:not(:disabled),
+.selector.chico .selector-campo[aria-expanded="true"] {
+  border-color: var(--p);
+  background: var(--control-fondo);
+}
+.selector-campo > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selector.chico .selector-campo > span { white-space: nowrap; }
+/* En formularios el nombre puede ocupar dos líneas; el campo crece solo si hace falta. */
+.editor-form .selector-campo,
+.frm .selector-campo {
+  height: auto;
+  min-height: var(--control-alto);
+  padding-block: 7px;
+  align-items: center;
+}
+.editor-form .selector-campo > span.selector-valor,
+.frm .selector-campo > span.selector-valor {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  white-space: normal;
+  line-height: 1.22;
+  overflow: hidden;
+  text-align: left;
+}
+.frm input,
+.frm textarea,
+.frm select,
+.campo {
+  min-height: var(--control-alto);
+  border: var(--control-borde);
+  border-radius: var(--control-radio-campo);
+  background: var(--control-fondo);
+  font-size: 13.5px;
+}
+.frm textarea { min-height: 96px; padding-block: 10px; }
+.frm input:focus,
+.frm textarea:focus,
+.frm select:focus,
+.campo:focus { border-color: var(--p); background: var(--card); outline: none; }
+
+/* ===== Buscador y filtros ===== */
+.filtro.buscar {
+  min-height: var(--control-alto);
+  padding: 0 14px;
+  border: var(--control-borde);
+  border-radius: var(--control-radio);
+  background: var(--control-fondo);
+  font-size: var(--control-fuente);
+}
+.filtro.buscar:focus-within { border-color: var(--p); background: var(--control-fondo); }
+.filtro.buscar svg { color: var(--mu); }
+.filtro.buscar input { min-width: 150px; font-size: var(--control-fuente); color: var(--tx); }
+.filtro.buscar input::placeholder { color: var(--placeholder); }
+.filtro select:not(.campo) {
+  min-height: var(--control-alto);
+  padding: 0 14px;
+  border: var(--control-borde);
+  border-radius: var(--control-radio);
+  background: var(--control-fondo);
+  font-size: var(--control-fuente);
+}
+.barra-filtros { overflow: visible; padding: 10px 12px; gap: 10px 14px; }
+.barra-filtros-izq,
+.barra-filtros-der { gap: 8px 10px; align-items: center; }
+.barra-filtros .selector.chico { min-width: 160px; }
+.barra-filtros .filtro.buscar { min-width: 220px; }
+.barra-filtros .interruptor { flex: none; max-width: 100%; overflow: visible; }
+
+/* ===== Interruptor y chips ===== */
+.interruptor {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--ln);
+  border-radius: var(--control-radio);
+  background: var(--gris-claro);
+  overflow: visible;
+  max-width: 100%;
+}
+.interruptor .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-alto-chico);
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--control-radio);
+  background: transparent;
+  color: var(--mu);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.interruptor .chip.chip-icono { width: 32px; min-width: 32px; padding: 0; }
+.interruptor .chip:hover:not([aria-pressed="true"]) { color: var(--p); background: var(--p-soft); }
+.interruptor .chip[aria-pressed="true"] { background: var(--p-fondo); color: #fff; }
+.interruptor.interruptor-blanco .chip[aria-pressed="true"] { background: var(--card); color: var(--p); }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--control-alto-chico);
+  padding: 0 12px;
+  border: 1px solid var(--ln);
+  border-radius: var(--control-radio);
+  background: var(--card);
+  color: var(--mu);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.chip:hover { background: var(--p-soft); color: var(--p); border-color: var(--p-borde-suave); }
+.chip.chip-icono { width: 32px; min-width: 32px; padding: 0; }
+.chip.alternar { padding: 0 12px; }
+.chip.alternar[aria-pressed="true"] { background: var(--p-soft); color: var(--p); border-color: var(--p); }
+
+/* ===== Barras y contenedores ===== */
+.cal-filtro,
+.op-cal .cal-filtro { min-width: 170px; }
+.op-cal .cal-mes { min-width: 150px; }
+.op-cal .cal-anio { min-width: 105px; }
+.op-cal .barra-filtros { margin-bottom: 0; }
+.editor { grid-template-columns: 360px minmax(0, 1fr); }
+.editor.llena > *,
+.editor-form,
+.editor-form .frm,
+.editor-form label,
+.editor-form .selector { min-width: 0; }
+.editor.llena > * { overflow-x: hidden; }
+.editor-form .frm { overflow-x: hidden; }
+.editor-form > .pie-form { gap: 8px; }
+@media (max-width: 1100px) {
+  .editor { grid-template-columns: 320px minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .editor { grid-template-columns: minmax(0, 1fr); }
+  .barra-filtros .selector.chico { min-width: min(100%, 170px); }
+}
+
+/* ===== Esqueletos de la consola ===== */
+.esq-consola-inicio .consola-dash,
+.esq-consola-conocimiento .consola-dash { min-height: 460px; }
+.esq-consola-registro .esq-barra-filtros {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  margin-bottom: var(--bento);
+}
+.esq-consola-registro .esq-barra-filtros .esq-barra { flex: none; }
+.esq-consola-registro .esq-renglon,
+.esq-consola-lista .esq-renglon,
+.esq-consola-conocimiento .esq-renglon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--ln-suave);
+}
+.esq-consola-registro .esq-renglon:last-child,
+.esq-consola-lista .esq-renglon:last-child,
+.esq-consola-conocimiento .esq-renglon:last-child { border-bottom: 0; }
+.esq-consola-registro .esq-renglon-texto,
+.esq-consola-lista .esq-renglon-texto,
+.esq-consola-conocimiento .esq-renglon-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.esq-consola-registro .esq-caja,
+.esq-consola-lista .esq-caja { padding: 16px; }
+
+/* Escritorio ancho: filtros y búsqueda en una sola fila; si no caben, bajan con el wrap normal. */
+@media (min-width: 1180px) {
+  .barra-filtros { flex-wrap: nowrap; }
+  .barra-filtros-izq,
+  .barra-filtros-der { flex-wrap: nowrap; }
+  .barra-filtros .interruptor { flex-wrap: nowrap; gap: 2px; }
+  .barra-filtros .interruptor .chip { padding-inline: 9px; }
+  .barra-filtros .selector.chico { min-width: 145px; }
+  .barra-filtros .filtro.buscar { min-width: 190px; }
+  .barra-filtros .filtro.buscar input { min-width: 120px; }
+}
+
+/* Botones sueltos dentro de una barra de filtros: misma altura que selects y buscador. */
+.barra-filtros > .chip,
+.barra-filtros-izq > .chip,
+.barra-filtros-der > .chip {
+  min-height: var(--control-alto);
+  padding: 0 14px;
+  border: var(--control-borde);
+  border-radius: var(--control-radio);
+  background: var(--control-fondo);
+}
+.barra-filtros > .chip.chip-icono,
+.barra-filtros-izq > .chip.chip-icono,
+.barra-filtros-der > .chip.chip-icono { width: var(--control-alto); min-width: var(--control-alto); padding: 0; }
+.barra-filtros > .chip:hover,
+.barra-filtros-izq > .chip:hover,
+.barra-filtros-der > .chip:hover { background: var(--p-soft); color: var(--p); border-color: var(--p-borde-suave); }
+
+@media (max-width: 700px) {
+  .barra-filtros .interruptor {
+    flex-wrap: wrap;
+    overflow: visible;
+    max-width: 100%;
+  }
+  .barra-filtros .interruptor .chip { flex: 0 1 auto; }
+}
+
+/* El acceso conserva su botón grande; el estándar aplica al resto de la app. */
+.login .btn,
+.login-form .btn {
+  min-height: 52px;
+  padding: 14px 56px;
+  font-size: 16px;
+  border-radius: var(--control-radio);
+}

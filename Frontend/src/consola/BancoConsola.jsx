@@ -80,7 +80,7 @@ export default function BancoConsola() {
       </Encabezado>
 
       <BarraFiltros etiqueta="Filtros del banco" derecha={
-        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar en preguntas y respuestas…" />
+        <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar…" />
       }>
         <Interruptor etiqueta="Origen de las respuestas" valor={filtro} onCambio={setFiltro} opciones={[
           { valor: 'todas', etiqueta: 'Todas', cuenta: cargando ? null : totalPersonalizadas + totalPorDefecto },
@@ -95,7 +95,7 @@ export default function BancoConsola() {
         </p>
 
         {error ? <EstadoContenido error compacto titulo="No se pudo cargar el banco de respuestas"
-          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : cargando ? <Esqueleto forma="lista" etiqueta="Cargando respuestas" /> : filas.length ? (
+          descripcion="Revisa tu conexión y vuelve a intentarlo." /> : cargando ? <Esqueleto forma="consola-lista" etiqueta="Cargando respuestas" /> : filas.length ? (
           <ul className="consola-lista desplaza escalonada">
             {filas.map(({ item: r, clave, ...p }) => (
               <li key={clave} className={`${r.tipo === 'personalizada' && !r.activa ? 'apagada' : ''}${clasePresencia(p)}`.trim() || undefined}>

@@ -30,7 +30,7 @@ export default function InicioConsola() {
     </Encabezado>
   )
   const entrada = useAparece(isLoading)
-  if (isLoading) return <>{encabezado}<Esqueleto forma="kpis" etiqueta="Cargando el uso de Tmo-T AI" /></>
+  if (isLoading) return <>{encabezado}<Esqueleto forma="consola-inicio" etiqueta="Cargando el uso de Tmo-T AI" /></>
   if (error) return (
     <>{encabezado}<EstadoContenido error titulo="No se pudo cargar el uso de Tmo-T AI"
       descripcion="Revisa tu conexión y vuelve a intentarlo." /></>

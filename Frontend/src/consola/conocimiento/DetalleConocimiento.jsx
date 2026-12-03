@@ -138,7 +138,7 @@ export default function DetalleConocimiento() {
     return (
       <div className="conocimiento-detalle">
         {encabezado}
-        <Esqueleto forma="detalle" etiqueta="Cargando el análisis" />
+        <Esqueleto forma="consola-conocimiento" etiqueta="Cargando el análisis" />
       </div>
     )
   }

@@ -107,6 +107,46 @@ function Forma({ forma, filas, columnas = 5, avatar }) {
           </div>
         </div>
       )
+    case 'consola-inicio':
+      return (
+        <>
+          <div className="esq-kpis-fila">{repetir(4, (i) => <div key={i} className="esq-tarjeta"><Barra ancho="55%" /><Barra ancho="35%" alto={26} /></div>)}</div>
+          <div className="consola-dash">
+            <div className="card columna consola-ancha esq-caja"><Barra ancho="32%" alto={18} /><Barra ancho="58%" alto={10} /><Grafica barras={14} /></div>
+            <div className="card columna esq-caja"><Barra ancho="45%" alto={18} />{repetir(5, (i) => <div key={i} className="esq-fila esq-fila-graf"><Barra ancho="30%" alto={10} /><Barra ancho={`${65 - i * 8}%`} alto={12} /></div>)}</div>
+            <div className="card columna consola-ancha esq-caja"><Barra ancho="30%" alto={18} /><Grafica barras={10} /></div>
+            <div className="card columna esq-caja"><Barra ancho="50%" alto={18} /><Barra ancho="75%" alto={26} /><FilasGrafica n={3} /></div>
+          </div>
+        </>
+      )
+    case 'consola-registro':
+      return (
+        <>
+          <div className="card barra-filtros esq-barra-filtros">
+            <Barra ancho="18%" alto={36} className="redonda" /><Barra ancho="18%" alto={36} className="redonda" />
+            <Barra ancho="20%" alto={36} className="redonda" /><Barra ancho="24%" alto={36} className="redonda" />
+          </div>
+          <div className="card columna llena esq-caja">
+            {repetir(filas ?? 6, (i) => <div key={i} className="esq-renglon"><div className="esq-renglon-texto"><Barra ancho={ANCHOS[i % ANCHOS.length]} /><Barra ancho="55%" alto={10} /></div><Barra ancho="14%" alto={26} className="redonda" /></div>)}
+          </div>
+        </>
+      )
+    case 'consola-lista':
+      return (
+        <div className="card columna llena esq-caja">
+          {repetir(filas ?? 6, (i) => <div key={i} className="esq-renglon"><i className="esq-circulo" /><div className="esq-renglon-texto"><Barra ancho={ANCHOS[i % ANCHOS.length]} /><Barra ancho="48%" alto={10} /></div></div>)}
+        </div>
+      )
+    case 'consola-conocimiento':
+      return (
+        <>
+          <div className="esq-fila esq-izq"><Barra ancho="22%" alto={28} /><Barra ancho="18%" alto={26} className="redonda" /><Barra ancho="16%" alto={26} className="redonda" /></div>
+          <div className="consola-dash">
+            <div className="card columna esq-caja"><Barra ancho="45%" alto={18} />{repetir(5, (i) => <div key={i} className="esq-renglon"><i className="esq-circulo" /><div className="esq-renglon-texto"><Barra ancho={ANCHOS[i % ANCHOS.length]} /><Barra ancho="50%" alto={8} /></div></div>)}</div>
+            <div className="card columna consola-ancha esq-caja"><Barra ancho="50%" alto={20} /><Barra ancho="80%" alto={10} /><Barra ancho="72%" alto={10} /><Grafica barras={8} /><FilasGrafica n={4} /></div>
+          </div>
+        </>
+      )
     case 'kpis':
       return (
         <>

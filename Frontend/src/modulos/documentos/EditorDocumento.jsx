@@ -1,7 +1,7 @@
 // Librerías
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarPlus, Download, LoaderCircle, Save, Send } from 'lucide-react'
+import { CalendarPlus, Save, Send } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -29,7 +29,6 @@ import { precargarWord, subirDocx } from '../../utilidades/word'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
-import { descargarPdf, descargarPdfBorrador } from './descargas'
 import Selector from '../../componentes/Selector'
 import { Interruptor } from '../../componentes/BarraFiltros'
 import FormReunion from '../calendario/FormReunion'
@@ -43,6 +42,11 @@ const claveReunion = (r) => `${r.fecha}T${hora(r.hora)}`
 // Valores iniciales del formulario
 const inicialDe = (plantilla) =>
   Object.fromEntries((plantilla?.campos ?? []).filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
+
+// Los nombres viejos pueden traer el prefijo «Plantilla de minuta - »; el campo muestra solo el nombre útil.
+const nombreCortoPlantilla = (nombre = '') => String(nombre)
+  .replace(/^Plantilla de (?:minuta|reporte)\s*[-–]\s*/i, '')
+  .trim() || 'Plantilla'
 
 // Crea o edita un reporte o minuta
 export default function EditorDocumento({ tipo, documento, plantillas, equipos, proyecto, autor, onSalir, onGuardado }) {
@@ -68,7 +72,6 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     return () => clearTimeout(id)
   }, [plantillas])
   const [pestana, setPestana] = useState('redactar')
-  const [descargando, setDescargando] = useState('') // '' | 'borrador' | 'guardado'
   const cruce = useCruce(`${pestana}-${v.plantilla}`) // redactar ↔ vista previa, u otra plantilla: cruce suave
   const [agendando, setAgendando] = useState(null) // datos iniciales de la próxima reunión
   const esLider = useRol() === 'lider'
@@ -101,11 +104,6 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     contenido: plantilla && !plantilla.archivo && !plantilla.campos.some((c) => textoDe(v.contenido[c.clave]))
       ? 'Escribe al menos uno de los campos del documento.' : '',
   })
-  // Descargar no guarda nada: solo se revisa lo que necesita el archivo (título y equipo)
-  const revisarDescarga = () => {
-    const { nombre, equipo } = revisar()
-    return { nombre, equipo }
-  }
   const { errores, validar, limpiar, deApi, formulario } = useErrores(revisar)
   const equipo = equipos.find((e) => e.id === v.equipo)
   const meta = [proyecto.nombre, equipo?.nombre, fechaLarga(documento?.fecha_registro ?? hoyIso()), autor,
@@ -144,7 +142,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     onError: (e) => deApi(e, { nombre: 'nombre', equipo: 'equipo', fecha_inicio: 'fechaInicio', contenido: 'contenido' }),
   })
 
-  // Guardar y salir: lo de siempre. El aviso y la salida van aquí para que «Guardar y descargar PDF» pueda esperar al PDF.
+  // Guardar y salir: un solo botón publica o guarda cambios.
   const publicar = async () => {
     if (!validar(revisar())) return
     try {
@@ -156,41 +154,7 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     onGuardado()
   }
 
-  // Descargar el PDF sin guardar: con Word se convierte el borrador que se ve; sin Word se arma con los datos del formulario
-  const descargarBorrador = async () => {
-    if (!validar(revisarDescarga())) return
-    setDescargando('borrador')
-    try {
-      if (plantilla?.archivo) await descargarPdfBorrador(await word.current.exportar(), v.nombre.trim(), v.equipo)
-      else await descargarPdf(tipo, { nombre: v.nombre.trim(), contenido: v.contenido }, { meta, campos: plantilla?.campos })
-    } catch (e) {
-      aviso(e.message)
-    } finally {
-      setDescargando('')
-    }
-  }
-
-  // Guardar como siempre y, ya guardado, descargar su PDF: el del servidor con Word o el del navegador con campos
-  const guardarYDescargar = async () => {
-    if (!validar(revisar())) return
-    let guardado
-    try {
-      guardado = await guardar.mutateAsync()
-    } catch {
-      return // deApi ya marcó el campo que falló
-    }
-    aviso(documento ? t.actualizado : t.publicado)
-    setDescargando('guardado')
-    try {
-      await descargarPdf(tipo, guardado, { meta, campos: plantilla?.campos })
-    } catch (e) {
-      aviso(`Se guardó el documento, pero no se pudo descargar el PDF: ${e.message}`)
-    } finally {
-      setDescargando('')
-    }
-    onGuardado()
-  }
-  const ocupado = guardar.isPending || !!descargando
+  const ocupado = guardar.isPending
 
   return (
     <>
@@ -204,7 +168,9 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
             <label>Plantilla
               <Selector value={v.plantilla ?? ''} onChange={(e) => elegirPlantilla(plantillas.find((p) => p.id === Number(e.target.value)))}>
                 {plantillas.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre}, {p.archivo ? 'Documento Word' : `${p.campos.length} campos`}</option>
+                  <option key={p.id} value={p.id} data-detalle={p.archivo ? 'Documento Word' : `${p.campos.length} campos`}>
+                    {nombreCortoPlantilla(p.nombre)}
+                  </option>
                 ))}
               </Selector>
             </label>
@@ -233,16 +199,6 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
             <button className="btn doc-ancho" disabled={ocupado} aria-busy={guardar.isPending} onClick={publicar}>
               {documento ? <Save size={16} aria-hidden="true" /> : <Send size={16} aria-hidden="true" />}
               {guardar.isPending ? 'Guardando…' : documento ? 'Guardar cambios' : 'Publicar para el equipo'}
-            </button>
-            <button className="btn sec doc-ancho" disabled={ocupado} aria-busy={descargando === 'borrador'} onClick={descargarBorrador}>
-              {descargando === 'borrador' ? <LoaderCircle className="giro" size={16} aria-hidden="true" />
-                : <Download size={16} aria-hidden="true" />}
-              {descargando === 'borrador' ? 'Preparando el PDF…' : 'Descargar PDF'}
-            </button>
-            <button className="btn ghost doc-ancho" disabled={ocupado} aria-busy={descargando === 'guardado'} onClick={guardarYDescargar}>
-              {descargando === 'guardado' ? <LoaderCircle className="giro" size={16} aria-hidden="true" />
-                : <Download size={16} aria-hidden="true" />}
-              {descargando === 'guardado' ? 'Preparando el PDF…' : 'Guardar y descargar PDF'}
             </button>
             <p className="error" role="alert"><TextoAviso texto={errores.general ?? errores.contenido} /></p>
           </div>
