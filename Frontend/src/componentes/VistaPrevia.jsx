@@ -1,6 +1,6 @@
 // Librerías
 import { Download, ExternalLink, FileText, Image as IconoImagen, Link2, Sheet } from 'lucide-react'
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 // Componentes
 import Modal from './Modal'
@@ -53,6 +53,16 @@ export default function VistaPrevia({ archivo, onCerrar }) {
   const t = tipoArchivo(archivo)
   const url = rutaDe(archivo.url)
   const urlLocal = useArchivoLocal(url)
+  // Imagen: esqueleto hasta que cargue. Si la copia guardada en este navegador no abre, se pide la original;
+  // si tampoco, se avisa en lugar de dejar la ventana vacía.
+  const [cargada, setCargada] = useState(false)
+  const [sinCopia, setSinCopia] = useState(false)
+  const [fallo, setFallo] = useState(false)
+  const src = sinCopia ? url : urlLocal
+  const alFallar = () => {
+    if (!sinCopia && urlLocal !== url) setSinCopia(true)
+    else setFallo(true)
+  }
   const abrir = (
     <a className="btn ghost chico" href={archivo.url} target="_blank" rel="noreferrer">
       {t === 'imagen' || t === 'pdf' ? <><ExternalLink size={14} /> Abrir</> : <><Download size={16} /> Descargar</>}
@@ -61,8 +71,17 @@ export default function VistaPrevia({ archivo, onCerrar }) {
   return (
     <Modal titulo={archivo.nombre} ancho={t === 'imagen' ? 900 : 1100} onCerrar={onCerrar} extra={abrir}
       documento={t === 'word' || t === 'pdf'} className="dlg-vista-previa">
-      {t === 'imagen' && <img className="vista-previa-imagen" src={urlLocal} alt={archivo.nombre} />}
+      {t === 'imagen' && !cargada && !fallo && <Esqueleto forma="detalle" filas={8} etiqueta="Cargando imagen" />}
+      {t === 'imagen' && !fallo && (
+        <img className="vista-previa-imagen" src={src} alt={archivo.nombre} hidden={!cargada}
+          onLoad={() => setCargada(true)} onError={alFallar} />
+      )}
       {t === 'pdf' && <iframe className="vista-previa-pdf" src={urlLocal} title={archivo.nombre} loading="lazy" />}
+      {fallo && (
+        <EstadoContenido icono={FileText} className="vista-previa-sin" titulo="No se pudo cargar la vista previa.">
+          {abrir}
+        </EstadoContenido>
+      )}
       {t === 'word' && (
         <Suspense fallback={<Esqueleto forma="detalle" filas={8} etiqueta="Cargando documento" />}>
           <EditorWord documento={archivo.url} soloLectura />

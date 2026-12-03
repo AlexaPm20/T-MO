@@ -56,6 +56,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - El editor descarga en PDF el borrador que se está editando (sin guardarlo) o guarda y descarga en un paso.
 - La vista de un Word abre rápido con el PDF del servidor (si falla, vuelve al documento original), con zoom de 50 a 300 % y «Ajustar al ancho»; SuperDoc solo se carga al editar.
 - Acciones de cada documento en una fila (PDF, Word y Eliminar con ícono); en la lista, si no cabe, la tabla se desplaza de lado con las acciones fijas y una sombra que lo indica.
+- Al crear un reporte o minuta, si hay plantillas Word, el editor de Word y sus archivos se cargan en reposo (o al pasar el mouse por «Nuevo…»), así elegir una plantilla Word ya no espera la descarga; el .docx sale de la caché de archivos si ya estaba guardado.
+- Archivos: la vista previa de una imagen muestra un esqueleto mientras carga; si la copia guardada en el navegador no abre, pide la original y, si tampoco, avisa con «Abrir» en lugar de quedar vacía.
 
 ### Integración continua y seguridad
 - GitHub Actions: «CI» prueba cada push y pull request a `dev` y `main` (pruebas del backend con PostgreSQL 17, migraciones pendientes, ruff, lint y build de la web, auditoría y arranque del servidor de la oficina, sintaxis del firmware y versión igual en web, API y CHANGELOG); si pasa en `dev`, adelanta `main`, que despliega el servidor de forma automática.

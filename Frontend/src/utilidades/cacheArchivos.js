@@ -26,6 +26,19 @@ export async function urlCacheada(url) {
   }
 }
 
+// Blob de un archivo ya guardado, o null si no está (sin crear object URLs).
+export async function blobCacheado(url) {
+  if (!url || !disponible()) return null
+  const clave = absoluta(url)
+  if (!web(clave)) return null
+  try {
+    const respuesta = await (await caches.open(CACHE)).match(clave)
+    return respuesta ? await respuesta.blob() : null
+  } catch {
+    return null
+  }
+}
+
 // Guarda una previsualización. Devuelve true si quedó disponible sin red.
 export async function cachearArchivo(url) {
   if (!url || !disponible()) return false

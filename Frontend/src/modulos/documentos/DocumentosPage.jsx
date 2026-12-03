@@ -35,6 +35,7 @@ import Esqueleto from '../../componentes/Esqueleto'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
 import { descargarPdf, descargarWord } from './descargas'
 import { precargarPdf } from './vistaPdf'
+import { precargarWord } from '../../utilidades/word'
 
 // Vista elegida (tarjetas o lista); se recuerda en este navegador
 const leerVista = (tipo) => { try { return localStorage.getItem(`vista-${tipo}`) ?? 'tarjetas' } catch { return 'tarjetas' } }
@@ -133,6 +134,12 @@ export default function DocumentosPage({ tipo }) {
   const word = (d) => descargaWord.mutateAsync(d).catch(() => undefined)
   const bajaPdf = (d) => descargaPdf.isPending && descargaPdf.variables?.doc.id === d.id
   const bajaWord = (d) => descargaWord.isPending && descargaWord.variables?.id === d.id
+  // Al pasar el mouse o enfocar «Nuevo…», si hay plantillas Word ya empieza a bajar lo necesario para abrirlas
+  const adelantarWord = () => {
+    const words = plantillas.filter((p) => p.archivo).map((p) => p.archivo)
+    if (words.length) precargarWord(words)
+  }
+  const precargarNuevo = { onMouseEnter: adelantarWord, onFocus: adelantarWord }
   // Al pasar el mouse o enfocar «Ver y comentar» de un documento con Word se adelanta su PDF; SuperDoc solo se carga al editar
   const precargar = (d) => ({ onMouseEnter: () => precargarPdf(cliente, tipo, d), onFocus: () => precargarPdf(cliente, tipo, d) })
 
@@ -148,7 +155,7 @@ export default function DocumentosPage({ tipo }) {
     <>
       <Encabezado titulo={t.titulo} sub={`Documentos compartidos con el equipo de ${proyecto.nombre}.`}>
         {rol === 'lider' && <button className="btn sec" onClick={() => setPlantillasAbiertas(true)}><LayoutTemplate size={16} /> Plantillas</button>}
-        <button className="btn" onClick={nuevo}><Plus size={16} /> {t.nuevo}</button>
+        <button className="btn" onClick={nuevo} {...precargarNuevo}><Plus size={16} /> {t.nuevo}</button>
       </Encabezado>
 
 

@@ -24,7 +24,7 @@ import { aLocal, deLocal, fechaCorta, fechaHora, fechaLarga, hora, hoyIso } from
 import { limpiarHtml, textoDe } from '../../utilidades/html'
 import { invalido, useErrores } from '../../utilidades/validacion'
 import { obligatorio } from '../../utilidades/reglas'
-import { subirDocx } from '../../utilidades/word'
+import { precargarWord, subirDocx } from '../../utilidades/word'
 
 // Archivos del módulo
 import Documento from './Documento'
@@ -55,6 +55,18 @@ export default function EditorDocumento({ tipo, documento, plantillas, equipos, 
     equipo: documento?.equipo ?? equipos[0]?.id,
     contenido: documento?.contenido ?? inicialDe(plantillas[0]),
   }))
+  // Si hay plantillas Word, el motor y sus .docx se cargan en reposo: elegir una ya no espera la descarga
+  useEffect(() => {
+    const words = plantillas.filter((p) => p.archivo).map((p) => p.archivo)
+    if (!words.length) return undefined
+    const cargar = () => precargarWord(words)
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(cargar, { timeout: 1500 })
+      return () => window.cancelIdleCallback?.(id)
+    }
+    const id = setTimeout(cargar, 300)
+    return () => clearTimeout(id)
+  }, [plantillas])
   const [pestana, setPestana] = useState('redactar')
   const [descargando, setDescargando] = useState('') // '' | 'borrador' | 'guardado'
   const cruce = useCruce(`${pestana}-${v.plantilla}`) // redactar ↔ vista previa, u otra plantilla: cruce suave
