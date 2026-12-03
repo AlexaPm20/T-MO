@@ -21,6 +21,7 @@ jobs:
       - name: Revisar las direcciones públicas
         env:
           SITIO: https://tmo.tailb3f7d8.ts.net
+          LANDING: https://info-tmo.tailb3f7d8.ts.net
         run: |
           ahora=$(TZ=America/Tijuana date +%H%M)
           if (( 10#$ahora >= 600 && 10#$ahora < 1210 )); then
@@ -39,4 +40,5 @@ jobs:
           revisar "Web" "$SITIO/" 200 '<div id="root"'
           # Sin sesión, la API contesta 401 en JSON: prueba que Django y la base atienden
           revisar "API" "$SITIO/api/" 401 '"detail"'
+          revisar "Landing" "$LANDING/" 200 'Entrar'
           exit "$fallas"

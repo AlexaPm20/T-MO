@@ -68,3 +68,35 @@ http://:8080 {
 		}
 	}
 }
+
+# Landing pública de T'MO: nodo de Tailscale propio «info-tmo» (Funnel 443) -> Caddy 127.0.0.1:8085.
+# Son archivos estáticos de Landing/ (sin build); se publican con el deploy normal.
+http://:8085 {
+	bind 127.0.0.1
+	encode zstd gzip
+
+	log {
+		output stderr
+		format json
+	}
+
+	header {
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Los README son para quien mantiene la página, no para el público
+	@internos path *.md
+	respond @internos 404
+
+	root * __RAIZ__/Landing
+	# Fuentes e imágenes cambian poco: un día en caché; el HTML, CSS y JS se revalidan en cada visita
+	@medios path /fuentes/* /medios/*
+	header @medios Cache-Control "public, max-age=86400"
+	@revalidar not path /fuentes/* /medios/*
+	header @revalidar Cache-Control "no-cache"
+	file_server
+}

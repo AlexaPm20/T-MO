@@ -2,6 +2,14 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.0] - 2026-12-02
+
+### Agregado
+- Landing pública de T'MO en https://info-tmo.tailb3f7d8.ts.net: presenta el proyecto, cómo trabaja un equipo (flujo y roles líder/miembro), los módulos con capturas reales, Tmo-T AI y su dispositivo, la oficina virtual y la tecnología, con un solo botón «Entrar» a la aplicación.
+- Página estática en `Landing/` (HTML, CSS y JS sin build ni recursos externos), con la paleta, tipografía y logotipo de la app, tema claro y oscuro que sigue al sistema y se recuerda, diseño adaptable de 360 a 1920 px, navegación por teclado y movimiento reducido.
+- `scripts/capturas_landing.mjs` regenera las capturas de la landing (claro y oscuro, 1440 y 720 px en WebP) desde la demo local.
+- Caddy sirve la landing en `127.0.0.1:8085` con política de seguridad de contenido estricta; la vigilancia de GitHub Actions también la revisa.
+
 ## [0.19.0] - 2026-12-02
 
 ### Agente

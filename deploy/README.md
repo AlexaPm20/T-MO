@@ -44,6 +44,11 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   pública sigue siendo https://tmo.tailb3f7d8.ts.net.
 - Caddy (`tmo.caddy`) sirve la web compilada y `/media`, y pasa `/api` a gunicorn
   (`127.0.0.1:8000`, servicio `tmo-gunicorn`).
+- La landing pública (https://info-tmo.tailb3f7d8.ts.net) son los archivos estáticos de `Landing/`, que el mismo
+  `tmo.caddy` sirve en `127.0.0.1:8085` (sin build; cada deploy publica lo que haya en `main`). Esa dirección es otro
+  nodo de la tailnet, `info-tmo`: un contenedor `tailscale/tailscale` en modo userspace con la red del host, que no toca
+  el Tailscale del servidor y hace Funnel 443 → `127.0.0.1:8085` (`TS_SERVE_CONFIG` con `AllowFunnel`). Se da de alta una
+  sola vez con una auth key de Tailscale; su estado queda en un volumen de Docker.
 - `tmo-recordatorios` (servicio persistente, `manage.py enviar_recordatorios`) manda los avisos de
   reuniones (1 día, 1 hora y 15 minutos antes) con notificación in-app y, a los 15 minutos,
   correo con el link de Meet. Arranca Django una vez, calcula el próximo aviso pendiente y duerme
