@@ -142,11 +142,11 @@ export default function UsuariosEquiposPage() {
         <h2>Personas del proyecto <span className="sub users-cuenta">({isLoading ? <Esqueleto forma="linea" /> : <><span className={`cifra-mov ${cambioCuenta}`}>{visibles.length}</span>{visibles.length !== personas.length && ` de ${personas.length}`}</>})</span></h2>
         <div className="card-cab-acciones">
           <Selector className="campo chico" aria-label="Filtrar por equipo" value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)}>
-            <option value="">Todos los equipos</option>
+            <option value="">Equipos</option>
             {equipos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
           </Selector>
           <Selector className="campo chico" aria-label="Filtrar por área" value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)}>
-            <option value="">Todas las áreas</option>
+            <option value="">Áreas</option>
             {areas.map((a) => <option key={a.id} value={a.id} data-color={a.color}>{a.nombre}</option>)}
             <option value="sin">Sin área</option>
           </Selector>

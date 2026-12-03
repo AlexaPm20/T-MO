@@ -51,31 +51,33 @@ export default function HistorialAgentePage() {
 
 
       {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
-      <BarraFiltros className="historial-filtros" etiqueta="Filtros del historial" derecha={<>
+      <BarraFiltros className="barra-filtros-densa" etiqueta="Filtros del historial" derecha={<>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
         {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
         <Selector className="chico" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
-          <option value="">Todos los estados</option>
+          <option value="">Estado</option>
           {Object.entries(ESTADOS).map(([k, [etiqueta]]) => <option key={k} value={k}>{etiqueta}</option>)}
         </Selector>
         <Selector className="chico" value={filtros.tipo} aria-label="Tipo" onChange={cambiar('tipo')}>
-          <option value="">Todos los tipos</option>
+          <option value="">Tipo</option>
           {Object.entries(TIPOS).map(([k, etiqueta]) => <option key={k} value={k}>{etiqueta}</option>)}
         </Selector>
         <Selector className="chico" value={filtros.riesgo} aria-label="Riesgo" onChange={cambiar('riesgo')}>
-          <option value="">Cualquier riesgo</option>
+          <option value="">Riesgo</option>
           <option value="bajo">Riesgo bajo</option>
           <option value="alto">Alto riesgo</option>
         </Selector>
         {esLider && (
           <Selector className="chico" value={filtros.usuario} aria-label="Persona" onChange={cambiar('usuario')}>
-            <option value="">Todas las personas</option>
+            <option value="">Personas</option>
             {personas.map(([id, nombre]) => <option key={id} value={id}>{id === usuario.id ? `${nombre} (tú)` : nombre}</option>)}
           </Selector>
         )}
-        <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-        <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+        <span className="rango-fechas">
+          <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
+          <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+        </span>
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>

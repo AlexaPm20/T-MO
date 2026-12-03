@@ -29,6 +29,7 @@ import { precargarWord, subirDocx } from '../../utilidades/word'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
+import { nombreCortoPlantilla } from './nombres'
 import Selector from '../../componentes/Selector'
 import { Interruptor } from '../../componentes/BarraFiltros'
 import FormReunion from '../calendario/FormReunion'
@@ -42,11 +43,6 @@ const claveReunion = (r) => `${r.fecha}T${hora(r.hora)}`
 // Valores iniciales del formulario
 const inicialDe = (plantilla) =>
   Object.fromEntries((plantilla?.campos ?? []).filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
-
-// Los nombres viejos pueden traer el prefijo «Plantilla de minuta - »; el campo muestra solo el nombre útil.
-const nombreCortoPlantilla = (nombre = '') => String(nombre)
-  .replace(/^Plantilla de (?:minuta|reporte)\s*[-–]\s*/i, '')
-  .trim() || 'Plantilla'
 
 // Crea o edita un reporte o minuta
 export default function EditorDocumento({ tipo, documento, plantillas, equipos, proyecto, autor, onSalir, onGuardado }) {
