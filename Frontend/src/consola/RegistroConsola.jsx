@@ -67,7 +67,7 @@ export default function RegistroConsola() {
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
 
-      <BarraFiltros etiqueta="Filtros del registro" derecha={<>
+      <BarraFiltros className="barra-filtros-densa" etiqueta="Filtros del registro" derecha={<>
         <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
         {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
       </>}>
@@ -88,8 +88,10 @@ export default function RegistroConsola() {
         <Alternar activo={filtros.no_entendida === '1'} icono={CircleAlert} etiqueta="Solo no entendidas"
           titulo="Ver solo las preguntas marcadas como no entendidas"
           onCambio={(activo) => setFiltros((f) => ({ ...f, no_entendida: activo ? '1' : '' }))} />
-        <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-        <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+        <span className="rango-fechas">
+          <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
+          <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
+        </span>
       </BarraFiltros>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>

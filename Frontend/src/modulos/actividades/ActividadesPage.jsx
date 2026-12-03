@@ -116,7 +116,7 @@ export default function ActividadesPage() {
             onCerrar={() => abrir(null)} onEditar={(a) => setEditando(a)} />
         ) : (<>
         {/* Sin indicadores aparte: los contadores van en los filtros para dejarle el espacio a la vista */}
-        <BarraFiltros etiqueta="Filtros de actividades" derecha={<>
+        <BarraFiltros className="barra-filtros-una-fila" etiqueta="Filtros de actividades" derecha={<>
           <Busqueda valor={busqueda} onCambio={setBusqueda} placeholder="Buscar…" etiqueta="Buscar actividades" />
           <Interruptor etiqueta="Vista" soloIcono valor={vista} onCambio={elegirVista}
             opciones={VISTAS.map(([clave, etiqueta, icono]) => ({ valor: clave, etiqueta, icono }))} />

@@ -42,7 +42,8 @@
 .btn.peligro:hover { background: var(--bad-fuerte); color: #fff; box-shadow: none; }
 .btn.chico { min-height: var(--control-alto-chico); padding: 0 12px; font-size: 12.5px; border-radius: var(--control-radio); }
 .btn.chico svg { width: 14px; height: 14px; }
-.btn-icono { width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; }
+.btn.chico[aria-label]:has(> svg) { width: 32px; min-width: 32px; padding: 0; }
+.btn-icono { width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 50%; }
 .encabezado-acciones > .btn,
 .encabezado-acciones > a.btn { min-height: var(--control-alto); padding: 0 18px; font-size: 13.5px; }
 .encabezado-acciones > .interruptor { min-height: var(--control-alto); align-items: center; }
@@ -135,6 +136,7 @@
 .filtro.buscar svg { color: var(--mu); }
 .filtro.buscar input { min-width: 150px; font-size: var(--control-fuente); color: var(--tx); }
 .filtro.buscar input::placeholder { color: var(--placeholder); }
+.barra-filtros .barra-fecha .campo { min-width: 142px; }
 .filtro select:not(.campo) {
   min-height: var(--control-alto);
   padding: 0 14px;
@@ -258,16 +260,17 @@
 .esq-consola-registro .esq-caja,
 .esq-consola-lista .esq-caja { padding: 16px; }
 
-/* Escritorio ancho: filtros y búsqueda en una sola fila; si no caben, bajan con el wrap normal. */
+/* Solo las barras con pocos controles se fuerzan a una fila. Las densas, como el historial del agente,
+   bajan de renglón para no recortar etiquetas ni encimarse. */
 @media (min-width: 1180px) {
-  .barra-filtros { flex-wrap: nowrap; }
-  .barra-filtros-izq,
-  .barra-filtros-der { flex-wrap: nowrap; }
-  .barra-filtros .interruptor { flex-wrap: nowrap; gap: 2px; }
-  .barra-filtros .interruptor .chip { padding-inline: 9px; }
-  .barra-filtros .selector.chico { min-width: 145px; }
-  .barra-filtros .filtro.buscar { min-width: 190px; }
-  .barra-filtros .filtro.buscar input { min-width: 120px; }
+  .barra-filtros-una-fila { flex-wrap: nowrap; }
+  .barra-filtros-una-fila .barra-filtros-izq,
+  .barra-filtros-una-fila .barra-filtros-der { flex-wrap: nowrap; }
+  .barra-filtros-una-fila .interruptor { flex-wrap: nowrap; gap: 2px; }
+  .barra-filtros-una-fila .interruptor .chip { padding-inline: 9px; }
+  .barra-filtros-una-fila .selector.chico { min-width: 145px; }
+  .barra-filtros-una-fila .filtro.buscar { min-width: 190px; }
+  .barra-filtros-una-fila .filtro.buscar input { min-width: 120px; }
 }
 
 /* Botones sueltos dentro de una barra de filtros: misma altura que selects y buscador. */
@@ -303,4 +306,45 @@
   padding: 14px 56px;
   font-size: 16px;
   border-radius: var(--control-radio);
+}
+
+@media (max-width: 900px) {
+  .encabezado-acciones { width: 100%; }
+  .encabezado-acciones > .ancla-notif { margin-left: auto; }
+}
+
+/* Barras densas (historial y registro de la consola): los controles se reparten en dos filas parejas
+   en vez de dejar la búsqueda sola en una tercera fila. */
+@media (min-width: 701px) {
+  .barra-filtros-densa { gap: 10px; }
+  .barra-filtros-densa .barra-filtros-izq,
+  .barra-filtros-densa .barra-filtros-der { display: contents; }
+  .barra-filtros-densa .barra-filtros-der > :first-child { margin-left: auto; }
+  .barra-filtros-densa .selector.chico { min-width: 145px; }
+  .barra-filtros-densa .barra-fecha .campo { min-width: 132px; }
+}
+.rango-fechas { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Usuarios en teléfono: los dos filtros comparten el ancho y «Invitar» pasa a su propio renglón. */
+@media (max-width: 560px) {
+  .card-cab-acciones { width: 100%; justify-content: flex-start; }
+  .card-cab-acciones .selector.campo.chico { flex: 1 1 calc(50% - 4px); min-width: 0; }
+  .card-cab-acciones .selector-campo { width: 100%; }
+  .card-cab-acciones .boton-invitar { flex: 1 1 100%; justify-content: center; }
+}
+
+/* Acciones de ícono sueltas: mismo cuadrado de 32 px que las de las tablas. */
+.btn-icono-ticket { width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.chat-fila .chat-menu-boton { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+
+/* Barra de Oficina: botones y selector con la misma altura que el resto de controles. */
+.agente-barra-oficina > .btn {
+  height: var(--control-alto);
+  min-height: var(--control-alto);
+  padding-inline: 14px;
+  font-size: var(--control-fuente);
+}
+.agente-barra-oficina .selector-campo {
+  height: var(--control-alto);
+  min-height: var(--control-alto);
 }

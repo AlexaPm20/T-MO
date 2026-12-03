@@ -30,6 +30,7 @@ import { useSombraDesplazamiento } from '../../utilidades/sombraDesplazamiento'
 import EditorDocumento from './EditorDocumento'
 import Plantillas from './Plantillas'
 import { TIPOS } from './tipos'
+import { nombreCortoPlantilla } from './nombres'
 import VerDocumento from './VerDocumento'
 import Esqueleto from '../../componentes/Esqueleto'
 import { clasePresencia, useListaPresente } from '../presenciaLista'
@@ -190,7 +191,7 @@ export default function DocumentosPage({ tipo }) {
                           <div className="doc-nombre">
                             <b>{d.nombre}</b>
                             <span className="doc-etiquetas">
-                              <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                              <span className="tag p">{nombreCortoPlantilla(plantillaDe(d.plantilla_documento)?.nombre)}</span>
                               {d.archivo && <span className="tag">Word</span>}
                             </span>
                           </div>
@@ -232,7 +233,7 @@ export default function DocumentosPage({ tipo }) {
                   <div className="doc-mosaico-cab">
                     <i className="kpi-ico"><FileText size={20} /></i>
                     <span className="doc-etiquetas">
-                      <span className="tag p">{plantillaDe(d.plantilla_documento)?.nombre ?? 'Plantilla'}</span>
+                      <span className="tag p">{nombreCortoPlantilla(plantillaDe(d.plantilla_documento)?.nombre)}</span>
                       {d.archivo && <span className="tag">Word</span>}
                     </span>
                   </div>

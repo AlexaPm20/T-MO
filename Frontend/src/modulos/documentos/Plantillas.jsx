@@ -29,6 +29,7 @@ import { obligatorio } from '../../utilidades/reglas'
 // Archivos del módulo
 import Documento from './Documento'
 import { TIPOS } from './tipos'
+import { nombreCortoPlantilla } from './nombres'
 import Selector from '../../componentes/Selector'
 import { Interruptor } from '../../componentes/BarraFiltros'
 
@@ -129,11 +130,11 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
   if (viendo) {
     const contenido = Object.fromEntries(viendo.campos.filter((c) => c.contenido).map((c) => [c.clave, c.contenido]))
     return (
-      <Modal titulo={`Plantilla: ${viendo.nombre}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
+      <Modal titulo={`Plantilla: ${nombreCortoPlantilla(viendo.nombre)}`} ancho={viendo.archivo ? 1040 : 760} documento={!!viendo.archivo} onCerrar={onCerrar}>
         <p className={`sub ${cruce}`}>{viendo.equipo ? equipoDe(viendo.equipo) : 'Todos los equipos'}. {viendo.archivo ? 'Documento Word' : 'Plantilla de campos'}.</p>
         {viendo.archivo ? <EditorWord documento={viendo.archivo} soloLectura /> : (
           <div className={`paper ${cruce} doc-mt-16`}>
-            <Documento plantilla={viendo} nombre={viendo.nombre} contenido={contenido} />
+            <Documento plantilla={viendo} nombre={nombreCortoPlantilla(viendo.nombre)} contenido={contenido} />
           </div>
         )}
         <div className="acciones">
@@ -145,7 +146,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
 
   // Editar copia: Word se edita en el documento; de campos, en el formulario de nueva plantilla ya lleno
   const editarCopia = (p) => {
-    const nombre = `${p.nombre} (copia)`.slice(0, 120)
+    const nombre = `${nombreCortoPlantilla(p.nombre)} (copia)`.slice(0, 120)
     general('')
     if (p.archivo) {
       setV({ ...vacio(tipo), nombre })
@@ -286,7 +287,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
               <div key={clave} className={`tpl row tpl-fila tpl-fijo${clasePresencia(presencia)}`}>
                 <i className="kpi-ico"><FileText size={20} /></i>
                 <div className="flex1">
-                  <b>{p.nombre}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>
+                  <b>{nombreCortoPlantilla(p.nombre)}</b> <span className="tag">{p.equipo ? equipoDe(p.equipo) : 'Todos los equipos'}</span>
                   {p.archivo && <> <span className="tag p">Word</span></>}<br />
                   <span className="sub">{p.archivo ? 'Documento Word editable' : p.campos.map((c) => c.etiqueta).join(', ')}</span>
                 </div>
