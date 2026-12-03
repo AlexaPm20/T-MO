@@ -1,32 +1,77 @@
 # Tools de Tmo-T AI
 
-Tmo-T AI es el agente inteligente del sistema. En esta etapa atiende por **texto**, en el chat de la pantalla del
-agente; la voz llegará después con el mismo catálogo. Las tools no dependen del canal: reciben argumentos simples y
-regresan un `mensaje` listo para leer o mostrar.
+Tmo-T AI es el agente inteligente del sistema. Atiende por **texto y voz**: chat web, dictado del navegador y
+StickS3. El catálogo es el mismo en todos los canales; solo cambia cómo entra la petición y cómo se entrega la
+respuesta (texto, enlaces o voz). Las tools reciben argumentos simples y regresan un `mensaje` listo para leer o
+mostrar.
 
 El agente **no explora el proyecto ni razona sobre la estructura de datos**. Identifica la intención y llama la tool
 correspondiente, que ya conoce los formatos, las validaciones y los permisos. Siempre actúa con los permisos del
 usuario que inició sesión.
 
-Código: `Backend/agente/` (`tools.py`, `chat.py`, `puente.py`, `banco.py`, `banco_memoria.yaml`); firmware del
-puente en `IoT/micropython/`. Swagger: `/api/docs/`
-(etiqueta `agente-tools`).
+Código: `Backend/agente/` (`tools.py`, `chat.py`, `conversaciones.py`, `guia.py`, `aprendizaje.py`, `consola.py`,
+`voz.py`, `voz_navegador.py`, `sugerencias.py`, `extraer.py`, `palabras_clave.py`, `catalogo.py`, `puente.py`,
+`banco.py`, `banco_memoria.yaml`, `banco_modismos.yaml`); firmware del Stick y del puente en `IoT/micropython/`.
+Swagger: `/api/docs/` (etiqueta `agente-tools`).
 
 ## Rutas
 
-Todas usan el JWT de la sesión (`Authorization: Bearer <access>`).
+Las rutas de la API usan el JWT de la sesión (`Authorization: Bearer <access>`). Las de `/api/dispositivo/` usan la
+autenticación del Stick (`Authorization: Dispositivo <identificador>:<clave>`); las de vinculación son anónimas y
+tienen límite de peticiones.
 
 | Ruta | Uso |
 |---|---|
-| `GET /api/agente/tools/` | Catálogo en formato de function calling (`{type: "function", function: {name, description, parameters}}`), listo para Ollama. |
+| `GET /api/agente/tools/` | Catálogo en formato de function calling (`{type: "function", function: {name, description, parameters}}`), listo para Ollama u OpenAI. |
 | `POST /api/agente/tools/<nombre>/` | Ejecuta una tool; el cuerpo son sus argumentos. |
 | `POST /api/agente/acciones/<id>/confirmar/` | Ejecuta una acción preparada (equivale a la tool `confirmar_accion`). |
 | `POST /api/agente/acciones/<id>/cancelar/` | Descarta una acción preparada (equivale a `cancelar_accion`). |
 | `GET /api/agente/chat/` | `{activo}`: el chat web siempre está disponible; sin puente atiende en modo limitado. |
-| `GET /api/agente/sugerencias/` | Todas las sugerencias del usuario para filtrarlas en la web mientras escribe (ver «Atajos y sugerencias»). |
-| `POST /api/agente/chat/` | Chat de texto con la IA local (ver «Chat»). Con `conversacion` (UUID o `null`) guarda el turno en el historial. |
-| `GET /api/agente/conversaciones/` | Conversaciones guardadas de la cuenta. |
+| `POST /api/agente/chat/` | Chat con la IA local (ver «Chat»). Acepta `conversacion` (UUID o `null`), `contexto`, `proyecto_activo`, `sugerencia` y `aclara`; con `conversacion` guarda el turno en el historial. |
+| `POST /api/agente/calificar/` | Like o dislike de una respuesta (`{pregunta, valor}`); con like puede aprender la frase, con dislike pide una aclaración. |
+| `GET /api/agente/sugerencias/?proyecto=<id>` | Todas las sugerencias del usuario para filtrarlas en la web mientras escribe (ver «Atajos y sugerencias»). |
+| `GET /api/agente/conversaciones/` | Conversaciones guardadas de la cuenta (excluye las de la consola). |
 | `GET`, `PATCH`, `DELETE /api/agente/conversaciones/<id>/` | Lee los turnos, cambia el título o elimina una conversación propia. |
+| `POST /api/agente/voz/transcribir/` | Dictado del navegador: recibe webm, ogg o mp4 y regresa el texto corregido. |
+| `POST /api/agente/escuchando/` | Aviso del micrófono web al empezar o terminar de dictar (`{activo}`); alimenta la oficina. |
+| `POST /api/agente/probar/` | Prueba el flujo antiguo del dispositivo desde la web; el chat normal usa `POST /api/agente/chat/`. |
+
+### Rutas de la consola
+
+La consola vive en `/api/agente/consola/…`; responde 403 a quien no tiene `Usuario.admin_agente`.
+
+| Ruta | Uso |
+|---|---|
+| `GET /api/agente/consola/resumen/` | Dashboard de 30 días, 14 días, horas, vías, tools y voz. |
+| `GET`, `POST /api/agente/consola/chat/` | El mismo chat, con permisos de quien prueba y canal «consola». |
+| `GET`, `POST`, `PUT`, `PATCH`, `DELETE /api/agente/consola/banco/` | Respuestas fijas (`RespuestaBanco`). |
+| `GET /api/agente/consola/banco/incluidas/` | Preguntas frecuentes de `banco_memoria.yaml` (solo lectura). |
+| `GET /api/agente/consola/registro/` | Registro de `PreguntaAgente` con filtros y máximo 300. |
+| `PATCH /api/agente/consola/registro/<id>/no_entendida/` | Marca o desmarca una pregunta como no entendida. |
+| `POST /api/agente/consola/registro/<id>/ensenar/` | Aprende la frase de esa pregunta para una tool. |
+| `GET /api/agente/consola/ensenar/opciones/` | Catálogo de funciones por rama. |
+| `GET`, `POST`, `PUT`, `PATCH`, `DELETE /api/agente/consola/guias/` | Frases propias de las guías (`AliasGuia`). |
+| `GET /api/agente/consola/guias/opciones/`, `…/guias/incluidas/` | Guías del código y sus datos para el selector. |
+| `GET`, `POST`, `PATCH`, `DELETE /api/agente/consola/aprendizaje/` | Frases aprendidas, variantes y revisión. |
+| `POST /api/agente/consola/aprendizaje/borrar/`, `…/desactivar/` | Borra o apaga frases sin perder el historial. |
+| `GET /api/agente/consola/aprendizaje/revision/`, `…/conflictos/` | Hallazgos de revisión y choques con el sistema. |
+| `GET`, `POST`, `PATCH`, `DELETE /api/agente/consola/correcciones/` | Correcciones de voz «se oye → debe decir». |
+| `POST /api/agente/consola/voz/probar/` | Prueba una frase con las correcciones y el vocabulario. |
+| `GET`, `DELETE /api/agente/consola/voz/muestras/` y `…/<nombre>/audio/` | Lista, entrega o borra muestras de audio. |
+
+### Rutas del dispositivo y voz
+
+| Ruta | Uso |
+|---|---|
+| `POST /api/dispositivo/voz/` | Audio PCM 16 bits, mono, 16 kHz (0.5–15 s); regresa texto, respuesta y conversación. |
+| `POST /api/dispositivo/voz/hablar/` | `{texto}` → PCM 16 bits, mono, 22050 Hz por streaming. |
+| `POST /api/dispositivo/conversacion/nueva/` | Nueva conversación del Stick (botón B); la anterior queda en el historial. |
+| `POST /api/dispositivo/escuchando/` | Aviso del Stick al empezar o terminar de escuchar. |
+| `GET /api/dispositivo/saludo/`, `GET /api/dispositivo/saludo/audio/?franja=` | Saludos de encendido y su audio. |
+| `POST /api/dispositivo/conexion/` | Señal periódica: ajustes, avisos, redes, actualización y versión del saludo. |
+| `GET /api/dispositivo/puente/tomar/` | El puente pide trabajo (espera larga): `200` con trabajo, `204` sin trabajo o `205` si hay ajustes pendientes. |
+| `POST /api/dispositivo/puente/entregar/` | El puente devuelve el `message` de Ollama y los tokens. |
+| `GET /api/peticiones/`, `GET /api/peticiones/<id>/`, `POST /api/peticiones/<id>/resolver/` | Historial y resolución de peticiones del agente (legado; la pantalla «Por aprobar» ya no está en el agente). |
 
 Sin un ESP puente vivo, las tools, confirmar y cancelar responden `agente_inactivo` (503). El catálogo sí se puede
 leer y el chat web sigue atendiendo sin IA las consultas conocidas, guías y atajos.
@@ -41,12 +86,18 @@ leer y el chat web sigue atendiendo sin IA las consultas conocidas, guías y ata
   "datos": {},
   "faltantes": [{"campo": "prioridad", "pregunta": "¿Qué prioridad tendrá la actividad: baja, media, alta o urgente?"}],
   "opciones": [{"id": 2, "texto": "Luis Morales"}],
-  "accion": {"id": "uuid", "propuesta": false, "expira_minutos": 15}
+  "accion": {"id": "uuid", "propuesta": false, "expira_minutos": 15},
+  "siguiente": {"tool": "marcar_avisos_leidos", "argumentos": {"ids": [31]}, "pregunta": "¿Los marco como leídos?"}
 }
 ```
 
 Solo viajan los campos con valor. `faltantes` va en el orden en que hay que preguntar: el agente hace **una pregunta a
-la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
+la vez**, la primera. Las preguntas salen tal cual del banco de memoria. `siguiente` es un paso ofrecido sin IA
+(«¿Los marco como leídos?», «¿Sigo con los demás?»); `datos.enlaces` trae botones a Actividades, Calendario o
+Notificaciones cuando la lista no cabe.
+
+El chat (`POST /api/agente/chat/`) regresa además `respuesta`, `contexto`, `tokens`, `conversacion`, `via`,
+`sugerencias` y `pregunta` (id para calificar).
 
 ## Códigos de error
 
@@ -60,7 +111,9 @@ la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
 | `funcion_distinta` | 400 | Menciona la función del responsable y pregunta si continúa; con «sí», `ignorar_funcion: true`. |
 | `sin_entregables` | 400 | Una actividad solo se termina con al menos un entregable. |
 | `sin_permiso` | 403 | Nombra el proyecto y el rol: «En «App de inventario» eres miembro…», y dónde sí puede hacerlo. |
+| `sin_proyecto` | 403 | No tiene proyectos abiertos; explica dónde crear o pedir acceso. |
 | `no_encontrado` | 404 | No existe o el usuario no tiene acceso. |
+| `dia_libre` | 409 | El proyecto está de día libre: no ejecuta consultas ni acciones y lo avisa. |
 | `accion_vencida` | 404 | La acción ya se confirmó o canceló, venció (15 min) o es de otro usuario. En el chat, un «sí» la prepara de nuevo con los mismos datos. |
 | `conflicto_horario` | 409 | «Ya hay una reunión («Revisión») el jueves a las 16:00. ¿A qué otra hora?»; la hora queda a medias y «a las 5» la completa. |
 | `correo_fallido` | 502 | «No pude enviar el correo. ¿Lo intento de nuevo o lo envío como aviso en la aplicación?» |
@@ -68,26 +121,37 @@ la vez**, la primera. Las preguntas salen tal cual del banco de memoria.
 | `ia_no_disponible` | 503 | La IA no respondió a tiempo, la cola está llena o el ESP reportó un error. El texto dice qué sigue funcionando sin IA. |
 | `fuera_de_alcance` | 404 | Tool desconocida; texto fijo del banco. |
 
+El chat usa además códigos que no son errores HTTP: `guia_opciones` (ofrece las guías disponibles),
+`duda_texto` («¿“X” es el título o quieres la guía?»), `no_repetir` (la consulta nueva recibió la misma respuesta
+anterior), `dia_libre` y `sin_voz` (no se entendió el audio).
+
 `datos.campo_para_continuar` indica qué argumento poner en `true` cuando el usuario acepta continuar.
 
 ## Preparar y confirmar
 
 Las tools que modifican datos o envían comunicaciones (`preparar_*`) **no ejecutan nada**. Validan con los mismos
 serializers, procedimientos y triggers que usa la web, guardan una acción pendiente (`ACCION_AGENTE`, 15 minutos) y
-regresan su resumen. El agente lee el resumen y espera el «sí».
+regresan su resumen. El agente lee el resumen y espera una confirmación **fuerte**.
 
 1. `preparar_*` → `{mensaje: "Voy a crear la actividad … ¿La asigno?", accion: {id}}`
-2. Usuario: «sí» → `confirmar_accion {accion_id}`. Se valida otra vez con el estado actual, se ejecuta y queda en el
-   historial (`PETICION_AGENTE`, canal `web`, estado `ejecutada`).
+2. Usuario: «sí», «confirmo», «hazlo», «adelante» o «dale» → `confirmar_accion {accion_id}`. Se valida otra vez con
+   el estado actual, se ejecuta y queda en el historial (`PETICION_AGENTE`, canal `web`, estado `ejecutada`).
 3. Usuario: «no» o «cancela» → `cancelar_accion {accion_id}`.
 
-Propuestas: si quien confirma no puede hacer la acción, `accion.propuesta` es `true`:
+**Confirmación estricta.** «Ok», «listo», «va», «sale», «perfecto», «gracias» u «ok gracias» **no ejecutan**:
+responden «¿Confirmas?» y dejan la acción pendiente. «Sí, pero el martes» es una corrección: cambia el dato y vuelve
+a preparar el resumen. «No, mejor a las 5» pregunta antes «¿La cambio a las 17:00?…» y solo cambia con un «sí».
 
-- **Asignar o reasignar siendo miembro**: queda `pendiente` (riesgo alto) con sus parámetros. El líder la acepta en
-  «Por aprobar» y se ejecuta con sus permisos.
-- **Reunión de un miembro**: se crea al confirmar y nace `propuesta`; el líder la aprueba en el calendario.
+**Quién puede hacer cada cosa.** Crear, asignar y reasignar actividades es exclusivo de un líder en los proyectos que
+lidera; un miembro recibe `sin_permiso` antes de que se le pidan datos y **no se crea una propuesta de actividad**.
 
-Si confirma el propio líder, su confirmación cuenta como aprobación.
+Las propuestas que siguen existiendo son las **reuniones de un miembro**: al confirmar se crea una `Reunion` con
+estado `propuesta`; el líder la aprueba o rechaza en **Calendario → Reuniones por aprobar**. La tool
+`consultar_aprobaciones` permite al líder consultar peticiones pendientes y reuniones propuestas, pero no aprobarlas.
+
+El panel **«Por aprobar» se retiró de la pantalla del agente** (solo quedan Historial y Mis dispositivos). La API
+`/api/peticiones/` y `PeticionAgente` se conservan como historial/legado. La confirmación del propio líder cuenta como
+aprobación.
 
 ## Nombres en vez de ids
 
@@ -117,20 +181,26 @@ agente.
 
 ## Chat
 
-`POST /api/agente/chat/` con `{mensaje, contexto}` regresa
-`{respuesta, contexto, tokens, tool?, codigo?, opciones?, accion?, datos?}`. El servidor no guarda la conversación: el
-cliente devuelve el `contexto` que recibió (tool a medias, acción por confirmar y última respuesta).
+`POST /api/agente/chat/` con `{mensaje, contexto, conversacion?, proyecto_activo?, sugerencia?, aclara?}` regresa
+`{respuesta, contexto, tokens, conversacion?, tool?, codigo?, opciones?, accion?, datos?, sugerencias?, pregunta?}`.
+Sin `conversacion` el chat es efímero y el cliente devuelve el `contexto` que recibió (tool a medias, acción por
+confirmar y última respuesta). Con `conversacion` (UUID o `null`) el servidor guarda la conversación y sus turnos en
+`ConversacionAgente`/`TurnoAgente`; al abrir una conversación después de **10 minutos** sin actividad se limpia el
+contexto para que una acción vieja no atrape una consulta nueva.
 
 Para gastar pocos tokens:
 
 1. **Sin modelo**:
    - Mensaje vacío (al abrir el chat): `resumen_inicio`.
    - Una sugerencia elegida, o un mensaje igual a un atajo del banco (ver «Atajos y sugerencias»).
-   - «sí» o «no» con una acción preparada: confirmar o cancelar.
+   - «sí» o «no» con una acción preparada: confirmar o cancelar (solo las confirmaciones fuertes ejecutan).
    - «sí» a «¿Deseas reasignarla?» o «¿Quieres continuar?»: repite la tool.
    - «cancela», «repite» y «¿qué puedes hacer?»: respuesta fija del banco.
-2. **Selección de tools sin modelo**: el banco reconoce la intención por palabras clave, y al modelo solo se le mandan
-   esas tools (máximo 2), o la tool que quedó a medias junto con los argumentos que ya tenía.
+   - Guías («cómo…», «paso a paso», «dame la guía», «tutorial») y frases propias de la consola.
+2. **Selección de tools sin modelo**: el banco reconoce la intención por palabras clave, y con el puente Ollama al
+   modelo solo se le mandan esas tools (máximo 2), o la tool que quedó a medias junto con los argumentos que ya tenía.
+   Con Ollama directo (`IA_OLLAMA_URL`) u OpenAI (`IA_PROVEEDOR_WEB=openai`) se manda el catálogo completo menos las
+   tools reservadas (`confirmar_accion`, `cancelar_accion`, `marcar_avisos_leidos`).
 3. **Una llamada al modelo por mensaje**: el modelo solo elige la tool y sus argumentos. La respuesta al usuario es el
    `mensaje` de la tool; no hay una segunda llamada para redactar.
 4. **Sin tool**: solo se acepta texto libre como apoyo cognitivo («estoy atorado con…»). Lo demás recibe el texto fijo
@@ -149,17 +219,38 @@ en `contexto.pendiente_previo` (`{pendiente, pregunta, turnos}`) durante dos tur
 conteste (una de sus opciones o un nombre de proyecto, también aproximado como «de inventario») la retoma y completa la
 petición original sin modelo. Si la consulta intermedia fue justo la lista de proyectos que hacía falta, la respuesta
 termina repitiendo la pregunta («Tus proyectos son … ¿De cuál proyecto?»). «Cancela» la descarta, igual que una acción
-nueva que deje su propia pregunta o los turnos agotados. En las conversaciones guardadas (web y StickS3) también vence
-a los 5 minutos, como el `pendiente` (la acción por confirmar, a los 15). Código: `_conversar` y `_retomar` en `agente/chat.py`.
+nueva que deje su propia pregunta o los turnos agotados. En las conversaciones guardadas (web y StickS3) la pregunta
+vence a los 5 minutos y la acción a los 15; al abrir una conversación con más de 10 minutos sin actividad se limpia
+todo. Código: `_conversar` y `_retomar` en `agente/chat.py`, y `conversaciones.py`.
+
+**Proyecto activo.** El chat acepta `proyecto_activo`. En una conversación guardada, el proyecto del menú manda para
+las consultas nuevas; una acción o pregunta que ya tiene proyecto conserva el suyo. Se entienden «cambia de proyecto»,
+«otro proyecto», «cambia al proyecto X», «pasa al proyecto X», «trabaja en el proyecto X», «¿cuál es el proyecto
+activo?», «¿en qué proyecto estamos?», «nueva consulta», «olvida lo anterior», «cambia de tema» y «¿en qué quedamos?».
+Al elegir un proyecto para una acción se recuerda para las siguientes peticiones y se avisa una vez.
+
+**Día libre.** Si el proyecto activo está de día libre (`DiaLibre`), el chat no ejecuta consultas ni acciones: responde
+`dia_libre` y la oficina lo muestra. Las consultas generales excluyen los proyectos en día libre y avisan una vez; el
+Stick contesta el aviso en voz.
+
+**Guías y aprendizaje.** `agente/guia.py` lee `instructions.md` (33 temas con patrón, guía y variante de miembro).
+Entiende «cómo», «paso a paso», «guía», «guíame», «tutorial», «instrucciones» o «dame la guía»; si no se dice el tema,
+responde `guia_opciones` con las guías comunes. Las frases propias se guardan en `AliasGuia` y solo se usan si ninguna
+guía del código coincide; no pueden contradecir una guía existente. El aprendizaje vive en `AprendizajeAgente`: un
+like aprende la frase si la tool de lectura respondió bien (en acciones solo aprende la intención), un dislike pide una
+aclaración y el siguiente mensaje puede enseñar la corrección. Las variantes que genera la IA nacen apagadas y se
+aprueban en la consola. **El sistema gana siempre a lo aprendido**: guías, comandos y consultas se revisan antes que
+el banco y las frases aprendidas; las que chocan se marcan como conflicto y se pueden desactivar sin borrarlas.
 
 **Orden de lectura de un mensaje** (`_atender` en `agente/chat.py`). Cada paso que responde termina ahí; la IA es el
 último recurso:
 
-1. Acción por confirmar (`contexto.accion`): «sí», «ok», «listo», «adelante», también con cortesías («ok gracias»),
-   confirman si el mensaje entero es eso; «no» cancela. «sí, pero el martes» corrige el dato y vuelve a preparar el
-   resumen; «no, mejor a las 5» pregunta antes «¿La cambio a las 17:00? Si prefieres cancelarla, dime «cancela».»
-   (`contexto.duda_correccion`): «sí» la cambia, «no» la deja como estaba y «cancela» la cancela. Una acción vencida
-   responde `accion_vencida` y el siguiente «sí» la rehace.
+1. Acción por confirmar (`contexto.accion`): solo «sí», «confirmo», «hazlo», «adelante», «dale», «procede» o
+   equivalentes ejecutan. «Ok», «listo», «va», «sale», «perfecto» o «gracias» responden «¿Confirmas?» y no ejecutan.
+   «No» cancela. «Sí, pero el martes» corrige el dato y vuelve a preparar el resumen; «no, mejor a las 5» pregunta
+   antes «¿La cambio a las 17:00? Si prefieres cancelarla, dime «cancela».» (`contexto.duda_correccion`): «sí» la
+   cambia, «no» la deja como estaba y «cancela» la cancela. Una acción vencida responde `accion_vencida` y el
+   siguiente «sí» la rehace.
 2. Seguimiento de la respuesta anterior (`contexto.seguimiento`): «¿Quieres que siga con las demás?», «¿Los marco como
    leídos?» se contestan con «sí». Una lista que no cupo trae además en `datos.enlaces` el botón «Ver todas en
    Actividades / Calendario / Notificaciones».
@@ -171,18 +262,21 @@ a los 5 minutos, como el `pendiente` (la acción por confirmar, a los 15). Códi
    fechas y horas («el viernes», «a las 4», «en 2 semanas», «fin de mes»), nombres de personas y textos libres (título,
    descripción, puntos clave) aunque empiecen con «ayuda», «cómo» o mencionen «objetivos». Si el dato no es válido, la
    tool lo explica y la pregunta sigue a medias con lo demás que ya tenía.
-6. Atajos, consultas breves, objetivos, permisos e integrantes del banco.
+6. Guías, comandos, atajos, consultas breves, objetivos, permisos e integrantes del banco. Si al crear una actividad el
+   título parece una petición de guía, pregunta «¿“X” es el título o quieres la guía?» (`duda_texto`).
 7. Peticiones completas en un solo mensaje (`agente/extraer.py`): reunión con día, hora, modalidad y participantes;
    «marca X como terminada», «pon X en proceso», «ya terminé X», «márcala como terminada la segunda» (sobre la lista que
    se acaba de mostrar); «reasigna X a Y»; «avísale a Ana por correo que …»; «¿qué tiene Luis?», «¿qué reuniones tengo el
    jueves?». Las que modifican datos llegan al resumen de confirmación.
-8. IA (una llamada) con solo las tools que reconoció el banco y, si había una tool a medias, su esquema reducido.
+8. IA (una llamada) con las tools que reconoció el banco y, si había una tool a medias, su esquema reducido.
 
-Una acción preparada vive 15 minutos también en las conversaciones guardadas; la pregunta a medias, 5. Si el proyecto
-activo cambia a la mitad, se sigue con el proyecto donde empezó y se avisa una vez. Cada pregunta registra en
-`PreguntaAgente` qué tool y campo contestaba (`pendienteTool`, `pendienteCampo`) y cuánto tardó la IA y la cola del
-puente (`msIa`, `msCola`); la consola los muestra en «Caen a la IA» y `manage.py candidatos_banco --dias 30` lista lo que
-más cae a la IA. En la cola del puente, el chat va antes que la generación de variantes del aprendizaje.
+Si una consulta nueva recibe exactamente la respuesta anterior, el agente responde `no_repetir` y pide aclaración en
+lugar de repetirla. Una acción preparada vive 15 minutos también en las conversaciones guardadas; la pregunta a medias,
+5. Si el proyecto activo cambia a la mitad, se sigue con el proyecto donde empezó y se avisa una vez. Cada pregunta
+registra en `PreguntaAgente` qué tool y campo contestaba (`pendienteTool`, `pendienteCampo`), la vía y cuánto tardaron
+la IA y la cola del puente (`msIa`, `msCola`). La consola ya no tiene el panel «Caen a la IA»; para revisar esos casos
+queda `manage.py candidatos_banco --dias 30`. En la cola del puente, el chat va antes que la generación de variantes
+del aprendizaje.
 
 ### Atajos y sugerencias
 
@@ -191,7 +285,7 @@ usuario (`dinamicas`) y los pasos que suelen seguir a cada tool (`siguientes`). 
 se atiende **sin modelo** (0 tokens, sin pasar por el ESP), así que responde al momento y no ocupa la IA.
 
 - **Atajos**: cada uno tiene `texto`, `frases` y una tool con argumentos fijos (p. ej. «¿Qué vence esta semana?» →
-  `consultar_vencimientos {dias: 7}`) o una `respuesta` fija (p. ej. «¿Qué es una propuesta?»). El chat lo reconoce si
+  `consultar_vencimientos {semana: true}`) o una `respuesta` fija (p. ej. «¿Qué es una propuesta?»). El chat lo reconoce si
   el mensaje es igual al texto o a una frase, sin acentos, signos ni cortesías («por favor», «oye»). Con `contiene:
   true`, la frase también cuenta dentro de un mensaje más largo; solo se usa para preguntas inconfundibles. Con una tool
   a medias, el texto escrito no se toma como atajo, para no robarle la respuesta a la pregunta pendiente.
@@ -209,15 +303,38 @@ vez por conversación y la filtra en cada tecla en el navegador: las `claves` ya
 no hace ninguna petición. Al elegir una sugerencia, la web manda `POST /api/agente/chat/` con `{mensaje, sugerencia:
 id}`.
 
+### Voz (StickS3 y navegador)
+
+La voz usa el **mismo catálogo y las mismas conversaciones** que el texto; solo cambia la entrada y la salida.
+
+- **StickS3.** Graba PCM de 16 bits, mono, 16 kHz, entre 0.5 y 15 s, y lo manda a `POST /api/dispositivo/voz/`.
+  `agente/voz.py` lo transcribe con `faster-whisper` en `.venv-voz`, aplica `CorreccionVoz` y el vocabulario de la
+  cuenta, y responde con `{texto, respuesta, conversacion, confirmar, codigo}`. La respuesta hablada sale de
+  `POST /api/dispositivo/voz/hablar/` con Piper (`VOZ_HABLA_MODELO`, por defecto `es_MX-claude-high`), PCM 16 bits,
+  mono, 22050 Hz. El firmware descarta 350 ms al abrir el micrófono, permite 15 s y pita cuando puede hablar.
+- **Conversación del Stick.** Se agrupa por día y sesión (`ConversacionAgente.dispositivo`, `.dia`, `.sesion`); el
+  botón **B** mantenido 1.5 s pide una conversación nueva con `POST /api/dispositivo/conversacion/nueva/` y la
+  anterior queda en el historial. La voz manda dos turnos de historial a la IA.
+- **Dictado del navegador.** Graba webm, ogg o mp4 (máximo 20 s en la web; el endpoint acepta hasta 25 s y 2 MB) y lo
+  manda a `POST /api/agente/voz/transcribir/`. `agente/voz_navegador.py` lo transcribe con
+  `agente/transcriptor_navegador.py`, un proceso aparte en `.venv-voz` que decodifica con PyAV y comparte el candado
+  (un audio a la vez) y la pausa de despliegues del Stick. Solo regresa el texto corregido. Si el servidor no puede
+  transcribir, el frontend usa el reconocimiento de voz del navegador cuando existe.
+- **Calibración.** La consola → **Voz** permite crear correcciones «se oye → debe decir», probar frases y ver o borrar
+  muestras de audio. Las muestras solo se guardan con `VOZ_GUARDAR_MUESTRAS=1` (o `true`/`si`) en `VOZ_MUESTRAS_DIR`
+  (por defecto `Backend/voces/muestras`, fuera de git). La transcripción se ajusta con `VOZ_WHISPER_MODELO` (por
+  defecto `base`) y `VOZ_WHISPER_BEAM` (por defecto `1`); `VOZ_PYTHON` apunta al intérprete de `.venv-voz` y
+  `VOZ_VIGILAR_OLLAMA` pausa la voz si el puerto de Ollama no responde.
+
 ### Puente (ESP32) e IA local (Ollama)
 
 La IA del agente llega por un **ESP32 puente vivo**. Mientras `IA_OLLAMA_URL` esté vacía, el servidor no llama a Ollama
 directamente:
 
-1. El chat (o la minuta) deja la petición en la cola `PUENTE_TRABAJO` y espera hasta `IA_ESPERA_SEGUNDOS`.
-2. El ESP consulta `GET /api/dispositivo/puente/tomar/` (espera larga de hasta 15 s). Recibe `{id, ruta, cuerpo}`
-   o 204 si no hay trabajo. Cada consulta actualiza `AGENTE.ultimaConsultaPuente`; si pasan 30 s sin consultas, el
-   agente queda inactivo.
+1. El chat deja la petición en la cola `PUENTE_TRABAJO` y espera hasta `IA_ESPERA_SEGUNDOS`.
+2. El ESP consulta `GET /api/dispositivo/puente/tomar/` (espera larga de hasta 15 s). Recibe `{id, ruta, cuerpo}`,
+   `204` si no hay trabajo o `205` si hay ajustes o redes pendientes. Cada consulta actualiza
+   `AGENTE.ultimaConsultaPuente`; si pasan 30 s sin consultas, el agente queda inactivo.
 3. El ESP manda `cuerpo` tal cual a `/puente-ia/api/chat`. Caddy lo pasa a Ollama (127.0.0.1:11434) solo si trae
    `X-Puente-Clave`.
 4. El ESP devuelve el `message` de Ollama, con sus `tool_calls`, y los tokens con
@@ -245,14 +362,9 @@ Si la IA no responde o no hay puente, el chat web atiende sin IA las consultas c
 lo demás. Esto incluye cuando el vigilante del host detiene Ollama durante un build. `deploy/instalar.sh` crea
 `Backend/.ia_pausada` mientras dura el despliegue para no mandar trabajo a la IA; la marca se ignora pasados 30 minutos.
 
-El dictado por voz del chat graba el audio en el navegador (webm, ogg o mp4, hasta 20 s) y lo envía a
-`POST /api/agente/voz/transcribir/`. `agente/voz_navegador.py` lo transcribe con `agente/transcriptor_navegador.py`,
-un proceso aparte en `.venv-voz` que decodifica la grabación con PyAV y usa el mismo modelo y limpieza que el Stick;
-comparte su candado (un audio a la vez) y su pausa durante los despliegues. Solo regresa el texto, corregido con el
-vocabulario de la cuenta. Si el navegador no puede grabar, o la voz del servidor no está instalada o está en pausa, se
-usa el reconocimiento de voz del navegador cuando existe. Si lo dictado contiene la
-frase de un atajo, con hasta tres palabras más, se atiende de inmediato y sin IA; las acciones siguen pidiendo
-confirmación. Lo demás queda en la caja para revisarlo antes de enviar.
+El dictado del navegador se describe en «Voz (StickS3 y navegador)». Si lo dictado contiene la frase de un atajo,
+con hasta tres palabras más, se atiende de inmediato y sin IA; las acciones siguen pidiendo confirmación. Lo demás
+queda en la caja para revisarlo antes de enviar.
 
 ### Vincular el StickS3 y sus ajustes (`agente/vinculacion.py`)
 
@@ -268,8 +380,9 @@ Un Stick sin clave se vincula desde la web, sin terminal:
    `pendiente`, `expirado` o, una sola vez, `{estado: "vinculado", clave, ajustes}`. La clave se genera en ese momento y
    el código se borra: la clave nunca se guarda en claro (tabla `VINCULACION_DISPOSITIVO`).
 
-El volumen (0-100, por defecto 70) y la carita (`clasica`, `robot`, `gatito` o `minimal`) se guardan en `AGENTE`, se
-cambian en `GET/PATCH /api/agente/ajustes/` y el Stick los recibe en `ajustes` de cada `POST /api/dispositivo/conexion/`.
+El volumen (0-100, por defecto 70) y la carita (`consola` por defecto, `clasica`, `robot`, `gatito` o `minimal`) se
+guardan en `AGENTE`, se cambian en `GET/PATCH /api/agente/ajustes/` y el Stick los recibe en `ajustes` de cada
+`POST /api/dispositivo/conexion/`.
 Al cambiarlos se marca `AGENTE.ajustesPendientes`: la espera larga de `GET /api/dispositivo/puente/tomar/` responde
 `205` en cuanto lo ve (también al Stick que no es puente, que espera ahí hasta 15 s antes del `403`) y el Stick manda
 su señal de inmediato.
@@ -319,13 +432,14 @@ proyecto abierto y qué rol tiene en él, y responde de inmediato, sin pedir dat
 | Crear, asignar o reasignar actividades | Sí | No: se niega antes de pedir datos, nombrando el proyecto y dónde sí lidera |
 | Agendar reuniones | Sí | Como propuesta: se le avisa desde la primera respuesta |
 | Cambiar el estado de una actividad | Sí | Solo las suyas (el aviso sale si intenta otra) |
-| Cambiar el estado de un incidente, consultar el presupuesto | Sí | No: se niega antes de pedir datos (`sin_permiso`) |
+| Cambiar el estado de un incidente, consultar presupuesto, gastos y aprobaciones | Sí | No: se niega antes de pedir datos (`sin_permiso`) |
 | Enviar avisos, consultar reportes y minutas, registrar incidentes | Sí | Sí (avisos solo urgentes; reportes y minutas de sus equipos, solo lectura) |
+| Consultar actividades, calendario, reuniones, entregables, archivos, personas, organización y ficha | Sí | Sí, de sus proyectos |
 
 Sin proyectos abiertos responde `sin_proyecto` (403); si nombra un proyecto al que no pertenece, `no_encontrado` con
 la lista de sus proyectos. Cuando el proyecto no se indica y tiene varios, el aviso se basa en todos: si lidera alguno
 sigue sin aviso. El aviso va una sola vez: el chat marca la tool a medias con `_avisado`. Las tools y la base de datos
-siguen validando todo al ejecutar.
+siguen validando todo al ejecutar. `consultar_datos` con `recurso=gastos` se limita a los proyectos que lidera.
 
 En el chat, «¿Qué puedo hacer?» (o «¿qué puedes hacer?», «mi rol», «mis permisos») responde lo que puede hacer en
 cada proyecto según su rol, y «¿Puedo …?» («¿puedo asignar actividades?», «¿puedo ver el presupuesto?») responde
@@ -342,21 +456,34 @@ Página de la misma web para quien administra el agente (`Usuario.admin_agente`;
 (`/api/agente/consola/…`) y responde 403 a cualquier otra persona. Desde la pantalla del agente, el botón
 «Consola» aparece solo a quien tiene acceso.
 
-- **Inicio**: dashboard de los últimos 30 días (preguntas, no entendidas, respuestas del banco, tiempo promedio),
-  preguntas por día (14 días) y por hora, cómo se resolvieron y la voz del Stick como barra de etapas.
-- **Chat**: el mismo agente con los permisos de quien prueba; cada respuesta dice cómo se resolvió y queda en el
-  registro con canal «consola».
-- **Banco de respuestas**: «Personalizadas» (`RespuestaBanco`) se devuelven tal cual, sin IA, cuando el mensaje es
-  igual a la pregunta (sin acentos, mayúsculas ni signos); ganan a las respuestas incluidas y a la IA, pero no a una
-  pregunta a medias. No se aceptan para acciones (crear o asignar actividades) ni para «sí», «no», «cancela» o
-  «repite». «Incluidas en Tmo-T AI» lista las preguntas frecuentes de `banco_memoria.yaml` (solo lectura); las
-  fijas se pueden personalizar.
-- **Registro de preguntas**: cada mensaje del chat (`PreguntaAgente`) con su respuesta, la vía, la tool, los tokens
-  y el tiempo; se filtra por vía, persona, canal, texto y fechas (máximo 300). «Enseñar» elige una de las
-  funciones del agente en una lista con buscador y nombres claros, y aprende la frase para esa función.
+El menú actual es **Inicio · Chat · Voz · Registro de preguntas** (con **Respuestas fijas**, **Enseñanzas** y
+**Guías**) **· Conocimiento**.
 
-Vías (`PreguntaAgente.via`): `banco`, `fija` (respuesta incluida), `atajo`, `herramienta` (consulta con datos),
-`accion` (por confirmar), `pregunta` (pidió un dato), `ia`, `fuera` (no entendida), `sin_ia` e `inactivo`. El
+- **Inicio**: dashboard de los últimos 30 días (preguntas, no entendidas, respuestas del banco, tiempo promedio),
+  preguntas por día (14 días) y por hora, cómo se resolvieron, tools más usadas y métricas de voz.
+- **Chat**: el mismo agente con los permisos de quien prueba; cada respuesta dice cómo se resolvió (`via`) y queda
+  en el registro con canal «consola».
+- **Voz**: correcciones «se oye → debe decir» (`CorreccionVoz`), prueba de frases con el vocabulario de la cuenta y
+  muestras de audio para calibrar el M5. Las muestras se guardan solo con `VOZ_GUARDAR_MUESTRAS=1`.
+- **Respuestas fijas** (`RespuestaBanco`): se muestran todas juntas, con los filtros **Todas / Personalizadas / Por
+  defecto**. Las incluidas se marcan «Predeterminada» y solo se pueden personalizar si son fijas. Una respuesta
+  personalizada se devuelve tal cual, sin IA, cuando el mensaje es igual a la pregunta (sin acentos, mayúsculas ni
+  signos); gana a las incluidas y a la IA, pero no a una pregunta a medias. No se aceptan para acciones ni para
+  «sí», «no», «cancela» o «repite».
+- **Registro de preguntas** (`PreguntaAgente`): cada mensaje con su respuesta, vía, tool, tokens y tiempo. Filtra por
+  vía, persona, canal, texto, fechas y **Solo no entendidas** (máximo 300); permite marcar o desmarcar
+  `no_entendida` y usar **Enseñar función**, **Enseñar guía** o **Respuesta fija**. También se puede calificar con
+  like/dislike (`POST /api/agente/calificar/`).
+- **Enseñanzas** (`AprendizajeAgente`): frases aprendidas por like, aclaración, consola o variantes de la IA. Las
+  variantes nacen apagadas y aparecen en «Por revisar»; aquí se revisan, se detectan conflictos con el sistema y se
+  desactivan sin borrarlas.
+- **Guías** (`AliasGuia`): frases propias que llevan a una guía del código. No pueden contradecir una guía existente;
+  las incluidas se listan con su comando «Guía: <título>».
+- **Conocimiento**: reportes de 7, 15 o 30 días con KPI, preguntas por día, vías, canales, horas pico, temas,
+  preguntas sin respuesta y anexo técnico; se descargan en PDF o CSV.
+
+Vías (`PreguntaAgente.via`): `banco`, `fija` (respuesta incluida), `aprendida`, `atajo`, `herramienta` (consulta con
+datos), `accion` (por confirmar), `pregunta` (pidió un dato), `ia`, `fuera` (no entendida), `sin_ia` e `inactivo`. El
 resumen que da el chat al abrirse no se registra.
 
 ## Huecos y decisiones
@@ -369,11 +496,20 @@ resumen que da el chat al abrirse no se registra.
 - **Incidentes**: los registran el líder y los miembros.
 - **Dashboard**: el líder ve el proyecto completo (avance, estados, carga de trabajo, lo que vence y propuestas); el
   miembro solo sus actividades (avance propio, estados, retrasadas y por vencer).
-- **Minutas**: el agente pregunta de qué trató la reunión y redacta los campos de la plantilla con esos puntos clave.
+- **Minutas**: el agente **no las crea ni las redacta**. Consulta las existentes y las reuniones aprobadas que aún no
+  tienen minuta (`consultar_minutas_pendientes`); la minuta se crea en Documentos, en la web.
+- **Límites del catálogo** (`catalogo.py`): no crear reportes, no crear minutas, no invitar ni retirar personas, no
+  subir archivos, entregables ni evidencias, y no crear, editar ni llenar plantillas. `listar_plantillas` solo consulta;
+  `consultar_minutas_pendientes` solo informa.
 - **Conflicto de horario**: se revisa solo en el agente (misma fecha y hora, reuniones aprobadas o propuestas del
   proyecto o de los participantes); la web no cambió.
+- **Día libre**: es por proyecto (`DiaLibre`); bloquea solo ese proyecto. Las consultas generales lo excluyen y avisan,
+  y el Stick contesta el aviso en voz.
+- **Peticiones por aprobar**: el panel se retiró de la pantalla del agente; `/api/peticiones/` y `PeticionAgente`
+  quedan como historial/legado. Las reuniones propuestas se aprueban en Calendario y `consultar_aprobaciones` solo
+  consulta.
 - **Las consultas** no piden confirmación.
-- **Pendiente para después**: voz.
+- **Voz**: implementada en el Stick y en el dictado del navegador (ver «Voz»).
 
 ## Tools
 
@@ -465,9 +601,20 @@ Parámetros:
         "terminada"
       ]
     },
+    "alcance": {
+      "type": "string",
+      "enum": [
+        "mias",
+        "liderados"
+      ]
+    },
     "limite": {
       "type": "integer",
       "description": "Máximo 10 (5 por defecto)"
+    },
+    "omitir": {
+      "type": "integer",
+      "description": "Cuántos saltar, para «¿sigo con las demás?»"
     }
   },
   "required": []
@@ -500,7 +647,7 @@ Ejemplo:
 
 ### `consultar_vencimientos`
 
-Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) y las retrasadas. Para «esta semana» usa dias=7; para «¿hay algo retrasado?» usa alcance=proyecto.
+Actividades sin terminar que vencen pronto (días de aviso del proyecto, 5 por defecto) y las retrasadas. Para «esta semana» usa `semana=true`; para «¿hay algo retrasado?» usa `alcance=proyecto` o `alcance=liderados`.
 
 - Rol: lider, miembro
 - Modifica datos: no
@@ -525,15 +672,24 @@ Parámetros:
       "type": "string",
       "enum": [
         "mias",
-        "proyecto"
+        "proyecto",
+        "liderados"
       ],
-      "description": "mias (por defecto) o todo el proyecto"
+      "description": "mias (por defecto), todo el proyecto o los proyectos que lidera"
+    },
+    "semana": {
+      "type": "boolean",
+      "description": "Solo vencimientos desde hoy hasta el domingo de esta semana"
     },
     "miembro": {
       "type": [
         "integer",
         "string"
       ]
+    },
+    "omitir": {
+      "type": "integer",
+      "description": "Cuántos saltar, para «¿sigo con las demás?»"
     }
   },
   "required": []
@@ -544,7 +700,7 @@ Ejemplo:
 
 ```json
 // petición
-{"dias": 7}
+{"semana": true}
 // respuesta
 {
   "ok": true,
@@ -588,6 +744,10 @@ Parámetros:
         "integer",
         "string"
       ]
+    },
+    "omitir": {
+      "type": "integer",
+      "description": "Cuántos saltar, para «¿sigo con las demás?»"
     }
   },
   "required": []
@@ -619,7 +779,8 @@ Ejemplo:
 
 ### `leer_avisos`
 
-Avisos sin leer del usuario. Después pregunta si los marca como leídos (marcar_avisos_leidos).
+Avisos sin leer del usuario. Si hay más, ofrece «¿Sigo con los demás?»; al final pregunta si los marca como leídos
+(`marcar_avisos_leidos`).
 
 - Rol: lider, miembro
 - Modifica datos: no
@@ -634,6 +795,10 @@ Parámetros:
     "limite": {
       "type": "integer",
       "description": "Máximo 10 (5 por defecto)"
+    },
+    "omitir": {
+      "type": "integer",
+      "description": "Cuántos saltar, para «¿sigo con los demás?»"
     }
   },
   "required": []
@@ -703,7 +868,7 @@ Ejemplo:
 
 ### `listar_plantillas`
 
-Plantillas de reporte o de minuta disponibles en el proyecto (las generales y las de sus equipos), indicando cuál es la de por defecto.
+Plantillas de reporte o de minuta disponibles en el proyecto (las generales y las de sus equipos), indicando cuál es la de por defecto. Es solo lectura: no crea, edita ni llena plantillas.
 
 - Rol: lider, miembro
 - Modifica datos: no
@@ -743,7 +908,7 @@ Ejemplo:
 // respuesta
 {
   "ok": true,
-  "mensaje": "Las plantillas disponibles son: Avance semanal (por defecto) y Presupuesto. ¿Cuál usamos?",
+  "mensaje": "Las plantillas disponibles son: Avance semanal (por defecto) y Presupuesto.",
   "datos": {
     "plantillas": [
       {
@@ -872,7 +1037,8 @@ Ejemplo:
 
 ### `buscar_proyecto`
 
-Busca un proyecto abierto del usuario por nombre; sin nombre regresa el único que tiene o pregunta cuál.
+Consulta la ficha de un proyecto visible: nombre, objetivos, propósito o descripción. Sin nombre regresa el único
+proyecto que tiene o pregunta cuál. Si se pide `campo`, devuelve ese texto concreto.
 
 - Rol: lider, miembro
 - Modifica datos: no
@@ -886,6 +1052,20 @@ Parámetros:
   "properties": {
     "nombre": {
       "type": "string"
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Id o nombre; útil cuando ya se conoce el proyecto"
+    },
+    "campo": {
+      "type": "string",
+      "enum": [
+        "objetivos",
+        "descripcion"
+      ]
     }
   },
   "required": []
@@ -1016,9 +1196,66 @@ Ejemplo:
 }
 ```
 
+### Consultas de detalle y módulos
+
+Estas tools son de **solo lectura** (`modifica: no`), usan los permisos de la cuenta y comparten la ruta
+`POST /api/agente/tools/<nombre>/`. Cuando el proyecto no se indica, abarcan todos los proyectos visibles; las que
+dicen «pide proyecto» lo preguntan con `datos_faltantes` si hace falta.
+
+| Tool | Roles | Argumentos | Qué devuelve |
+|---|---|---|---|
+| `listar_mis_invitaciones` | lider, miembro | `proyecto` opcional (puede no ser un proyecto al que ya pertenece) | Invitaciones pendientes de la cuenta. |
+| `listar_mis_proyectos` | lider, miembro | ninguno | Proyectos visibles no archivados (hasta 20 en la web). |
+| `consultar_datos` | lider, miembro (gastos solo líder) | `recurso` requerido, `operacion`, `proyecto`, `texto`, `estados[]`, `prioridades[]`, `categoria`, `desde`, `hasta`, `antes_de`, `periodo`, `solo_mias`, `agrupar_por`, `limite` | Consulta flexible: lista, cuenta o suma (gastos) con filtros y agrupación. |
+| `listar_integrantes` | lider, miembro | `proyecto` (pide proyecto) | Nombres y roles de los integrantes. |
+| `consultar_calendario` | lider, miembro | `proyecto`, `desde`, `hasta`, `estado` (`propuesta`, `aprobada`, `rechazada`, `terminada`), `limite` | Reuniones de todos los estados en un rango. |
+| `consultar_reunion` | lider, miembro | `reunion` requerido, `proyecto` | Detalle: estado, participantes, notas, enlace, creador y si terminó. |
+| `consultar_actividad` | lider, miembro | `actividad` requerido, `proyecto` | Detalle: descripción, fechas, prioridad, estado, responsable, área, creador, comentarios, entregables y vistas. |
+| `consultar_entregables` | lider, miembro | `proyecto`, `actividad`, `persona`, `tipo` (`archivo`/`enlace`), `texto`, `limite` | Archivos y enlaces entregados en actividades. |
+| `consultar_archivos_proyecto` | lider, miembro | `proyecto` (pide proyecto), `tipo`, `texto`, `limite` | Archivos y enlaces adjuntos al proyecto, con quién los subió y su URL o descarga. |
+| `consultar_personas` | lider, miembro | `proyecto` (pide proyecto), `persona`, `rol` | Integrantes con rol, área, equipos, estado y correo visible. |
+| `consultar_organizacion` | lider, miembro | `proyecto` (pide proyecto) | Áreas y equipos con sus integrantes y conteos. |
+| `consultar_ficha_proyecto` | lider, miembro | `proyecto` (pide proyecto) | Estado, prioridad, fechas, presupuesto total, rol, integrantes y equipos. |
+| `consultar_gastos` | **lider** | `proyecto` (pide proyecto), `incluir_archivados`, `categoria`, `texto`, `desde`, `hasta`, `limite` | Gastos con concepto, monto, categoría, fecha, evidencia y estado; por defecto sin archivados. |
+| `consultar_reportes_recientes` | lider, miembro | `proyecto`, `dias` (1–90, 7 por defecto), `limite` | Reportes registrados en los últimos días. No crea reportes ni lista plantillas. |
+| `consultar_avisos` | lider, miembro | `leida` (booleano), `tipo`, `limite` | Avisos propios con filtros; no marca nada como leído. |
+| `consultar_aprobaciones` | **lider** | `proyecto`, `limite` | Peticiones pendientes y reuniones en estado `propuesta` de los proyectos que lidera; solo lectura. |
+
+#### `consultar_datos`
+
+| Recurso | Qué consulta | Fechas que usa |
+|---|---|---|
+| `proyectos` | Proyectos visibles | `fecha_inicio` |
+| `actividades` | Actividades | `fecha_limite` |
+| `incidentes` | Incidentes | `fecha_registro` |
+| `minutas` | Minutas | `fecha_registro` |
+| `reportes` | Reportes | `fecha_registro` |
+| `gastos` | Gastos (solo líder) | `fecha_gasto` |
+
+`operacion`: `listar`, `contar` (por defecto) o `sumar` (solo gastos). `agrupar_por`: `proyecto`, `estado`,
+`prioridad`, `categoria` o `fecha`, solo con `contar` o `sumar`. `periodo`: `hoy`, `semana`, `mes`, `mes_pasado` o
+`todo`. `limite`: 1–20 (10 por defecto).
+
+```json
+// petición
+{"recurso": "actividades", "operacion": "contar", "estado": "en_proceso", "agrupar_por": "prioridad"}
+// respuesta
+{
+  "ok": true,
+  "mensaje": "Hay 3 actividades en proceso: 1 alta y 2 media.",
+  "datos": {
+    "total": 3,
+    "grupos": [
+      {"prioridad": "alta", "total": 1},
+      {"prioridad": "media", "total": 2}
+    ]
+  }
+}
+```
+
 ### `consultar_banco_memoria`
 
-Conocimiento fijo del agente, sin IA: campos y preguntas de cada intención, preguntas frecuentes con su respuesta, permisos por rol y textos de error. Busca por intención, por palabras o por sección.
+Conocimiento fijo del agente, sin IA: campos y preguntas de cada intención, preguntas frecuentes con su respuesta, permisos por rol, textos de error, atajos, dinámicas y seguimientos. Busca por intención, por palabras o por sección; con `proyecto`, resuelve el rol en ese proyecto.
 
 - Rol: lider, miembro
 - Modifica datos: no
@@ -1044,8 +1281,18 @@ Parámetros:
         "intenciones",
         "preguntas_frecuentes",
         "permisos",
-        "errores"
+        "errores",
+        "atajos",
+        "dinamicas",
+        "siguientes"
       ]
+    },
+    "proyecto": {
+      "type": [
+        "integer",
+        "string"
+      ],
+      "description": "Proyecto cuyo rol se usa para la respuesta"
     }
   },
   "required": []
@@ -1077,9 +1324,9 @@ Ejemplo:
 
 ### `preparar_asignar_actividad`
 
-Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + reasignar=true). Si el usuario no es líder queda como propuesta. Requiere confirmar_accion.
+Prepara crear una actividad con un solo responsable, o reasignar una existente (actividad + responsable + reasignar=true). Solo un líder, en los proyectos que lidera; un miembro recibe `sin_permiso` y no se crea una propuesta. Requiere confirmar_accion.
 
-- Rol: lider; miembro solo propone
+- Rol: lider
 - Modifica datos: sí (preparar → confirmar)
 - Ruta: `POST /api/agente/tools/preparar_asignar_actividad/`
 
@@ -1396,7 +1643,7 @@ Ejemplo:
 
 ### `preparar_incidente`
 
-Prepara el registro de un incidente asociado a una actividad. Para prioridad alta o urgente pregunta si avisa al líder por correo (avisar_lider). La evidencia se sube después en la web. Requiere confirmar_accion.
+Prepara el registro de un incidente asociado a una actividad. Para prioridad alta o urgente pregunta si avisa al líder por correo (avisar_lider). El incidente puede quedar **sin evidencia**: se crea un recordatorio diario para subirla; el formulario web sí la exige. Requiere confirmar_accion.
 
 - Rol: lider, miembro
 - Modifica datos: sí (preparar → confirmar)

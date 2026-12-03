@@ -110,19 +110,19 @@ Database/             Scripts SQL sueltos de referencia (la base real la crean l
 Frontend/             Aplicación React
 IoT/                  Firmware del StickS3 y del ESP32 puente
 deploy/               Instalación y operación del servidor
-docs/                 Arquitectura y tools del agente
+docs/                 Arquitectura, tools del agente y stack tecnológico
 iniciar_proyecto.py   Configuración y arranque local
 verificar.py          Verificación antes de integrar
 CHANGELOG.md          Cambios por versión
 ```
 
-Cómo está armado el código (reglas de negocio en PostgreSQL, roles por proyecto, rutas de la API en el frontend, estilos y pruebas): [docs/arquitectura.md](docs/arquitectura.md).
+Cómo está armado el código (reglas de negocio en PostgreSQL, roles por proyecto, rutas de la API en el frontend, estilos y pruebas): [docs/arquitectura.md](docs/arquitectura.md). Dependencias, versiones y para qué se usa cada una: [docs/stack.md](docs/stack.md).
 
 ## Agente y dispositivo (StickS3)
 
-En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, asignar, estados, reportes, minutas, incidentes, presupuesto y dashboard), un banco de memoria con preguntas y respuestas fijas, y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Lo que modifica datos se prepara y espera un «sí». Si se pregunta un dato y en medio llega otra consulta, la pregunta pendiente se conserva. El dictado del chat se transcribe en el servidor con Whisper (también en Firefox). Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
+En la web, la pantalla del agente es el chat de **Tmo-T AI**. Usa un catálogo de tools (una por intención: resumen, actividades, vencimientos, reuniones, avisos, personas, archivos, presupuesto, dashboard y consultas de detalle), un banco de memoria con preguntas y respuestas fijas, guías paso a paso y la IA local del servidor (Ollama) solo para elegir la tool y sus datos. Lo que modifica datos se prepara y espera una confirmación fuerte. También atiende por voz en el StickS3 y con dictado en el navegador. Todo está documentado en [docs/agent-tools.md](docs/agent-tools.md).
 
-La IA solo responde mientras el ESP32 puente esté conectado: lleva las peticiones del agente a la IA y devuelve la respuesta. Sin él, el chat atiende sin IA las consultas conocidas y los atajos.
+Por defecto la IA responde mientras el ESP32 puente esté conectado: lleva las peticiones del agente a Ollama y devuelve la respuesta. Sin él, el chat atiende sin IA las consultas conocidas, las guías y los atajos. El chat web puede conectarse directo a Ollama o a OpenAI si se configuran `IA_OLLAMA_URL` o `IA_PROVEEDOR_WEB`.
 
 Cada usuario puede tener su propio M5Stack StickS3, que se administra en «Agente» → «Mis dispositivos»:
 

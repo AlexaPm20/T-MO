@@ -2,7 +2,7 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
-## [Sin publicar]
+## [0.19.0] - 2026-12-02
 
 ### Agente
 - El sistema gana siempre a lo aprendido: las guías, los comandos y las consultas se revisan antes que el banco y las frases aprendidas; las que chocan se marcan como conflicto y se pueden desactivar sin borrarlas.
@@ -65,7 +65,10 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `deploy/instalar.sh` acepta `TMO_SIN_WEB=1` para usar una web ya compilada; `verificar.py --solo-versiones` para el CI.
 
 ### Documentación
-- Agente: se unificó el plan de mejora en `docs/plan-mejora-agente.md`, con los parches probados como anexo, la matriz de comandos y el procedimiento de limpieza de lo aprendido; se retiraron los planes anteriores.
+- `docs/agent-tools.md` al día: voz, consola, confirmación estricta, proyecto activo, guías, aprendizaje, 16 tools nuevas y el retiro del panel «Por aprobar».
+- `docs/arquitectura.md` reescrito con la sesión única, archivos y miniaturas, notificaciones y correos, oficina/SSE, Conocimiento, CI y el árbol actual del frontend.
+- Nuevo `docs/stack.md` con todas las dependencias, versiones, ubicación y uso por capa.
+- `docs/Agente - Guía breve.docx` regenerado desde el catálogo del agente; la sección de frases aprendidas conserva la última foto de producción.
 
 ### Cambios
 - Agente: al retomar una conversación después de 10 minutos se empieza limpio; una acción dura lo mismo que en la base (15 minutos) y una consulta o acción nueva gana a la pregunta pendiente. Se agregan los comandos «nueva consulta», «olvida lo anterior» y «¿en qué quedamos?».
@@ -586,6 +589,8 @@ Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semve
 - `iniciar_proyecto.py` prepara e inicia el proyecto localmente.
 - Se quitan logos sin uso.
 
+[0.19.0]: https://github.com/AlexaPm20/T-MO/compare/v0.18.0...v0.19.0
+[0.18.0]: https://github.com/AlexaPm20/T-MO/compare/v0.17.1...v0.18.0
 [0.17.1]: https://github.com/AlexaPm20/T-MO/compare/v0.17.0...v0.17.1
 [0.17.0]: https://github.com/AlexaPm20/T-MO/compare/v0.16.2...v0.17.0
 [0.16.2]: https://github.com/AlexaPm20/T-MO/compare/v0.16.1...v0.16.2
