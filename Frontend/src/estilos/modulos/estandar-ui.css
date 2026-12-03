@@ -305,6 +305,20 @@
     max-width: 100%;
   }
   .barra-filtros .interruptor .chip { flex: 0 1 auto; }
+  /* Todos los filtros de pastilla con texto de las páginas (estados, alcance, rol, tipo…): en teléfono, una cuadrícula
+     de columnas iguales en lugar de una pastilla que se parte en renglones disparejos; la opción elegida sigue marcada.
+     Quedan fuera los de solo ícono (vista tarjetas / lista) y los chicos de formularios y ventanas. */
+  main .interruptor:not(.chico):not(:has(.chip-icono)) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+    gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+    border-radius: 16px;
+  }
+  main .interruptor:not(.chico):not(:has(.chip-icono)) .chip { width: 100%; padding-inline: 8px; border-radius: 12px; }
+  main .interruptor:not(.chico):not(:has(.chip-icono)) .interruptor-pastilla { border-radius: 12px; }
 }
 
 /* El acceso conserva su botón grande; el estándar aplica al resto de la app. */

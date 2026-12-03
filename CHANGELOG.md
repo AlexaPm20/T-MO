@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.15] - 2026-12-03
+
+### Diseño
+- Filtros de pastilla en teléfono (estados de Actividades e Incidentes, «Todas / Mis actividades», rol de Proyectos, «Todo el equipo / Mis reportes», Archivos / Enlaces, notificaciones, Chat / Oficina y los de la consola): una cuadrícula de columnas iguales en lugar de una pastilla partida en renglones disparejos. Los de solo ícono y los de formularios no cambian.
+
 ## [0.20.14] - 2026-12-03
 
 ### Diseño
