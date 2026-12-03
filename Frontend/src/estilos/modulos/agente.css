@@ -33,9 +33,8 @@
 .agente-barra .agente-pestanas { margin: 0; max-width: 100% }
 .agente-barra-oficina { display: flex; align-items: center; gap: 8px; min-width: 0 }
 .agente-barra-oficina .selector { min-width: 220px }
-/* «Personalizar mi agente», «Dar día libre» y el selector de proyecto, todos de la misma altura y sin partirse en dos líneas */
-.agente-barra-oficina > .btn { box-sizing: border-box; height: 34px; flex: none; white-space: nowrap; justify-content: center }
-.agente-barra-oficina .selector-campo { box-sizing: border-box; height: 34px }
+/* «Personalizar mi agente» y «Dar día libre» sin partirse en dos líneas (el alto común de 40 px está en estandar-ui.css) */
+.agente-barra-oficina > .btn { flex: none; white-space: nowrap; justify-content: center }
 @media (max-width: 700px) {
   .agente-barra-oficina { width: 100%; justify-content: space-between; flex-wrap: wrap }
   .agente-barra-oficina .selector { flex: 1 1 200px; min-width: 0 }

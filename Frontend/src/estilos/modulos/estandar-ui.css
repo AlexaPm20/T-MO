@@ -136,7 +136,7 @@
 .filtro.buscar svg { color: var(--mu); }
 .filtro.buscar input { min-width: 150px; font-size: var(--control-fuente); color: var(--tx); }
 .filtro.buscar input::placeholder { color: var(--placeholder); }
-.barra-filtros .barra-fecha .campo { min-width: 142px; }
+.barra-filtros .barra-fecha .campo { min-width: 140px; max-width: min(260px, 100%); }
 .filtro select:not(.campo) {
   min-height: var(--control-alto);
   padding: 0 14px;
@@ -148,7 +148,14 @@
 .barra-filtros { overflow: visible; padding: 10px 12px; gap: 10px 14px; }
 .barra-filtros-izq,
 .barra-filtros-der { gap: 8px 10px; align-items: center; }
-.barra-filtros .selector.chico { min-width: 160px; }
+/* Tamaño único de los selects de filtro: ancho según su valor entre 140 y 260 px; si no cabe se corta con «…»
+   (el botón lleva el texto completo en title) y nunca rebasa su barra. En teléfono ocupan el ancho disponible. */
+.barra-filtros .selector.chico,
+.card-cab-acciones .selector.chico { max-width: min(260px, 100%); }
+.barra-filtros .selector.chico { min-width: 140px; }
+/* Selects dentro de tablas: llenan su columna; el mínimo de la columna lo pone cada tabla */
+.celda-selector .selector.chico { display: block; width: 100%; min-width: 0; max-width: none; }
+.celda-selector .selector.chico .selector-campo { padding-inline: 10px; }
 .barra-filtros .filtro.buscar { min-width: 220px; }
 .barra-filtros .interruptor { flex: none; max-width: 100%; overflow: visible; }
 
@@ -208,10 +215,8 @@
 .chip.alternar[aria-pressed="true"] { background: var(--p-soft); color: var(--p); border-color: var(--p); }
 
 /* ===== Barras y contenedores ===== */
-.cal-filtro,
-.op-cal .cal-filtro { min-width: 170px; }
-.op-cal .cal-mes { min-width: 150px; }
-.op-cal .cal-anio { min-width: 105px; }
+.op-cal .barra-filtros .cal-mes { min-width: 150px; }
+.op-cal .barra-filtros .cal-anio { min-width: 105px; }
 .op-cal .barra-filtros { margin-bottom: 0; }
 .editor { grid-template-columns: 360px minmax(0, 1fr); }
 .editor.llena > *,
@@ -227,7 +232,6 @@
 }
 @media (max-width: 900px) {
   .editor { grid-template-columns: minmax(0, 1fr); }
-  .barra-filtros .selector.chico { min-width: min(100%, 170px); }
 }
 
 /* ===== Esqueletos de la consola ===== */
@@ -262,13 +266,12 @@
 
 /* Solo las barras con pocos controles se fuerzan a una fila. Las densas, como el historial del agente,
    bajan de renglón para no recortar etiquetas ni encimarse. */
-@media (min-width: 1180px) {
+@media (min-width: 1280px) {
   .barra-filtros-una-fila { flex-wrap: nowrap; }
   .barra-filtros-una-fila .barra-filtros-izq,
   .barra-filtros-una-fila .barra-filtros-der { flex-wrap: nowrap; }
   .barra-filtros-una-fila .interruptor { flex-wrap: nowrap; gap: 2px; }
   .barra-filtros-una-fila .interruptor .chip { padding-inline: 9px; }
-  .barra-filtros-una-fila .selector.chico { min-width: 145px; }
   .barra-filtros-una-fila .filtro.buscar { min-width: 190px; }
   .barra-filtros-una-fila .filtro.buscar input { min-width: 120px; }
 }
@@ -311,19 +314,16 @@
 @media (max-width: 900px) {
   .encabezado-acciones { width: 100%; }
   .encabezado-acciones > .ancla-notif { margin-left: auto; }
+  /* Sobre la página clara (no sobre la barra oscura) el icono flotante usa los colores de los demás controles */
+  .encabezado-acciones .ico-cab { width: var(--control-alto); height: var(--control-alto); background: var(--card); color: var(--p); }
+  .encabezado-acciones .ico-cab:hover { background: var(--p-soft); }
+  .encabezado-acciones .ico-cab.active { background: var(--p-fondo); color: #fff; }
+  .encabezado-acciones .ico-cab .badge { border-color: var(--bg); }
+  /* Encabezado cuyo único control es el icono (Usuarios): comparte renglón con el título en vez de ocupar uno propio */
+  .encabezado:has(> .encabezado-acciones > .ancla-notif:only-child) { flex-wrap: nowrap; }
+  .encabezado:has(> .encabezado-acciones > .ancla-notif:only-child) > .encabezado-acciones { width: auto; flex: none; }
 }
 
-/* Barras densas (historial y registro de la consola): los controles se reparten en dos filas parejas
-   en vez de dejar la búsqueda sola en una tercera fila. */
-@media (min-width: 701px) {
-  .barra-filtros-densa { gap: 10px; }
-  .barra-filtros-densa .barra-filtros-izq,
-  .barra-filtros-densa .barra-filtros-der { display: contents; }
-  .barra-filtros-densa .barra-filtros-der > :first-child { margin-left: auto; }
-  .barra-filtros-densa .selector.chico { min-width: 145px; }
-  .barra-filtros-densa .barra-fecha .campo { min-width: 132px; }
-}
-.rango-fechas { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
 /* Usuarios en teléfono: los dos filtros comparten el ancho y «Invitar» pasa a su propio renglón. */
 @media (max-width: 560px) {
@@ -331,6 +331,11 @@
   .card-cab-acciones .selector.campo.chico { flex: 1 1 calc(50% - 4px); min-width: 0; }
   .card-cab-acciones .selector-campo { width: 100%; }
   .card-cab-acciones .boton-invitar { flex: 1 1 100%; justify-content: center; }
+}
+
+@media (max-width: 560px) {
+  /* Cada select toma el ancho de su valor y crece: si dos no caben sin cortar el texto, cada uno va en su renglón */
+  .barra-filtros .selector.chico { min-width: 0; max-width: 100%; flex: 1 1 max-content; }
 }
 
 /* Acciones de ícono sueltas: mismo cuadrado de 32 px que las de las tablas. */

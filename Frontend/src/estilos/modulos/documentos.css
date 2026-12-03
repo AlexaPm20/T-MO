@@ -131,7 +131,7 @@ html[data-tema="oscuro"] {
 }
 @media print {
   /* Al imprimir o guardar en PDF nunca se invierten los colores: sale la hoja blanca original */
-  .superdoc-page, .superdoc-page img, .superdoc--web-layout, .superdoc--web-layout img, .vista-previa-pdf, .evidencia-hoja iframe { filter: none !important }
+  .superdoc-page, .superdoc-page img, .superdoc--web-layout, .superdoc--web-layout img, .vista-previa-pdf { filter: none !important }
 }
 
 /* Editor con formato */
@@ -170,10 +170,10 @@ html[data-tema="oscuro"] {
 .dlg-documento .word-barra { flex: none }
 .dlg-documento .word-hoja { flex: 1; min-height: 0; max-height: none }
 .dlg-documento .dlg-cuerpo > .ver-word { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px }
-.dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: 12px; background: #fff }
+.dlg-documento .dlg-cuerpo > .vista-previa-pdf { flex: 1; min-height: 0; width: 100%; border: 1px solid var(--ln); border-radius: var(--r-s); background: #fff }
 /* Hoja de cálculo: siempre sobre fondo claro, como el Word y el PDF */
 .vista-previa-hoja { display: flex; flex-direction: column; min-height: 320px; max-height: calc(100vh - 220px); overflow: hidden;
-  border: 1px solid #D9DBE8; border-radius: 12px; background: #fff; color: #191338 }
+  border: 1px solid #D9DBE8; border-radius: var(--r-s); background: #fff; color: #191338 }
 .hoja-pestanas { display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px 0; background: #F0F1F7; scrollbar-width: thin }
 .hoja-pestanas button { flex: none; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; padding: 7px 14px;
   background: transparent; color: #5F5B78; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer }
@@ -188,7 +188,7 @@ html[data-tema="oscuro"] {
 .hoja-tabla tr:nth-child(even):first-child td { background: #E4E9F6 }
 .hoja-aviso { flex: none; margin: 0; padding: 8px 12px; border-top: 1px solid #E4E9F6; background: #F0F1F7; color: #5F5B78; font-size: 12px }
 .vista-previa-hoja-cargando, .vista-previa-hoja-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  min-height: 320px; padding: 28px; border: 1px solid #D9DBE8; border-radius: 12px; background: #fff; color: #191338; text-align: center }
+  min-height: 320px; padding: 28px; border: 1px solid #D9DBE8; border-radius: var(--r-s); background: #fff; color: #191338; text-align: center }
 .vista-previa-hoja-cargando .gira { color: #244CA5 }
 .vista-previa-hoja-error svg { color: #B3362B }
 .vista-previa-hoja-cargando b, .vista-previa-hoja-error b { font-size: 14px }
@@ -261,15 +261,17 @@ html[data-tema="oscuro"] {
 .acciones-doc { justify-content: flex-end; flex-wrap: nowrap }
 /* Acciones de cada documento: «Ver y comentar» conserva el texto y PDF, Word y Eliminar son solo ícono, cuadrados y del
    mismo alto. El tamaño sale del alto de la línea del botón con texto (sin medidas fijas que rompan en el teléfono) */
-.acciones-doc .btn.doc-accion, .doc-mosaico-acciones .btn.doc-accion { display: inline-grid; place-items: center;
+.acciones-doc .doc-accion, .doc-mosaico-acciones .doc-accion { display: inline-grid; place-items: center;
   flex: none; padding: 0; border-radius: var(--r-s) }
-.doc-mosaico-acciones .btn.doc-accion { inline-size: calc(1lh + 18px); block-size: calc(1lh + 18px) }
-.acciones-doc .btn.doc-accion { inline-size: calc(1lh + 10px); block-size: calc(1lh + 10px) }
+.doc-mosaico-acciones .doc-accion { inline-size: calc(1lh + 18px); block-size: calc(1lh + 18px) }
+.acciones-doc .doc-accion { inline-size: calc(1lh + 10px); block-size: calc(1lh + 10px) }
 /* En la tabla, la columna de acciones toma el ancho de su fila (sin apretar los botones) y las demás se reparten el resto */
 @media (min-width: 561px) {
   .mod-lista-docs th[aria-label="Acciones"], .mod-lista-docs td:last-child { width: 1%; white-space: nowrap }
 }
 .acciones-doc .btn { flex: none }
+/* Sin permiso de eliminar queda un hueco del mismo tamaño: las acciones de todas las filas miden y se alinean igual */
+.doc-accion-hueco { visibility: hidden }
 
 .doc-campo { margin-bottom: 12px }
 .doc-mt-16 { margin-top: 16px }

@@ -1,7 +1,8 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
-import { Eye, FileDown, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { Eye, FileText, LayoutGrid, LayoutTemplate, List, LoaderCircle, MessageSquare, Plus, Trash2 } from 'lucide-react'
+import { IconoPdf, IconoWord } from '../../componentes/IconosDocumento'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -208,16 +209,16 @@ export default function DocumentosPage({ tipo }) {
                             <button className="btn sec chico" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
                             <button className="btn ghost chico doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
                               disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
-                              {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <FileDown size={16} />}
+                              {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <IconoPdf />}
                             </button>
                             <button className="btn ghost chico doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
                               disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
-                              {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <FileText size={16} />}
+                              {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <IconoWord />}
                             </button>
-                            {puedeEliminar(d) && (
+                            {puedeEliminar(d) ? (
                               <button className="btn ghost chico peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
                                 disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
-                            )}
+                            ) : <span className="btn ghost chico doc-accion doc-accion-hueco" aria-hidden="true" />}
                           </div>
                         </td>
                       </tr>
@@ -255,16 +256,16 @@ export default function DocumentosPage({ tipo }) {
                     <button className="btn sec" onClick={() => setViendo(d.id)} {...precargar(d)}>Ver y comentar</button>
                     <button className="btn ghost doc-accion" aria-label={`Descargar PDF de ${d.nombre}`} title="Descargar PDF"
                       disabled={descargaPdf.isPending} aria-busy={bajaPdf(d)} onClick={() => pdf(d)}>
-                      {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <FileDown size={16} />}
+                      {bajaPdf(d) ? <LoaderCircle className="giro" size={16} /> : <IconoPdf />}
                     </button>
                     <button className="btn ghost doc-accion" aria-label={`Descargar Word de ${d.nombre}`} title="Descargar Word"
                       disabled={descargaWord.isPending} aria-busy={bajaWord(d)} onClick={() => word(d)}>
-                      {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <FileText size={16} />}
+                      {bajaWord(d) ? <LoaderCircle className="giro" size={16} /> : <IconoWord />}
                     </button>
-                    {puedeEliminar(d) && (
+                    {puedeEliminar(d) ? (
                       <button className="btn ghost peligro-suave doc-accion" aria-label={`Eliminar ${d.nombre}`} title="Eliminar"
                         disabled={eliminar.isPending} aria-busy={eliminar.isPending} onClick={() => pedirEliminar(d)}><Trash2 size={16} /></button>
-                    )}
+                    ) : <span className="btn ghost doc-accion doc-accion-hueco" aria-hidden="true" />}
                   </div>
                 </article>
               ))}

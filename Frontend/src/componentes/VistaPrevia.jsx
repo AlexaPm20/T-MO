@@ -1,5 +1,6 @@
 // Librerías
 import { Download, ExternalLink, FileText, Image as IconoImagen, Link2, Sheet } from 'lucide-react'
+import { IconoPdf, IconoWord } from './IconosDocumento'
 import { lazy, Suspense, useState } from 'react'
 
 // Componentes
@@ -41,7 +42,7 @@ export function tipoArchivo({ nombre, url, tipo }) {
 // Ícono del archivo según su tipo
 export function IconoArchivo({ archivo, size = 18 }) {
   const t = tipoArchivo(archivo)
-  const Icono = t === 'imagen' ? IconoImagen : t === 'enlace' ? Link2 : t === 'hoja' ? Sheet : FileText
+  const Icono = { imagen: IconoImagen, enlace: Link2, hoja: Sheet, pdf: IconoPdf, word: IconoWord }[t] ?? FileText
   return <span className={`icono-archivo ${t}`} aria-hidden="true"><Icono size={size} /></span>
 }
 

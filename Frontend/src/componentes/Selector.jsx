@@ -102,6 +102,7 @@ export default function Selector({ value, onChange, children, disabled, classNam
   return (
     <div className={`selector ${className}`} ref={caja} onKeyDown={teclas}>
       <button type="button" id={id} className="selector-campo" disabled={disabled} aria-haspopup="listbox" aria-expanded={abierto}
+        title={actual && actual !== ayuda ? actual.texto : undefined}
         aria-controls={abierto ? idLista : undefined} onClick={() => (abierto ? setAbierto(false) : abrir())} {...resto}>
         {actual?.color && <i className="selector-punto" style={{ background: actual.color }} />}
         <span className={actual && actual !== ayuda ? 'selector-valor' : 'selector-vacio'}>{actual?.texto ?? ayuda?.texto ?? 'Elige…'}</span>

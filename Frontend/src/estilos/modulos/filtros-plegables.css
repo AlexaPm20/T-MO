@@ -1,0 +1,37 @@
+/* Barra de filtros plegable (componentes/FiltrosPlegables.jsx): Historial del agente y Registro de la consola.
+   Se carga después de estandar-ui.css para mandar con la misma especificidad. */
+
+/* Escritorio: todo en una fila; el buscador se estira con lo que sobra y, si no cabe, baja a otra fila sin huecos */
+.barra-filtros.filtros-plegables { justify-content: flex-start; gap: var(--s1); padding: 10px var(--s2) }
+.filtros-plegables .selector.chico { min-width: 108px }
+.filtros-plegables .filtro.buscar { flex: 1 1 132px; min-width: 132px }
+.filtros-plegables .chip.alternar { padding-inline: 12px }
+.filtros-fechas { display: inline-flex; align-items: center; gap: var(--s1) }
+.filtros-plegables .barra-fecha { gap: 4px }
+.filtros-plegables .barra-fecha .campo { min-width: 0; padding-inline: 10px }
+
+/* ≤900 px: buscador y botón «Filtros» en una fila; los filtros, en un panel debajo */
+.filtros-plegables.movil { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 10px }
+.filtros-plegables-fila { display: flex; align-items: center; gap: var(--s1) }
+.filtros-plegables.movil .filtro.buscar { flex: 1 1 auto; min-width: 0 }
+.filtros-plegables .filtros-boton { flex: none; min-height: var(--control-alto); padding: 0 var(--s2); white-space: nowrap }
+.filtros-plegables .filtros-boton[aria-expanded=true] { background: var(--p-soft); color: var(--p); border-color: var(--p) }
+
+.filtros-plegables-panel {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1);
+  opacity: 1; transform: none;
+  transition: opacity var(--anim-media) var(--curva), transform var(--anim-media) var(--curva);
+}
+@starting-style { .filtros-plegables-panel { opacity: 0; transform: translateY(-6px) } }
+.filtros-plegables-panel.saliendo {
+  opacity: 0; transform: translateY(-4px); pointer-events: none;
+  transition-duration: var(--anim-rapida); transition-timing-function: var(--curva-salida);
+}
+.filtros-plegables-panel .selector.chico { flex: 1 1 calc(50% - var(--s1)); min-width: 0 }
+.filtros-plegables-panel .selector.chico .selector-campo { min-height: var(--control-alto) }
+.filtros-plegables-panel .chip.alternar { flex: 1 1 100%; justify-content: center; min-height: var(--control-alto) }
+.filtros-plegables-panel .filtros-fechas { flex: 1 1 100%; min-width: 0 }
+/* Etiqueta sobre el campo: lado a lado no cabría el dd/mm/aaaa en 360 px */
+.filtros-plegables-panel .barra-fecha { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: stretch; gap: 2px }
+.filtros-plegables-panel .barra-fecha .campo { width: 100%; min-height: var(--control-alto) }
+.filtros-plegables-panel .btn.chico { flex: 1 1 100%; justify-content: center; min-height: var(--control-alto) }

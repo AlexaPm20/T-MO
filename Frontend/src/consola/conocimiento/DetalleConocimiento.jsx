@@ -1,6 +1,7 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronLeft, ChevronRight, Download, FileDown, FileSpreadsheet, Lightbulb } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Download, FileSpreadsheet, Lightbulb } from 'lucide-react'
+import { IconoPdf } from '../../componentes/IconosDocumento'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
@@ -109,7 +110,7 @@ export default function DetalleConocimiento() {
               </div>
               <div className="descargas-opciones">
                 <button type="button" className="periodo-opcion" onClick={() => { cerrar(); imprimir() }}>
-                  <b><FileDown size={15} aria-hidden="true" /> Reporte en PDF</b><small>Hoja carta, lista para compartir</small>
+                  <b><IconoPdf size={15} /> Reporte en PDF</b><small>Hoja carta, lista para compartir</small>
                 </button>
                 <button type="button" className="periodo-opcion" disabled={csv.isPending} onClick={() => csv.mutate()}>
                   <b><Download size={15} aria-hidden="true" /> {csv.isPending ? 'Descargando…' : 'Datos en CSV'}</b>

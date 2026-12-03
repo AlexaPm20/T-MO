@@ -403,11 +403,16 @@ select { border: 1px solid var(--ln-campo); border-radius: 99px; padding: 9px 14
 .icono-archivo.word { background: var(--info-soft); color: var(--p) }
 .icono-archivo.hoja { background: var(--ok-soft-suave); color: var(--ok) }
 .icono-archivo.enlace { background: var(--a-soft); color: var(--a-texto) }
+/* Íconos de PDF y Word (componentes/IconosDocumento.jsx): banda con la sigla en blanco sobre el color de cada formato */
+.icono-doc { flex: none; overflow: visible }
+.icono-doc-banda { fill: var(--bad-fondo) }
+.icono-doc.es-word .icono-doc-banda { fill: var(--p-fondo) }
+.icono-doc-sigla { fill: #fff; font-family: var(--font); letter-spacing: -.02em }
 .btn-icono { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none;
   color: var(--mu); cursor: pointer }
 .btn-icono:hover:not(:disabled) { background: var(--bad-soft); color: var(--bad) }
 /* Vista previa de archivos */
-.vista-previa-imagen { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 12px; object-fit: contain }
+.vista-previa-imagen { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: var(--r-s); object-fit: contain }
 .vista-previa-sin { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 0 }
 
 .historial-agente { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-top: 1px solid var(--ln) }
@@ -611,7 +616,7 @@ aside { background: var(--side-grad) }
    Solo usa variables de color; se carga al final para ordenar las reglas anteriores sin cambiar la distribución. */
 
 /* ===== Tarjetas y mosaicos ===== */
-.card { border-radius: 20px; box-shadow: none }
+.card { border-radius: var(--r); box-shadow: none }
 .card > h2 { letter-spacing: -.005em }
 
 /* ===== Botones: píldora, primario en --p, foco visible ===== */
@@ -740,7 +745,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
    Un solo diseño en toda la app: círculo con el ícono centrado, título azul y texto de ayuda gris, todo centrado en
    el espacio libre (vertical y horizontal). «compacto» es el mismo diseño, más chico, para columnas, paneles y listas. */
 .estado-contenido { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
-  min-height: 300px; padding: 40px 20px; flex: 1 0 300px; margin-block: auto; border-radius: 20px }
+  min-height: 300px; padding: 40px 20px; flex: 1 0 300px; margin-block: auto; border-radius: var(--r) }
 .estado-contenido h2, .estado-contenido-titulo { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.35; color: var(--p);
   max-width: 460px; overflow-wrap: anywhere }
 .estado-contenido .sub { margin: 0; max-width: 420px; line-height: 1.55 }
@@ -766,7 +771,7 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 /* ===== Comentarios ===== */
 .comentarios { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
 .comentarios-lista { display: flex; flex-direction: column; gap: 10px; min-width: 0 }
-.comentarios .cm, .dlg .cm { margin: 0; background: var(--bg); border-radius: 14px; padding: 12px 14px }
+.comentarios .cm, .dlg .cm { margin: 0; background: var(--bg); border-radius: var(--r-s); padding: 12px 14px }
 .cm-cab { display: flex; align-items: center; gap: 10px; min-width: 0 }
 .cm-quien { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere }
 .cm-quien b { font-weight: 600; color: var(--p) }
@@ -783,9 +788,8 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 
 /* ===== Teléfono: cada fila de tabla es una tarjeta suave (utilidades/tablasMovil.js pone las etiquetas) ===== */
 @media (max-width: 560px) {
-  .card { border-radius: 16px }
   .tabla tbody { display: flex; flex-direction: column; gap: 8px }
-  .tabla tr, .tabla tr:last-child { padding: 12px 14px; border: 0; border-radius: 14px; background: var(--bg) }
+  .tabla tr, .tabla tr:last-child { padding: 12px 14px; border: 0; border-radius: var(--r-s); background: var(--bg) }
   .tabla tbody tr:hover, .tabla tr.clic:hover { background: color-mix(in srgb, var(--p-soft) 70%, var(--bg)) }
   .tabla td, .tabla tbody tr:last-child td { border: 0; padding: 0 }
   .tabla td[data-label]:not([data-label=""]):not(:first-child)::before { font-size: 11.5px; font-weight: 500; color: var(--mu); text-transform: none; letter-spacing: 0 }
@@ -829,7 +833,6 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
 .barra-filtros-izq, .barra-filtros-der { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0 }
 .barra-filtros-izq:empty { display: none }
 .barra-filtros-der { margin-left: auto }
-.barra-filtros .selector.chico { min-width: 160px }
 .barra-filtros .filtro { margin: 0 }
 .barra-filtros .filtro.buscar { min-width: 220px }
 .barra-filtros .filtro.buscar input { min-width: 0; width: 100% }
@@ -869,7 +872,6 @@ table th:not(.paper *, .word *, .proyecto-texto-html *), .desplaza thead th:not(
   .barra-filtros .interruptor::-webkit-scrollbar { display: none }
   .barra-filtros .interruptor .chip { flex: none; white-space: nowrap }
   .barra-filtros .filtro.buscar { flex: 1 1 220px; min-width: 0 }
-  .barra-filtros .selector.chico { min-width: 0; flex: 1 1 140px }
 }
 
 /* ===== Paneles y ventanas que aparecen (Paso 9.7): tarjeta flotante con el mismo radio, separada del borde de la

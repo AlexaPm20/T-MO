@@ -14,11 +14,12 @@
 .fecha-num { white-space: nowrap; font-variant-numeric: tabular-nums }
 
 /* Ticket */
-.ticket { min-height: 0; display: flex; flex-direction: column; overflow: visible; background: var(--card); border: 1px solid transparent; border-radius: var(--r); box-shadow: none; animation: none }
+.ticket { min-height: 0; display: flex; flex-direction: column; overflow: visible; background: var(--card); border: 0; border-radius: var(--r); box-shadow: none; animation: none }
 .ticket-cuerpo { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: visible }
 .ticket-parte { position: relative; padding: 18px 22px }
 .ticket-cuerpo > .ticket-parte + .ticket-parte::before { content: ""; position: absolute; top: 0; left: 22px; right: 22px; border-top: 1px solid var(--ln) }
-.ticket-cab { flex: none; background: var(--p-fondo); color: #fff; padding-top: 12px; padding-bottom: 14px }
+/* La cabecera con fondo copia las esquinas del ticket (el ticket no recorta para no cortar sombras ni foco) */
+.ticket-cab { flex: none; border-top-left-radius: inherit; border-top-right-radius: inherit; background: var(--p-fondo); color: #fff; padding-top: 12px; padding-bottom: 14px }
 .ticket-cab h2 { margin: 4px 0 10px; font-size: var(--t-lg); line-height: 1.25; overflow-wrap: anywhere; color: #fff }
 .ticket-cab .tag { background: var(--tag-ticket-fondo) }
 .ticket-marca { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: 1 }
@@ -41,12 +42,10 @@
 .nota-lider { margin: 10px 0 0; font-size: var(--t-sm) }
 .ticket-vacio { margin: 0 }
 .ticket-cuerpo > .ticket-parte { flex: none }
-.ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column }
+.ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande) { flex: 1 1 0; min-height: 150px; display: flex; flex-direction: column }
 .ticket-medio .evidencia-miniatura.grande { flex: 1 1 0; min-height: 0 }
 .ticket-medio .evidencia-miniatura.grande img { height: 100% }
-.ticket-medio .evidencia-documento { flex: 1 1 0; min-height: 0; height: auto }
-.ticket-medio .evidencia-documento-pie { flex: none }
-.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande, .evidencia-documento)) { flex: 0 1 auto; min-height: 0; overflow: visible }
+.ticket-cuerpo > .ticket-medio:not(:has(.evidencia-miniatura.grande)) { flex: 0 1 auto; min-height: 0; overflow: visible }
 .ticket-cuerpo > .ticket-pie { padding-block: 12px }
 .btn-icono-ticket { margin-left: auto; flex: none; width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid var(--ln);
   border-radius: var(--r-s); background: var(--hoja); color: var(--mu); box-shadow: none; cursor: pointer; transition: color .15s, border-color .15s, background .15s }
@@ -71,19 +70,12 @@
 .evidencia-miniatura { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: var(--r-s); overflow: hidden;
   background: var(--bg); cursor: zoom-in; box-shadow: none }
 .evidencia-miniatura img { display: block; width: 100%; max-height: 240px; object-fit: cover }
-.evidencia-miniatura span, .evidencia-documento-capa span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
+.evidencia-miniatura span { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 12px; border-radius: var(--r-s); background: var(--p-fondo); color: #fff; font-size: var(--t-xs); font-weight: 600; box-shadow: none; backdrop-filter: none }
 .evidencia-miniatura.grande img { height: 220px; max-height: none; object-fit: cover; object-position: top center; background: var(--superficie-3) }
 .evidencia-miniatura.rota { cursor: default; min-height: 120px }
 .evidencia-miniatura.rota img { opacity: 0 }
 .evidencia-miniatura.rota::after { content: "No se pudo cargar la imagen"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--mu); font-size: var(--t-sm) }
-.evidencia-documento { position: relative; height: 220px; border: 1px solid var(--ln); border-radius: var(--r-s); overflow: hidden; background: var(--hoja); box-shadow: none }
-.evidencia-hoja { position: absolute; inset: 0; overflow: hidden; pointer-events: none }
-.evidencia-hoja iframe { width: 100%; height: 100%; border: 0; background: #fff }
-.evidencia-hoja .word { zoom: .55; min-height: 0 }
-.evidencia-documento-capa { position: absolute; inset: 0; border: 0; background: transparent; cursor: zoom-in; padding: 0 }
-.evidencia-documento-pie { display: flex; align-items: center; gap: 10px; margin-top: 10px; min-width: 0 }
-.evidencia-documento-pie b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-md) }
 
 @media (min-width: 901px) and (max-width: 1200px) {
   .con-detalle.abierto { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 420px }
@@ -101,8 +93,8 @@
   .con-detalle.abierto { grid-template-columns: minmax(0, 1fr) }
   .con-detalle.abierto > .card.columna { display: flex }
   .ticket-cuerpo { overflow: visible }
-  .ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande, .evidencia-documento) { flex: none }
-  .ticket-medio .evidencia-miniatura.grande, .ticket-medio .evidencia-documento { flex: none; height: 240px }
+  .ticket-cuerpo > .ticket-medio:has(.evidencia-miniatura.grande) { flex: none }
+  .ticket-medio .evidencia-miniatura.grande { flex: none; height: 240px }
 }
 @media (max-width: 560px) {
   .ticket-parte { padding: 16px }

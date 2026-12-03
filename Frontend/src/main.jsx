@@ -33,6 +33,7 @@ import './estilos/modulos/animaciones.css'
 import './estilos/modulos/movimiento-modulos.css'
 import './estilos/modulos/archivos.css'
 import './estilos/modulos/estandar-ui.css'
+import './estilos/modulos/filtros-plegables.css'
 import { etiquetarTablas } from './utilidades/tablasMovil'
 
 createRoot(document.getElementById('root')).render(

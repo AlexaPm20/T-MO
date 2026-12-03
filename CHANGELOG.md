@@ -2,6 +2,23 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.1] - 2026-12-03
+
+### Diseño
+- Plantillas: el nombre se muestra corto en el editor, la lista de documentos y Plantillas, sin cambiar el nombre guardado.
+- Selects con una sola regla de tamaño: los filtros miden según su valor (140–260 px), muestran el texto completo al pasar el mouse si se corta y en el teléfono pasan a su propio renglón antes de cortar; en las tablas llenan su columna.
+- Historial del agente y Registro de la consola: filtros en una fila en escritorio y, en el teléfono, buscador visible y el resto en un panel «Filtros» plegable con contador.
+- Usuarios y equipos: la tabla de personas ya no recorta la columna de acciones (se desplaza dentro de su tarjeta con las acciones fijas en anchos medianos) y el ícono de invitaciones comparte fila con el título en el teléfono.
+- Calendario: más aire entre la barra de filtros y el calendario; el ícono de reuniones se ve en el teléfono.
+- Actividades sin desborde horizontal a 1200 px.
+- Botones de solo ícono a 32 px; la barra de Oficina con controles de 40 px.
+- Tarjetas con el mismo radio en toda la app; la cabecera del detalle de incidentes y gastos respeta las esquinas.
+- Reportes y minutas: las acciones de cada documento miden lo mismo con o sin permiso de eliminar.
+- Íconos de PDF y de Word distintos en toda la app (banda roja «PDF» y azul «W»).
+
+### Corregido
+- Oficina: una variable con el nombre equivocado rompía la pestaña al sincronizar la escena con el servidor.
+
 ## [0.20.0] - 2026-12-02
 
 ### Agregado

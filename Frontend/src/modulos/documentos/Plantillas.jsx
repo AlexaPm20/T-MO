@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowUp, Check, Eye, FileText, Pencil, Plus, Trash2, Upload, X } from 'lucide-react'
+import { IconoWord } from '../../componentes/IconosDocumento'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -210,7 +211,7 @@ export default function Plantillas({ tipo, plantillas, equipos, onCerrar }) {
                 {/* Zona punteada como la de evidencias: clic o arrastrar el .docx */}
                 {v.word ? (
                   <div className="evidencia-archivo listo">
-                    <span className="icono-archivo"><FileText size={18} /></span>
+                    <span className="icono-archivo word"><IconoWord size={18} /></span>
                     <span className="flex1 archivo-texto">
                       <span className="archivo-nombre">{v.word.size ? v.word.name : 'Documento en blanco'}</span>
                       <small>{v.word.size ? 'Listo, se abrirá para editarlo al crear la plantilla' : 'Se abrirá una hoja vacía para redactarla'}</small>

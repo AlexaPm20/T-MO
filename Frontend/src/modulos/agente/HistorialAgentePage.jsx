@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, History, X } from 'lucide-react'
+import { ArrowLeft, History } from 'lucide-react'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -14,7 +14,7 @@ import { PETICIONES } from '../api'
 import { useSesion } from '../../auth/contexto'
 
 // Componentes
-import BarraFiltros, { Busqueda } from '../../componentes/BarraFiltros'
+import FiltrosPlegables, { RangoFechas } from '../../componentes/FiltrosPlegables'
 import Encabezado from '../../componentes/Encabezado'
 import { ESTADOS, Peticion, TIPOS, useEsLider } from './comun'
 import Selector from '../../componentes/Selector'
@@ -39,6 +39,7 @@ export default function HistorialAgentePage() {
   const personas = useMemo(() => [...new Map(todas.map((p) => [p.usuario, p.usuario_nombre])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1])), [todas])
   const hayFiltros = Object.values(filtros).some(Boolean)
+  const activos = Object.entries(filtros).filter(([campo, valor]) => campo !== 'q' && valor).length
   // Al filtrar, lo que deja de coincidir sale y lo nuevo entra (con muchos cambios, cascada normal)
   const filas = useListaPresente(peticiones)
   const cambioCuenta = useCambio(isLoading ? null : peticiones.length)
@@ -49,12 +50,9 @@ export default function HistorialAgentePage() {
         <Link className="btn ghost" to="/agente"><ArrowLeft size={16} /> Volver al agente</Link>
       </Encabezado>
 
-
       {/* Los filtros quedan fijos y solo la lista se desplaza dentro de su mosaico */}
-      <BarraFiltros className="barra-filtros-densa" etiqueta="Filtros del historial" derecha={<>
-        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
-        {hayFiltros && <button className="btn ghost chico escala-entrada" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
-      </>}>
+      <FiltrosPlegables etiqueta="Filtros del historial" busqueda={filtros.q} onBusqueda={(q) => setFiltros((f) => ({ ...f, q }))}
+        activos={activos} hayFiltros={hayFiltros} onLimpiar={() => setFiltros(VACIOS)}>
         <Selector className="chico" value={filtros.estado} aria-label="Estado" onChange={cambiar('estado')}>
           <option value="">Estado</option>
           {Object.entries(ESTADOS).map(([k, [etiqueta]]) => <option key={k} value={k}>{etiqueta}</option>)}
@@ -74,11 +72,8 @@ export default function HistorialAgentePage() {
             {personas.map(([id, nombre]) => <option key={id} value={id}>{id === usuario.id ? `${nombre} (tú)` : nombre}</option>)}
           </Selector>
         )}
-        <span className="rango-fechas">
-          <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-          <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
-        </span>
-      </BarraFiltros>
+        <RangoFechas desde={filtros.desde} hasta={filtros.hasta} cambiar={cambiar} />
+      </FiltrosPlegables>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
         <p className="sub historial-cuenta">{isLoading ? <Esqueleto forma="linea" /> : <span className={`cifra-mov ${cambioCuenta}`}>{peticiones.length === 1 ? '1 petición' : `${peticiones.length} peticiones`}</span>}</p>

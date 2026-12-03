@@ -29,6 +29,7 @@ import EstadoContenido from '../../componentes/EstadoContenido'
 // Utilidades
 import { fechaCorta, ROLES_PROYECTO } from '../../utilidades/formato'
 import { invalido, useErrores } from '../../utilidades/validacion'
+import { useSombraDesplazamiento } from '../../utilidades/sombraDesplazamiento'
 import { correo as reglaCorreo } from '../../utilidades/reglas'
 import Selector from '../../componentes/Selector'
 import Esqueleto from '../../componentes/Esqueleto'
@@ -50,6 +51,7 @@ export default function UsuariosEquiposPage() {
   const [enlaceManual, setEnlaceManual] = useState(null) // { correo, enlace } cuando el correo no salió
   const [filtroEquipo, setFiltroEquipo] = useState('')
   const [filtroArea, setFiltroArea] = useState('')
+  const [refTabla, sombraTabla] = useSombraDesplazamiento()
   const refrescar = () => {
     for (const clave of ['colaboradores', 'invitaciones-proyecto', 'miembros', 'funciones', 'equipos']) {
       cliente.invalidateQueries({ queryKey: [clave, id] })
@@ -172,7 +174,7 @@ export default function UsuariosEquiposPage() {
       </Desplegable>
       {error ? <EstadoContenido error compacto titulo="No se pudieron cargar las personas"
           descripcion="Revisa tu conexión y vuelve a intentarlo." /> : isLoading ? <Esqueleto forma="tabla" avatar filas={5} etiqueta="Cargando personas" /> : (
-        <div className="tabla desplaza">
+        <div ref={refTabla} className={`tabla desplaza tabla-personas${sombraTabla ? ' con-sombra' : ''}`}>
           <table className="tabla-media">
             <thead><tr><th>Persona</th><th>Área de trabajo</th><th>Equipo</th><th>Rol</th>{esLider && <th aria-label="Acciones" />}</tr></thead>
             <tbody className="escalonada">
@@ -195,7 +197,7 @@ export default function UsuariosEquiposPage() {
                         </Selector>
                     ) : <EtiquetaArea area={areas.find((a) => a.id === p.funcion)} />}
                   </td>
-                  <td className="celda-selector">
+                  <td className="celda-selector celda-equipo">
                     {esLider && equipos.length ? (
                       <Selector className="campo chico" aria-label={`Equipo de ${p.nombre}`} value={equipoDe(p.usuario)}
                         disabled={cambiarEquipo.isPending} onChange={(e) => cambiarEquipo.mutate({ persona: p, equipo: Number(e.target.value) || null })}>

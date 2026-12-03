@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 // Librerías
 import { useQuery } from '@tanstack/react-query'
-import { Download, LoaderCircle, Pencil, Trash2 } from 'lucide-react'
+import { LoaderCircle, Pencil, Trash2 } from 'lucide-react'
+import { IconoPdf, IconoWord } from '../../componentes/IconosDocumento'
 
 // Conexión con el backend (API)
 import { api } from '../../conexion/cliente'
@@ -87,11 +88,11 @@ export default function VerDocumento({ tipo, id, plantillaDe, meta, nombre, onPd
           {puedeEditar && <button className="btn ghost peligro-suave" onClick={() => onEliminar(r)}><Trash2 size={16} /> Eliminar</button>}
           <button className="btn ghost" disabled={!!descargando} aria-busy={descargando === 'word'}
             onClick={() => descargar('word', onWord)}>
-            {descargando === 'word' ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Word
+            {descargando === 'word' ? <LoaderCircle className="giro" size={16} /> : <IconoWord />} Word
           </button>
           <button className="btn sec" disabled={!!descargando} aria-busy={descargando === 'pdf'}
             onClick={() => descargar('pdf', onPdf)}>
-            {descargando === 'pdf' ? <LoaderCircle className="giro" size={16} /> : <Download size={16} />} Descargar PDF
+            {descargando === 'pdf' ? <LoaderCircle className="giro" size={16} /> : <IconoPdf />} Descargar PDF
           </button>
         </>
       )}>

@@ -14,11 +14,11 @@
 
 /* Página y tarjeta del mes */
 .op-pagina-cal { flex: 1 0 auto; min-height: 0 }
-.card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 16px }
+.card.op-cal { flex: 1 0 540px; display: flex; flex-direction: column; gap: var(--s3); min-width: 0; padding: 16px; border-radius: var(--r) }
 .op-cal .cal { flex: 1 1 0; min-height: 420px; gap: 4px; background: transparent; border-radius: 0 }
 .op-cal .cal > .h { margin-inline: -2px; padding: 6px 0 8px; background: var(--card); color: var(--p); font-size: var(--t-xs); font-weight: 700;
   letter-spacing: .05em; text-transform: uppercase; box-shadow: inset 0 -2px 0 var(--p) }
-.op-cal .cal button.dia { background: var(--card); border: 1px solid var(--ln-fuerte); border-radius: 8px; cursor: pointer }
+.op-cal .cal button.dia { background: var(--card); border: 1px solid var(--ln-fuerte); border-radius: var(--r-s); cursor: pointer }
 .op-cal .cal button.dia:hover { background: var(--card); border-color: var(--p) }
 .op-cal .cal button.dia.off { background: var(--gris-claro); border-color: var(--ln); color: var(--mu) }
 .op-cal .cal button.dia.off:hover { background: var(--gris-claro); border-color: var(--p) }
@@ -28,9 +28,6 @@
 .op-cal .cal button.dia.today > b { color: #fff }
 .op-cal-nota { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; font-size: var(--t-sm) }
 .op-cal-nota svg { flex: none }
-.op-cal .cal-filtro { min-width: 170px }
-.op-cal .cal-mes { min-width: 150px }
-.op-cal .cal-anio { min-width: 100px }
 .op-cal .cal-mes .selector-campo, .op-cal .cal-anio .selector-campo { font-weight: 700; color: var(--p) }
 
 /* Detalle del día */
@@ -57,7 +54,7 @@
 .op-dia-enlace { display: block }
 
 /* Propuestas de reunión */
-.panel-notif .cal-propuesta { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: 12px }
+.panel-notif .cal-propuesta { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border-radius: var(--r-s) }
 .panel-notif .cal-propuesta:hover { background: var(--bg) }
 .cal-propuesta-texto { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .cal-propuesta-texto .sub { margin-top: 2px; font-size: var(--t-xs) }
@@ -89,11 +86,11 @@
 }
 
 @media (max-width: 560px) {
+  .card.op-cal { gap: var(--s2) }
   .cal > div, .cal button.dia { min-height: 56px }
   .cal .h { font-size: var(--t-2xs); padding: 4px 0 }
   .cal .sub { font-size: var(--t-2xs) }
   .ev { height: 6px; padding: 0; font-size: 0; border-left-width: 0 !important }
-  .op-cal .cal-filtro { min-width: 0 }
   .op-evento-sub, .op-evento-acciones { margin-left: 0 }
   .op-filas > .row { flex-wrap: wrap; gap: 2px 12px }
 }

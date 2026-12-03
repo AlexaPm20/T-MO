@@ -1,6 +1,6 @@
 // Librerías
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BookOpenText, ChevronDown, CircleAlert, GraduationCap, MessageSquarePlus, Undo2, X } from 'lucide-react'
+import { BookOpenText, ChevronDown, CircleAlert, GraduationCap, MessageSquarePlus, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
@@ -12,8 +12,9 @@ import { CONSOLA_GUIA_OPCIONES, CONSOLA_REGISTRO, CONSOLA_REGISTRO_NO_ENTENDIDA 
 
 // Componentes
 import { aviso } from '../componentes/aviso'
-import BarraFiltros, { Alternar, Busqueda } from '../componentes/BarraFiltros'
+import { Alternar } from '../componentes/BarraFiltros'
 import Encabezado from '../componentes/Encabezado'
+import FiltrosPlegables, { RangoFechas } from '../componentes/FiltrosPlegables'
 import Selector from '../componentes/Selector'
 import { VIAS } from '../modulos/agente/vias'
 import Calificar from '../modulos/agente/Calificar'
@@ -58,6 +59,7 @@ export default function RegistroConsola() {
   const filas = useListaPresente(preguntas) // al filtrar, lo que deja de coincidir sale y lo nuevo entra
   const cambiar = (campo) => (e) => setFiltros((f) => ({ ...f, [campo]: e.target.value }))
   const hayFiltros = Object.values(filtros).some(Boolean)
+  const activos = Object.entries(filtros).filter(([campo, valor]) => campo !== 'q' && valor).length
   const cerrarMenu = (e) => {
     const menu = e.currentTarget.closest('details')
     if (menu) menu.open = false
@@ -67,10 +69,8 @@ export default function RegistroConsola() {
     <>
       <Encabezado titulo="Registro de preguntas" sub="Lo que le preguntan a Tmo-T AI y cómo lo resolvió; califica sus respuestas y enséñale lo que no entendió" />
 
-      <BarraFiltros className="barra-filtros-densa" etiqueta="Filtros del registro" derecha={<>
-        <Busqueda valor={filtros.q} onCambio={(q) => setFiltros((f) => ({ ...f, q }))} placeholder="Buscar…" />
-        {hayFiltros && <button className="btn ghost chico" onClick={() => setFiltros(VACIOS)}><X size={16} aria-hidden="true" /> Limpiar filtros</button>}
-      </>}>
+      <FiltrosPlegables etiqueta="Filtros del registro" busqueda={filtros.q} onBusqueda={(q) => setFiltros((f) => ({ ...f, q }))}
+        activos={activos} hayFiltros={hayFiltros} onLimpiar={() => setFiltros(VACIOS)}>
         <Selector className="chico" value={filtros.via} aria-label="Cómo se resolvió" onChange={cambiar('via')}>
           <option value="">Vías</option>
           {Object.entries(VIAS).map(([clave, v]) => <option key={clave} value={clave} data-color={v.color}>{v.etiqueta}</option>)}
@@ -88,11 +88,8 @@ export default function RegistroConsola() {
         <Alternar activo={filtros.no_entendida === '1'} icono={CircleAlert} etiqueta="Solo no entendidas"
           titulo="Ver solo las preguntas marcadas como no entendidas"
           onCambio={(activo) => setFiltros((f) => ({ ...f, no_entendida: activo ? '1' : '' }))} />
-        <span className="rango-fechas">
-          <label className="barra-fecha">Desde<input className="campo" type="date" value={filtros.desde} max={filtros.hasta || undefined} onChange={cambiar('desde')} /></label>
-          <label className="barra-fecha">Hasta<input className="campo" type="date" value={filtros.hasta} min={filtros.desde || undefined} onChange={cambiar('hasta')} /></label>
-        </span>
-      </BarraFiltros>
+        <RangoFechas desde={filtros.desde} hasta={filtros.hasta} cambiar={cambiar} />
+      </FiltrosPlegables>
 
       <section className="card columna llena historial-tarjeta" aria-busy={isLoading || undefined}>
         <p className="sub consola-cuenta">

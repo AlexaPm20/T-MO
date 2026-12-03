@@ -2,11 +2,9 @@
 
 /* Personas a todo el alto a la izquierda; áreas y equipos a la derecha */
 .usuarios-rejilla { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 560px }
-.usuarios-rejilla > .card { min-width: 0; min-height: 0 }
+.usuarios-rejilla > .card { min-width: 0; min-height: 0; border-radius: var(--r) }
 .usuarios-rejilla > :first-child { grid-column: 1; grid-row: 1 / -1 }
 .usuarios-rejilla .tabla.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto }
-/* Área de trabajo y Equipo: la columna toma el ancho del selector más largo y todos lo llenan, así miden lo mismo en cada fila */
-.celda-selector .selector.chico { display: block; width: 100% }
 .usuarios-rejilla .lista-gestion.desplaza { flex: 1 1 0; min-height: 0; max-height: none; overflow: auto; align-content: start }
 
 .lista-gestion { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px }
@@ -37,7 +35,7 @@
 .invitacion-fila > div { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto }
 .invitacion-fila b { overflow: hidden; text-overflow: ellipsis }
 .invitacion-fila .sub { font-size: var(--t-xs); margin: 0 }
-.panel-notif .invitacion-fila { background: none; border-radius: 12px }
+.panel-notif .invitacion-fila { background: none; border-radius: var(--r-s) }
 .panel-notif .invitacion-fila:hover { background: var(--bg) }
 .acciones-invitacion { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap }
 .invitaciones-vacio { padding: 22px 16px; margin: 0 }
@@ -51,6 +49,11 @@
 .invitar-linea .ayuda, .invitar-linea .error { grid-column: 1 / -1; margin: 0; font-size: var(--t-xs) }
 p.invitar-linea { display: block }
 
+/* Con la pantalla ancha, personas gana espacio para que la tabla quepa completa */
+@media (min-width: 1281px) {
+  .usuarios-rejilla { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr) }
+}
+
 @media (max-width: 1100px) {
   .usuarios-rejilla { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; min-height: 0 }
   .usuarios-rejilla > :first-child { grid-row: auto }
@@ -60,11 +63,24 @@ p.invitar-linea { display: block }
   .invitar-linea > .btn { margin-top: 0 }
 }
 
-@media (min-width: 761px) and (max-width: 1280px) {
-  .usuarios-rejilla .tabla table { min-width: 0 }
-  .usuarios-rejilla .tabla th, .usuarios-rejilla .tabla td { padding-inline: 6px; overflow-wrap: anywhere }
-  .usuarios-rejilla .tabla td .selector-campo, .usuarios-rejilla .tabla td .campo { width: 100%; max-width: 120px; min-width: 0 }
-  .usuarios-rejilla .tabla td .btn { overflow-wrap: normal; white-space: nowrap; padding-inline: 10px }
+/* Tabla de personas: cada columna tiene un mínimo que deja leer «Equipo de desarrollo». Si no cabe, se desplaza dentro
+   de la card y las acciones quedan fijas a la derecha (mismo patrón que Documentos; la sombra la marca sombraDesplazamiento.js) */
+@media (min-width: 561px) {
+  .tabla-personas table { min-width: 0 }
+  .tabla-personas th, .tabla-personas td { padding-inline: 5px }
+  .tabla-personas td:first-child { min-width: 125px }
+  .tabla-personas td.celda-selector { min-width: 135px }
+  .tabla-personas td.celda-equipo { min-width: 180px }
+  .tabla-personas td .btn { white-space: nowrap }
+  .tabla-personas th[aria-label="Acciones"], .tabla-personas td.num { position: sticky; right: 0; z-index: 1;
+    background: var(--card); border-left: 1px solid var(--ln) }
+  .tabla-personas th[aria-label="Acciones"] { z-index: 2 }
+  .tabla-personas th[aria-label="Acciones"]::before, .tabla-personas td.num::before {
+    content: ''; position: absolute; inset-block: 0; right: 100%; width: 16px; pointer-events: none; opacity: 0;
+    background: linear-gradient(to left, color-mix(in srgb, var(--velo) 80%, transparent), transparent);
+    transition: opacity var(--anim-rapida) var(--curva) }
+  .tabla-personas.con-sombra th[aria-label="Acciones"]::before, .tabla-personas.con-sombra td.num::before { opacity: 1 }
+  .tabla-personas tbody tr:hover td.num { background: color-mix(in srgb, var(--p-soft) 45%, var(--card)) }
 }
 
 @media (max-width: 760px) {
@@ -73,4 +89,4 @@ p.invitar-linea { display: block }
 }
 
 .enlace-manual-invitacion { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px }
-.enlace-manual-invitacion code { word-break: break-all; background: var(--bg); border: 1px solid var(--ln); border-radius: 8px; padding: 6px 8px; font-size: var(--t-xs) }
+.enlace-manual-invitacion code { word-break: break-all; background: var(--bg); border: 1px solid var(--ln); border-radius: var(--r-s); padding: 6px 8px; font-size: var(--t-xs) }

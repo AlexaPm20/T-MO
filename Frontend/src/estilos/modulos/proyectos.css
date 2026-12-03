@@ -2,7 +2,7 @@
 
 .proyectos-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--bento); align-items: stretch }
 .proyectos-cards .proyecto-card:nth-child(n) { grid-column: auto }
-.proyecto-card { min-width: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid transparent; border-radius: 20px;
+.proyecto-card { min-width: 0; display: flex; flex-direction: column; padding: 20px; border: 1px solid transparent; border-radius: var(--r);
   background: var(--card); box-shadow: none; transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease }
 .proyecto-card:hover { transform: translateY(-3px); background: var(--card); border-color: color-mix(in srgb, var(--p) 30%, var(--ln));
   box-shadow: var(--sombra-media) }
@@ -31,7 +31,7 @@
 .proyecto-seleccionar:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff }
 .proyecto-seleccionar[aria-pressed=true] { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff; cursor: default; opacity: 1 }
 .proyecto-card.activo .proyecto-seleccionar[aria-pressed=true] { background: var(--p-soft); border-color: var(--p-soft); color: var(--p) }
-.proyecto-editar { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--ln); border-radius: 10px;
+.proyecto-editar { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--ln); border-radius: var(--r-s);
   background: var(--hoja); color: var(--p); cursor: pointer }
 .proyecto-editar:hover { background: var(--p-fondo); border-color: var(--p-fondo); color: #fff }
 .aviso-invitaciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--p-soft);
@@ -91,12 +91,12 @@
 .proyecto-texto-html figcaption { font-size: var(--t-xs); color: var(--mu) }
 .proyecto-texto-html blockquote { border-left: 3px solid var(--ln); padding-left: 16px; margin: 12px 0 }
 .proyecto-texto-html pre { white-space: pre-wrap; padding: 12px; background: var(--bg); border-radius: 8px }
-.proyecto-detalle-resumen { padding: 22px; border-radius: 14px; background: var(--bg) }
+.proyecto-detalle-resumen { padding: 22px; border-radius: var(--r-s); background: var(--bg) }
 .proyecto-detalle-resumen .proyecto-datos { border: 0; padding: 0; gap: 22px; margin-top: 0 }
 .proyecto-datos.pd-resumen { border: 0; margin: 0; padding: 20px }
 /* Con .proyecto-datos delante para ganarle a «.proyecto-datos > div { display: flex }»: los cuadros se reparten todo el ancho */
 .proyecto-datos > .proyecto-informacion-general, .proyecto-informacion-general { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; align-items: stretch; width: 100% }
-.proyecto-informacion-general .proyecto-dato-item { display: flex; align-items: flex-start; gap: 12px; background-color: var(--bg-secondary); padding: 12px 16px; border-radius: 10px; border: 1px solid var(--ln-light) }
+.proyecto-informacion-general .proyecto-dato-item { display: flex; align-items: flex-start; gap: 12px; background-color: var(--bg-secondary); padding: 12px 16px; border-radius: var(--r-s); border: 1px solid var(--ln-light) }
 .proyecto-informacion-general .proyecto-dato-item svg { color: var(--p); flex-shrink: 0; margin-top: 2px }
 .proyecto-informacion-general dt { font-size: var(--t-xs); color: var(--mu); font-weight: 500; margin: 0 }
 .proyecto-informacion-general dd { font-size: var(--t-md); color: var(--cuerpo); font-weight: 600; margin: 2px 0 0 0; overflow-wrap: anywhere }
@@ -123,7 +123,7 @@
 .proyecto-enlaces-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap }
 .proyecto-enlaces-cab h4 { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-md); color: var(--p) }
 .proyecto-enlaces-filas { display: grid; gap: 14px; margin-top: 14px }
-.proyecto-enlace-fila { background: var(--superficie-3); border: 1px solid var(--ln); border-radius: 10px; padding: 14px }
+.proyecto-enlace-fila { background: var(--superficie-3); border: 1px solid var(--ln); border-radius: var(--r-s); padding: 14px }
 .proyecto-enlace-numero { display: flex; align-items: center; gap: 7px; color: var(--p); font-size: var(--t-xs); font-weight: 600 }
 .proyecto-enlace-numero > span { margin-left: auto; color: var(--ok) }
 .proyecto-enlace-fila .frm { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto; align-items: end; margin-top: 10px; gap: 10px }

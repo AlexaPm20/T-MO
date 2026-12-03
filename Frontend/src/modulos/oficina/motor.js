@@ -1254,10 +1254,10 @@ export function useMovimiento(actores, desfaseReloj = 0, escenaRemota = null, pu
           ultimoCentralLatido.current = latido
           ultimoCentral.current = { latido, actores: central?.actores ?? [] }
         }
-        ultimaCentralVisto.current = ahora
+        ultimoCentralVisto.current = ahora
       }
       const centralVigente = !soyDirector && ultimoCentral.current
-        && ahora - ultimaCentralVisto.current <= RETENCION_FUENTE_MS
+        && ahora - ultimoCentralVisto.current <= RETENCION_FUENTE_MS
       const mapaCentral = new Map()
       if (centralVigente) {
         for (const fila of ultimoCentral.current.actores ?? []) {
