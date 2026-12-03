@@ -26,7 +26,7 @@ Abre `http://127.0.0.1:8098/`.
 | `medios/capturas/` | Capturas reales de la aplicación en claro y oscuro, en dos anchos. |
 | `medios/compartir.png` | Imagen de Open Graph de 1200 × 630. |
 
-Las ilustraciones del flujo de Tmo-T AI y de las capas de tecnología están dibujadas en SVG dentro de `index.html`
+El flujo de Tmo-T AI es una lista en HTML y las capas de tecnología están dibujadas en SVG dentro de `index.html`
 para que usen los mismos tokens de color que el resto de la página en ambos temas.
 
 ## Tema

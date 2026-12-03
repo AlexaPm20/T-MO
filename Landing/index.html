@@ -407,63 +407,30 @@
           </div>
 
           <div class="agente-flujo revela">
-            <svg class="diagrama" viewBox="0 0 360 520" role="img" aria-labelledby="flujo-titulo flujo-desc">
-              <title id="flujo-titulo">Cómo llega una petición a Tmo-T AI</title>
-              <desc id="flujo-desc">La persona pide algo a T'MO; T'MO lo manda al StickS3, que consulta la IA local y devuelve la respuesta en texto o voz.</desc>
-              <defs>
-                <marker id="punta-ia" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
-                  <path d="M0 0 8 4 0 8z" fill="var(--sobre-side-tenue)"/>
-                </marker>
-              </defs>
-
-              <g class="nodo-ia">
-                <rect x="40" y="10" width="280" height="76" rx="16"/>
-                <circle cx="70" cy="48" r="18"/>
-                <g class="icono-ia" transform="translate(58 36)"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></g>
-                <text x="98" y="43" class="nodo-titulo">Tú</text>
-                <text x="98" y="63" class="nodo-texto">Pides algo por chat o voz</text>
-              </g>
-              <path class="flecha-ia" d="M180 90V116" marker-end="url(#punta-ia)"/>
-              <text x="194" y="107" class="flecha-texto">petición</text>
-
-              <g class="nodo-ia">
-                <rect x="40" y="120" width="280" height="76" rx="16"/>
-                <circle cx="70" cy="158" r="18"/>
-                <g class="icono-ia" transform="translate(58 146)"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></g>
-                <text x="98" y="153" class="nodo-titulo">T'MO</text>
-                <text x="98" y="173" class="nodo-texto">Revisa permisos y contexto</text>
-              </g>
-              <path class="flecha-ia" d="M180 200V226" marker-end="url(#punta-ia)"/>
-              <text x="194" y="217" class="flecha-texto">trabajo</text>
-
-              <g class="nodo-ia">
-                <rect x="40" y="230" width="280" height="76" rx="16"/>
-                <circle cx="70" cy="268" r="18"/>
-                <g class="icono-ia" transform="translate(58 256)"><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 2v2"/><path d="M17 20v2"/><path d="M7 2v2"/><path d="M7 20v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></g>
-                <text x="98" y="263" class="nodo-titulo">StickS3</text>
-                <text x="98" y="283" class="nodo-texto">Lleva la petición y regresa la respuesta</text>
-              </g>
-              <path class="flecha-ia" d="M180 310V336" marker-end="url(#punta-ia)"/>
-              <text x="194" y="327" class="flecha-texto">consulta</text>
-
-              <g class="nodo-ia">
-                <rect x="40" y="340" width="280" height="76" rx="16"/>
-                <circle cx="70" cy="378" r="18"/>
-                <g class="icono-ia" transform="translate(58 366)"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></g>
-                <text x="98" y="373" class="nodo-titulo">IA local</text>
-                <text x="98" y="393" class="nodo-texto">Modelo local del proyecto</text>
-              </g>
-              <path class="flecha-ia" d="M180 420V446" marker-end="url(#punta-ia)"/>
-              <text x="194" y="437" class="flecha-texto">respuesta</text>
-
-              <g class="nodo-ia">
-                <rect x="40" y="450" width="280" height="60" rx="16"/>
-                <circle cx="70" cy="480" r="18"/>
-                <g class="icono-ia" transform="translate(58 468)"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></g>
-                <text x="98" y="475" class="nodo-titulo">Respuesta</text>
-                <text x="98" y="495" class="nodo-texto">En tu pantalla o en voz alta</text>
-              </g>
-            </svg>
+            <p class="flujo-ia-titulo" id="flujo-titulo">Cómo llega una petición a Tmo-T AI</p>
+            <!-- Pasos del flujo; la etiqueta entre un paso y el siguiente sale de data-siguiente (estilos.css) -->
+            <ol class="flujo-ia" aria-labelledby="flujo-titulo">
+              <li data-siguiente="petición">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="7" r="4"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg></span>
+                <span class="flujo-ia-texto"><b>Tú</b><span>Pides algo por chat o voz</span></span>
+              </li>
+              <li data-siguiente="trabajo">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span>
+                <span class="flujo-ia-texto"><b>T'MO</b><span>Revisa permisos y contexto</span></span>
+              </li>
+              <li data-siguiente="consulta">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="M17 2v2"/><path d="M17 20v2"/><path d="M7 2v2"/><path d="M7 20v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg></span>
+                <span class="flujo-ia-texto"><b>StickS3</b><span>Lleva la petición y regresa la respuesta</span></span>
+              </li>
+              <li data-siguiente="respuesta">
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg></span>
+                <span class="flujo-ia-texto"><b>IA local</b><span>Modelo local del proyecto</span></span>
+              </li>
+              <li>
+                <span class="flujo-ia-icono"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></svg></span>
+                <span class="flujo-ia-texto"><b>Respuesta</b><span>En tu pantalla o en voz alta</span></span>
+              </li>
+            </ol>
           </div>
         </div>
 
@@ -659,7 +626,7 @@
         <img src="medios/logos/tmo-isotipo-oscuro.svg" alt="Isotipo de T'MO" width="154" height="154">
         <div>
           <b>T'MO · 2026</b>
-          <span>Versión 0.20.12</span>
+          <span>Versión 0.20.13</span>
         </div>
       </div>
       <p class="pie-proyecto">Proyecto de 9A · Universidad Tecnológica de Tijuana</p>

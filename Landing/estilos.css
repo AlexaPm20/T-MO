@@ -677,9 +677,9 @@ html.con-pestanas .modulo-panel + .modulo-panel { margin-top: 0; padding-top: 0;
 .seccion-agente .bajada { color: var(--sobre-side-suave); }
 .agente-malla {
   display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
-  gap: clamp(28px, 5vw, 64px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, .85fr);
+  gap: clamp(28px, 4vw, 56px);
+  align-items: center;
 }
 .agente-vista { min-width: 0; }
 .marco-captura-oscura {
@@ -702,21 +702,21 @@ html.con-pestanas .modulo-panel + .modulo-panel { margin-top: 0; padding-top: 0;
 .dispositivo b { color: var(--sobre-side); font-size: var(--t-md); }
 .dispositivo p { color: var(--sobre-side-suave); font-size: var(--t-sm); line-height: 1.45; }
 .agente-flujo { min-width: 0; }
-.diagrama { width: 100%; height: auto; }
-
-.nodo-ia rect { fill: var(--cristal-side); stroke: var(--borde-side); stroke-width: 1; }
-.nodo-ia circle { fill: var(--cristal-side-fuerte); }
-.icono-ia {
-  fill: none;
-  stroke: var(--sobre-side);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.nodo-titulo { fill: var(--sobre-side); font-family: var(--font); font-size: var(--t-lg); font-weight: 700; }
-.nodo-texto { fill: var(--sobre-side-suave); font-family: var(--font); font-size: var(--t-xs); font-weight: 500; word-spacing: .08em; }
-.flecha-ia { fill: none; stroke: var(--sobre-side-tenue); stroke-width: 2; stroke-dasharray: 4 5; }
-.flecha-texto { fill: var(--sobre-side-tenue); font-family: var(--font); font-size: var(--t-xs); font-weight: 600; }
+.diagrama { width: 100%; height: auto; } /* diagrama SVG de las capas de tecnología */
+/* Flujo de Tmo-T AI: cinco pasos compactos en una columna; entre cada uno, una línea punteada con lo que viaja */
+.flujo-ia-titulo { margin-bottom: 14px; color: var(--sobre-side-tenue); font-size: var(--t-xs); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.flujo-ia { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.flujo-ia li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; background: var(--cristal-side);
+  border: 1px solid var(--borde-side); border-radius: var(--r); }
+.flujo-ia li[data-siguiente] { position: relative; margin-bottom: 30px; }
+.flujo-ia li[data-siguiente]::after { content: attr(data-siguiente); position: absolute; top: calc(100% + 1px); left: 33px; height: 30px;
+  display: flex; align-items: center; padding-left: 12px; border-left: 2px dashed var(--sobre-side-tenue);
+  color: var(--sobre-side-tenue); font-size: var(--t-xs); font-weight: 600; }
+.flujo-ia-icono { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--cristal-side-fuerte); color: var(--sobre-side); }
+.flujo-ia-texto { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.flujo-ia-texto b { color: var(--sobre-side); font-size: var(--t-md); }
+.flujo-ia-texto span { color: var(--sobre-side-suave); font-size: var(--t-sm); line-height: 1.4; }
 
 .agente-tarjetas {
   display: grid;
@@ -995,7 +995,7 @@ html.con-pestanas .modulo-panel + .modulo-panel { margin-top: 0; padding-top: 0;
   html.con-pestanas .modulos-tabs::-webkit-scrollbar { display: none; }
   html.con-pestanas .modulos-tabs button { scroll-snap-align: start; }
   .agente-malla { grid-template-columns: 1fr; }
-  .agente-flujo { max-width: 520px; width: 100%; margin-inline: auto; }
+  .agente-flujo { max-width: 460px; width: 100%; margin-inline: auto; }
   .oficina-malla { grid-template-columns: 1fr; }
   .tec-malla { grid-template-columns: 1fr; }
   .proyecto-malla { grid-template-columns: 1fr; }

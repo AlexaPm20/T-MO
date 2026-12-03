@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.13] - 2026-12-03
+
+### Landing
+- Sección de Tmo-T AI más ordenada: el diagrama de flujo ahora es una lista compacta de cinco pasos (con lo que viaja entre cada uno) en una columna junto a la captura, en lugar de un dibujo que crecía con el ancho y desbordaba el texto.
+
 ## [0.20.12] - 2026-12-03
 
 ### Diseño
