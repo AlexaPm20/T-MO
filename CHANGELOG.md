@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.16] - 2026-12-03
+
+### Diseño
+- Calendario en teléfono: flechas, mes, año y «Hoy» en un solo renglón, con controles un poco más chicos; el año siempre completo y el mes completo desde 360 px.
+
 ## [0.20.15] - 2026-12-03
 
 ### Diseño
