@@ -1,34 +1,35 @@
 # Stack tecnológico de T'MO
 
-Inventario de herramientas, dependencias, librerías y servicios del proyecto, con la versión fijada o resuelta, dónde
-se usa y para qué. Revisado el **2 de diciembre de 2026** (versión **0.19.0**).
+Resumen general de herramientas, dependencias y servicios del proyecto, con una idea de dónde se usa cada capa y para
+qué. Revisado el **2 de diciembre de 2026** (versión **0.19.0**).
 
-Fuentes: `Backend/requirements.txt`, `Backend/requirements-dev.txt`, `Backend/requirements-voz.txt`,
-`Frontend/package.json` + `package-lock.json`, `ServidorOficina/package.json`, `Backend/docker-compose.yml`,
-`Backend/config/settings.py`, `deploy/`, `IoT/`, `Database/` y `.github/workflows/`.
+> **Versión para compartir:** [Word](Stack%20tecnol%C3%B3gico%20-%20T%27MO.docx) · [PDF](Stack%20tecnol%C3%B3gico%20-%20T%27MO.pdf).
+> Esta página conserva además el **inventario detallado** como anexo técnico.
 
-> Las versiones de npm son las resueltas en `package-lock.json`; las de Python, las fijadas en los `requirements`.
-> Cuando una herramienta de infraestructura no tiene versión fijada en el repositorio, se indica expresamente.
+## Vista general
 
-## Resumen por capas
+| Capa | Tecnología principal | Uso |
+|---|---|---|
+| Frontend | React 19, Vite 8, React Router 7 y TanStack Query 5 | Interfaz web, navegación, estado del servidor, caché y experiencia móvil. |
+| Backend | Python 3.12, Django 6.1 y Django REST Framework 3.18 | API REST, autenticación JWT, permisos, reglas de negocio y OpenAPI. |
+| Base de datos | PostgreSQL 17 | Datos del sistema; funciones, triggers, vistas y procedimientos almacenados. |
+| Tiempo real | SSE con uvicorn y PostgreSQL LISTEN/NOTIFY | Eventos en vivo de la oficina virtual y avisos internos. |
+| Inteligencia artificial | Ollama con `qwen3:4b-instruct` y ESP32 puente | El agente elige herramientas y argumentos; opcionalmente OpenAI u Ollama directo. |
+| Voz | faster-whisper y Piper | Transcripción de voz del Stick y del navegador; síntesis de respuestas y saludos. |
+| Documentos | Gotenberg + LibreOffice, pdfmake, SuperDoc, pdf.js y SheetJS | Word, PDF y hojas de cálculo: generación, conversión, vista rápida y descarga. |
+| Oficina virtual | Three.js, React Three Fiber y Node + jsdom | Escena 3D, avatares, animaciones y director de la oficina por proyecto. |
+| IoT | M5Stack StickS3 (ESP32-S3) con MicroPython 1.29 | Asistente físico: pantalla, voz, puente de IA, OTA y ajustes desde la web. |
+| Archivos | Cloudinary opcional y almacenamiento local | Entregables, evidencias, perfiles y documentos; miniaturas y descargas seguras. |
+| Infraestructura | Debian 13, Docker, Caddy, systemd y Tailscale | Servidor, HTTPS, servicios, contenedores, respaldos y acceso remoto. |
+| CI/CD | GitHub Actions | Pruebas, lint, build, auditoría de seguridad y promoción de `dev` a `main`. |
+| Servicios externos | Gmail SMTP, Google Calendar/Meet y Google Drive | Correos, reuniones virtuales con Meet y respaldo semanal. |
 
-| Capa | Tecnología principal | Versión | Dónde vive |
-|---|---|---|---|
-| Aplicación | T'MO | 0.19.0 | `Frontend/package.json`, `Backend/config/settings.py`, `CHANGELOG.md` |
-| Backend | Python + Django + DRF | Python 3.12+ / Django 6.1.2 / DRF 3.18.3 | `Backend/` |
-| API | JWT + OpenAPI | simplejwt 5.5.1 / drf-spectacular 0.30.0 | `Backend/config/`, `Backend/comun/` |
-| Base de datos | PostgreSQL | 17.x (`postgres:17`) | `Backend/docker-compose.yml`, `Backend/basedatos/sql/` |
-| Frontend | React + Vite | React 19.3.1 / Vite 8.3.5 | `Frontend/` |
-| Estado y rutas | TanStack Query + React Router | 5.105.0 / 7.18.5 | `Frontend/src/conexion/`, `Frontend/src/App.jsx` |
-| Oficina | Three.js + React Three Fiber + Node/jsdom | 0.187.0 / 9.8.2 / Node 22 | `Frontend/src/modulos/oficina/`, `ServidorOficina/` |
-| Documentos | pdfmake + SuperDoc + pdfjs-dist + SheetJS + Gotenberg | 0.3.13 / 2.21.0 / 6.5.438 / 0.20.3 / 8.40.0 | `Frontend/src/`, `Backend/convertidor/` |
-| IA local | Ollama + qwen3 | `qwen3:4b-instruct` | Ollama del servidor, `Backend/agente/` |
-| Voz | faster-whisper + Piper | 1.2.1 / 1.3.0 | `Backend/.venv-voz`, `Backend/agente/` |
-| IoT | MicroPython + StickS3 | 1.29.0 / ESP32-S3 | `IoT/micropython/` |
-| Servidor | Debian + systemd + Caddy + gunicorn/uvicorn | Debian 13 / Caddy sin fijar / gunicorn 23.0.0 / uvicorn 0.54.0 | `deploy/` |
-| CI/CD | GitHub Actions | workflows propios | `.github/workflows/` |
+## Inventario detallado
 
-## Backend — producción
+Las secciones siguientes conservan versiones exactas, dependencias directas y transitivas, y el detalle de cada
+servicio. Sirven de anexo técnico; para una presentación general, usa el documento Word o la tabla de arriba.
+
+### Backend — producción
 
 Dependencias de `Backend/requirements.txt`. Las marcadas como «transitiva» están fijadas para reproducibilidad aunque
 el código no las importe directamente.
@@ -71,7 +72,7 @@ el código no las importe directamente.
 | tinycss2 | 1.5.1 (transitiva) | bleach | Parser CSS para sanitización. |
 | webencodings | 0.6.1 (transitiva) | bleach/tinycss2 | Codificaciones web. |
 
-## Backend — desarrollo, pruebas y seguridad
+### Backend — desarrollo, pruebas y seguridad
 
 | Herramienta | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -81,7 +82,7 @@ el código no las importe directamente.
 | `verificar.py` | Script propio | raíz | Versiones, pruebas, lint y build antes de integrar. |
 | `iniciar_proyecto.py` | Script propio | raíz | Crea `.env` y `.venv`, instala, levanta PostgreSQL, migra, carga demo y arranca. |
 
-## Voz — entorno aparte (`Backend/.venv-voz`)
+### Voz — entorno aparte (`Backend/.venv-voz`)
 
 No forma parte de gunicorn y `deploy/instalar.sh` no lo crea; se instala aparte.
 
@@ -104,7 +105,7 @@ No forma parte de gunicorn y `deploy/instalar.sh` no lo crea; se instala aparte.
 | Voz Piper `es_MX-claude-high` | `es_MX-claude-high` | `VOZ_HABLA_MODELO` | Voz de respuestas y saludos. |
 | Voz Piper `es_ES-davefx-medium` | `es_ES-davefx-medium` | alternativa de `locutor.py` | Voz alterna. |
 
-## Frontend — producción
+### Frontend — producción
 
 Versiones resueltas de `Frontend/package-lock.json`.
 
@@ -128,7 +129,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | @react-three/fiber | 9.8.2 | `modulos/oficina/*` | Renderizador React para Three.js. |
 | esptool-js | 0.7.0 | `modulos/agente/InstalarStick.jsx` | Flasheo del Stick por Web Serial (Chrome/Edge). |
 
-### Transitivas npm relevantes
+#### Transitivas npm relevantes
 
 | Dependencia | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -139,7 +140,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | konva | 10.9.0 | SuperDoc | Canvas interno. |
 | pdfkit / fontkit | 0.20.2 / 2.0.4 | pdfmake | Generación y fuentes de PDF. |
 
-## Frontend — desarrollo y build
+### Frontend — desarrollo y build
 
 | Herramienta | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -152,7 +153,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | `auditar:oficina` | Script propio | `scripts/auditar-oficina.mjs` | Auditoría de plano, rutas y geometría. |
 | `node --test` | Incluido en Node | `src/modulos/oficina/*.test.js` | Seis pruebas de la oficina. |
 
-## Base de datos
+### Base de datos
 
 | Componente | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -163,7 +164,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | Canales LISTEN/NOTIFY | `tmo_recordatorios`, `tmo_oficina` | `0016_recordatorios_notify.sql`, `agente/eventos_asgi.py` | Despertar recordatorios y publicar eventos de oficina. |
 | `Database/*.sql` | Scripts históricos | `Database/` | Referencia; no crean la base actual. |
 
-## IoT y firmware
+### IoT y firmware
 
 | Componente | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -178,7 +179,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | esptool-js | 0.7.0 | `InstalarStick.jsx` | Flasheo desde Chrome/Edge por Web Serial. |
 | Modelos GLB de oficina | Kenney/KayKit (CC0) | `oficina/modelos/` | Muebles y vegetación de la oficina 3D. |
 
-## Infraestructura, servicios y CI/CD
+### Infraestructura, servicios y CI/CD
 
 | Componente | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
@@ -202,7 +203,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | Servicios systemd | `tmo-gunicorn`, `tmo-eventos`, `tmo-notificaciones`, `tmo-avisos`, `tmo-evidencias`, `tmo-recordatorios`, `tmo-respaldo`, `tmo-oficina-control` | `deploy/` | API, SSE, correos, avisos, evidencias, recordatorios, respaldos y oficina. |
 | Contenedor `tmo_convertidor` | Gotenberg 8.40.0 | `Backend/docker-compose.yml`, `instalar.sh` | Conversión Word → PDF y caché privada en `Backend/privado/pdf/`. |
 
-## Servicios externos e IA
+### Servicios externos e IA
 
 | Servicio | Versión / modelo | Dónde se usa | Para qué |
 |---|---|---|---|
@@ -218,7 +219,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | espeak-ng | Incluido con Piper; versión no verificada | `locutor.py` | Fonemas para la síntesis. |
 | FFmpeg | Incluido en PyAV 19.0.2; versión no verificada | dictado web | Decodificación de audio. |
 
-## Requisitos de sistema
+### Requisitos de sistema
 
 | Requisito | Versión | Notas |
 |---|---:|---|
@@ -228,7 +229,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | Docker + Compose | Sin versión fijada | PostgreSQL y Gotenberg; no hay Dockerfile de la app. |
 | Sistema operativo del servidor | Debian 13 | Caddy, systemd, Tailscale y rclone se instalan aparte. |
 
-## Lo que no se usa
+### Lo que no se usa
 
 - No hay Redis, Celery, Nginx, Kubernetes, S3, SendGrid ni WebSockets. Las tareas programadas son systemd timers +
   comandos `manage.py`; los eventos en vivo son SSE sobre PostgreSQL `LISTEN/NOTIFY`.
@@ -239,7 +240,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 - `xlsx` se usa para **leer y previsualizar** hojas, no para exportar; la exportación tabular de analítica es CSV del
   servidor.
 
-## Notas de mantenimiento
+### Notas de mantenimiento
 
 1. Al cambiar una dependencia, actualiza `requirements*.txt` o `package.json`/`package-lock.json` y este documento.
 2. Las versiones de infraestructura sin fijar (Caddy, Ollama, Tailscale, rclone, uv, nvm, Docker) deben verificarse en

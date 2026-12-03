@@ -116,7 +116,7 @@ verificar.py          Verificación antes de integrar
 CHANGELOG.md          Cambios por versión
 ```
 
-Cómo está armado el código (reglas de negocio en PostgreSQL, roles por proyecto, rutas de la API en el frontend, estilos y pruebas): [docs/arquitectura.md](docs/arquitectura.md). Dependencias, versiones y para qué se usa cada una: [docs/stack.md](docs/stack.md).
+Cómo está armado el código (reglas de negocio en PostgreSQL, roles por proyecto, rutas de la API en el frontend, estilos y pruebas): [docs/arquitectura.md](docs/arquitectura.md). Stack general (Word/PDF) y detalle de dependencias: [docs/stack.md](docs/stack.md).
 
 ## Agente y dispositivo (StickS3)
 
