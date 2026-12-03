@@ -305,33 +305,33 @@ html[data-tema="oscuro"] {
 .doc-ficha { display: flex; flex-direction: column; height: 100%; padding: 20px; gap: 0;
   transition: transform .18s ease, box-shadow .18s ease }
 .doc-ficha:hover { transform: translateY(-3px); box-shadow: var(--sombra-media) }
-.doc-ficha-cab { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 14px }
+.doc-ficha-cab { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 18px }
 .doc-ficha-ico { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: var(--r-s);
   background: var(--p-fondo); color: #fff }
 .doc-ficha-ico svg { width: 18px; height: 18px }
 .doc-ficha-cab .tag { min-width: 0; padding: 4px 10px; font-size: var(--t-2xs); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .doc-ficha-word { margin-left: auto; flex: none }
-.doc-ficha-titulo { margin-bottom: 14px }
+.doc-ficha-titulo { margin-bottom: 18px }
 .doc-ficha-titulo h2 { margin: 0; color: var(--p); font-size: var(--t-lg); line-height: 1.4; overflow-wrap: anywhere }
 .doc-ficha-titulo .sub { margin: 2px 0 0; font-size: var(--t-sm); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden }
 /* La única línea de la tarjeta, como la de proyecto */
-.doc-ficha-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 28px; margin: 0; padding-top: 14px;
+.doc-ficha-fechas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0; padding-top: 18px;
   border-top: 1px solid var(--ln) }
 .doc-ficha-fechas > div { display: flex; align-items: center; gap: 10px; min-width: 0 }
 /* La segunda fecha (actualización, o subido en archivos) un poco más a la derecha */
-.doc-ficha-fechas > div:nth-child(2) { padding-left: 18px }
+.doc-ficha-fechas > div:nth-child(2) { padding-left: 40px }
 .doc-ficha-fechas svg { flex: none; color: var(--a-texto) }
 .doc-ficha-fechas dt { font-size: var(--t-2xs); color: var(--mu) }
 .doc-ficha-fechas dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo); overflow-wrap: anywhere }
-.doc-ficha-autor { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 16px }
+.doc-ficha-autor { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 20px }
 .doc-ficha-autor .av { flex: none; width: 34px; height: 34px; font-size: 12px }
 .doc-ficha-persona { flex: 1; min-width: 0; display: flex; flex-direction: column }
 .doc-ficha-persona b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--t-sm); font-weight: 600; color: var(--cuerpo) }
 .doc-ficha-persona small { color: var(--mu); font-size: var(--t-2xs) }
-.doc-ficha-cuentas { flex: none; display: flex; gap: 12px; color: var(--mu); font-size: var(--t-xs) }
+.doc-ficha-cuentas { flex: none; display: flex; gap: 22px; color: var(--mu); font-size: var(--t-xs) }
 .doc-ficha-cuentas > span { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums }
-.doc-ficha-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 16px }
+.doc-ficha-acciones { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 20px }
 /* «Ver» como «Seleccionar» de proyecto; los íconos como sus botones de ver y editar */
 .doc-ficha .doc-ficha-acciones .doc-ficha-ver { display: inline-flex; align-items: center; gap: 6px; height: 34px; min-height: 34px; padding: 0 14px;
   border: 1px solid var(--ln); border-radius: var(--r-s); background: var(--hoja); color: var(--p); font-size: var(--t-sm); font-weight: 700;

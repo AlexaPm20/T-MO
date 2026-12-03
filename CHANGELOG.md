@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.12] - 2026-12-03
+
+### Diseño
+- Tarjetas de reportes, minutas y archivos con más espacio entre renglones, la segunda fecha más a la derecha y más separación entre vistas y comentarios.
+
 ## [0.20.11] - 2026-12-03
 
 ### Diseño
