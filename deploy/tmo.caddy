@@ -10,6 +10,11 @@ http://:8080 {
 		format json
 	}
 
+	# Modo mantenimiento (panel del servidor › Control): si existe /etc/caddy/mantenimiento/tmo.tailb3f7d8.ts.net.caddy,
+	# todo el sitio contesta 503 con su página de mantenimiento (la API en JSON). Sin el archivo no pasa nada: un import
+	# con comodín que no encuentra nada solo avisa. Va antes de los demás «handle»: entre ellos gana el primero que coincide.
+	import /etc/caddy/mantenimiento/tmo.tailb3f7d8.ts.net*.caddy
+
 	# Latido de las páginas con sesión abierta (cada minuto): solo queda en la bitácora para contar conectados
 	handle /latido {
 		header Cache-Control no-store
@@ -87,6 +92,9 @@ http://:8085 {
 		Permissions-Policy "camera=(), microphone=(), geolocation=()"
 		-Server
 	}
+
+	# Modo mantenimiento de la landing (mismo mecanismo que arriba, archivo propio)
+	import /etc/caddy/mantenimiento/info-tmo.tailb3f7d8.ts.net*.caddy
 
 	# Los README son para quien mantiene la página, no para el público
 	@internos path *.md

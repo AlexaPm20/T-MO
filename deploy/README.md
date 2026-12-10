@@ -137,6 +137,16 @@ si el servidor no contesta.
   estado del equipo de respaldo. En la terminal del servidor, `estadoServer.sh` muestra lo mismo
   (`--resumen`; al entrar por SSH, un resumen corto).
 
+## Modo mantenimiento
+
+El panel del servidor (página «Control») puede poner el sitio o la landing en mantenimiento sin apagar nada: crea
+`/etc/caddy/mantenimiento/tmo.tailb3f7d8.ts.net.caddy` (sitio) o `info-tmo.tailb3f7d8.ts.net.caddy` (landing) y recarga Caddy.
+`deploy/tmo.caddy` los importa con un comodín antes de todo lo demás; sin archivo no hace nada y un despliegue no los toca. Con el
+archivo, ese dominio contesta **503** con una página de mantenimiento (la API en JSON; ambas con la cabecera `X-Mantenimiento: 1`).
+Las pruebas locales (`127.0.0.1:8080`) no pasan por el nombre del dominio, así que siguen viendo el sitio real. `vigia.yml` y el
+panel tratan un 503 con esa cabecera como «en mantenimiento a propósito», no como falla. Quitarlo a mano: borrar el archivo y
+`sudo systemctl reload caddy`.
+
 ## Operación
 
 Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tmo` (rama `dev`):
