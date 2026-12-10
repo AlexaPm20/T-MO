@@ -31,8 +31,10 @@ jobs:
           revisar() {  # nombre url código-esperado texto-esperado
             local codigo=000 intento
             for intento in 1 2 3; do
-              codigo="$(curl -sS -o cuerpo -w '%{http_code}' --max-time 20 -A "TMO-Vigia/1.0" "$2" || echo 000)"
+              codigo="$(curl -sS -o cuerpo -D cabeceras -w '%{http_code}' --max-time 20 -A "TMO-Vigia/1.0" "$2" || echo 000)"
               [[ "$codigo" == "$3" ]] && grep -q "$4" cuerpo && { echo "OK  $1"; return; }
+              # 503 con X-Mantenimiento = dominio puesto en mantenimiento a propósito desde el panel del servidor: no es una falla
+              [[ "$codigo" == 503 ]] && grep -qi '^x-mantenimiento:' cabeceras && { echo "OK  $1 (en mantenimiento a propósito)"; return; }
               sleep 20
             done
             echo "::error::$1 no responde como se espera ($2 → $codigo)"; fallas=$((fallas + 1))
