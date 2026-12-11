@@ -35,7 +35,7 @@ def aviso_proyecto(proyecto, dias):
     if dias == 0:
         return (f'El proyecto «{proyecto.nombre}» termina hoy',
                 f'El proyecto «{proyecto.nombre}» termina hoy ({fecha}).')
-    return (f'El proyecto «{proyecto.nombre}» está por terminar',
+    return (f'El proyecto «{proyecto.nombre}» termina en',
             f'El proyecto «{proyecto.nombre}» termina en {dias} día(s) ({fecha}).')
 
 

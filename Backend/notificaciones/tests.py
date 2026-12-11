@@ -22,7 +22,7 @@ class TextoAvisosTests(SimpleTestCase):
     def test_aviso_de_proyecto_en_ventana_y_terminado(self):
         proyecto = SimpleNamespace(nombre='LexFlow', fecha_fin=date(2026, 12, 5))
         self.assertEqual(aviso_proyecto(proyecto, 2),
-                         ('El proyecto «LexFlow» está por terminar', 'El proyecto «LexFlow» termina en 2 día(s) (05/12/2026).'))
+                         ('El proyecto «LexFlow» termina en', 'El proyecto «LexFlow» termina en 2 día(s) (05/12/2026).'))
         self.assertEqual(aviso_proyecto(proyecto, 0),
                          ('El proyecto «LexFlow» termina hoy', 'El proyecto «LexFlow» termina hoy (05/12/2026).'))
 
