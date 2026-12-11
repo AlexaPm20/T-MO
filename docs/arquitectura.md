@@ -198,7 +198,7 @@ navegador. La pantalla vive en `Frontend/src/consola/conocimiento/`.
 Frontend/src/
 ├── auth/            Login, registro, recuperación, restablecimiento, verificación y SesionProvider
 ├── conexion/        cliente.js (api(): JWT, refresh, FormData), cache.js (IndexedDB), queryClient.js,
-│                    consultas.js y precalentamiento.js
+│                    consultas.js, precalentamiento.js y mantenimiento.js
 ├── componentes/     Modal y Panel, Flotante, Encabezado, Comentarios, confirmar(), aviso(), Esqueleto,
 │                    EstadoContenido, Ticket, Toast, Selector, SelectorFecha, CampoEvidencia, CampoMoneda,
 │                    EditorWord, EditorTiny, VistaPrevia, VistaPreviaHoja, graficas.jsx…
@@ -214,7 +214,7 @@ Frontend/src/
 ├── rutas/           Cargadores diferidos de las páginas
 ├── tema/            Tema claro, oscuro o del sistema
 ├── utilidades/      validacion.js, reglas.js, scroll.js, tablasMovil.js, formato.js, word.js, pdf.js,
-│                    cacheArchivos.js, latido.js, presencia.js…
+│                    cacheArchivos.js, presencia.js…
 ├── App.jsx          Rutas
 └── main.jsx         PersistQueryClientProvider, caché persistente, tema y estilos
 ```
@@ -231,6 +231,8 @@ Frontend/src/
 - **Precalentamiento y offline:** `layout/Precalentador.jsx` y `conexion/precalentamiento.js` adelantan el proyecto
   activo; `AvisoConexion` avisa sin red y el cliente bloquea escrituras. La oficina y las vistas previas se cachean
   aparte.
+- **Modo mantenimiento:** un 503 con la cabecera `X-Mantenimiento` (de la API o del sondeo a `/latido`, cada 15 s con la
+  pestaña visible) activa `conexion/mantenimiento.js`: `AvisoMantenimiento` bloquea la pantalla y, al aceptar, recarga.
 - **Proyecto y rol activos:** `useProyectoActivo()` y `useRol()` de `layout/proyectoActivo.js`. `layout/menu.js` define
   los módulos, su sección y qué rol los ve: Dashboard y Usuarios y equipos solo para el líder; Presupuesto, Archivos y
   el resto para líder y miembro.

@@ -214,12 +214,14 @@ Navegador ──HTTPS──▶ Tailscale Funnel ──▶ Caddy :8080 ──┬�
   servidor, y avisa por correo a la responsable del proyecto si algo falla.
 - **Descanso diario:** de 06:00 a 12:00 el servidor instala las actualizaciones, se reinicia si
   hace falta y queda suspendido; a las 12:00 despierta solo. En ese horario TMO no responde.
-- **Red:** los dos equipos van por Wi-Fi (con una segunda red de respaldo) y además están unidos
-  por un cable de red directo que acelera la comunicación entre ellos; si se desconecta, siguen
-  por Wi-Fi.
+- **Red:** el servidor va por Wi-Fi (con redes de respaldo); el equipo de respaldo sale a internet a través
+  de él, por un cable de red directo.
+- **Panel:** HostProjects (https://hostprojects.tailb3f7d8.ts.net, solo por Tailscale) muestra el estado de TMO, sus
+  respaldos y los equipos, y permite poner el sitio en mantenimiento.
 
-**Actualizar el servidor** después de subir cambios a `dev`: desde el servidor,
-`bash deploy/desplegar.sh` (trae `dev`, migra, recompila y reinicia), fuera del descanso diario.
+**Actualizar el servidor:** es automático. Al subir a `dev` corren las pruebas; si pasan, el cambio llega a `main` y se
+instala solo, con una página de mantenimiento de 20 a 30 segundos
+([integración continua](docs/integracion-continua.md)). No se despliega durante el descanso diario.
 
 El acceso por SSH desde cualquier red, los comandos de operación, los respaldos y la instalación
 desde cero están en [`deploy/README.md`](deploy/README.md).

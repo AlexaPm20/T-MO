@@ -9,8 +9,13 @@ Cómo llega un cambio de `dev` a producción y qué se revisa en el camino. Los 
 2. **CI** (`ci.yml`) prueba ese commit. Si todo pasa y fue un push a `dev`, el último paso adelanta `main` a ese
    commit (solo avance rápido; nunca fuerza).
 3. El equipo de compilación revisa `main` cada 2 minutos. Cuando avanza y «CI» pasó para ese commit, compila la
-   web, la copia al servidor y corre `TMO_SIN_WEB=1 bash deploy/instalar.sh` allí. Avisa por correo si algo falla.
+   web, la copia al servidor y corre `TMO_SIN_WEB=1 con-mantenimiento tmo bash deploy/instalar.sh` allí. Avisa por
+   correo si algo falla.
    No despliega durante el descanso diario del servidor (06:00 a 12:10, hora de Tijuana).
+
+Mientras instala (20 a 30 segundos) el sitio muestra una página de mantenimiento (503 con `X-Mantenimiento`;
+[detalle](../deploy/README.md#modo-mantenimiento)) y quien ya lo tenga abierto ve una alerta que pide recargar
+(`Frontend/src/conexion/mantenimiento.js`).
 
 **Nunca se empuja a `main` a mano**: está protegida (sin force push ni borrado, también para administradores) y solo
 acepta commits que ya pasaron los checks de «CI»; la mueve el último paso del CI. Si `main` tuviera algo que `dev`

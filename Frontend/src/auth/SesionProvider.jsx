@@ -53,7 +53,7 @@ export default function SesionProvider({ children }) {
   // Cerrar sesión desde la interfaz también la libera en el servidor. Si la red falla, los tokens locales se borran
   // igualmente y la sesión se puede liberar desde el login con el código del correo.
   const salir = useCallback(async () => {
-    try { await api(AUTH_LOGOUT, { metodo: 'POST' }) } catch { /* se limpia localmente */ }
+    try { await api(AUTH_LOGOUT, { metodo: 'POST', esperar: false }) } catch { /* se limpia localmente */ }
     limpiarSesion()
   }, [limpiarSesion])
 

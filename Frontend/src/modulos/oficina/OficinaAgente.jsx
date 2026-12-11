@@ -4,6 +4,7 @@ import { Building2, CalendarClock, CheckCircle2, ChevronDown, LocateFixed } from
 
 import { useSesion } from '../../auth/contexto'
 import { api } from '../../conexion/cliente'
+import { sondearMantenimiento } from '../../conexion/mantenimiento'
 import {
   AGENTE_OFICINA_ABRIR, AGENTE_OFICINA_ESCENA, AGENTE_OFICINA_ESCENA_DIRECTOR,
   AGENTE_OFICINA_ESCENA_DIRECTOR_POSICIONES, AGENTE_OFICINA_ESCENA_ORDEN, AGENTE_OFICINA_EVENTOS,
@@ -190,6 +191,7 @@ export default function OficinaAgente({ proyectoId, proyectos = [], desfase = 0,
           }
         }
         fuente.onerror = () => {
+          sondearMantenimiento()
           setConectado(false)
           fuente?.close()
           fuente = null

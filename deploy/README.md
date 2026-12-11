@@ -82,16 +82,16 @@ la red de la casa, así que `ssh <usuario>@<IP local>` ya no funciona. `root` no
   con la cabecera `X-Puente-Clave` (`IA_PUENTE_CLAVE` de `Backend/.env`). Sin el ESP consultando, el chat web atiende
   sin IA las consultas conocidas y atajos. Firmware y pasos para cargarlo en `IoT/README.md`.
 - El servidor no se suspende con la tapa cerrada ni por inactividad; solo en su descanso diario
-  (ver abajo). Va por Wi-Fi con IP fija (NetworkManager, con una segunda red de respaldo), tiene
+  (ver abajo). Va por Wi-Fi (NetworkManager, con redes de respaldo), tiene
   tope de carga en la batería y, sin corriente y con poca batería, se apaga en orden. La pantalla
   interna queda apagada (`pantalla-apagada.service`; `systemctl stop` la enciende) y
   `termica-servidor.service` limita el procesador para evitar los arranques del ventilador
   (`sudo systemctl disable --now termica-servidor` lo quita).
 - **Cable directo entre los dos equipos:** un adaptador USB-Ethernet del servidor
   (`enlace-asus`, `10.77.77.1/30`) va por cable al equipo de respaldo (`enlace-lenovo`,
-  `10.77.77.2/30`), sin ruta por defecto ni DNS. Tailscale lo usa solo (ping de ~13 ms a ~2 ms);
-  internet sigue saliendo por el Wi-Fi de cada uno y ufw no deja entrar nada directo por el cable,
-  solo Tailscale. Si se desconecta, los equipos siguen hablando por Wi-Fi.
+  `10.77.77.2/30`). Tailscale lo usa solo (~2 ms). El equipo de respaldo no tiene Wi-Fi: sale a internet por este
+  cable a través del servidor, así que se queda sin red si el cable se desconecta o el servidor descansa. ufw no deja
+  entrar nada directo por el cable, solo Tailscale.
 - Firewall `ufw` en el servidor y en el equipo de respaldo: niega todo lo entrante, también desde
   la red de la casa, salvo Tailscale (`tailscale0` y el puerto `41641/udp` de sus conexiones
   directas). El Funnel no necesita puertos abiertos porque sale desde el servidor. Además:
@@ -112,7 +112,7 @@ En ese horario TMO no responde y no se debe desplegar. El vigilante no revisa de
 si el servidor no contesta.
 
 - **Despertarlo antes:** el botón de encendido, o desde el equipo de respaldo `despertar-lenovo`
-  (paquete mágico Wake-on-WLAN por el Wi-Fi).
+  (paquete mágico por el cable directo).
 - **Saltar el descanso:** `sudo touch /etc/descanso-lenovo.desactivado` (borrarlo lo reactiva).
 
 ## Avisos y vigilancia
@@ -130,16 +130,17 @@ si el servidor no contesta.
   los correos esperan en cola. `vigia --prueba` muestra lo que mandaría sin enviar nada.
 - En el servidor, `/usr/local/bin/hostpanel-avisos` (fuera del repo) avisa a `tmo.avisos@gmail.com`
   de lo del equipo (Tailscale, Caddy, corriente, red) cuando cambia de estado.
-- **Panel del servidor** (web con usuario y contraseña, fuera del repo; se actualiza cada minuto):
-  muestra el estado de TMO (su dirección pública, `tmo-gunicorn`, `gestion_equipos_db`, personas conectadas
-  y peticiones del día, contadas con el `/latido` que la web manda cada minuto y la bitácora JSON
+- **Panel del servidor**, HostProjects (https://hostprojects.tailb3f7d8.ts.net; fuera del repo, solo se abre por
+  Tailscale y se actualiza cada minuto). La cuenta `admintmo` ve lo de TMO y los dos equipos, con su consola (pide la
+  contraseña del equipo), y puede poner en mantenimiento las direcciones de TMO; no puede instalar, reiniciar ni apagar. Muestra el estado de TMO (su dirección pública, `tmo-gunicorn`, `gestion_equipos_db`, personas conectadas
+  y peticiones del día, contadas con el `/latido` que manda la web y la bitácora JSON
   de Caddy), el respaldo del día y el último zip semanal en Drive, los trabajos en curso y el
   estado del equipo de respaldo. En la terminal del servidor, `estadoServer.sh` muestra lo mismo
   (`--resumen`; al entrar por SSH, un resumen corto).
 
 ## Modo mantenimiento
 
-El panel del servidor (página «Control») puede poner el sitio o la landing en mantenimiento sin apagar nada: crea
+El panel del servidor (interruptores de «Dominios», en la página de TMO) puede poner el sitio o la landing en mantenimiento sin apagar nada: crea
 `/etc/caddy/mantenimiento/tmo.tailb3f7d8.ts.net.caddy` (sitio) o `info-tmo.tailb3f7d8.ts.net.caddy` (landing) y recarga Caddy.
 `deploy/tmo.caddy` los importa con un comodín antes de todo lo demás; sin archivo no hace nada y un despliegue no los toca. Con el
 archivo, ese dominio contesta **503** con una página de mantenimiento (la API en JSON; ambas con la cabecera `X-Mantenimiento: 1`).
@@ -147,15 +148,21 @@ Las pruebas locales (`127.0.0.1:8080`) no pasan por el nombre del dominio, así 
 panel tratan un 503 con esa cabecera como «en mantenimiento a propósito», no como falla. Quitarlo a mano: borrar el archivo y
 `sudo systemctl reload caddy`.
 
+Quien ya tiene abierta la web ve una alerta que bloquea la pantalla y solo se puede aceptar: al hacerlo, la página se recarga.
+
+**Durante un despliegue** el sitio muestra esa misma página unos 20 a 30 segundos y se recarga sola cada 10 s hasta que
+vuelve; la landing no se interrumpe. Lo hace `con-mantenimiento` (en el servidor, `/usr/local/bin`, fuera del repo): pone la
+página, coloca la web nueva, instala y la quita cuando la API contesta, salga bien o mal. Si el despliegue se corta, la página
+se quita sola a los 15 minutos o al arrancar el servidor. No quita el mantenimiento puesto desde el panel.
+
 ## Operación
 
-Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tmo` (rama `dev`):
+Todos desde el servidor (`ssh adminlenovo@100.107.247.90`), en `/var/www/html/Tmo` (rama `main`):
 
-- Desplegar: `git pull` y `bash deploy/instalar.sh` (o `bash deploy/desplegar.sh`, que hace las
-  dos cosas); se puede repetir. Mejor dentro de `tmux` y con `umask 022`, y fuera del descanso
-  diario (06:00 a 12:00). El repositorio es privado y el servidor no guarda credenciales de
-  GitHub: el `git pull` se hace pasando un token en esa misma orden (por ejemplo con
-  `git -c http.extraheader=…`), sin dejarlo en la configuración ni en archivos.
+- Desplegar: es automático al subir a `dev` ([integración continua](../docs/integracion-continua.md)). A mano,
+  `desplegar-tmo` en el equipo de respaldo; si ese equipo no está, en el servidor
+  `git pull --ff-only origin main && con-mantenimiento tmo bash deploy/instalar.sh`. Mejor dentro de `tmux` y con
+  `umask 022`, y fuera del descanso diario (06:00 a 12:10).
 - `systemctl status tmo-gunicorn tmo-recordatorios caddy --no-pager` — estado de los servicios.
 - `journalctl -u tmo-recordatorios -n 50 --no-pager` — últimos recordatorios enviados.
 - `journalctl -u tmo-gunicorn -n 50 --no-pager` — últimos mensajes de la API.
@@ -211,7 +218,7 @@ enlázalo con `sudo ln -sf ~/.local/bin/uv ~/.local/bin/uvx /usr/local/bin/` o `
 de activar ufw (`ufw default deny incoming`, `ufw allow in on tailscale0`,
 `ufw allow 41641/udp`, `ufw enable`).
 
-Luego, en `/var/www/html/Tmo` (rama `dev`):
+Luego, en `/var/www/html/Tmo` (rama `main`):
 
 1. `bash deploy/configurar_env.sh` — crea `Backend/.env`; pide la contraseña de aplicación de Gmail.
 2. Copia los respaldos a `~/traspaso` y corre `bash deploy/restaurar.sh ~/traspaso`.

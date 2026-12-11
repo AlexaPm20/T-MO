@@ -2,6 +2,14 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.17] - 2026-12-10
+
+### Web
+- Aviso de mantenimiento: si el sitio se está actualizando mientras alguien lo usa (con sesión o en el acceso), aparece una alerta que bloquea la pantalla; al aceptarla se recarga la página. Las peticiones quedan en espera, sin errores sueltos ni cierre de sesión.
+
+### Corregido
+- El aviso de que un proyecto está por terminar ya no se repite cada día.
+
 ## [0.20.16] - 2026-12-03
 
 ### Diseño

@@ -1,7 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState, ViewTransition } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useSesion } from '../auth/contexto'
-import { useLatido } from '../utilidades/latido'
 import Confirmacion from '../componentes/Confirmacion'
 import Toast from '../componentes/Toast'
 import AvisoConexion from '../componentes/AvisoConexion'
@@ -45,7 +44,6 @@ export default function Layout() {
   // nueva (transicionPagina.js). Moverse dentro de la misma sección no lo repite.
   const { pathname, search } = useLocation()
   const seccion = pathname.split('/')[1]
-  useLatido(Boolean(usuario))
 
   // Última página de la app: «Volver a T'MO» de la consola regresa aquí
   useEffect(() => {

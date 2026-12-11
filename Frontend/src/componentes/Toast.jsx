@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Resaltado from './Resaltado'
+import { enMantenimiento } from '../conexion/mantenimiento'
 import { usePresencia } from '../utilidades/presencia'
 import { SALIDA_MS } from './salida'
 
@@ -12,6 +13,7 @@ export default function Toast() {
   useEffect(() => {
     let temporizador
     const mostrar = (e) => {
+      if (enMantenimiento()) return
       setTexto(e.detail)
       setVisible(true)
       clearTimeout(temporizador)

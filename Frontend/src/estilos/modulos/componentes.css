@@ -958,3 +958,7 @@ button.perfil-menu-item.peligro:hover > svg { color: var(--bad) }
 .selector-texto > .selector-medida.detalle { font-size: 12.5px; font-weight: 400 }
 .selector-texto > .selector-medida.con-punto { padding-left: 20px }
 .barra-filtros .selector.chico, .filtros-plegables .selector.chico { max-width: min(300px, 100%) }
+
+/* Alerta de mantenimiento: <dialog> a pantalla completa con el velo de .modal (sin los estilos propios del navegador) */
+.modal-mantenimiento { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit }
+.modal-mantenimiento::backdrop { background: none }
