@@ -95,6 +95,32 @@ class Autenticacion(ApiTestCase):
         segundo = self.client.post('/api/auth/login/', {'correo': usuario.correo, 'password': PASSWORD})
         self.assertEqual(segundo.status_code, 200, segundo.content)
 
+    def test_reenviar_manda_el_mismo_codigo_y_cualquier_correo_sirve(self):
+        from usuarios.serializers import crear_codigo_sesion
+
+        self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        usuario = Usuario.objects.get(pk=1)
+        primero = crear_codigo_sesion(usuario)
+        self.assertEqual(crear_codigo_sesion(usuario), primero)
+        self.assertEqual(self.client.post('/api/auth/sesion/liberar/',
+                                          {'correo': usuario.correo, 'codigo': primero}).status_code, 204)
+
+    def test_cinco_codigos_equivocados_anulan_el_codigo(self):
+        from usuarios.serializers import crear_codigo_sesion
+
+        self.client.post('/api/auth/login/', {'correo': 'elias@ut-tijuana.edu.mx', 'password': PASSWORD})
+        usuario = Usuario.objects.get(pk=1)
+        codigo = crear_codigo_sesion(usuario)
+        malo = f'{(int(codigo) + 1) % 1_000_000:06d}'
+        for _ in range(5):
+            r = self.client.post('/api/auth/sesion/liberar/', {'correo': usuario.correo, 'codigo': malo})
+            self.assertEqual(r.status_code, 400)
+        self.assertIn('Demasiados intentos', str(r.json()))
+        r = self.client.post('/api/auth/sesion/liberar/', {'correo': usuario.correo, 'codigo': codigo})
+        self.assertEqual(r.status_code, 400)
+        self.assertNotEqual(crear_codigo_sesion(usuario), '')  # se puede pedir uno nuevo
+        self.assertTrue(Usuario.objects.get(pk=1).sesion_activa)
+
     def test_sin_token_no_hay_acceso(self):
         self.assertEqual(self.client.get('/api/proyectos/').status_code, 401)
 

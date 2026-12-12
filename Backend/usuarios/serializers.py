@@ -3,7 +3,9 @@ from django.contrib.auth.hashers import make_password
 from django.db import transaction
 from django.utils import timezone
 from datetime import timedelta
-import secrets
+from django.conf import settings
+import hashlib
+import hmac
 from rest_framework import serializers
 from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework.validators import UniqueValidator
@@ -159,13 +161,23 @@ class LiberarSesionSerializer(serializers.Serializer):
 
 
 def crear_codigo_sesion(usuario):
-    """Genera y guarda un código de un solo uso para cerrar la sesión abierta."""
-    codigo = f'{secrets.randbelow(1_000_000):06d}'
+    """Da el código para cerrar la sesión abierta. Mientras le queden más de 2 minutos, «Reenviar» manda el mismo
+    código (sale de la firma del usuario, su sesión y el vencimiento), así cualquier correo recibido sigue sirviendo."""
     with transaction.atomic():
         actual = Usuario.objects.select_for_update().get(pk=usuario.pk)
-        actual.sesion_codigo_hash = make_password(codigo)
-        actual.sesion_codigo_expira = timezone.now() + timedelta(minutes=10)
-        actual.save(update_fields=['sesion_codigo_hash', 'sesion_codigo_expira'])
+        ahora = timezone.now()
+        vigente = (actual.sesion_codigo_hash and actual.sesion_codigo_expira
+                   and actual.sesion_codigo_expira - ahora > timedelta(minutes=2))
+        if not vigente:
+            actual.sesion_codigo_expira = ahora + timedelta(minutes=10)
+            actual.sesion_codigo_intentos = 0
+        firma = hmac.new(settings.SECRET_KEY.encode(),
+                         f'{actual.pk}:{actual.sesion_version}:{actual.sesion_codigo_expira.isoformat()}'.encode(),
+                         hashlib.sha256).digest()
+        codigo = f'{int.from_bytes(firma[:8], "big") % 1_000_000:06d}'
+        if not vigente:
+            actual.sesion_codigo_hash = make_password(codigo)
+            actual.save(update_fields=['sesion_codigo_hash', 'sesion_codigo_expira', 'sesion_codigo_intentos'])
     return codigo
 
 

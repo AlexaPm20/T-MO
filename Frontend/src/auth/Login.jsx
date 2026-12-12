@@ -72,7 +72,7 @@ export default function Login() {
     try {
       await api(AUTH_SESION_CODIGO, { metodo: 'POST', datos: { correo: correo.trim() }, reintento: false })
       setCodigoEnviado(true)
-      setAvisoSesion(`Enviamos un código a ${correo.trim()}. Vence en 10 minutos. Revisa también la carpeta de spam.`)
+      setAvisoSesion(`Enviamos el código a ${correo.trim()}. Si pides otro, llega el mismo mientras siga vigente. Revisa también la carpeta de spam.`)
     } catch (err) {
       if (err.status === 409) {
         setSesionActiva(false)

@@ -66,6 +66,7 @@ class Usuario(AbstractBaseUser):
     # Código temporal para liberar la sesión desde el login si se perdió el otro dispositivo.
     sesion_codigo_hash = models.CharField(max_length=128, null=True, blank=True, db_column='sesionCodigoHash')
     sesion_codigo_expira = models.DateTimeField(null=True, blank=True, db_column='sesionCodigoExpira')
+    sesion_codigo_intentos = models.PositiveSmallIntegerField(default=0, db_default=0, db_column='sesionCodigoIntentos')
 
     objects = UsuarioManager()
 

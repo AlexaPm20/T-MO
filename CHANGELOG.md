@@ -2,6 +2,15 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.20] - 2026-12-11
+
+### Corregido
+- Cerrar la sesión en otro dispositivo: «Reenviar» manda el mismo código mientras siga vigente, así que cualquier correo recibido sirve (antes cada reenvío anulaba los códigos anteriores).
+- Los errores del código dicen la causa: no coincide, ya venció, demasiados intentos o la sesión ya estaba cerrada.
+
+### Seguridad
+- El código para cerrar la sesión se anula tras 5 intentos equivocados.
+
 ## [0.20.19] - 2026-12-11
 
 ### Seguridad

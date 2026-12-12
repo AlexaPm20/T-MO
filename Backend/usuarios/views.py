@@ -95,6 +95,9 @@ class CodigoSesionView(APIView):
         return Response(status=204)
 
 
+MAX_INTENTOS_CODIGO = 5  # fallos seguidos antes de anular el código (evita adivinarlo)
+
+
 class LiberarSesionView(APIView):
     """Cierra la sesión anterior después de validar el código enviado al correo."""
     permission_classes = [AllowAny]
@@ -107,15 +110,31 @@ class LiberarSesionView(APIView):
         correo = Usuario.objects.normalize_email(datos.validated_data['correo'])
         with transaction.atomic():
             usuario = Usuario.objects.select_for_update().filter(correo=correo, estado=Usuario.Estado.ACTIVO).first()
-            if (not usuario or not usuario.sesion_activa or not usuario.sesion_codigo_hash
-                    or not usuario.sesion_codigo_expira or usuario.sesion_codigo_expira < timezone.now()
-                    or not check_password(datos.validated_data['codigo'], usuario.sesion_codigo_hash)):
-                raise ValidationError({'codigo': 'El código no es válido o ya venció.'})
-            usuario.sesion_activa = False
-            usuario.sesion_version += 1
-            usuario.sesion_codigo_hash = None
-            usuario.sesion_codigo_expira = None
-            usuario.save(update_fields=['sesion_activa', 'sesion_version', 'sesion_codigo_hash', 'sesion_codigo_expira'])
+            if not usuario or not usuario.sesion_activa:
+                error = 'La sesión anterior ya está cerrada. Intenta iniciar sesión de nuevo.'
+            elif not usuario.sesion_codigo_hash or not usuario.sesion_codigo_expira or usuario.sesion_codigo_expira < timezone.now():
+                error = 'El código ya venció. Pide uno nuevo con «Reenviar».'
+            elif not check_password(datos.validated_data['codigo'], usuario.sesion_codigo_hash):
+                usuario.sesion_codigo_intentos += 1
+                campos = ['sesion_codigo_intentos']
+                if usuario.sesion_codigo_intentos >= MAX_INTENTOS_CODIGO:
+                    usuario.sesion_codigo_hash = usuario.sesion_codigo_expira = None
+                    campos += ['sesion_codigo_hash', 'sesion_codigo_expira']
+                    error = 'Demasiados intentos. Pide un código nuevo con «Reenviar».'
+                else:
+                    error = 'El código no coincide. Revisa el correo más reciente de «Libera tu sesión de T\'MO».'
+                usuario.save(update_fields=campos)
+            else:
+                error = None
+                usuario.sesion_activa = False
+                usuario.sesion_version += 1
+                usuario.sesion_codigo_hash = None
+                usuario.sesion_codigo_expira = None
+                usuario.sesion_codigo_intentos = 0
+                usuario.save(update_fields=['sesion_activa', 'sesion_version', 'sesion_codigo_hash',
+                                            'sesion_codigo_expira', 'sesion_codigo_intentos'])
+        if error:
+            raise ValidationError({'codigo': error})
         return Response(status=204)
 
 
