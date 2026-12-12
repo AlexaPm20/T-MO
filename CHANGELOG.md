@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.18] - 2026-12-11
+
+### Seguridad
+- DOMPurify 3.5.1 (antes 3.4.17): corrige una vulnerabilidad alta al limpiar el HTML de las descripciones de proyecto.
+
 ## [0.20.17] - 2026-12-10
 
 ### Web

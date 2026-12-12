@@ -120,7 +120,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 | @fontsource/plus-jakarta-sans | 5.3.0 | `main.jsx`, `utilidades/pdf.js` | Fuente de la interfaz y de los PDF, incluida en el build. |
 | lucide-react | 1.57.0 | Toda la UI | Iconos SVG. |
 | pdfjs-dist | 6.5.438 | `documentos/VisorPdf.jsx` | Vista rápida del PDF del servidor con zoom de 50 a 300 % y «Ajustar al ancho»; se carga bajo demanda. |
-| dompurify | 3.4.17 | `proyectos/htmlPermitido.js` | Sanitización de HTML en el navegador. |
+| dompurify | 3.5.1 | `proyectos/htmlPermitido.js` | Sanitización de HTML en el navegador. |
 | pdfmake | 0.3.13 | `utilidades/pdf.js`, PDF de documentos y conocimiento | Generación de PDF en el navegador. |
 | html-to-pdfmake | 2.5.36 | `utilidades/pdf.js` | Convierte HTML de documentos a nodos pdfmake. |
 | superdoc | 2.21.0 | `utilidades/word.js`, `EditorWord.jsx`, documentos | Edición de Word `.docx`; se carga solo al editar. La vista rápida y el PDF de los Word usan `pdfjs-dist` y Gotenberg. |
