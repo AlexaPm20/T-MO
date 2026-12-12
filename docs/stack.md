@@ -36,7 +36,7 @@ el código no las importe directamente.
 
 | Dependencia | Versión | Dónde se usa | Para qué |
 |---|---:|---|---|
-| Django | 6.1.2 | `Backend/config/`, apps, migraciones | Framework web, ORM, autenticación, migraciones y plantillas. |
+| Django | 6.1.4 | `Backend/config/`, apps, migraciones | Framework web, ORM, autenticación, migraciones y plantillas. |
 | djangorestframework | 3.18.3 | `Backend/*/views.py`, `serializers.py` | API REST y serialización. |
 | djangorestframework_simplejwt | 5.5.1 | `comun/autenticacion.py`, `usuarios/` | JWT de acceso (30 min) y refresh (1 día); sesión única. |
 | drf-spectacular | 0.30.0 | `config/urls.py`, vistas | Esquema OpenAPI y Swagger en `/api/docs/`. |
@@ -78,7 +78,7 @@ el código no las importe directamente.
 |---|---:|---|---|
 | ruff | 0.17.6 | `Backend/ruff.toml`, CI y Seguridad | Lint Python y reglas de seguridad (`S`), longitud 120, target py312. |
 | pip-audit | 2.10.1 | `.github/workflows/seguridad.yml` | Vulnerabilidades en dependencias Python. |
-| Django test runner | Incluido en Django 6.1.2 | `Backend/*/tests.py`, `manage.py test` | Pruebas del backend (no se usa pytest). |
+| Django test runner | Incluido en Django 6.1.4 | `Backend/*/tests.py`, `manage.py test` | Pruebas del backend (no se usa pytest). |
 | `verificar.py` | Script propio | raíz | Versiones, pruebas, lint y build antes de integrar. |
 | `iniciar_proyecto.py` | Script propio | raíz | Crea `.env` y `.venv`, instala, levanta PostgreSQL, migra, carga demo y arranca. |
 
@@ -223,7 +223,7 @@ Versiones resueltas de `Frontend/package-lock.json`.
 
 | Requisito | Versión | Notas |
 |---|---:|---|
-| Python | 3.12+ | CI y despliegue usan 3.12; Django 6.1.2 exige >= 3.12. |
+| Python | 3.12+ | CI y despliegue usan 3.12; Django 6.1.4 exige >= 3.12. |
 | Node.js | 20.19+ / 22.12+ / 24+ | CI y despliegue usan Node 22. |
 | PostgreSQL | 17.x | Contenedor Docker; `DB_PORT` configurable. |
 | Docker + Compose | Sin versión fijada | PostgreSQL y Gotenberg; no hay Dockerfile de la app. |

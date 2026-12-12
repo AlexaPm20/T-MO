@@ -2,6 +2,11 @@
 
 Cambios por versión de T'MO. Sigue el [versionamiento semántico](https://semver.org/lang/es/) del plan de versionamiento: `MAJOR.MINOR.PATCH`, con `0.x.x` durante el desarrollo y `1.0.0` como primera versión estable.
 
+## [0.20.19] - 2026-12-11
+
+### Seguridad
+- Django 6.1.4 (antes 6.1.2): corrige 9 vulnerabilidades conocidas.
+
 ## [0.20.18] - 2026-12-11
 
 ### Seguridad
